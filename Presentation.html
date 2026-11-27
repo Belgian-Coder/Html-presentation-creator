@@ -3460,6 +3460,8 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
 .editor-template-grid button[hidden] { display: none; }
+/* + Slide: the live preview of a layout (17 layoutPreview): nothing to adjust or click on it */
+.editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
 
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 .anim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 6px; border-radius: 6px; }
@@ -19534,6 +19536,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         button.querySelector('span').textContent = label;
         button.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
+        layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)
         grid.appendChild(button);
       };
       add(this.blankSlide(), '', ui('editor.blankSlide'));
@@ -19544,6 +19547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       this.addCategoryTabs(grid);
       scaleThumbnails(grid);
+      layoutPreview.watch(grid);
     },
     /** The tabs over the layouts: All, then each category that has layouts (TEMPLATE_CATEGORIES); the last one chosen stays. */
     addCategoryTabs(grid) {
@@ -19565,6 +19569,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const show = category => {
         if (category !== 'all' && !used.includes(category)) category = 'all';
         this.templateCategory = category;
+        layoutPreview.stop();
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
         buttons.forEach(button => { button.hidden = category !== 'all' && button.dataset.category !== category; });
         scaleThumbnails(grid);
@@ -19575,6 +19580,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
     openDialog(title, options) {
+      layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelector('.editor-dialog-head b').textContent = title;
       const button = dialog.querySelector('[data-action="close-dialog"]');
@@ -19595,6 +19601,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     closeDialog() {
       if (!this.element) return;
+      layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.hidden = true;
       this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
@@ -20053,6 +20060,117 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       node.data = lines.join('\n');
     });
   }
+  /* ---- + Slide: a live preview of the layout under the pointer ----
+     When the pointer rests on a layout (about 250 ms) or the keyboard is on it, its thumbnail plays: a live copy with the
+     entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
+     holds 2 s and starts again. Leaving the button puts the still thumbnail back. One at a time. The copy is a clone of
+     the layout: the deck's own slides, the editor's model and the saved file are never touched; none with reduced motion. */
+  const layoutPreview = {
+    scenes: new WeakMap(),   // layout button -> its slide in the editor's model
+    button: null, box: null, holder: null, still: null, copy: null,
+    waiting: null, timer: 0, step: 0, total: 0,
+    /** Remembers the model slide of a layout button. */
+    remember(button, scene) { this.scenes.set(button, scene); },
+    /** Listens (once per grid) to the pointer and the keyboard on the layout buttons. */
+    watch(grid) {
+      if (grid.layoutPreviewWatched) return;
+      grid.layoutPreviewWatched = true;
+      const buttonOf = event => { const button = event.target.closest && event.target.closest('button[data-action="add-template"]'); return button && grid.contains(button) ? button : null; };
+      grid.addEventListener('pointerover', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch') this.wait(button); });
+      grid.addEventListener('pointerout', event => { const button = buttonOf(event); if (button && !button.contains(event.relatedTarget)) this.stop(); });
+      grid.addEventListener('focusin', event => { const button = buttonOf(event); if (button && button.matches(':focus-visible')) this.wait(button); });
+      grid.addEventListener('focusout', event => { const button = buttonOf(event); if (button && !button.contains(event.relatedTarget)) this.stop(); });
+    },
+    /** The button gets its live preview after a short rest (the previous one stops at once). */
+    wait(button) {
+      if (this.button === button || this.waiting === button) return;
+      this.stop();
+      if (motion.reduced) return;
+      this.waiting = button;
+      this.timer = setTimeout(() => { this.waiting = null; runSafely('layout preview', () => this.start(button)); }, 250);
+    },
+    /** Starts the live copy in the button's thumbnail. */
+    start(button) {
+      const scene = this.scenes.get(button);
+      const box = button.querySelector('.editor-thumb'), holder = box && box.querySelector('.editor-thumb-stage');
+      if (!scene || !holder || !button.isConnected || button.hidden) return;
+      this.button = button; this.box = box; this.holder = holder; this.still = holder.firstElementChild;
+      this.play(scene);
+    },
+    /** One round: a fresh live copy, its entrance and effects, then the clicks on their own. */
+    play(scene) {
+      this.endCopy();
+      const copy = this.copy = this.liveCopyOf(scene);
+      this.holder.replaceChildren(copy);
+      this.box.classList.remove('still-slide');
+      runEffects(copy, 'build');
+      copy.querySelectorAll('[data-split]').forEach(element => runSafely('text by word', () => splitText(element)));
+      copy.classList.add('is-active');
+      forceReflow(copy);
+      copy.classList.add('is-visible');   // the entrance animations start, as on the real slide
+      copy.querySelectorAll('.shape[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
+      copy.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
+      animateCountUps(copy, false);
+      runEffects(copy, 'enter', copy, effectInfo(false));
+      this.step = 0;
+      this.total = stepsOf(copy);
+      this.show(0);
+      this.timer = setTimeout(() => this.advance(), this.total ? 1800 : 3600);
+    },
+    /** A copy of the layout that plays: files in place, QR codes and charts drawn, no video playing, nothing to click. */
+    liveCopyOf(scene) {
+      const copy = document.importNode(scene, true);
+      copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+      resolveAssets(copy, editor.modelAssets());
+      copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+      copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+      copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
+      copy.inert = true;
+      copy.setAttribute('aria-hidden', 'true');
+      return copy;
+    },
+    /** Shows click `step`: the click items, their numbers, the dimming and the effects' step. */
+    show(step) {
+      const copy = this.copy, changed = new Set();
+      copy.querySelectorAll('[data-reveal-step]').forEach(element => {
+        const was = element.classList.contains('is-revealed'), now = revealStepOf(element) <= step;
+        element.classList.toggle('is-revealed', now);
+        if (was === now) return;
+        changed.add(element);
+        if (now && !element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => animateCountUps(element, false, true));
+      });
+      runSafely('focus', () => focusOnStep(copy, step, changed));
+      runEffects(copy, 'step', step, copy, effectInfo(false));
+    },
+    /** The next click every 1.4 s; after the last one a hold of 2 s, then from the start. */
+    advance() {
+      if (!this.box || !this.box.isConnected) { this.stop(); return; }
+      if (this.step >= this.total) { runSafely('layout preview', () => this.play(this.scenes.get(this.button))); return; }
+      this.step++;
+      runSafely('layout preview', () => this.show(this.step));
+      this.timer = setTimeout(() => this.advance(), this.step >= this.total ? 2000 : 1400);
+    },
+    /** The live copy ends: its effects leave (timers, animation frames and canvases stop), its count-ups stop. */
+    endCopy() {
+      clearTimeout(this.timer);
+      const copy = this.copy;
+      this.copy = null;
+      if (!copy) return;
+      runEffects(copy, 'leave', copy);
+      clearFocus(copy);
+      copy.classList.remove('is-visible');   // (a running count-up stops with it)
+    },
+    /** Back to the still thumbnail; nothing keeps running. */
+    stop() {
+      clearTimeout(this.timer);
+      this.waiting = null;
+      if (!this.button) return;
+      this.endCopy();
+      if (this.holder && this.still) this.holder.replaceChildren(this.still);
+      if (this.box) this.box.classList.add('still-slide');
+      this.button = this.box = this.holder = this.still = null;
+    },
+  };
   /* ===========================================================================
      18. EDITOR CANVAS: the slide in the middle of the editor and the Element tab
      The chosen slide is shown as a copy (in its end state). Click on anything
