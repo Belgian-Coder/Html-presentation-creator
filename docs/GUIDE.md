@@ -166,6 +166,10 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides.
 
+**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. **Go to** shows it; **Fix** repairs it where it can (Ctrl+Z takes it back).
+
+**Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When any text does not fit, the Element tab says so: **Shrink to fit** makes it smaller, and for a list **Split slide** moves the second half of the points to a new slide right after it.
+
 **Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. Until you save, a draft is kept in the browser.
 
 **Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes.

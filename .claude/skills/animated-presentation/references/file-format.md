@@ -36,6 +36,7 @@ Deck settings are attributes on `<div class="deck" id="deck">`. `deck.py set-dec
 | `data-font-headings` | `body`, `mono`, `serif`, `system` (absent = display font) | Font of headings |
 | `data-font-text` | `display`, `mono`, `serif`, `system` (absent = body font) | Font of text |
 | `data-text-scale` | `bigger` (zoom 1.12), `biggest` (1.25) | Text size |
+| `data-talk-minutes` | whole minutes, 1-600 | Talk length: the editor's Check my slides says when the planned times add up to more |
 | `style="--reveal-stagger: 130ms; --scene-enter-delay: 300ms"` | ms, 0-3000 | Time between `.reveal` items; wait before the first |
 | `data-spotlight` | `{"sizePercent":20,"dimPercent":78,"followEnabled":false}` | Spotlight defaults (L key). Size 8-50, dim 0-95. |
 | `data-editor-guides`, `data-saved-at`, `data-preview-copy` | `x800 y450`; ISO time; boolean | Editor guide lines; set by editor Save; marks a temporary copy (Play from here, PDF) that the editor will not open |
