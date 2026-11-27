@@ -57,7 +57,7 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
 
 ## Rules
 
-- **One file, offline.** No CDN, no network requests, no libraries.
+- **One file, offline.** No CDN, no network requests, no libraries. The one exception: the editor's online icon search (Insert › Icon from the library › More icons online) asks api.iconify.design, only when the person clicks it (opt-in).
 - **Valid JSON** in every JSON block (double quotes, no trailing comma).
 - **Interface texts** live in `INTERFACE TEXTS`; the code uses `ui('key')`. Keys are unique.
 - **Editor and presenter view are optional parts**, between `EDITOR-ONLY-START/END` and `PRESENTER-ONLY-START/END`

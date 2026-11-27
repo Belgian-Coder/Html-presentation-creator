@@ -54,3 +54,5 @@ Ten themes, each with its own colours and fonts. Print the slides or a handout w
 A skill lets Claude, Codex or GitHub Copilot change a presentation for you: translate it, add slides, fix notes.
 It is in [`.claude/skills/animated-presentation`](.claude/skills/animated-presentation/SKILL.md); Codex finds it
 through [`.agents/skills`](.agents/skills/animated-presentation/SKILL.md). Coding agents read [AGENTS.md](AGENTS.md).
+
+Icons by [Lucide](https://lucide.dev), ISC licence.
