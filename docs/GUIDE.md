@@ -136,6 +136,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **+ Slide** opens the layouts: an empty slide or one of 70 slide templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects* and your own (*My layouts*). *All* shows every one. Many play an effect: rolling numbers, a gauge, a spinning wheel, a chat, a 3D cube, fireworks and more. Change their texts and numbers like any other text.
 
+**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. The canvas shows the texts as written; the slide thumbnail and **Present from this slide** show the effect itself.
+
 ![+ Slide layouts](editor-add-slide.png)
 
 | Agenda | Chart |
