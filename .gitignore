@@ -8,3 +8,6 @@ Thumbs.db
 .vscode/
 .idea/
 __pycache__/
+
+# agent worktrees
+.claude/worktrees/

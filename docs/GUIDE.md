@@ -154,6 +154,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![+ Insert](editor-insert.png)
 
+**Insert › Icon from the library** opens 2,100+ line icons to search by name or word; a click puts one on the slide, where you can resize it, recolour it (Colour), change its line thickness and let it draw itself in. **Replace icon** swaps the drawing. The tab *More icons online* searches more icon sets on the internet (only on your click; only icon sets free for commercial use; a required credit is kept with the icon).
+
 **Place freely.** Select an element and choose *Place freely* in the Element tab. Then drag it anywhere on its body. Eight handles resize it and the round handle turns it. It snaps to an 8 px grid and to other elements (red guide lines). Hold **Alt** while dragging to skip snapping. **G** shows the grid. Arrow keys move it 1 px (Shift: 10 px). Double-click an empty spot of the slide for a text box.
 
 ![Element tab](editor-element.png)
