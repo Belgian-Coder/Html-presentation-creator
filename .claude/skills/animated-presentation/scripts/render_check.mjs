@@ -12,7 +12,8 @@
 //
 // Node 22+ (built-in WebSocket), Chrome or Edge installed (CHROME_PATH to choose). Nothing else, no npm packages.
 // Writes <outDir>/NN-name.png and <outDir>/report.json; prints a summary; exit code 1 when there are problems.
-// outDir defaults to <temp>/deck-render-check. The browser gets its own throw-away profile and is closed at the end.
+// outDir defaults to <temp>/deck-render-check. The browser gets its own throw-away profile and is closed at the end,
+// also when this script is force-stopped (a watchdog process closes it) or runs longer than 15 minutes.
 //
 // Windows: a browser that starts with a NEW profile checks whether the Windows password is empty by trying to log
 // on with an empty one; many such runs in a row can LOCK the Windows account. This script copies the answer the
@@ -68,12 +69,30 @@ seedPasswordCheck(profile, browserPath);
 const child = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
   '--allow-file-access-from-files', `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore', detached: platform() !== 'win32' });
 let finished = false;
+// (on Windows the started chrome.exe can hand over to another browser process and exit; the real one is asked below)
+let browserPid = child.pid;
 const kill = () => {
-  try { if (platform() === 'win32') execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); else process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
+  for (const pid of new Set([browserPid, child.pid])) {
+    try { if (platform() === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); else process.kill(-pid, 'SIGKILL'); } catch { /* gone */ }
+  }
   try { rmSync(profile, { recursive: true, force: true }); } catch { /* locked: the temp folder is cleaned later */ }
 };
 process.on('exit', () => { if (!finished) kill(); });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
+// A force-stopped script (a tool timeout, Task Manager) runs no exit handler, so its browser kept running and filled
+// the memory. A small separate watchdog closes the browser and removes its profile as soon as this script is gone.
+const WATCHDOG = `const [parent, browser] = process.argv.slice(1, 3).map(Number), dir = process.argv[3];
+const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const timer = setInterval(() => {
+  if (!alive(browser)) { clearInterval(timer); return; }
+  if (alive(parent)) return;
+  clearInterval(timer);
+  try { if (process.platform === 'win32') require('child_process').execFileSync('taskkill', ['/PID', String(browser), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); else process.kill(-browser, 'SIGKILL'); } catch {}
+  setTimeout(() => { try { require('fs').rmSync(dir, { recursive: true, force: true }); } catch {} }, 1500);
+}, 1000);`;
+const startWatchdog = () => { try { spawn(process.execPath, ['-e', WATCHDOG, String(process.pid), String(browserPid), profile], { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the exit handler still closes the browser */ } };
+// A run never takes longer than 15 minutes: a hung page must not keep a browser open.
+setTimeout(() => { console.error('Stopped: the check took longer than 15 minutes.'); process.exit(2); }, 15 * 60000).unref();
 
 let port = null, wsPath = null;
 for (let i = 0; i < 150 && !port; i++) { await sleep(100); try { [port, wsPath] = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); } catch { /* not yet */ } }
@@ -83,6 +102,9 @@ await new Promise((ok, fail) => { socket.onopen = ok; socket.onerror = fail; });
 let id = 0; const pending = new Map(), listeners = [];
 socket.onmessage = message => { const data = JSON.parse(message.data); if (data.id && pending.has(data.id)) { pending.get(data.id)(data); pending.delete(data.id); } else listeners.forEach(l => l(data)); };
 const send = (method, params = {}, sessionId) => new Promise(done => { const n = ++id; pending.set(n, done); socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); });
+// the real browser process (to close it and everything it started), then the watchdog for it
+try { const main = (await Promise.race([send('SystemInfo.getProcessInfo'), sleep(5000)]))?.result?.processInfo?.find(p => p.type === 'browser'); if (main?.id) browserPid = main.id; } catch { /* keep child.pid */ }
+startWatchdog();
 
 const { targetId } = (await send('Target.createTarget', { url: 'about:blank' })).result;
 const { sessionId } = (await send('Target.attachToTarget', { targetId, flatten: true })).result;
@@ -178,6 +200,7 @@ try {
   report.errors = errors;
 } finally {
   writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 1));
+  try { await Promise.race([send('Browser.close'), sleep(2000)]); } catch { /* closing anyway below */ }
   try { socket.close(); } catch { /* closed */ }
   kill(); finished = true;
 }
