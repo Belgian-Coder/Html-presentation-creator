@@ -6587,6 +6587,90 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.category.special": "Special effects",
   "editor.category.mine": "My layouts",
   "fx.adjust": "Change the number",
+  "fx.set.section": "Effect",
+  "fx.set.tooFew": "Keep at least {min} lines here.",
+  "fx.set.tooMany": "Only the first {max} lines were kept.",
+  "fx.set.oneClickEach": "One per line, one click each.",
+  "fx.set.onePerLine": "One per line.",
+  "fx.set.value": "Number",
+  "fx.set.prefix": "Text before the number",
+  "fx.set.suffix": "Text after the number",
+  "fx.set.percent": "Value (0 to 100)",
+  "fx.set.unit": "Unit after the number",
+  "fx.set.slices": "Slices",
+  "fx.set.slicesNote": "One per line: label: number (2 to 6).",
+  "fx.set.table": "Table",
+  "fx.set.tableNote": "One row per line, cells split by | (or pasted from a spreadsheet). First row: the periods; first cell: the item.",
+  "fx.set.points": "Points",
+  "fx.set.pointsNote": "One per line: label: number, then | and words for a bubble (Mar: 31 | Launch).",
+  "fx.set.stages": "Stages",
+  "fx.set.stagesNote": "One per line: name: number, largest first (2 to 6). One click each.",
+  "fx.set.weeks": "Weeks",
+  "fx.set.levels": "Days",
+  "fx.set.levelsNote": "One week per line: 7 digits from 0 (none) to 4 (most).",
+  "fx.set.pins": "Pins",
+  "fx.set.pinsNote": "One per line: name | across % | down % (0 | 0 is the top left). One click each.",
+  "fx.set.tiles": "Tiles",
+  "fx.set.tilesNote": "One per line (2 to 5); the last line is the result.",
+  "fx.set.centre": "Centre",
+  "fx.set.branches": "Branches",
+  "fx.set.steps": "Steps",
+  "fx.set.layers": "Layers",
+  "fx.set.layersNote": "Top first, one per line: name | caption (3 to 6). The bottom layer comes first.",
+  "fx.set.above": "Above the water",
+  "fx.set.below": "Below the water",
+  "fx.set.aboveLabel": "Label above",
+  "fx.set.belowLabel": "Label below",
+  "fx.set.chips": "Chips",
+  "fx.set.chipsNote": "One per line, in click order: text | quadrant (1 top left, 2 top right, 3 bottom left, 4 bottom right).",
+  "fx.set.cards": "Cards",
+  "fx.set.cardsNote": "One per line: text | where it ends (todo, doing or done). Up to 6.",
+  "fx.set.core": "Core idea",
+  "fx.set.items": "Items",
+  "fx.set.orbitNote": "One per line: title | description (4 to 6). One click each.",
+  "fx.set.shape": "Shape",
+  "fx.set.shapeNote": "One line per stroke: x,y points from 0 to 100, split by spaces. Repeat the first point to close a shape.",
+  "fx.set.keyWord": "Key word",
+  "fx.set.stagger": "Time between words (ms)",
+  "fx.set.lines": "Lines",
+  "fx.set.boardNote": "One per line (1 to 4), up to 26 characters.",
+  "fx.set.words": "Words",
+  "fx.set.wordsNote": "One per line: word: size from 1 to 5.",
+  "fx.set.windowTitle": "Window title",
+  "fx.set.terminalNote": "A line starting with $ is a command (one click); the lines after it are its output.",
+  "fx.set.arguments": "Arguments",
+  "fx.set.balanceNote": "One per line, in click order: text | pro or con | weight 1 to 4.",
+  "fx.set.leftSide": "Left side",
+  "fx.set.rightSide": "Right side",
+  "fx.set.bestPlan": "Recommended plan",
+  "fx.set.rows": "Rows",
+  "fx.set.rankingNote": "Best first, one per line: name | note | starting place.",
+  "fx.set.url": "Web address",
+  "fx.set.messages": "Messages",
+  "fx.set.messagesNote": "One per line: me: text or them: text. One click each.",
+  "fx.set.notifications": "Notifications",
+  "fx.set.notificationsNote": "One per line: app | time | text. One click each.",
+  "fx.set.photos": "Captions",
+  "fx.set.photosNote": "One photo per line (1 to 8), one per click.",
+  "fx.set.minutes": "Minutes",
+  "fx.set.names": "Names",
+  "fx.set.wheelNote": "One per line (2 to 10).",
+  "fx.set.spins": "Spins (clicks)",
+  "fx.set.answers": "Answers",
+  "fx.set.answersNote": "One per line: answer: votes (2 to 5).",
+  "fx.set.emojis": "Emoji",
+  "fx.set.emojisNote": "Separated by spaces.",
+  "fx.set.showers": "Showers (clicks)",
+  "fx.set.checklistNote": "One per line, one tick per click.",
+  "fx.set.zoom": "Zoom into each spot (1.1 to 4)",
+  "fx.set.bursts": "Extra bursts (clicks)",
+  "fx.hint.liveNumber": "While presenting, hover the number to change it live (not saved).",
+  "fx.hint.barRace": "Each click moves to the next period; the clicks follow the number of periods.",
+  "fx.hint.kanban": "Every card starts in the first lane; each click moves one card one lane on.",
+  "fx.hint.ranking": "The rows start in their starting places; each click moves one row to its final place, from the last up.",
+  "fx.hint.timer": "Click once while presenting to start the clock; hover the ring to change the minutes first.",
+  "fx.hint.wheel": "Each click spins once; the result is the same in both windows.",
+  "fx.hint.poll": "While presenting, hover a row to type its votes live.",
   "editor.cancel": "Cancel",
   "editor.blankSlide": "Empty slide",
   "editor.blankTitle": "New slide",
@@ -10897,6 +10981,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        adjust: { read(element), write(element, value), min, max, step, label }
                                          a number the presenter can change on the slide while presenting (− and + or
                                          typing): not saved; the other window follows
+       settings, hint                    fields for the editor's Element tab (Effect section): see EFFECT SETTINGS
+                                         after EFFECTS END
      The live element gets class fx-live: its CSS plays only under .fx-live. A still copy is built again from scratch,
      then loses fx-live and the − + bar. The editor's canvas never runs effects: it shows the HTML as written.
      enter comes before the first step; info.showEndState is true when the slide came with Back.
@@ -14504,6 +14590,504 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
   /* ==== EFFECTS END ==== */
+
+  /* ==== EFFECT SETTINGS: the fields of an effect in the editor's Element tab (section Effect) ====
+     effectSettings(name, [setting, …], hint) puts `settings` (and `hint`, a ui key shown above them) on that effect's
+     object in `effects`. A setting: { key, label (ui key), note (ui key, optional), type, read(element), write(element, value) }
+       type 'number' or 'clicks': min, max (step); value a number    'text': value a short text
+       type 'list': one item per line; read gives and write gets an array of lines; min, max lines
+       type 'choice': options(element) gives [value, text] pairs; value a text
+     write changes only the authored markup (texts, attributes, list items, click markers), never the run-time parts;
+     the editor calls it on its canvas inside one undo step and draws the slide again. */
+
+  /** The text of a node with its spaces tidied ('' for none). */
+  function fxText(node) { return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  /** Writes `text` into a node: its text node takes it; an unchanged text is left alone (its formatting stays). */
+  function fxSetText(node, text) {
+    if (!node || fxText(node) === text) return;
+    const textNodes = Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE);
+    if (node.children.length || !textNodes.length) { node.textContent = text; return; }
+    textNodes[0].nodeValue = text;
+    textNodes.slice(1).forEach(child => child.remove());
+  }
+  /** A line cut at each | into trimmed parts. */
+  function fxParts(line) { return String(line).split('|').map(part => part.trim()); }
+  /** "label: value" as [label, value], cut at the last colon (no colon: no value). */
+  function fxPair(line) {
+    const cut = String(line).lastIndexOf(':');
+    return cut < 0 ? [String(line).trim(), ''] : [line.slice(0, cut).trim(), line.slice(cut + 1).trim()];
+  }
+  /** Makes the elements `items` as many as `lines` (extra ones go, new ones are copies of the last), then fill(item, line, index) each; gives the items. */
+  function fxWriteItems(items, lines, fill) {
+    if (!items.length) return [];
+    const model = items[items.length - 1];
+    const gap = model.previousSibling && model.previousSibling.nodeType === Node.TEXT_NODE && !model.previousSibling.nodeValue.trim() ? model.previousSibling.nodeValue : '';
+    const kept = items.slice(0, Math.max(1, lines.length));
+    while (kept.length < lines.length) {
+      const copy = model.cloneNode(true);
+      kept[kept.length - 1].after(copy);
+      if (gap) copy.before(model.ownerDocument.createTextNode(gap));   // (the same line break and indent as the others)
+      kept.push(copy);
+    }
+    items.slice(kept.length).forEach(item => {
+      if (item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.nodeValue.trim()) item.previousSibling.remove();
+      item.remove();
+    });
+    kept.forEach((item, index) => { if (index < lines.length) fill(item, lines[index], index); });
+    return kept;
+  }
+  /** The click of the first of `items` (1 when it has none). */
+  function fxFirstStep(items) { return (items.length && Number(items[0].getAttribute('data-reveal-step'))) || 1; }
+  /** Numbers the clicks of `items` one after another, from `first`. */
+  function fxNumberSteps(items, first) { items.forEach((item, index) => item.setAttribute('data-reveal-step', first + index)); }
+  /** A list of plain texts: the items `itemSelector` (their text in `textSelector`, or themselves); `steps`: one click each. */
+  function fxListSetting(key, label, note, itemSelector, options) {
+    const { min = 1, max = 12, textSelector = '', steps = false } = options || {};
+    const items = el => Array.from(el.querySelectorAll(itemSelector));
+    const textOf = item => (textSelector && item.querySelector(textSelector)) || item;
+    return {
+      key, label, note, type: 'list', min, max,
+      read: el => items(el).map(item => fxText(textOf(item))),
+      write(el, lines) {
+        const old = items(el), first = fxFirstStep(old);
+        const kept = fxWriteItems(old, lines, (item, line) => fxSetText(textOf(item), line));
+        if (steps) fxNumberSteps(kept, first);
+      },
+    };
+  }
+  /** A short text: the text of `selector` inside the effect. */
+  function fxTextSetting(key, label, selector) {
+    return { key, label, type: 'text', read: el => fxText(el.querySelector(selector)), write: (el, text) => fxSetText(el.querySelector(selector), text) };
+  }
+  /** A short text kept in an attribute of the element `selector` (the effect itself when it is ''). */
+  function fxAttributeSetting(key, label, selector, attribute) {
+    const target = el => (selector ? el.querySelector(selector) : el);
+    return {
+      key, label, type: 'text',
+      read: el => (target(el) ? target(el).getAttribute(attribute) || '' : ''),
+      write(el, text) { if (target(el)) target(el).setAttribute(attribute, text); },
+    };
+  }
+  /** The number an effect lets the presenter change (its `adjust`), here written into the file. */
+  function fxAdjustSetting(name, label) {
+    const adjust = (effects.find(effect => effect.name === name) || {}).adjust;
+    return { key: 'value', label, type: 'number', min: adjust.min, max: adjust.max, step: adjust.step || 1, read: el => adjust.read(el), write: (el, value) => adjust.write(el, value) };
+  }
+  /** How many clicks an effect has, when each click is an empty marker `selector` (data-reveal-step 1, 2, 3 …). */
+  function fxClicksSetting(label, selector, className, max) {
+    return {
+      key: 'clicks', label, type: 'clicks', min: 1, max,
+      read: el => el.querySelectorAll(selector).length,
+      write(el, count) {
+        let markers = Array.from(el.querySelectorAll(selector));
+        if (!markers.length) {   // (all taken out by hand: a new one)
+          const marker = el.ownerDocument.createElement('span');
+          if (className) marker.className = className;
+          el.appendChild(marker);
+          markers = [marker];
+        }
+        fxNumberSteps(fxWriteItems(markers, new Array(count).fill(''), () => {}), 1);
+      },
+    };
+  }
+  /** A small text next to `anchor` (made with `tag` and `className` when needed, taken away when emptied). */
+  function fxOptionalText(anchor, node, tag, className, text, before) {
+    if (!text) { if (node) node.remove(); return; }
+    if (!node) {
+      if (!anchor) return;
+      node = anchor.ownerDocument.createElement(tag);
+      if (className) node.className = className;
+      if (before) anchor.before(node); else anchor.after(node);
+    }
+    fxSetText(node, text);
+  }
+  /** Gives the effect `name` its settings and hint (see above). */
+  function effectSettings(name, settings, hint) {
+    const effect = effects.find(item => item.name === name);
+    if (!effect) return;
+    effect.settings = settings;
+    if (hint) effect.hint = hint;
+  }
+
+  // the pyramid is CSS only; it is listed for its settings (its CSS does not use fx-live)
+  effects.push({ name: 'pyramid', selector: '.fx-pyramid' });
+
+  effectSettings('odometer', [
+    fxAdjustSetting('odometer', 'fx.set.value'),
+    { key: 'prefix', label: 'fx.set.prefix', type: 'text', read: el => fxText(el.querySelector('.fx-odometer-prefix')),
+      write: (el, text) => fxOptionalText(el.querySelector('.fx-odometer-value'), el.querySelector('.fx-odometer-prefix'), 'span', 'fx-odometer-prefix', text, true) },
+    { key: 'suffix', label: 'fx.set.suffix', type: 'text', read: el => fxText(el.querySelector('.fx-odometer-suffix')),
+      write: (el, text) => fxOptionalText(el.querySelector('.fx-odometer-value'), el.querySelector('.fx-odometer-suffix'), 'span', 'fx-odometer-suffix', text, false) },
+  ], 'fx.hint.liveNumber');
+
+  effectSettings('donut', [{
+    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6,
+    read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
+    write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
+      const [label, value] = fxPair(line);
+      fxSetText(item.querySelector('b'), label);
+      fxSetText(item.querySelector('span'), value || '0');
+    }),
+  }]);
+
+  effectSettings('bar-race', [{
+    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13,
+    read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(fxText).join(' | ')),
+    write(el, lines) {
+      fxWriteItems(Array.from(el.querySelectorAll('table tr')), lines, (row, line, index) => {
+        const texts = line.includes('\t') ? line.split('\t').map(part => part.trim()) : fxParts(line);   // (pasted from a spreadsheet: tabs)
+        const cells = Array.from(row.children);
+        texts.forEach((text, column) => {
+          const tag = index === 0 || column === 0 ? 'th' : 'td';   // the first row and the first column are names
+          let cell = cells[column];
+          if (!cell || cell.tagName.toLowerCase() !== tag) {
+            const fresh = row.ownerDocument.createElement(tag);
+            if (cell) cell.replaceWith(fresh); else row.appendChild(fresh);
+            cell = fresh;
+          }
+          fxSetText(cell, text);
+        });
+        cells.slice(texts.length).forEach(cell => cell.remove());
+      });
+    },
+  }], 'fx.hint.barRace');
+
+  effectSettings('waffle', [fxAdjustSetting('waffle', 'fx.set.percent')], 'fx.hint.liveNumber');
+
+  effectSettings('gauge', [
+    fxAdjustSetting('gauge', 'fx.set.percent'),
+    { key: 'unit', label: 'fx.set.unit', type: 'text', read: el => fxText(el.querySelector('.fx-gauge-value small')),
+      write: (el, text) => fxOptionalText(el.querySelector('.fx-gauge-value b'), el.querySelector('.fx-gauge-value small'), 'small', '', text, false) },
+  ], 'fx.hint.liveNumber');
+
+  effectSettings('line-draw', [{
+    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16,
+    read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(item =>
+      fxText(item.querySelector('span')) + ': ' + fxText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
+    write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
+      const parts = fxParts(line), [label, value] = fxPair(parts[0]), callout = parts.slice(1).join(' ').trim();
+      fxSetText(item.querySelector('span'), label);
+      fxSetText(item.querySelector('b'), value || '0');
+      if (callout) item.setAttribute('data-callout', callout); else item.removeAttribute('data-callout');
+    }),
+  }]);
+
+  effectSettings('funnel', [{
+    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6,
+    read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
+      fxNumberSteps(fxWriteItems(old, lines, (item, line) => {
+        const [label, value] = fxPair(line);
+        fxSetText(item.querySelector('b'), label);
+        fxSetText(item.querySelector('span'), value || '0');
+      }), first);
+    },
+  }]);
+
+  /** The heatmap's digits (0 to 4, one per day). */
+  const heatmapDigits = el => (el.getAttribute('data-levels') || '').replace(/[^0-4]/g, '');
+  effectSettings('heatmap', [
+    { key: 'weeks', label: 'fx.set.weeks', type: 'number', min: 1, max: 53,
+      read: el => Math.max(1, Math.ceil(heatmapDigits(el).length / 7)),
+      write: (el, weeks) => el.setAttribute('data-levels', (heatmapDigits(el) + '0'.repeat(weeks * 7)).slice(0, weeks * 7)) },
+    { key: 'levels', label: 'fx.set.levels', note: 'fx.set.levelsNote', type: 'list', min: 1, max: 53,
+      read: el => heatmapDigits(el).match(/.{1,7}/g) || [],
+      write: (el, lines) => el.setAttribute('data-levels', lines.map(line => {   // a short line is one week: filled up with 0
+        const digits = line.replace(/[^0-4]/g, '');
+        return digits.padEnd(Math.max(1, Math.ceil(digits.length / 7)) * 7, '0');
+      }).join('')) },
+  ]);
+
+  effectSettings('map-pins', [{
+    key: 'pins', label: 'fx.set.pins', note: 'fx.set.pinsNote', type: 'list', min: 1, max: 12,
+    read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(pin =>
+      [fxText(pin), parseFloat(pin.style.getPropertyValue('--x')) || 0, parseFloat(pin.style.getPropertyValue('--y')) || 0].join(' | ')),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll(':scope > ul > li')), first = fxFirstStep(old);
+      fxNumberSteps(fxWriteItems(old, lines, (pin, line) => {
+        const [name, x, y] = fxParts(line);
+        fxSetText(pin, name);
+        if (Number.isFinite(parseFloat(x))) pin.style.setProperty('--x', clamp(parseFloat(x), 0, 100) + '%');
+        if (Number.isFinite(parseFloat(y))) pin.style.setProperty('--y', clamp(parseFloat(y), 0, 100) + '%');
+      }), first);
+    },
+  }]);
+
+  effectSettings('equation', [{
+    key: 'tiles', label: 'fx.set.tiles', note: 'fx.set.tilesNote', type: 'list', min: 2, max: 5,
+    read: el => Array.from(el.querySelectorAll(':scope > li')).map(fxText),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll(':scope > li'));
+      const resultStep = (old.length && old[old.length - 1].getAttribute('data-reveal-step')) || '2';
+      const kept = fxWriteItems(old, lines, (tile, line) => fxSetText(tile, line));
+      kept.forEach((tile, index) => { if (index === kept.length - 1) tile.setAttribute('data-reveal-step', resultStep); else tile.removeAttribute('data-reveal-step'); });   // the last tile is the result
+    },
+  }]);
+
+  effectSettings('mind-map', [
+    fxTextSetting('centre', 'fx.set.centre', '.mm-center'),
+    fxListSetting('topics', 'fx.set.branches', 'fx.set.oneClickEach', '.mm-topics > li', { min: 2, max: 8, steps: true }),
+  ]);
+
+  effectSettings('cycle', [
+    fxTextSetting('centre', 'fx.set.centre', '.cy-center'),
+    fxListSetting('steps', 'fx.set.steps', 'fx.set.oneClickEach', '.cy-steps > li', { min: 3, max: 8, steps: true }),
+  ]);
+
+  effectSettings('pyramid', [{
+    key: 'layers', label: 'fx.set.layers', note: 'fx.set.layersNote', type: 'list', min: 3, max: 6,
+    read: el => Array.from(el.querySelectorAll(':scope > li')).map(layer => {
+      const note = fxText(layer.querySelector('.note'));
+      return fxText(layer.querySelector('.layer') || layer) + (note ? ' | ' + note : '');
+    }),
+    write(el, lines) {
+      const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > li')), lines, (layer, line) => {
+        const parts = fxParts(line), name = layer.querySelector('.layer');
+        fxSetText(name || layer, parts[0]);
+        if (name) fxOptionalText(name, layer.querySelector('.note'), 'span', 'note', parts.slice(1).join(' ').trim(), false);
+      });
+      kept.forEach((layer, index) => layer.setAttribute('data-reveal-step', kept.length - index));   // the bottom layer comes first
+    },
+  }]);
+
+  effectSettings('iceberg', [
+    fxListSetting('above', 'fx.set.above', '', '.fx-above > li', { min: 1, max: 6 }),
+    fxListSetting('below', 'fx.set.below', '', '.fx-below > li', { min: 1, max: 8 }),
+    fxAttributeSetting('aboveLabel', 'fx.set.aboveLabel', '.fx-above', 'data-label'),
+    fxAttributeSetting('belowLabel', 'fx.set.belowLabel', '.fx-below', 'data-label'),
+  ]);
+
+  /** The matrix's chips in click order. */
+  const matrixChips = el => Array.from(el.querySelectorAll('.fx-chip')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
+  effectSettings('matrix', [{
+    key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12,
+    read: el => matrixChips(el).map(chip => fxText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
+    write(el, lines) {
+      const old = matrixChips(el), first = fxFirstStep(old);
+      const kept = fxWriteItems(old, lines, (chip, line) => fxSetText(chip, fxParts(line)[0]));
+      kept.forEach((chip, index) => {   // into its quadrant, in the order of the lines
+        const wanted = parseInt(fxParts(lines[index])[1], 10);
+        const quadrant = (wanted >= 1 && wanted <= 4 && el.querySelector('.fx-quad[data-quadrant="' + wanted + '"]')) || chip.closest('.fx-quad');
+        if (quadrant) quadrant.appendChild(chip);
+        chip.setAttribute('data-reveal-step', first + index);
+      });
+    },
+  }]);
+
+  /** A lane typed by its name or number (todo, doing, done; 1, 2, 3); '' when it is none. */
+  const kanbanLane = text => ({ 'todo': 'todo', 'to do': 'todo', '1': 'todo', 'doing': 'doing', '2': 'doing', 'done': 'done', '3': 'done' })[String(text).toLowerCase().trim()] || '';
+  effectSettings('kanban', [{
+    key: 'cards', label: 'fx.set.cards', note: 'fx.set.cardsNote', type: 'list', min: 1, max: 6,
+    read: el => Array.from(el.querySelectorAll('.fx-cards > .fx-card')).map(card => {
+      const path = (card.getAttribute('data-path') || 'todo').trim().split(/\s+/);
+      return fxText(card.querySelector('span') || card) + ' | ' + path[path.length - 1];
+    }),
+    write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-cards > .fx-card')), lines, (card, line) => {
+      const [text, laneText] = fxParts(line), lane = kanbanLane(laneText || '');
+      fxSetText(card.querySelector('span') || card, text);
+      const path = (card.getAttribute('data-path') || 'todo').trim().split(/\s+/);
+      if (lane && path[path.length - 1] !== lane) card.setAttribute('data-path', ['todo', 'doing', 'done'].slice(0, ['todo', 'doing', 'done'].indexOf(lane) + 1).join(' '));   // (a path of your own that ends there stays)
+    }),
+  }], 'fx.hint.kanban');
+
+  effectSettings('orbit', [
+    fxTextSetting('core', 'fx.set.core', '.fx-core'),
+    { key: 'items', label: 'fx.set.items', note: 'fx.set.orbitNote', type: 'list', min: 4, max: 6,
+      read: el => Array.from(el.querySelectorAll('.fx-items > li')).map(item => fxText(item.querySelector('b')) + ' | ' + fxText(item.querySelector('span'))),
+      write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-items > li')), lines, (item, line) => {
+        const parts = fxParts(line);
+        fxSetText(item.querySelector('b'), parts[0]);
+        fxSetText(item.querySelector('span'), parts.slice(1).join(' ').trim());
+      }) },
+  ]);
+
+  effectSettings('constellation', [{
+    key: 'shape', label: 'fx.set.shape', note: 'fx.set.shapeNote', type: 'list', min: 1, max: 20,
+    read: el => (el.getAttribute('data-points') || '').split(';').map(line => line.trim()).filter(Boolean),
+    write: (el, lines) => el.setAttribute('data-points', lines.map(line => line.replace(/\s*,\s*/g, ',').split(/\s+/)
+      .filter(pair => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(pair)).join(' ')).filter(Boolean).join('; ')),
+  }]);
+
+  effectSettings('kinetic', [
+    fxTextSetting('key', 'fx.set.keyWord', '.key'),
+    { key: 'stagger', label: 'fx.set.stagger', type: 'number', min: 80, max: 2000, step: 10,
+      read: el => Math.round(parseFloat(el.style.getPropertyValue('--split-stagger')) || 420),
+      write: (el, ms) => el.style.setProperty('--split-stagger', ms + 'ms') },
+  ]);
+
+  effectSettings('split-flap', [fxListSetting('lines', 'fx.set.lines', 'fx.set.boardNote', ':scope > p', { min: 1, max: 4 })]);
+
+  effectSettings('word-cloud', [{
+    key: 'words', label: 'fx.set.words', note: 'fx.set.wordsNote', type: 'list', min: 3, max: 30,
+    read: el => Array.from(el.querySelectorAll(':scope > li')).map(word => fxText(word) + ': ' + (word.getAttribute('data-weight') || '3')),
+    write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > li')), lines, (word, line) => {
+      const [text, weight] = fxPair(line), number = parseInt(weight, 10);
+      fxSetText(word, weight && !Number.isFinite(number) ? line.trim() : text);   // (a colon in the word itself)
+      if (Number.isFinite(number)) word.setAttribute('data-weight', clamp(number, 1, 5));
+    }),
+  }]);
+
+  effectSettings('terminal', [
+    fxTextSetting('title', 'fx.set.windowTitle', '.fx-term-title'),
+    { key: 'lines', label: 'fx.set.lines', note: 'fx.set.terminalNote', type: 'list', min: 1, max: 16,
+      read: el => Array.from(el.querySelectorAll('.fx-term-body > p')).map(line => (line.classList.contains('cmd') ? '$ ' : '') + fxText(line)),
+      write(el, lines) {
+        const old = Array.from(el.querySelectorAll('.fx-term-body > p')), first = fxFirstStep(old);
+        let step = first - 1;
+        fxWriteItems(old, lines, (row, line) => {   // a command is a click; its output lines come with it
+          const command = line.startsWith('$');
+          if (command) step++;
+          row.classList.toggle('cmd', command);
+          row.classList.toggle('out', !command);
+          row.setAttribute('data-reveal-step', Math.max(first, step));
+          fxSetText(row, command ? line.slice(1).trim() : line);
+        });
+      } },
+  ]);
+
+  /** The balance's items in click order. */
+  const balanceItems = el => Array.from(el.querySelectorAll('.bal-item')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
+  effectSettings('balance', [{
+    key: 'items', label: 'fx.set.arguments', note: 'fx.set.balanceNote', type: 'list', min: 1, max: 10,
+    read: el => balanceItems(el).map(item => [fxText(item), item.closest('.bal-cons') ? 'con' : 'pro', item.getAttribute('data-weight') || '1'].join(' | ')),
+    write(el, lines) {
+      const old = balanceItems(el), first = fxFirstStep(old);
+      const kept = fxWriteItems(old, lines, (item, line) => fxSetText(item, fxParts(line)[0]));
+      kept.forEach((item, index) => {
+        const [, side, weight] = fxParts(lines[index]);
+        const pan = /^(con|cons|-|right)$/i.test(side || '') ? '.bal-cons .bal-load' : /^(pro|pros|\+|left)$/i.test(side || '') ? '.bal-pros .bal-load' : '';
+        const load = pan ? el.querySelector(pan) : item.parentElement;
+        if (load) load.appendChild(item);
+        if (Number.isFinite(parseInt(weight, 10))) item.setAttribute('data-weight', clamp(parseInt(weight, 10), 1, 4));
+        item.setAttribute('data-reveal-step', first + index);
+      });
+    },
+  }]);
+
+  effectSettings('versus', [
+    fxListSetting('left', 'fx.set.leftSide', 'fx.set.onePerLine', '.vs-left ul > li', { min: 1, max: 5 }),
+    fxListSetting('right', 'fx.set.rightSide', 'fx.set.onePerLine', '.vs-right ul > li', { min: 1, max: 5 }),
+  ]);
+
+  effectSettings('plans', [{
+    key: 'best', label: 'fx.set.bestPlan', type: 'choice',
+    options: el => Array.from(el.querySelectorAll(':scope > .plan')).map((plan, index) => [String(index + 1), fxText(plan.querySelector('h3')) || String(index + 1)]),
+    read: el => String(Array.from(el.querySelectorAll(':scope > .plan')).findIndex(plan => plan.classList.contains('plan-best')) + 1),
+    write(el, value) {   // class plan-best, the click and the ribbon move to the chosen card
+      const plans = Array.from(el.querySelectorAll(':scope > .plan'));
+      const target = plans[Number(value) - 1], old = plans.find(plan => plan.classList.contains('plan-best'));
+      if (!target || target === old) return;
+      const step = (old && old.getAttribute('data-reveal-step')) || '1', ribbon = el.querySelector('.plan-ribbon');
+      if (old) { old.classList.remove('plan-best'); old.removeAttribute('data-reveal-step'); }
+      target.classList.add('plan-best');
+      target.setAttribute('data-reveal-step', step);
+      const card = target.querySelector('.plan-card') || target;
+      if (ribbon) card.insertBefore(ribbon, card.firstChild);
+    },
+  }]);
+
+  effectSettings('ranking', [{
+    key: 'rows', label: 'fx.set.rows', note: 'fx.set.rankingNote', type: 'list', min: 2, max: 8,
+    read: el => Array.from(el.querySelectorAll('.rank-row')).map(row => [fxText(row.querySelector('.rank-name')), fxText(row.querySelector('.rank-note')), row.getAttribute('data-start') || ''].join(' | ')),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll('.rank-row'));
+      const together = old.length > 1 && old.every(row => row.getAttribute('data-reveal-step') === old[0].getAttribute('data-reveal-step'));   // all placed on one click
+      const kept = fxWriteItems(old, lines, (row, line) => {
+        const parts = fxParts(line);
+        fxSetText(row.querySelector('.rank-name'), parts[0]);
+        fxSetText(row.querySelector('.rank-note'), parts[1] || '');
+      });
+      const count = kept.length, used = new Set(), wanted = [];
+      lines.forEach(line => {   // a start place as typed (1 to the number of rows, each once), else 0
+        const start = parseInt(fxParts(line)[2], 10);
+        const fits = start >= 1 && start <= count && !used.has(start);
+        if (fits) used.add(start);
+        wanted.push(fits ? start : 0);
+      });
+      kept.forEach((row, index) => {   // no start place: the first free one; the last row moves first
+        let start = wanted[index];
+        for (let place = 1; !start; place++) if (!used.has(place)) { start = place; used.add(place); }
+        row.setAttribute('data-start', start);
+        row.setAttribute('data-reveal-step', together ? old[0].getAttribute('data-reveal-step') : count - index);
+      });
+    },
+  }], 'fx.hint.ranking');
+
+  effectSettings('browser', [fxTextSetting('url', 'fx.set.url', '.fx-url')]);
+
+  effectSettings('chat', [{
+    key: 'messages', label: 'fx.set.messages', note: 'fx.set.messagesNote', type: 'list', min: 1, max: 12,
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-msg')).map(message => (message.classList.contains('me') ? 'me' : 'them') + ': ' + fxText(message.querySelector('.fx-bubble'))),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll(':scope > .fx-msg')), first = fxFirstStep(old);
+      const avatars = {};   // each side's avatar, for a message that changes side
+      ['me', 'them'].forEach(side => { const own = old.find(message => message.classList.contains(side)); if (own && own.querySelector('.fx-avatar')) avatars[side] = own.querySelector('.fx-avatar').cloneNode(true); });
+      fxNumberSteps(fxWriteItems(old, lines, (message, line) => {
+        const match = /^\s*(me|them)\s*:\s*(.*)$/i.exec(line);
+        const side = match ? match[1].toLowerCase() : message.classList.contains('me') ? 'me' : 'them';
+        if (!message.classList.contains(side)) {
+          message.classList.remove('me', 'them');
+          message.classList.add(side);
+          const avatar = message.querySelector('.fx-avatar');
+          if (avatar && avatars[side]) avatar.replaceWith(avatars[side].cloneNode(true));
+        }
+        fxSetText(message.querySelector('.fx-bubble'), match ? match[2].trim() : line);
+      }), first);
+    },
+  }]);
+
+  effectSettings('notifications', [{
+    key: 'notes', label: 'fx.set.notifications', note: 'fx.set.notificationsNote', type: 'list', min: 1, max: 6,
+    read: el => Array.from(el.querySelectorAll(':scope > .fx-note')).map(note => [fxText(note.querySelector('.fx-note-top b')), fxText(note.querySelector('.fx-note-top small')), fxText(note.querySelector('.fx-note-body p'))].join(' | ')),
+    write(el, lines) {
+      const old = Array.from(el.querySelectorAll(':scope > .fx-note')), first = fxFirstStep(old);
+      fxNumberSteps(fxWriteItems(old, lines, (note, line) => {
+        const parts = fxParts(line), app = note.querySelector('.fx-note-top b'), icon = note.querySelector('.fx-icon');
+        if (parts.length < 3) { fxSetText(note.querySelector('.fx-note-body p'), parts.join(' ')); return; }   // (only a text)
+        if (app && fxText(app) !== parts[0] && icon && !icon.children.length && parts[0]) fxSetText(icon, parts[0].charAt(0).toUpperCase());   // a letter icon follows the app
+        fxSetText(app, parts[0]);
+        fxSetText(note.querySelector('.fx-note-top small'), parts[1]);
+        fxSetText(note.querySelector('.fx-note-body p'), parts.slice(2).join(' | '));
+      }), first);
+    },
+  }]);
+
+  effectSettings('photo-pile', [fxListSetting('captions', 'fx.set.photos', 'fx.set.photosNote', ':scope > .fx-photo', { min: 1, max: 8, textSelector: 'figcaption', steps: true })]);
+
+  effectSettings('timer', [fxAdjustSetting('timer', 'fx.set.minutes')], 'fx.hint.timer');
+
+  effectSettings('wheel', [
+    fxListSetting('names', 'fx.set.names', 'fx.set.wheelNote', '.wheel-names > li', { min: 2, max: 10 }),
+    fxClicksSetting('fx.set.spins', '.wheel-spin', 'wheel-spin', 20),
+  ], 'fx.hint.wheel');
+
+  effectSettings('poll', [{   // (an effect element is one answer row: the setting works on all the rows of its list)
+    key: 'answers', label: 'fx.set.answers', note: 'fx.set.answersNote', type: 'list', min: 2, max: 5,
+    read: el => Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')).map(row => fxText(row.querySelector('.poll-label')) + ': ' + fxText(row.querySelector('.poll-votes'))),
+    write: (el, lines) => fxWriteItems(Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')), lines, (row, line) => {
+      const [label, votes] = fxPair(line);
+      fxSetText(row.querySelector('.poll-label'), label);
+      fxSetText(row.querySelector('.poll-votes'), String(Math.max(0, parseInt(votes, 10) || 0)));
+    }),
+  }], 'fx.hint.poll');
+
+  effectSettings('emoji-rain', [
+    { key: 'emojis', label: 'fx.set.emojis', note: 'fx.set.emojisNote', type: 'text',
+      read: el => (el.getAttribute('data-emojis') || '').trim(),
+      write(el, text) { const list = text.split(/\s+/).filter(Boolean).join(' '); if (list) el.setAttribute('data-emojis', list); } },
+    fxClicksSetting('fx.set.showers', '.rain-go', 'rain-go', 20),
+  ]);
+
+  effectSettings('checklist', [fxListSetting('items', 'fx.set.items', 'fx.set.checklistNote', '.big-list > li', { min: 1, max: 10, textSelector: ':scope > span', steps: true })]);
+
+  effectSettings('zoom-detail', [{
+    key: 'zoom', label: 'fx.set.zoom', type: 'number', min: 1.1, max: 4, step: 0.05,
+    read: el => parseFloat((el.querySelector('.zd-spot[data-zoom-in]') || { getAttribute: () => '' }).getAttribute('data-zoom-in')) || 1.35,
+    write: (el, level) => el.querySelectorAll('.zd-spot').forEach(spot => spot.setAttribute('data-zoom-in', String(Math.round(level * 100) / 100))),
+  }]);
+
+  effectSettings('fireworks', [fxClicksSetting('fx.set.bursts', ':scope > span[data-reveal-step]', '', 10)]);
 
   const slideComponents = {
     /** At start-up: draws the QR codes and charts, and listens for agenda clicks. */
@@ -21757,6 +22341,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           field('editor.agendaGoto', '<select data-element-field="goto">' + slideOptions(element.getAttribute('data-goto') || '') + '</select>') +
           field('editor.agendaUntil', '<select data-element-field="until">' + slideOptions(element.getAttribute('data-until') || '') + '</select>', ui('editor.agendaUntilNote'));
       }
+      html += editorEffects.sectionHtml(element, disabled);   // an effect's own fields (Effect section)
       const table = element.closest('table.data-table');   // a table (or a cell of it): rows and columns
       if (table && this.scene.contains(table)) {
         const tableButton = (action, label) => '<button data-action="' + action + '"' + disabled + ' data-ui="' + label + '"></button>';
@@ -21905,6 +22490,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = this.selected;
       if (!element) return;
       if (input.dataset.keyframe !== undefined || input.dataset.animField) { this.changeAnimation(input); return; }
+      if (input.dataset.fxSetting) { editorEffects.apply(input); return; }   // a field of the Effect section
       const field = input.dataset.elementField;
       if (!field) return;
       if (['free', '--x', '--y', '--w', '--h'].includes(field) && editorLayers.refuses([element])) { editor.renderPanel(); return; }
@@ -22733,6 +23319,73 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         selection.removeAllRanges();
         selection.addRange(range);
       }
+    },
+  };
+
+  /* ---- Effect settings (Element tab › Effect): the fields an effect declares in `settings` (section 7, EFFECT SETTINGS) ----
+     Shown when the selected element is an effect, is inside one, or holds one as a direct child (a poll's list). A change
+     runs the setting's write on the canvas in one undo step; the slide is then drawn again from the file. */
+  const editorEffects = {
+    /** The effect with settings and its element for `element`: itself or the nearest one around it, else a direct child. */
+    find(element) {
+      const scene = editorCanvas.scene;
+      if (!element || !scene || !scene.contains(element)) return null;
+      const withSettings = effects.filter(effect => effect.settings && effect.settings.length);
+      for (let node = element; node && node !== scene; node = node.parentElement) {
+        const effect = withSettings.find(item => node.matches(item.selector));
+        if (effect) return { effect, element: node };
+      }
+      for (const child of element.children) {
+        const effect = withSettings.find(item => child.matches(item.selector));
+        if (effect) return { effect, element: child };
+      }
+      return null;
+    },
+    /** The Effect section of the Element tab ('' when the selection is no effect with settings). */
+    sectionHtml(element, disabled) {
+      const found = this.find(element);
+      if (!found) return '';
+      const { effect, element: host } = found;
+      let html = '<h4 data-ui="fx.set.section"></h4>' + (effect.hint ? '<p class="editor-note is-tip">' + escapeHtml(ui(effect.hint)) + '</p>' : '');
+      effect.settings.forEach(setting => {
+        const value = runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.read(host), null);
+        if (value === null || value === undefined) return;
+        const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + disabled;
+        let input;
+        if (setting.type === 'list') {
+          input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + '>' + escapeHtml(value.join('\n')) + '</textarea>';
+        } else if (setting.type === 'choice') {
+          input = '<select' + attributes + '>' + setting.options(host).map(([optionValue, text]) =>
+            '<option value="' + escapeHtml(optionValue) + '"' + (optionValue === String(value) ? ' selected' : '') + '>' + escapeHtml(text) + '</option>').join('') + '</select>';
+        } else if (setting.type === 'number' || setting.type === 'clicks') {
+          input = '<input type="number" min="' + setting.min + '" max="' + setting.max + '" step="' + (setting.step || 1) + '" value="' + escapeHtml(String(value)) + '"' + attributes + '>';
+        } else {
+          input = '<input type="text" value="' + escapeHtml(String(value)) + '"' + attributes + '>';
+        }
+        html += editor.field(setting.label, input, setting.note ? ui(setting.note) : '');
+      });
+      return html;
+    },
+    /** A field changed: the value is checked, then written by its setting (one undo step) and the slide drawn again. */
+    apply(input) {
+      const found = this.find(editorCanvas.selected);
+      const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
+      if (!setting || editorCanvas.locked()) return;
+      let value = input.value;
+      if (setting.type === 'number' || setting.type === 'clicks') {
+        const number = parseFloat(value);
+        if (!Number.isFinite(number)) { showToast(ui('editor.badNumber')); editor.renderPanel(); return; }
+        value = clamp((setting.step || 1) < 1 ? Math.round(number * 100) / 100 : Math.round(number), setting.min, setting.max);
+      } else if (setting.type === 'list') {
+        value = String(value).split('\n').map(line => line.trim()).filter(Boolean);
+        if (value.length < setting.min) { showToast(ui('fx.set.tooFew', { min: setting.min })); editor.renderPanel(); return; }
+        if (value.length > setting.max) { showToast(ui('fx.set.tooMany', { max: setting.max })); value = value.slice(0, setting.max); }
+      } else {
+        value = String(value).trim();
+      }
+      const before = runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.read(found.element), null);
+      if (JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
+      editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.write(found.element, value)), { rerender: true });
     },
   };
   /* ===========================================================================
