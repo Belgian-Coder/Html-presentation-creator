@@ -170,6 +170,10 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides.
 
+**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. **Go to** shows it; **Fix** repairs it where it can (Ctrl+Z takes it back).
+
+**Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When any text does not fit, the Element tab says so: **Shrink to fit** makes it smaller, and for a list **Split slide** moves the second half of the points to a new slide right after it.
+
 **Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. Until you save, a draft is kept in the browser.
 
 **Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them with a picture of the first slide: **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.

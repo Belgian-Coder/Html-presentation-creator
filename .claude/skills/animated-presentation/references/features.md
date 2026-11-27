@@ -88,7 +88,7 @@ Without a selection, Bold sets `font-weight: 700` (or `400`) on the whole elemen
 | Box | `background-color: color-mix(in srgb, var(--color-accent) 16%, transparent)` (also teal, `var(--color-surface)`, `var(--color-accent)` with `color: var(--color-background)`, `transparent`); frosted: surface 45 % plus `backdrop-filter: blur(14px)` |
 | Shadow, opacity | `--element-shadow: drop-shadow(0 6px 14px rgb(0 0 0 / .35))` (`0 14px 30px rgb(0 0 0 / .6)`; glow `0 0 18px color-mix(in srgb, var(--color-accent) 65%, transparent)`); `--element-opacity: .8|.6|.4|.2` |
 | Text fill | `--text-gradient: linear-gradient(90deg, var(--color-accent), var(--color-rose))`; `--text-outline: 1`. Not with Box or highlight, strike, underline effects. |
-| Stand out, fit | `data-stand-out` plus accent `border`, tinted `background-color`, glow `--element-shadow`. Fit: free element with `--h` gets `font-size: NN%` (20-800 %); `data-fit-text` keeps refitting. |
+| Stand out, fit | `data-stand-out` plus accent `border`, tinted `background-color`, glow `--element-shadow`. Fit: free element with `--h` gets `font-size: NN%` (20-800 %); `data-fit-text` keeps refitting; `data-fit-text="shrink"` (new text boxes; `"shrink 150%"` after a size is chosen) only shrinks, down to half that size. Shrink to fit writes `font-size` like the Text size field (on a big list: on its points). |
 
 Text styles (chips) write font-family, font-size, font-weight, font-style, line-height, text-transform, color: Title display 200% 700;
 Heading display 150% 700; Body body 400 line 1.5; Caption body 75% muted; Label mono 75% uppercase accent; Quote display 125% italic accent.
