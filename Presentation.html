@@ -3445,6 +3445,15 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }
 .editor-template-grid button[data-import-index][aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 .editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--color-background); }
+/* File > Earlier versions (17 editorVersions): one row a version, with its first slide as a still picture */
+.editor-versions { grid-column: 1 / -1; display: grid; gap: 10px; }
+.editor-version { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.editor-version .editor-thumb { flex: 0 0 176px; width: 176px; }
+.editor-version .editor-thumb-stage { --thumb-scale: .11; }
+.editor-version-text { flex: 1 1 180px; display: grid; gap: 2px; min-width: 0; }
+.editor-version-text b { font-family: var(--font-heading); }
+.editor-version-text span { color: var(--color-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-surface); }
@@ -6754,6 +6763,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "cmd.versions": "Earlier versions…",
+  "editor.versionsTitle": "Earlier versions",
+  "editor.versionsNote": "Every save keeps a copy in this browser (the last 15), and the file as it was when you opened it. Restore puts one into the editor as an unsaved change: Undo takes it back.",
+  "editor.versionsNone": "Earlier versions are not available here: this browser does not let the page keep files (a private window, or blocked site data).",
+  "editor.versionsEmpty": "No earlier versions yet. They appear here after the next save.",
+  "editor.versionsToday": "Today",
+  "editor.versionsYesterday": "Yesterday",
+  "editor.versionsSlides": "{count} slides",
+  "editor.versionsSlide": "1 slide",
+  "editor.versionsOpened": "When you opened it",
+  "editor.versionsRestore": "Restore",
+  "editor.versionsDownload": "Download",
+  "editor.versionsUnreadable": "This version could not be read.",
+  "editor.versionsRestored": "Restored the version of {time}. It is not saved yet: Undo goes back.",
+  "editor.historyRestoreVersion": "Restore an earlier version",
   "cmd.saveAs": "Save as new file…",
   "cmd.exportClean": "Save a copy to share (view only, without the editor)…",
   "cmd.new": "New presentation…",
@@ -18102,6 +18126,212 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const editorDrafts = editorStore('drafts');
   const editorFiles = editorStore('files');
 
+  /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
+     The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
+     (kept in sessionStorage: a Save reloads the page, and the first copy must survive that). Copies are gzip-compressed
+     where the browser can (CompressionStream). File > Earlier versions lists them; Restore loads one into the editor
+     as an unsaved change (one undo step: the same snapshot mechanism as Undo, so the file's deck id, the draft and the
+     browser settings stay as they are); Download saves one as a separate .html file. Nothing here may stop a Save:
+     every failure is swallowed. */
+  const editorVersions = {
+    keepSaves: 15,
+    /** Opens (or makes) the versions database: a small "meta" store (time, slides, title) and a "data" store (the bytes). */
+    openDatabase() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') { reject(new Error('no IndexedDB')); return; }
+        const request = indexedDB.open(DECK_ID + '-deck-versions', 1);
+        request.onupgradeneeded = () => {
+          request.result.createObjectStore('meta', { keyPath: 'id' });
+          request.result.createObjectStore('data');
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error('blocked'));
+      });
+    },
+    /** Runs `work(metaStore, dataStore)` in one transaction; resolves when it is complete, rejects on any error (a full disk too). */
+    transact(database, mode, work) {
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction(['meta', 'data'], mode);
+        const result = work(transaction.objectStore('meta'), transaction.objectStore('data'));
+        transaction.oncomplete = () => resolve(result && result.result);
+        transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('aborted'));
+      });
+    },
+    /** The text as bytes: gzip when the browser has CompressionStream, else plain. */
+    async pack(html) {
+      if (typeof CompressionStream === 'function') {
+        try {
+          const bytes = await new Response(new Blob([html]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+          return { gzip: true, bytes };
+        } catch (error) { /* plain below */ }
+      }
+      return { gzip: false, bytes: await new Blob([html]).arrayBuffer() };
+    },
+    /** The text of a kept version, from its meta record and bytes. */
+    async unpack(meta, bytes) {
+      const blob = new Blob([bytes]);
+      if (!meta.gzip) return blob.text();
+      return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    },
+    /** Keeps `html` (the file as saved, or as opened) as a version. Never throws; true when it is kept. */
+    async keep(html, kind) {
+      let database = null;
+      try {
+        database = await this.openDatabase();
+        const packed = await this.pack(html);
+        const scenes = editor.model ? editor.modelScenes() : [];
+        const now = Date.now();
+        const meta = { id: kind === 'opened' ? 'opened' : now, kind, at: now, slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip };
+        const write = () => this.transact(database, 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
+        try {
+          await write();
+        } catch (error) {   // no room left: the oldest save goes, then one more try
+          await this.dropOldest(database, 1);
+          await write();
+        }
+        await this.dropOldest(database, 0);   // keeps only the newest fifteen saves
+        return true;
+      } catch (error) {
+        return false;
+      } finally {
+        if (database) database.close();
+      }
+    },
+    /** Removes the oldest saves so that at most (keepSaves - spare) stay. */
+    async dropOldest(database, spare) {
+      const all = await this.transact(database, 'readonly', metaStore => metaStore.getAll());
+      const saves = (all || []).filter(meta => meta.kind === 'save').sort((a, b) => a.at - b.at);
+      const surplus = saves.slice(0, Math.max(0, saves.length - (this.keepSaves - spare)));
+      if (!surplus.length) return;
+      await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => { metaStore.delete(meta.id); dataStore.delete(meta.id); }));
+    },
+    /** After a Save: keeps the saved file, but gives up after a few seconds (the page reloads right after). */
+    keepSaved(html) {
+      return Promise.race([this.keep(html, 'save'), new Promise(resolve => setTimeout(resolve, 4000))]);
+    },
+    /** The first time the editor opens in this browser session: keeps the file as it is then ("When you opened it"). */
+    keepWhenOpened(html) {
+      const flag = DECK_ID + '-deck.versionsOpened';
+      try {
+        if (sessionStorage.getItem(flag)) return;
+        sessionStorage.setItem(flag, '1');
+      } catch (error) { /* no session storage: kept once per page load */ }
+      setTimeout(() => this.keep(html, 'opened'), 0);   // (after the editor has appeared)
+    },
+    /** "Today 14:32", "Yesterday 09:05", or "2026-11-20 16:40". */
+    timeLabel(at) {
+      const date = new Date(at), today = new Date();
+      const day = value => value.getFullYear() * 10000 + value.getMonth() * 100 + value.getDate();
+      const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+      const pad = number => String(number).padStart(2, '0');
+      const dateText = date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+      const dayText = day(date) === day(today) ? ui('editor.versionsToday') : day(date) === day(yesterday) ? ui('editor.versionsYesterday') : dateText;
+      return dayText + ' ' + formatClockTime(date);
+    },
+    /** The file name of a downloaded version: "Presentation-2026-11-27-1432.html". */
+    downloadName(at) {
+      const date = new Date(at), pad = number => String(number).padStart(2, '0');
+      return currentFileName().replace(/\.html?$/i, '') + '-' + date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
+    },
+    /** The text of one kept version, or null. */
+    async load(meta) {
+      let database = null;
+      try {
+        database = await this.openDatabase();
+        const bytes = await this.transact(database, 'readonly', (metaStore, dataStore) => dataStore.get(meta.id));
+        return bytes ? await this.unpack(meta, bytes) : null;
+      } catch (error) {
+        return null;
+      } finally {
+        if (database) database.close();
+      }
+    },
+    /** File > Earlier versions…: the window with the kept versions, newest first. */
+    async open() {
+      let entries = null;
+      try {
+        const database = await this.openDatabase();
+        try { entries = await this.transact(database, 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
+      } catch (error) { /* a private window, or blocked site data */ }
+      if (!entries) { showToast(ui('editor.versionsNone')); return; }
+      entries.sort((a, b) => b.at - a.at);
+      const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const note = document.createElement('p');
+      note.className = 'editor-note';
+      note.style.gridColumn = '1 / -1';
+      note.textContent = ui(entries.length ? 'editor.versionsNote' : 'editor.versionsEmpty');
+      grid.appendChild(note);
+      const list = document.createElement('div');
+      list.className = 'editor-versions';
+      grid.appendChild(list);
+      entries.forEach(meta => {
+        const row = document.createElement('div');
+        row.className = 'editor-version';
+        row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
+          '<button data-version="restore"></button><button data-version="download"></button>';
+        row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
+        row.querySelector('.editor-version-text span').textContent = (meta.kind === 'opened' ? ui('editor.versionsOpened') + (meta.title ? ' · ' : '') : '') + (meta.title || '');
+        row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
+        row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
+        row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
+        row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
+        list.appendChild(row);
+      });
+      this.fillThumbnails(list, entries);
+    },
+    /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
+    async fillThumbnails(list, entries) {
+      const rows = Array.from(list.children);
+      for (let index = 0; index < entries.length; index++) {
+        const html = await this.load(entries[index]);
+        if (!list.isConnected) return;   // the window was closed or opened again
+        runSafely('version picture', () => {
+          const other = html && new DOMParser().parseFromString(html, 'text/html');   // (an inert document)
+          const scene = other && other.querySelector('#stage > section.scene');
+          if (scene) rows[index].querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, readAssetsOf(other)));
+        });
+      }
+    },
+    /** Download: the version as a separate .html file. */
+    async download(meta) {
+      const html = await this.load(meta);
+      if (html === null) { showToast(ui('editor.versionsUnreadable')); return; }
+      const name = this.downloadName(meta.at);
+      downloadFile(name, html, 'text/html');
+      showToast(ui('editor.downloaded', { file: name }));
+    },
+    /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
+        way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
+    async restore(meta) {
+      const html = await this.load(meta);
+      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
+      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
+      editorCanvas.finishTyping();
+      const own = editor.model;
+      let step;
+      try {
+        editor.model = other;   // (only for reading the snapshot)
+        step = editor.snapshot();
+      } finally {
+        editor.model = own;
+      }
+      step.selectedName = other.querySelector('#stage > section.scene').getAttribute('data-name');
+      step.selectedPath = null;
+      editor.closeDialog();
+      editor.nextLabel = ui('editor.historyRestoreVersion');
+      try {
+        editor.record();   // the present work: what Undo comes back to
+      } finally {
+        editor.nextLabel = null;
+      }
+      editor.restore(step);
+      showToast(ui('editor.versionsRestored', { time: this.timeLabel(meta.at) }));
+    },
+  };
+
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
   function fileFingerprint() {
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(ORIGINAL_HTML);
@@ -18220,6 +18450,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.takeBrowserSettings();
       // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
       if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
+      if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
@@ -18491,8 +18722,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       this.takeBrowserSettings();   // also what changed in Settings while the editor was open
       if (!this.canWriteFiles()) {
-        downloadFile(currentFileName(), this.serialize(), 'text/html');
+        const html = this.serialize();
+        downloadFile(currentFileName(), html, 'text/html');
         showToast(ui('editor.downloaded', { file: currentFileName() }));
+        editorVersions.keepSaved(html);   // Earlier versions: after the download has started
         return;
       }
       let handle = this.fileHandle || await editorFiles.get('file');
@@ -18506,9 +18739,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
       const savedAt = new Date().toISOString();
+      let savedHtml = '';
       try {
         // a file with another name is a separate presentation: it gets a deck id of its own
-        await this.writeFile(handle, handle.name === currentFileName() ? this.serialize({ savedAt }) : this.serialize({ newFile: true }));
+        savedHtml = handle.name === currentFileName() ? this.serialize({ savedAt }) : this.serialize({ newFile: true });
+        await this.writeFile(handle, savedHtml);
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));
         return;
@@ -18516,6 +18751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return; }
       this.fileHandle = handle;
       await editorFiles.set('file', handle);
+      await editorVersions.keepSaved(savedHtml);   // Earlier versions: once the file is written (before the page reloads)
       await this.reloadAfterSave(savedAt);
     },
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
@@ -18546,21 +18782,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async saveAs() {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-copy.html';
-      await this.writeNewFile(name, this.serialize({ newFile: true }));
+      const html = this.serialize({ newFile: true });
+      if (await this.writeNewFile(name, html)) editorVersions.keepSaved(this.serialize());   // Earlier versions: this presentation as it is now
     },
     async writeNewFile(suggestedName, html) {
       if (!this.canWriteFiles()) {
         downloadFile(suggestedName, html, 'text/html');
         showToast(ui('editor.downloaded', { file: suggestedName }));
-        return;
+        return true;
       }
       const handle = await this.pickFile(suggestedName);
-      if (!handle) return;
+      if (!handle) return false;
       try {
         await this.writeFile(handle, html);
         showToast(ui('editor.savedElsewhere', { file: handle.name }));
+        return true;
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));
+        return false;
       }
     },
     /** New presentation: the theme, templates and texts of this file with one title slide. */
@@ -27592,6 +27831,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['welcome', 'cmd.welcome', '', () => editorTour.start(true)],
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
