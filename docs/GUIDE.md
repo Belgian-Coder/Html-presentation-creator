@@ -132,6 +132,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Layers tab](editor-layers.png)
 
+**New presentation.** *File › New presentation* first asks: **Blank**, or a starter (**Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**). A starter is a short, ready talk of 8 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times.
+
 **Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. Select words to get a small bar with bold, colour and link.
 
 **+ Slide** opens the layouts: an empty slide or one of 70 slide templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects* and your own (*My layouts*). *All* shows every one. Many play an effect: rolling numbers, a gauge, a spinning wheel, a chat, a 3D cube, fireworks and more. Change their texts and numbers like any other text. Rest the pointer on a layout (or Tab to it) and its picture plays live, with its effects and clicks, until you move away; not with reduced motion.
