@@ -77,6 +77,8 @@ Each slide has a planned time (see *Settings*). The chapter list shows the real 
 
 A row of small dots at the bottom checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
 
+When the audience window is opened again or reloaded, it starts black and then shows exactly the slide and click you are on (still black if you blacked out the screen with B). Your own slide does not start again.
+
 ![Checks](presenter-checks.png)
 
 Four drawers hide at the edges. Point at a tab to open it, or press its key to keep it open.
@@ -143,7 +145,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![A layout playing live while the pointer rests on it](editor-layout-preview.png)
 
-**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. Effects do not play on the canvas: it shows their texts as written, with a faint outline and a small label (for example *Gauge · plays when presenting*, or *Odometer · 1,284 · starts on click 1* for one that waits for a click). The slide thumbnail and **Present from this slide** show the effect itself.
+**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. Numbers may use a decimal point or comma (12.5 or 12,5) and thousands signs (12,500 or 12 500); a donut slice with a negative number is left out, and its Effect section says so. Effects do not play on the canvas: it shows their texts as written, with a faint outline and a small label (for example *Gauge · plays when presenting*, or *Odometer · 1,284 · starts on click 1* for one that waits for a click). The slide thumbnail and **Present from this slide** show the effect itself.
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
 
@@ -179,13 +181,13 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides. The example logo (*Your logo*) shows only in the editor; while presenting, the corner stays empty until you set your own logo.
 
-**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. A slide without a title is shown quiet and counted apart. The faded small print of the mock-up layouts (app names, times, initials) is left out of the contrast check on purpose. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit. A text that is at half its size already gets the note *Already at half size: split the slide or cut text* instead of another Shrink button. **Remove** takes away a loose example line (an eyebrow, a note); an example text inside a card, list or table, and a slide's heading, is emptied instead, so the layout keeps its shape and the canvas shows *Type here* in it. Texts left empty get a quiet row *N empty texts*: its **Remove** deletes a card or point (or table row) with no words left, and a card group left with only its frame, A heading, a quote or a table cell stays and the row says so instead of offering **Remove**; a highlighted phrase in a heading just goes. **Present from this slide** says when the slide still has empty texts.
+**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. A slide without a title is shown quiet and counted apart. The faded small print of the mock-up layouts (app names, times, initials) is left out of the contrast check on purpose. Text over a picture or a gradient cannot be measured: it gets a quiet row *check by eye*. Text that runs off any edge of the slide (also the top or the left) counts as not fitting. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit. A text that is at half its size already gets the note *Already at half size: split the slide or cut text* instead of another Shrink button. **Remove** takes away a loose example line (an eyebrow, a note); an example text inside a card, list or table, and a slide's heading, is emptied instead, so the layout keeps its shape and the canvas shows *Type here* in it. Texts left empty get a quiet row *N empty texts*: its **Remove** deletes a card or point (or table row) with no words left, and a card group left with only its frame, A heading, a quote or a table cell stays and the row says so instead of offering **Remove**; a highlighted phrase in a heading just goes. **Present from this slide** says when the slide still has empty texts.
 
 ![Check my slides](editor-check.png)
 
 **Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When any text does not fit, the Element tab says so: **Shrink to fit** makes it smaller, and for a list **Split slide** moves the second half of the points to a new slide right after it.
 
-**Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. Until you save, a draft is kept in the browser.
+**Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. When the remembered file holds another version than the one you opened (changed outside the editor, or another copy with the same name), nothing is written: you choose the file, replace it, or save a new file. Until you save, a draft is kept in the browser, one per version of the file, written at once when you switch tabs or close the window; if the browser cannot keep it, the status line says so.
 
 **Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them with a picture of the first slide, the time, the number of slides and what changed since the version before (*+2 slides*, *edited 3 slides (Agenda, Roadmap, …)*): **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
 
@@ -275,6 +277,8 @@ In the print window, choose **Save as PDF** as the printer. Leave *Background gr
 In the editor, open **File › Export without editor…**. You get `<name>-presentation.html`. It keeps the presenter view and settings, but has no editor, and it is about a third smaller.
 
 Give that file to others. Keep the file with the editor for yourself.
+
+*Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. The other copies keep your notes.
 
 ## 9. Tips and good to know
 
