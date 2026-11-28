@@ -3151,6 +3151,38 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-cue-wait::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: cue-wait 1.6s ease-in-out infinite; }
 @keyframes cue-wait { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-cue-wait::before { animation: none; } }
+/* ==== Private Q&A preview (js 11b qaPreview): Ctrl+F or / in the presenter view. A search over the slide area, a
+   private still copy of the chosen slide (the audience window gets nothing), and the way back to where the talk was ==== */
+.qa-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.qa-layer > * { pointer-events: auto; }
+.qa-layer [hidden] { display: none !important; }
+.qa-layer button { all: unset; cursor: pointer; font-family: var(--font-body); font-size: .9rem; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); white-space: nowrap; }
+.qa-layer button:hover { border-color: var(--color-accent); }
+.qa-layer button:focus-visible, .qa-layer input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.qa-layer button:disabled { opacity: .45; cursor: default; }
+.qa-search, .qa-preview { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box; background: var(--color-presenter-background); font-family: var(--font-body); color: var(--color-text); }
+.qa-search-head, .qa-preview-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.qa-input { flex: 1 1 240px; min-width: 0; font: inherit; font-size: 1.15rem; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.qa-search-note { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
+.qa-results { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 6px; }
+.qa-layer .qa-result { display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 14px; align-items: center; padding: 6px; white-space: normal; border-color: transparent; background: none; }
+.qa-layer .qa-result.is-active { border-color: var(--color-accent); background: var(--color-surface); }
+.qa-result-picture { position: relative; width: 192px; height: 108px; overflow: hidden; border-radius: 6px; border: 1px solid var(--color-line); background: var(--color-background); }
+.qa-result-stage, .qa-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
+.qa-result-stage { transform: scale(.12); }
+.qa-result-words { display: grid; gap: 3px; min-width: 0; }
+.qa-result-words b { font-size: 1.05rem; }
+.qa-result-words small { font-size: .88rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.qa-result-words mark { background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); border-radius: 3px; padding: 0 2px; }
+.qa-result-words em { font-style: normal; font-size: .8rem; color: var(--color-teal); }
+.qa-empty { margin: 8px 2px; color: var(--color-text-muted); }
+.qa-preview-label { flex: 1 1 260px; min-width: 0; font-size: .95rem; color: var(--color-text-muted); }
+.qa-preview-label b { color: var(--color-teal); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; margin-right: 6px; }
+.qa-layer .qa-show { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.qa-preview-picture { position: relative; flex: 1 1 0; min-height: 0; border-radius: 10px; overflow: hidden; background: var(--color-presenter-background); outline: 3px dashed color-mix(in srgb, var(--color-teal) 70%, transparent); outline-offset: -3px; }
+.qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
+.qa-layer .qa-return button { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
+.qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -3224,6 +3256,29 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 .settings-card .number-field { width: 80px; font-family: var(--font-mono); text-align: right; }
 .captions-switch { margin-top: 0; }
+/* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
+   filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */
+.projector-check { position: absolute; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; box-sizing: border-box; background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); }
+.projector-check[hidden] { display: none; }
+.projector-check-bar, .projector-check-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.projector-check-bar h2 { margin: 0; font-size: 1.4rem; }
+.projector-check-note { flex: 1 1 auto; color: var(--color-text-muted); font-size: .9rem; }
+.projector-check button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.projector-check button:hover { border-color: var(--color-accent); }
+.projector-check button:focus-visible, .projector-check input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.projector-check-view { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.projector-check-screen { position: relative; width: min(100%, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; background: #000; box-shadow: 0 10px 40px rgb(0 0 0 / .45); }
+.projector-check-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
+.projector-check-edges { position: absolute; display: none; pointer-events: none; outline: 2px dashed rgb(255 90 120 / .9); box-shadow: 0 0 0 100vmax rgb(255 60 90 / .22); }
+.projector-check.shows-edges .projector-check-edges { display: block; }
+.projector-check.shows-edges .is-at-projector-edge { outline: 4px solid rgb(255 60 90); outline-offset: 2px; }
+.projector-check-slide { min-width: 12em; font-weight: 700; }
+.projector-check-foot label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; }
+.projector-check-score { margin-left: auto; font-size: .95rem; color: var(--color-text-muted); }
+.projector-check-score b { color: var(--color-text); }
+.projector-check-score[data-verdict="good"] b { color: var(--color-teal); }
+.projector-check-score[data-verdict="fair"] b { color: var(--color-accent-text, var(--color-accent)); }
+.projector-check-score[data-verdict="poor"] b { color: var(--color-rose); }
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -3494,6 +3549,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-transition-compact > button { flex: none; }
 .editor-transition-compact select { width: 100%; min-width: 0; }
 .editor-transition-compact > button { white-space: nowrap; }
+/* ==== Phones: the transition row stays one row; ▶ Preview shrinks to an icon button (its words stay for screen readers) ==== */
+.editor.is-phone .editor-transition-compact { flex-wrap: nowrap; }
+.editor.is-phone .editor-transition-compact > .editor-field { flex-basis: 0; }
+.editor.is-phone .editor-transition-compact > button[data-action="preview-transition"] { font-size: 0; width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.editor.is-phone .editor-transition-compact > button[data-action="preview-transition"]::before { content: "▶"; font-size: 1rem; }
 .editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: .85rem; color: var(--color-text-muted); }
@@ -3958,7 +4018,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .editor-check-item.is-note { border-left-color: var(--color-violet); }
 .editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
-.editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture or gradient: check by eye (quiet) */
+.editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
 .editor-check-item p { margin: 0 0 5px; font-size: .8rem; line-height: 1.35; }
 .editor .editor-check-item button { font-size: .75rem; padding: 3px 9px; }
 /* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */
@@ -6456,6 +6516,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
       </section>
       <section>
+        <h3 data-ui="settings.projectorHeading"></h3>
+        <p class="settings-note" data-ui="settings.projectorNote"></p>
+        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
+      </section>
+      <section>
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
@@ -7076,13 +7141,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.set.percent": "Value (0 to 100)",
   "fx.set.unit": "Unit after the number",
   "fx.set.slices": "Slices",
-  "fx.set.slicesNote": "One per line: label: number (2 to 6).",
+  "fx.set.slicesNote": "One per line: label: number (2 to 6). Write decimals and thousands as in the presentation's language (English: 12.5 and 1,250).",
   "fx.set.table": "Table",
   "fx.set.tableNote": "One row per line, cells split by | (or pasted from a spreadsheet). First row: the periods; first cell: the item.",
   "fx.set.points": "Points",
   "fx.set.pointsNote": "One per line: label: number, then | and words for a bubble (Mar: 31 | Launch).",
   "fx.set.stages": "Stages",
-  "fx.set.stagesNote": "One per line: name: number, largest first (2 to 6). One click each.",
+  "fx.set.stagesNote": "One per line: name: number, largest first (2 to 6). One click each. Decimals and thousands as in the presentation's language.",
   "fx.set.weeks": "Weeks",
   "fx.set.levels": "Days",
   "fx.set.levelsNote": "One week per line: 7 digits from 0 (none) to 4 (most).",
@@ -7404,6 +7469,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "keys.search": "Find a slide privately (also Ctrl+F)",
+  "qa.findButton": "Find",
+  "qa.findTooltip": "Find a slide by its words and look at it privately before you show it (Ctrl+F or /)",
+  "qa.searchTitle": "Find a slide",
+  "qa.searchPlaceholder": "Words from a title, a text or the notes",
+  "qa.searchNote": "Only you see this. Pick a slide to look at it privately; the audience keeps the current slide.",
+  "qa.typeToSearch": "Type a few words from a slide's title, text or notes.",
+  "qa.noMatches": "No slide has these words.",
+  "qa.foundIn_title": "Title",
+  "qa.foundIn_text": "Text",
+  "qa.foundIn_notes": "Notes",
+  "qa.nowShowing": "On screen now",
+  "qa.previewTitle": "Private preview",
+  "qa.previewNote": "{slide} · only you see this; the audience still sees slide {live}",
+  "qa.show": "Show to audience",
+  "qa.showTooltip": "Both windows go to this slide; Back to where I was returns to the slide and click you left",
+  "qa.backToResults": "Back to results",
+  "qa.close": "Close",
+  "qa.backTo": "↩ Back to where I was: {slide}",
+  "qa.backToStep": "↩ Back to where I was: {slide}, click {step}",
+  "qa.backTooltip": "Both windows go back to that slide and click",
+  "qa.forget": "Forget the way back",
+  "settings.projectorHeading": "Projector check",
+  "settings.projectorNote": "See your slides as a washed-out projector shows them, with a readability score per slide and the edges a projector may cut off. Only a preview: nothing is changed or saved.",
+  "settings.projectorCheck": "Open projector check",
+  "projector.title": "Projector check",
+  "projector.note": "Simulated · nothing is saved",
+  "projector.close": "Close",
+  "projector.previous": "Previous slide (←)",
+  "projector.next": "Next slide (→)",
+  "projector.washed": "Washed-out projector",
+  "projector.blur": "Back of the room",
+  "projector.edges": "Edges that may be cut off",
+  "projector.score": "Readability {score}",
+  "projector.verdict_good": "reads well",
+  "projector.verdict_fair": "hard at the back",
+  "projector.verdict_poor": "hard to read",
+  "projector.smallest": "smallest text {px} px",
+  "projector.lowest": "lowest contrast {ratio}:1 on the projector",
+  "projector.noText": "No text to score",
+  "projector.noScore": "The score needs the editor (not in this copy)",
+  "projector.edgeOne": "1 text near the edge",
+  "projector.edgeMany": "{count} texts near the edge",
   "editor.fileChangedTitle": "The file on disk is another version",
   "editor.fileChangedNote": "{file} on disk is not the version this page shows: it was changed outside the editor, or it is another copy with the same name. Nothing was saved yet. Choose the file to save into, replace that file with your work, or save your work as a new file.",
   "editor.fileChangedPick": "Choose the file…",
@@ -7411,8 +7519,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fileChangedSaveAs": "Save as new file…",
   "editor.draftFailed": "Your changes could not be kept as a draft in this browser (its storage is blocked or full). Save soon so nothing is lost.",
   "editor.statusDraftFailed": "Not saved yet, and no draft could be kept in this browser: save soon",
-  "editor.checkByEye": "\"{text}\" is over a picture or a gradient: check by eye that it reads well",
-  "editor.checkGroupEye": "{count} texts over a picture or a gradient: check by eye that they read well",
+  "editor.checkByEye": "\"{text}\" is over a picture: check by eye that it reads well",
+  "editor.checkGroupEye": "{count} texts over a picture: check by eye that they read well",
   "editor.checkSummaryEye": "1 text to check by eye",
   "editor.checkSummaryEyes": "{count} texts to check by eye",
   "fx.set.slicesLeftOut": "Left out of the ring (only numbers of 0 or more count): {items}",
@@ -9219,7 +9327,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       validateStepIndex: 7,                           // "Validate" (harness lane)
     },
     typing: { startDelayMs: 900, perCharacterMs: 55, caretVisibleAfterMs: 900 },   // slide 9
-    presenter: { refreshMs: 500, connectTimeoutMs: 4000 },
+    presenter: { refreshMs: 500, connectTimeoutMs: 4000, qaMaxResults: 12 },   // qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
       notRespondingAfterMs: 4000,                     // no answer for this long: "not responding"
@@ -9237,7 +9345,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     editor: {                                         // the editor (E)
       escapeAgainMs: 3000,                            // Esc with nothing left to close: a second Esc within this time closes the editor
       undoSteps: 60,                                  // how many changes Undo can take back
-      draftAfterMs: 1500,                             // a draft is kept in this browser this long after the last change
+      draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key
       transitionPreviewMs: 3200,                      // Slide tab, ▶ Preview: how long the slide's entrance plays on the canvas
@@ -9865,13 +9973,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Numbers as people write them (the effects read their numbers from the slide's text) ----
      "12.5" and "12,5" (a decimal comma), "12,500" and "1.250.000" and "12 500" (thousands), "-5" and "−5", "€ 1,200",
-     "45 %". The first number in the text counts. One comma followed by exactly three digits is thousands (12,500);
-     one point is always the decimal sign (3.141); with both, the last one is the decimal sign (1.250,75). */
+     "45 %", ".5". The first number in the text counts. The rule for one point or one comma:
+       - with both, the last one is the decimal sign (1.250,75 and 1,250.75); one sign written twice is thousands (1.250.000);
+       - the decimal sign of the presentation's language (documentDecimalMark: a point in English) is always decimals;
+       - the other sign is thousands only before exactly three digits with 1 to 3 digits before it, else decimals.
+       So in English 12,500 is twelve thousand and 1.500 is one and a half; in German (<html lang="de">) the reverse.
+     A minus counts only right before the number and not after a letter or digit ("COVID-19" is 19, "2020-2024" 2020). */
+  function documentDecimalMark() {
+    // the presentation's decimal sign: #deck data-decimal="," or ".", else the language of <html lang> (none: English)
+    const deckElement = document.getElementById('deck');
+    const own = deckElement && deckElement.getAttribute('data-decimal');
+    if (own === ',' || own === '.') return own;
+    const lang = document.documentElement.lang || 'en';
+    if (documentDecimalMark.lang !== lang) {
+      let mark = '.';
+      try { mark = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.'; } catch (error) { /* an unknown language: English */ }
+      documentDecimalMark.lang = lang;
+      documentDecimalMark.mark = mark;
+    }
+    return documentDecimalMark.mark;
+  }
+  /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). */
   function parseWrittenNumber(text) {
-    const found = /([-\u2212])?\s?(\d[\d.,'\s\u00a0\u202f]*)/.exec(String(text || ''));
+    const found = /(?:(?<![\p{L}\p{N}])([-\u2212])\s?)?(?:(?<![\p{L}\p{N}])([.,])(?=\d))?(\d[\d.,'\s\u00a0\u202f]*)/u.exec(String(text || ''));
     if (!found) return { value: 0, decimals: 0, mark: '.', group: '', negative: false, ok: false };
+    if (found[2]) {   // a leading decimal sign: ".5" is 0.5
+      const digits = /^\d+/.exec(found[3])[0];
+      const size = Number('0.' + digits);
+      const minus = !!found[1] && size !== 0;
+      return { value: minus ? -size : size, decimals: digits.length, mark: found[2], group: '', negative: minus, ok: true };
+    }
     // a space or ' is a thousands sign only before exactly three digits ("12 500"), else the number ends there ("Q1 2024")
-    const pieces = found[2].split(/([\s\u00a0\u202f']+)/);
+    const pieces = found[3].split(/([\s\u00a0\u202f']+)/);
     let body = pieces[0], group = '';
     for (let i = 1; i + 1 < pieces.length; i += 2) {
       if (!/^\d{3}(?![\d])/.test(pieces[i + 1]) || /[.,]/.test(body)) break;
@@ -9882,8 +10015,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const lastPoint = body.lastIndexOf('.'), lastComma = body.lastIndexOf(',');
     let mark = '';
     if (lastPoint >= 0 && lastComma >= 0) mark = lastPoint > lastComma ? '.' : ',';
-    else if (lastPoint >= 0) mark = body.indexOf('.') === lastPoint ? '.' : '';             // 1.250.000: thousands
-    else if (lastComma >= 0) mark = body.indexOf(',') === lastComma && !/^[1-9]\d{0,2},\d{3}$/.test(body) ? ',' : '';   // 12,500: thousands (0,125: decimals)
+    else if (lastPoint >= 0 || lastComma >= 0) {
+      const sign = lastPoint >= 0 ? '.' : ',';
+      const once = body.indexOf(sign) === body.lastIndexOf(sign);   // (written twice, 1.250.000: thousands)
+      const thousandsLike = (sign === '.' ? /^[1-9]\d{0,2}\.\d{3}$/ : /^[1-9]\d{0,2},\d{3}$/).test(body);   // 12,500 / 1.500
+      mark = once && (sign === documentDecimalMark() || !thousandsLike) ? sign : '';
+    }
     const cut = mark ? body.lastIndexOf(mark) : body.length;
     const whole = body.slice(0, cut), fraction = mark ? body.slice(cut + 1) : '';
     const thousands = whole.replace(/\d/g, '').charAt(0);
@@ -16594,7 +16731,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function isOverSlide(event) {
     if (settingsPanel.isOpen() || editorIsOpen()) return false;
     if (!presenter.panel) return true;
-    return presenter.panel.querySelector('.presenter-main').contains(event.target);
+    return presenter.panel.querySelector('.presenter-main').contains(event.target) && !event.target.closest('.qa-layer');   // (not over the private search)
   }
 
   function setUpPointerTools() {
@@ -16685,6 +16822,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
     slideGrid: ['g', 'G'],               // presenter view: keep the Slides drawer (all slides as pictures) open
     texts: ['t', 'T'],                   // presenter view: keep the Texts drawer open
+    search: ['/'],                       // presenter view: find a slide privately (also Ctrl+F; section 11b)
     editor: ['e', 'E'],                  // the editor (section 17)
     zoom: ['z', 'Z'],
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
@@ -16693,6 +16831,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const isKey = (event, action) => KEYS[action].includes(event.key);
 
   function handleKeyDown(event) {
+    if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
@@ -16731,6 +16870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return;
       settingsPanel.close(true);
     }
+    if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (isKey(event, 'startShow')) {
       event.preventDefault();
@@ -17098,6 +17238,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function applyPresenterTexts() { if (hasPresenterView()) presenterView.applyTexts(); }
   function updateChapterListTitles() { if (hasPresenterView()) presenterView.updateChapterTitles(); }
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
+  /** The private Q&A search and preview (Ctrl+F or /) take their keys first: true when a key was theirs. */
+  function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
      10b. PRESENTER VIEW (press P)
@@ -17285,6 +17427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const box = presenter.panel.querySelector('.presenter-preview');
     const previewStage = box.querySelector('.presenter-preview-stage');
     if (previewStage) previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
+    qaPreview.scale();   // the private preview (section 11b)
   }
 
   /** Refreshes the side panel; safe to call often (does nothing without presenter view).
@@ -17327,6 +17470,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     textEditor.refreshIfNeeded();
     if (settingsPanel.isOpen()) settingsPanel.renderRealized();
     checkRow.render(panel);
+    qaPreview.render();   // the way back after Show to audience (section 11b)
   }
 
   function chapterListButtons() {
@@ -17400,6 +17544,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
           '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip"></button>' +
           '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
+          '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
           (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
           '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
           '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
@@ -17442,6 +17587,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       '</aside>';
     deck.insertBefore(panel, deck.querySelector('.controls'));
     panel.querySelector('.presenter-main').appendChild(stage);
+    qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
     applyPresenterTexts();
 
     const chapterList = panel.querySelector('.presenter-chapters');
@@ -17481,6 +17627,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       presenterTimer.reset();
     });
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
+    onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
     onToolClick('.notes-smaller', () => notesView.changeSize(-1));
@@ -17528,6 +17675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
     clearInterval(presenter.refreshTimer);
     presenter.refreshTimer = null;
+    qaPreview.returnTo = null;   // (the private search and its way back end with the view, section 11b)
     deck.insertBefore(stage, presenter.panel);
     presenter.panel.remove();
     presenter.panel = null;
@@ -17556,6 +17704,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     applyTexts: translatePresenterView,
     updateChapterTitles: retitleChapterList,
     scalePreview: scaleNextSlidePreview,
+    searchKey: event => qaPreview.onKey(event),
   };
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
@@ -17594,7 +17743,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
-    'slideGrid', 'texts', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion'];
+    'slideGrid', 'texts', 'search', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion'];
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
@@ -17689,6 +17838,311 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A text changed: draw the pictures again the next time the drawer opens. */
     markOutOfDate() { this.isDrawn = false; },
   });
+  /* ===========================================================================
+     11b. PRIVATE Q&A PREVIEW (Ctrl+F or / in the presenter view, or its Find button)
+     A search box over the slide area finds slides by their title, texts and
+     notes, each match with a small picture. Picking one shows it here only, as
+     a still copy over the live slide: the audience window gets no message and
+     keeps its slide. Show to audience goes there in both windows (in its end
+     state, as previewed) and remembers where the talk was; Back to where I was
+     returns both windows to that slide and click, also after more slides were
+     shown on the way (the slide list, the chapters). Nothing here is saved.
+     =========================================================================== */
+  /** A text in lower case without accents, one character for one (so a place in it is the same place in the text). */
+  function foldForSearch(text) {
+    let folded = '';
+    for (let index = 0; index < text.length; index++) folded += text[index].normalize('NFD').charAt(0).toLowerCase().charAt(0);
+    return folded;
+  }
+  const qaPreview = {
+    entries: [],          // per slide: { fields: [[kind, text, folded]] } (made when the search opens)
+    results: [],          // the matches: { index, kind, text, at, length }
+    active: 0,            // the highlighted match (arrow keys)
+    previewIndex: -1,     // the slide shown privately, or -1
+    returnTo: null,       // { index, step }: where the talk was before Show to audience
+    timer: null,
+
+    element(selector) { return presenter.panel && presenter.panel.querySelector(selector); },
+    isOpen() { const layer = this.element('.qa-layer'); return !!layer && (!layer.querySelector('.qa-search').hidden || !layer.querySelector('.qa-preview').hidden); },
+
+    /** The search, the preview and the way back over the slide area (once per presenter view). */
+    setUp(panel) {
+      this.previewIndex = -1;
+      this.returnTo = null;
+      this.results = [];
+      const layer = document.createElement('div');
+      layer.className = 'qa-layer';
+      layer.innerHTML =
+        '<div class="qa-search" role="dialog" data-ui-aria-label="qa.searchTitle" hidden>' +
+          '<div class="qa-search-head"><input class="qa-input" type="search" autocomplete="off" spellcheck="false" data-ui-placeholder="qa.searchPlaceholder" data-ui-aria-label="qa.searchPlaceholder">' +
+          '<button class="qa-search-close" data-ui="qa.close"></button></div>' +
+          '<p class="qa-search-note" data-ui="qa.searchNote"></p>' +
+          '<div class="qa-results" role="listbox" data-ui-aria-label="qa.searchTitle"></div>' +
+        '</div>' +
+        '<div class="qa-preview" role="dialog" data-ui-aria-label="qa.previewTitle" hidden>' +
+          '<div class="qa-preview-bar"><span class="qa-preview-label"></span>' +
+            '<button class="qa-show" data-ui="qa.show" data-ui-title="qa.showTooltip"></button>' +
+            '<button class="qa-results-again" data-ui="qa.backToResults"></button>' +
+            '<button class="qa-preview-close" data-ui="qa.close"></button></div>' +
+          '<div class="qa-preview-picture still-slide"></div>' +
+        '</div>' +
+        '<div class="qa-return" hidden><button class="qa-return-go" data-ui-title="qa.backTooltip"></button>' +
+          '<button class="qa-return-forget" data-ui-title="qa.forget" data-ui-aria-label="qa.forget">×</button></div>';
+      panel.querySelector('.presenter-main').appendChild(layer);
+      applyInterfaceTexts(layer);
+      const input = layer.querySelector('.qa-input');
+      input.addEventListener('input', () => {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.runSearch(input.value), 120);
+      });
+      layer.querySelector('.qa-search-close').addEventListener('click', () => this.closeAll());
+      layer.querySelector('.qa-preview-close').addEventListener('click', () => this.closeAll());
+      layer.querySelector('.qa-results-again').addEventListener('click', () => this.backToResults());
+      layer.querySelector('.qa-show').addEventListener('click', () => this.showToAudience());
+      layer.querySelector('.qa-return-go').addEventListener('click', event => { event.currentTarget.blur(); this.goBack(); });
+      layer.querySelector('.qa-return-forget').addEventListener('click', () => { this.returnTo = null; this.render(); });
+    },
+
+    /** Opens the search box (again with the last words, selected, so typing replaces them). */
+    openSearch() {
+      const layer = this.element('.qa-layer');
+      if (!layer) return;
+      this.buildEntries();
+      layer.querySelector('.qa-preview').hidden = true;
+      layer.querySelector('.qa-search').hidden = false;
+      this.previewIndex = -1;
+      const input = layer.querySelector('.qa-input');
+      this.runSearch(input.value);
+      input.focus();
+      input.select();
+    },
+    /** Closes the search and the preview; the live slide shows again (the way back stays). */
+    closeAll() {
+      const layer = this.element('.qa-layer');
+      if (!layer) return;
+      const hadFocus = layer.contains(document.activeElement);
+      layer.querySelector('.qa-search').hidden = true;
+      layer.querySelector('.qa-preview').hidden = true;
+      layer.querySelector('.qa-preview-picture').replaceChildren();
+      this.previewIndex = -1;
+      if (hadFocus) document.activeElement.blur();   // (the keys go to the slides again)
+    },
+    /** Each slide's title, texts and notes, with their folded forms for matching (texts can change during the talk). */
+    buildEntries() {
+      this.entries = scenes.map(scene => {
+        const notes = scene.querySelector('.speaker-notes');
+        const fields = [['title', titleOf(scene)], ['text', this.textsOf(scene)], ['notes', notes ? notes.textContent.replace(/\s+/g, ' ').trim() : '']];
+        return { fields: fields.map(([kind, text]) => [kind, text, foldForSearch(text)]) };
+      });
+    },
+    /** The visible texts of a slide in one line (no notes, no run-time parts of effects). */
+    textsOf(scene) {
+      const parts = [];
+      const walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT, {
+        acceptNode: node => (node.parentElement && node.parentElement.closest('.speaker-notes, script, style, template, [data-fx-runtime], [aria-hidden="true"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      });
+      while (walker.nextNode()) {
+        const text = walker.currentNode.nodeValue.replace(/\s+/g, ' ').trim();
+        if (text) parts.push(text);
+      }
+      return parts.join(' · ');
+    },
+    /** The slides with every typed word in their title, texts or notes: title matches first, then texts, then notes. */
+    runSearch(query) {
+      const words = foldForSearch(String(query || '').trim()).split(/\s+/).filter(Boolean);
+      this.results = [];
+      if (words.length) {
+        this.entries.forEach((entry, index) => {
+          const all = entry.fields.map(field => field[2]).join('\n');
+          if (!words.every(word => all.includes(word))) return;
+          const rank = entry.fields.findIndex(field => field[2].includes(words[0]));
+          const [kind, text, folded] = entry.fields[rank];
+          this.results.push({ index, rank, kind, text, at: folded.indexOf(words[0]), length: words[0].length });
+        });
+        this.results.sort((first, second) => first.rank - second.rank || first.index - second.index);
+        this.results = this.results.slice(0, CONFIG.presenter.qaMaxResults);
+      }
+      this.renderResults(words.length > 0);
+    },
+    /** The match list: a small picture, the number and title, where the words were found. */
+    renderResults(searched) {
+      const list = this.element('.qa-results');
+      if (!list) return;
+      list.replaceChildren();
+      if (!searched || !this.results.length) {
+        list.innerHTML = '<p class="qa-empty">' + escapeHtml(ui(searched ? 'qa.noMatches' : 'qa.typeToSearch')) + '</p>';
+        return;
+      }
+      this.results.forEach((match, position) => {
+        const scene = scenes[match.index];
+        const button = document.createElement('button');
+        button.className = 'qa-result';
+        button.setAttribute('role', 'option');
+        button.dataset.index = match.index;
+        const picture = document.createElement('div');
+        picture.className = 'qa-result-picture still-slide';
+        const pictureStage = document.createElement('div');
+        pictureStage.className = 'qa-result-stage';
+        pictureStage.dataset.slide = scene.dataset.name;
+        pictureStage.appendChild(this.stillOf(match.index));
+        picture.appendChild(pictureStage);
+        const words = document.createElement('span');
+        words.className = 'qa-result-words';
+        words.innerHTML = '<b>' + escapeHtml(slideNumberText(match.index) + '. ' + titleOf(scene)) + '</b>' +
+          '<small>' + escapeHtml(ui('qa.foundIn_' + match.kind)) + ' · ' + this.snippetHtml(match) + '</small>' +
+          (match.index === state.currentIndex ? '<em>' + escapeHtml(ui('qa.nowShowing')) + '</em>' : '');
+        button.append(picture, words);
+        button.addEventListener('click', () => this.openPreview(match.index));
+        button.addEventListener('pointermove', () => { if (this.active !== position) this.highlight(position); });
+        list.appendChild(button);
+      });
+      this.highlight(0);
+    },
+    /** About a line of text around the first word, the word marked. */
+    snippetHtml(match) {
+      const start = Math.max(0, match.at - 40), end = Math.min(match.text.length, match.at + match.length + 70);
+      return (start > 0 ? '…' : '') + escapeHtml(match.text.slice(start, match.at)) + '<mark>' + escapeHtml(match.text.slice(match.at, match.at + match.length)) + '</mark>' +
+        escapeHtml(match.text.slice(match.at + match.length, end)) + (end < match.text.length ? '…' : '');
+    },
+    /** Marks match `position` (the arrow keys move it; Enter opens it). */
+    highlight(position) {
+      const buttons = Array.from(this.element('.qa-results').querySelectorAll('.qa-result'));
+      if (!buttons.length) return;
+      this.active = clamp(position, 0, buttons.length - 1);
+      buttons.forEach((button, index) => { button.classList.toggle('is-active', index === this.active); button.setAttribute('aria-selected', String(index === this.active)); });
+      buttons[this.active].scrollIntoView({ block: 'nearest' });
+    },
+    /** A still copy of a slide in its end state (as the audience will see it after Show to audience). */
+    stillOf(index) {
+      const copy = makeStillCopy(index);
+      if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      return copy;
+    },
+
+    /** Shows slide `index` over the live slide, in this window only. */
+    openPreview(index) {
+      const layer = this.element('.qa-layer');
+      if (!layer) return;
+      this.previewIndex = index;
+      layer.querySelector('.qa-search').hidden = true;
+      const preview = layer.querySelector('.qa-preview');
+      preview.hidden = false;
+      const pictureStage = document.createElement('div');
+      pictureStage.className = 'qa-preview-stage';
+      pictureStage.dataset.slide = scenes[index].dataset.name;
+      pictureStage.appendChild(this.stillOf(index));
+      layer.querySelector('.qa-preview-picture').replaceChildren(pictureStage);
+      this.renderPreviewLabel();
+      this.scale();
+      const show = preview.querySelector('.qa-show');
+      (show.disabled ? preview.querySelector('.qa-results-again') : show).focus();
+    },
+    /** "Private preview · only you see this · the audience sees 5" above the picture. */
+    renderPreviewLabel() {
+      const preview = this.element('.qa-preview');
+      if (!preview || preview.hidden || this.previewIndex < 0) return;
+      const index = this.previewIndex;
+      preview.querySelector('.qa-preview-label').innerHTML = '<b>' + escapeHtml(ui('qa.previewTitle')) + '</b>' +
+        escapeHtml(ui('qa.previewNote', { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
+      preview.querySelector('.qa-show').disabled = index === state.currentIndex;   // (already on screen)
+    },
+    /** The previewed slide as large as its box allows, in the middle. */
+    scale() {
+      const picture = this.element('.qa-preview-picture');
+      const pictureStage = picture && picture.firstChild;
+      if (!pictureStage || !picture.clientWidth) return;
+      const size = Math.min(picture.clientWidth / CONFIG.stage.width, picture.clientHeight / CONFIG.stage.height);
+      const left = (picture.clientWidth - CONFIG.stage.width * size) / 2, top = (picture.clientHeight - CONFIG.stage.height * size) / 2;
+      pictureStage.style.transform = 'translate(' + left + 'px, ' + top + 'px) scale(' + size + ')';
+    },
+    /** From the preview back to the match list. */
+    backToResults() {
+      const layer = this.element('.qa-layer');
+      if (!layer) return;
+      layer.querySelector('.qa-preview').hidden = true;
+      layer.querySelector('.qa-preview-picture').replaceChildren();
+      this.previewIndex = -1;
+      layer.querySelector('.qa-search').hidden = false;
+      const input = layer.querySelector('.qa-input');
+      input.focus();
+    },
+
+    /** Show to audience: both windows go to the previewed slide (end state); the first spot left is remembered. */
+    showToAudience() {
+      const index = this.previewIndex;
+      if (index < 0) return;
+      if (index !== state.currentIndex) {
+        if (!this.returnTo) this.returnTo = { index: state.currentIndex, step: state.step };
+        goToSlide(index, true);
+      }
+      this.closeAll();
+      updatePresenterView();
+    },
+    /** Back to where I was: both windows to the remembered slide and click (no click is played again). */
+    goBack() {
+      const spot = this.returnTo;
+      if (!spot || !scenes[spot.index]) { this.returnTo = null; this.render(); return; }
+      this.returnTo = null;
+      this.closeAll();
+      const scene = scenes[spot.index];
+      const atEnd = spot.step > 0 && spot.step >= stepsOf(scene);
+      if (spot.index !== state.currentIndex) goToSlide(spot.index, atEnd);
+      if (state.step !== spot.step) {
+        state.step = spot.step;
+        revealStepsBehaviour.quiet = true;   // (nobody clicked: no confetti, no sound again)
+        try { showStepOf(scene, spot.step); } finally { revealStepsBehaviour.quiet = false; }
+        sendToPeer('step', { slideName: scene.dataset.name, step: spot.step, quiet: true });   // the audience window follows quietly too
+        selfRunning.schedule();
+      }
+      updatePresenterView();
+    },
+    /** The way back (shown while there is one) and the preview's line; called on every refresh of the presenter view. */
+    render() {
+      const box = this.element('.qa-return');
+      if (!box) return;
+      const spot = this.returnTo;
+      if (spot && spot.index === state.currentIndex && spot.step === state.step) this.returnTo = null;   // (back there by hand: done)
+      box.hidden = !this.returnTo;
+      if (this.returnTo) {
+        const { index, step } = this.returnTo;
+        const slide = slideNumberText(index) + '. ' + titleOf(scenes[index]);
+        box.querySelector('.qa-return-go').textContent = ui(step > 0 ? 'qa.backToStep' : 'qa.backTo', { slide, step });
+      }
+      this.renderPreviewLabel();
+    },
+
+    /** Keys of the search and the preview (handleKeyDown asks first): true when the key was theirs. A remote's
+        Next and Back close them and still move the talk, so it never gets stuck behind them. */
+    onKey(event) {
+      const layer = this.element('.qa-layer');
+      if (!layer) return false;
+      const search = layer.querySelector('.qa-search'), preview = layer.querySelector('.qa-preview');
+      const active = document.activeElement;
+      const typing = !!active && active.matches('.qa-input');
+      const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
+      const opens = ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') || (plain && isKey(event, 'search') && !typing);
+      if (opens) { event.preventDefault(); this.openSearch(); return true; }
+      const pressesButton = (event.key === ' ' || event.key === 'Enter') && !!active && active.matches('.qa-layer button');
+      if (!search.hidden) {
+        if (event.key === 'Escape') { event.preventDefault(); this.closeAll(); return true; }
+        if (typing) {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); this.highlight(this.active + (event.key === 'ArrowDown' ? 1 : -1)); return true; }
+          if (event.key === 'Enter') { event.preventDefault(); if (this.results[this.active]) this.openPreview(this.results[this.active].index); return true; }
+          if (event.key === 'PageDown' || event.key === 'PageUp') { this.closeAll(); return false; }
+          return true;   // (the key types into the box)
+        }
+        if (pressesButton) return true;
+        if (isKey(event, 'next') || isKey(event, 'back')) this.closeAll();
+        return false;
+      }
+      if (!preview.hidden) {
+        if (event.key === 'Escape') { event.preventDefault(); this.backToResults(); return true; }
+        if (pressesButton) return true;
+        if (isKey(event, 'next') || isKey(event, 'back')) this.closeAll();
+      }
+      return false;
+    },
+  };
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
      A row of small checks: is the audience window there and on the right
@@ -18427,6 +18881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         location.href = url.href;
       });
 
+      byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
@@ -18573,6 +19028,178 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('spotlightDim').value = settings.dimPercent;
       byId('spotlightDimValue').textContent = settings.dimPercent + ' %';
       byId('spotlightFollow').checked = settings.followEnabled;
+    },
+  };
+
+  /* ---- Projector check (Settings › Projector check): the slides as a washed-out projector shows them ----
+     Lower contrast and raised blacks (a CSS filter on a still copy), a slight blur as seen from the back of the room,
+     and the edges a projector may cut off (overscan). With the editor in the file each slide gets a readability score
+     from Check my slides' own contrast and size measures (editorTools.readingOf), worked out for the washed-out
+     colours. Purely a preview: nothing is saved and nothing reaches the audience window. */
+  const projectorCheck = {
+    element: null,
+    index: 0,
+    returnFocus: null,
+    options: { washed: true, blur: true, edges: true },
+    look: { contrast: 0.62, brightness: 1.12, saturation: 0.8, blurPx: 2.4 },   // the projector (the score uses the same numbers)
+    edgePercent: 5,                                                               // a projector may cut off this much at each edge
+
+    isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens the check on the current slide (in the editor: its selected slide). */
+    open() {
+      if (!this.element) this.build();
+      this.returnFocus = focusReturn.take(this.element);
+      let index = state.currentIndex;
+      if (hasEditor() && editorIsOpen() && editor.selected) {
+        const name = editor.selected.getAttribute('data-name');
+        const found = scenes.findIndex(scene => scene.dataset.name === name);
+        if (found >= 0) index = found;
+      }
+      this.element.hidden = false;
+      this.show(Math.max(0, index));
+      this.element.querySelector('.projector-check-close').focus();
+    },
+    close() {
+      if (!this.isOpen()) return;
+      this.element.hidden = true;
+      this.element.querySelector('.projector-check-stage').replaceChildren();
+      focusReturn.restore(this.returnFocus);
+      this.returnFocus = null;
+    },
+    /** The overlay, once: the bar, the simulated screen with its edge frame, the slide buttons, options and score. */
+    build() {
+      const element = this.element = document.createElement('div');
+      element.className = 'projector-check';
+      element.hidden = true;
+      element.setAttribute('role', 'dialog');
+      element.setAttribute('aria-modal', 'true');
+      element.setAttribute('aria-labelledby', 'projectorCheckTitle');
+      element.innerHTML =
+        '<div class="projector-check-bar"><h2 id="projectorCheckTitle" data-ui="projector.title"></h2>' +
+          '<span class="projector-check-note" data-ui="projector.note"></span>' +
+          '<button class="projector-check-close" data-ui="projector.close"></button></div>' +
+        '<div class="projector-check-view"><div class="projector-check-screen">' +
+          '<div class="projector-check-stage still-slide"></div><div class="projector-check-edges" aria-hidden="true"></div></div></div>' +
+        '<div class="projector-check-foot">' +
+          '<button class="projector-check-previous" data-ui-title="projector.previous" data-ui-aria-label="projector.previous">‹</button>' +
+          '<span class="projector-check-slide"></span>' +
+          '<button class="projector-check-next" data-ui-title="projector.next" data-ui-aria-label="projector.next">›</button>' +
+          ['washed', 'blur', 'edges'].map(option => '<label><input type="checkbox" data-option="' + option + '"> <span data-ui="projector.' + option + '"></span></label>').join('') +
+          '<span class="projector-check-score" aria-live="polite"></span></div>';
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      element.querySelector('.projector-check-close').addEventListener('click', () => this.close());
+      element.querySelector('.projector-check-previous').addEventListener('click', () => this.show(this.index - 1));
+      element.querySelector('.projector-check-next').addEventListener('click', () => this.show(this.index + 1));
+      element.querySelectorAll('[data-option]').forEach(input => {
+        input.checked = this.options[input.dataset.option];
+        input.addEventListener('change', () => { this.options[input.dataset.option] = input.checked; this.applyOptions(); });
+      });
+      window.addEventListener('resize', () => { if (this.isOpen()) this.fit(); });
+    },
+    /** Slide `index` (wraps around) as a still copy on the simulated screen, with its score. */
+    show(index) {
+      this.index = (index + scenes.length) % scenes.length;
+      const scene = scenes[this.index];
+      const stageBox = this.element.querySelector('.projector-check-stage');
+      const copy = makeStillCopy(this.index);
+      if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      stageBox.dataset.slide = scene.dataset.name;
+      stageBox.replaceChildren(copy);
+      this.element.querySelector('.projector-check-slide').textContent = slideNumberText(this.index) + '. ' + titleOf(scene);
+      this.applyOptions();
+      this.fit();
+      this.renderScore(copy);
+    },
+    /** The filter (washed-out, blur) and the edge frame, as the options say. */
+    applyOptions() {
+      const stageBox = this.element.querySelector('.projector-check-stage');
+      const { contrast, brightness, saturation, blurPx } = this.look;
+      const parts = (this.options.washed ? ['contrast(' + contrast + ')', 'brightness(' + brightness + ')', 'saturate(' + saturation + ')'] : [])
+        .concat(this.options.blur ? ['blur(' + blurPx + 'px)'] : []);
+      stageBox.style.filter = parts.join(' ');
+      this.element.classList.toggle('shows-edges', this.options.edges);
+      this.element.querySelector('.projector-check-edges').style.inset = this.edgePercent + '%';
+    },
+    /** The 1600 × 900 slide scaled to the simulated screen. */
+    fit() {
+      const screen = this.element.querySelector('.projector-check-screen');
+      this.element.querySelector('.projector-check-stage').style.transform = 'scale(' + screen.clientWidth / CONFIG.stage.width + ')';
+    },
+    /** A colour as the washed-out projector shows it (the same steps as the CSS filter, without the saturation). */
+    projected(colour) {
+      const { contrast, brightness } = this.look;
+      return [0, 1, 2].map(index => clamp(((colour[index] / 255 - 0.5) * contrast + 0.5) * brightness, 0, 1) * 255).concat(1);
+    },
+    /** The texts of the copy that reach into the edge a projector may cut off (marked on the copy). */
+    textsAtEdge(copy) {
+      const box = copy.getBoundingClientRect();
+      const marginX = box.width * this.edgePercent / 100, marginY = box.height * this.edgePercent / 100;
+      const found = [];
+      copy.querySelectorAll('*').forEach(element => {
+        const left = element.closest('.speaker-notes, script, style, template, [aria-hidden="true"]');
+        if ((left && left !== copy && copy.contains(left)) || found.some(outer => outer.contains(element))) return;   // (the copy itself is aria-hidden)
+        if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim())) return;
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        if (rect.left < box.left + marginX || rect.right > box.right - marginX || rect.top < box.top + marginY || rect.bottom > box.bottom - marginY) found.push(element);
+      });
+      found.forEach(element => element.classList.add('is-at-projector-edge'));
+      return found;
+    },
+    /** Readability 0-100 from Check my slides' measures of each text (size, and contrast on the projector), and why. */
+    scoreOf(copy) {
+      if (!hasEditor()) return null;
+      const adjust = colour => this.projected(colour);
+      const texts = runSafely('projector check', () => editorTools.readingOfSlide(copy.dataset.name, adjust) || editorTools.readingOf(copy, adjust), []);
+      if (!texts.length) return null;
+      let total = 0, weight = 0, smallest = Infinity, lowest = Infinity;
+      texts.forEach(text => {
+        // size as read from the back of the room (px of the 1600 px wide slide), and the contrast left on the projector
+        const size = text.px >= 28 ? 1 : text.px >= 22 ? 0.85 : text.px >= 18 ? 0.65 : 0.4;
+        const contrast = text.projected === null ? 0.8 : Math.min(1, text.projected / text.need);   // (over a picture: not measured)
+        const share = Math.sqrt(Math.max(1, text.chars));
+        total += size * contrast * contrast * share;
+        weight += share;
+        smallest = Math.min(smallest, text.px);
+        if (text.projected !== null) lowest = Math.min(lowest, text.projected);
+      });
+      return { score: Math.round(100 * total / weight), smallest: Math.round(smallest), lowest };
+    },
+    /** "Readability 78 · hard at the back · smallest text 18 px · lowest contrast 2.9:1 · 1 text near the edge". */
+    renderScore(copy) {
+      const box = this.element.querySelector('.projector-check-score');
+      const atEdge = this.textsAtEdge(copy).length;
+      const result = this.scoreOf(copy);
+      const parts = [];
+      if (result) {
+        const verdict = result.score >= 85 ? 'good' : result.score >= 65 ? 'fair' : 'poor';
+        box.dataset.verdict = verdict;
+        parts.push('<b>' + escapeHtml(ui('projector.score', { score: result.score })) + '</b> ' + escapeHtml(ui('projector.verdict_' + verdict)));
+        parts.push(escapeHtml(ui('projector.smallest', { px: result.smallest })));
+        if (result.lowest !== Infinity) parts.push(escapeHtml(ui('projector.lowest', { ratio: result.lowest.toFixed(1) })));
+      } else {
+        delete box.dataset.verdict;
+        parts.push(escapeHtml(ui(hasEditor() ? 'projector.noText' : 'projector.noScore')));
+      }
+      if (atEdge) parts.push(escapeHtml(ui(atEdge === 1 ? 'projector.edgeOne' : 'projector.edgeMany', { count: atEdge })));
+      box.innerHTML = parts.join(' · ');
+    },
+    /** Keys while it is open: arrows and a remote's buttons step through the slides, Esc closes; nothing reaches the slides. */
+    onKey(event) {
+      const active = document.activeElement;
+      if (event.key === 'Escape') { event.preventDefault(); this.close(); return; }
+      if (event.key === 'Tab') {   // (the keyboard stays inside the check)
+        const focusable = Array.from(this.element.querySelectorAll('button, input'));
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (!this.element.contains(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
+        return;
+      }
+      if ((event.key === ' ' || event.key === 'Enter') && active && this.element.contains(active) && active.matches('button, input')) return;   // (presses it)
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(event.key)) { event.preventDefault(); this.show(this.index + 1); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(event.key)) { event.preventDefault(); this.show(this.index - 1); }
+      else if (event.key === 'Home') { event.preventDefault(); this.show(0); }
+      else if (event.key === 'End') { event.preventDefault(); this.show(scenes.length - 1); }
     },
   };
 
@@ -19682,11 +20309,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (await editorDrafts.set(draftKey(), shared) !== undefined) await editorDrafts.remove('draft');   // (moved to its own key)
     return shared;
   }
-  /** Removes drafts of other file versions that are older than CONFIG.editor.draftKeepDays (a file changed since). */
+  /** Removes drafts of other file versions (and the old shared 'draft' key) older than CONFIG.editor.draftKeepDays. */
   async function pruneDrafts() {
     const keys = (await editorDrafts.keys()) || [];
     const oldest = Date.now() - CONFIG.editor.draftKeepDays * 86400000;
     for (const key of keys) {
+      if (key === 'draft') {   // the old shared draft (older editors): removed too once old, unless it is this file version's
+        const shared = await editorDrafts.get(key);
+        if (!shared || (shared.base !== fileFingerprint() && !(shared.at > oldest))) await editorDrafts.remove(key);
+        continue;
+      }
       if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey()) continue;
       const draft = await editorDrafts.get(key);
       if (!draft || !(draft.at > oldest)) await editorDrafts.remove(key);
@@ -20003,6 +20635,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     htmlCache: new WeakMap(), // node -> its HTML, so a snapshot only serialises what changed
     changedNodes: new WeakSet(),
     draftTimer: null,
+    draftWrites: 0,           // draft writes still running (see flushDraft)
     fileHandle: null,         // the file Save writes into (Chrome / Edge)
     panelTab: 'slide',
 
@@ -20273,7 +20906,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return editorDrafts.remove(draftKey());
       }
       this.wroteDraft = true;
-      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint }).then(result => this.draftWritten(result !== undefined));
+      this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
+      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint }).then(result => { this.draftWrites--; this.draftWritten(result !== undefined); });
     },
     /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
     draftWritten(ok) {
@@ -20991,8 +21625,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (again) again.focus({ preventScroll: true });
         }
       });
+      // leaving or reloading the page: a draft not written yet starts now; while it is still being written (the page
+      // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
+      // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
       window.addEventListener('beforeunload', event => {
-        if (this.dirty && (this.isOpen() || this.draftFailed)) { event.preventDefault(); event.returnValue = ''; }   // the draft is kept anyway (unless it could not be)
+        if (this.draftPending) this.flushDraft();
+        const writing = this.draftWrites > 0;
+        if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
       });
       // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
       const draftNow = () => { if (this.draftPending) this.flushDraft(); };
@@ -26328,7 +26967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const words = this.textOf(element), model = twin(target);
             found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
           });
-          // texts over a picture or a gradient: their contrast cannot be measured, so a quiet row asks you to look
+          // texts over a picture or a video: their contrast cannot be measured, so a quiet row asks you to look
           overImagery.forEach(element => {
             const words = this.textOf(element);
             found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
@@ -26584,25 +27223,71 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const [high, low] = [light(first), light(second)].sort((a, b) => b - a);
       return (high + 0.05) / (low + 0.05);
     },
-    /** The colour behind an element's text: its own background or the ones under it, down to the slide and the theme's
-        background; null when a picture or a gradient is behind it (then nobody can tell). */
-    backgroundBehind(element, scene) {
-      const layers = [];
+    /** The colours that can be behind an element's text: its own background and the ones under it, down to the slide
+        and the theme's background. A gradient counts with each of its colour stops (and the colour under it, where it
+        is see-through or does not reach), so a card with a soft gradient is measured at its worst point. Null when a
+        real picture (a url() background) is behind it: then nobody can tell, and the text is to check by eye. */
+    backgroundsBehind(element, scene) {
+      const levels = [];   // top first: each level is the colours one layer can show there
       for (let node = element; node; node = node.parentElement) {
         const style = getComputedStyle(node);
-        if (style.backgroundImage && style.backgroundImage !== 'none') return null;
+        const image = style.backgroundImage;
+        if (image && image !== 'none') {
+          const stops = this.gradientStopsOf(style, node);
+          if (!stops) return null;
+          if (stops.length) levels.push(stops.concat([[0, 0, 0, 0]]));   // (where it is see-through or ends: what is under it)
+        }
         const colour = this.rgbaOf(style.backgroundColor);
-        if (colour && colour[3] > 0) layers.push(colour);
+        if (colour && colour[3] > 0) levels.push([colour]);
         if (colour && colour[3] >= 1) break;
         if (node === scene) {
           const page = this.rgbaOf(style.getPropertyValue('--color-background').trim());
           if (!page) return null;
-          layers.push([page[0], page[1], page[2], 1]);
+          levels.push([[page[0], page[1], page[2], 1]]);
           break;
         }
       }
-      if (!layers.length) return null;
-      return layers.reduceRight((under, layer) => (under ? this.blendColours(layer, under) : [layer[0], layer[1], layer[2], 1]), null);
+      if (!levels.length) return null;
+      let under = null;
+      for (let index = levels.length - 1; index >= 0; index--) {
+        const next = new Map();
+        levels[index].forEach(layer => (under || [null]).forEach(below => {
+          const colour = below ? this.blendColours(layer, below) : [layer[0], layer[1], layer[2], 1];
+          next.set(colour.map(Math.round).join(','), colour);
+        }));
+        under = Array.from(next.values()).slice(0, 64);   // (a few layers of a few stops each: never more to measure)
+      }
+      return under;
+    },
+    /** The colour stops of a node's gradient backgrounds, as [r, g, b, alpha]; null when a picture (url()) is one of
+        them. A gradient smaller than half the box (a strike or underline line, a marker bar) is a decoration: left out. */
+    gradientStopsOf(style, node) {
+      const layers = this.cssLayers(style.backgroundImage), sizes = this.cssLayers(style.backgroundSize);
+      const width = node.offsetWidth || 0, height = node.offsetHeight || 0;
+      const stops = [];
+      for (let index = 0; index < layers.length; index++) {
+        const layer = layers[index];
+        if (/url\(|image-set\(|image\(|element\(|cross-fade\(|paint\(/i.test(layer)) return null;
+        if (!/gradient\(/i.test(layer)) continue;
+        const size = (sizes[index % sizes.length] || 'auto').trim().split(/\s+/);
+        const length = (token, whole) => (!token || token === 'auto' || token === 'cover' || token === 'contain' ? whole : token.endsWith('%') ? parseFloat(token) / 100 * whole : parseFloat(token) || whole);
+        if (length(size[0], width) < width / 2 || length(size[1] || 'auto', height) < height / 2) continue;
+        const colours = layer.match(/(?:rgba?|hsla?|color|oklch|oklab|lab|lch|hwb)\([^()]*\)|#[0-9a-f]{3,8}\b|\btransparent\b/gi) || [];
+        colours.forEach(css => { const colour = this.rgbaOf(css); if (colour) stops.push(colour); });
+      }
+      return stops;
+    },
+    /** A computed list value (background-image, background-size) cut into its layers at the commas outside brackets. */
+    cssLayers(value) {
+      const layers = [];
+      let depth = 0, start = 0;
+      for (let index = 0; index < value.length; index++) {
+        if (value[index] === '(') depth++;
+        else if (value[index] === ')') depth--;
+        else if (value[index] === ',' && depth === 0) { layers.push(value.slice(start, index)); start = index + 1; }
+      }
+      layers.push(value.slice(start));
+      return layers.map(layer => layer.trim()).filter(Boolean);
     },
     /** The need of a text: 3:1 for large text (24 px, or 18.66 px bold, on the 1600 × 900 slide), else 4.5:1 (WCAG AA). */
     contrastNeedOf(style) {
@@ -26615,13 +27300,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (style.visibility === 'hidden' || parseFloat(style.opacity) === 0 || /text/.test(style.backgroundClip || '') || /text/.test(style.webkitBackgroundClip || '')) return null;
       const fill = this.rgbaOf(style.webkitTextFillColor || style.color);
       if (!fill || fill[3] === 0) return null;   // (a text fill: its letters show a gradient)
-      const back = this.backgroundBehind(element, scene);
-      if (!back) return null;
-      return { ratio: this.contrastRatio(this.blendColours(fill, back), back), need: this.contrastNeedOf(style), back };
+      const backs = this.backgroundsBehind(element, scene);
+      if (!backs) return null;
+      // the worst of the colours that can be behind it (one for a plain background; each stop of a gradient)
+      let worst = null;
+      backs.forEach(back => {
+        const ratio = this.contrastRatio(this.blendColours(fill, back), back);
+        if (!worst || ratio < worst.ratio) worst = { ratio, back };
+      });
+      return { ratio: worst.ratio, need: this.contrastNeedOf(style), back: worst.back };
     },
     /** The texts of a slide that are hard to read, by the element whose own colour makes them so (its Fix changes
         that one): Map element → { element (the text), ratio, need }. Parts marked data-check-quiet are left out.
-        `overImagery` (an array, optional) gets the texts over a picture or a gradient, which cannot be measured. */
+        `overImagery` (an array, optional) gets the texts over a picture or a video, which cannot be measured (a
+        gradient is measured at each of its colours: backgroundsBehind). */
     contrastProblems(scene, overImagery) {
       const found = new Map(), pictures = this.picturesOf(scene);
       scene.querySelectorAll('*').forEach(element => {
@@ -26631,13 +27323,53 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         // (what is behind it cannot be told: no contrast finding, so no Fix that could make it worse; to check by eye)
         if (this.overPicture(element, pictures)) { if (overImagery && this.textShows(element)) overImagery.push(element); return; }
         const measured = this.contrastOf(element, scene);
-        if (!measured && overImagery && this.textShows(element) && !this.backgroundBehind(element, scene)) overImagery.push(element);
+        if (!measured && overImagery && this.textShows(element) && !this.backgroundsBehind(element, scene)) overImagery.push(element);
         if (!measured || measured.ratio >= measured.need) return;
         let target = element;
         for (let node = element; node && node !== scene; node = node.parentElement) if (node.style && node.style.color) { target = node; break; }
         if (!found.has(target)) found.set(target, { element, ratio: measured.ratio, need: measured.need });
       });
       return found;
+    },
+    /** Projector check (section 13): the texts of a slide's copy with their size in slide px, the contrast they need,
+        and their worst contrast as written and after `adjust` (a colour as a washed-out projector shows it; null over
+        a picture, where it cannot be measured). Same choice of texts and backgrounds as contrastProblems. */
+    readingOf(scene, adjust) {
+      const pictures = this.picturesOf(scene), texts = [];
+      scene.querySelectorAll('*').forEach(element => {
+        const left = element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"], [data-check-quiet]');
+        if (left && left !== scene && scene.contains(left)) return;   // (a still copy is aria-hidden itself: only its parts count)
+        if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length || !this.textShows(element)) return;
+        const style = getComputedStyle(element);
+        const text = { element, px: parseFloat(style.fontSize) || 16, need: this.contrastNeedOf(style), chars: this.textOf(element).length, ratio: null, projected: null };
+        const backs = this.overPicture(element, pictures) ? null : this.backgroundsBehind(element, scene);
+        const fill = this.rgbaOf(style.webkitTextFillColor || style.color);
+        (backs || []).forEach(back => {
+          const front = this.blendColours(fill, back);
+          const projected = this.contrastRatio(adjust(front), adjust(back));
+          if (text.projected === null || projected < text.projected) { text.projected = projected; text.ratio = this.contrastRatio(front, back); }
+        });
+        texts.push(text);
+      });
+      return texts;
+    },
+    /** Projector check: readingOf on the slide as written (named `name`), drawn off screen the way Check my slides draws
+        it (the editor's model, or the file as opened when the editor was not open yet), so a state the slide reached
+        while presenting does not count. Null when there is no such slide. */
+    readingOfSlide(name, adjust) {
+      const model = editor.model || this.authoredModel || (this.authoredModel = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html'));
+      const modelScene = Array.from(model.querySelectorAll('#stage > section.scene')).find(scene => scene.getAttribute('data-name') === name);
+      if (!modelScene) return null;
+      const box = document.createElement('div');
+      box.className = 'editor-thumb still-slide';
+      box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden;';
+      box.innerHTML = '<div class="editor-thumb-stage"></div>';
+      (editor.element || deck).appendChild(box);
+      try {
+        const copy = editorCanvas.stillCopyOf(modelScene, readAssetsOf(model));
+        box.firstChild.replaceChildren(copy);
+        return this.readingOf(copy, adjust);
+      } finally { box.remove(); }
     },
     /** True when an element's own text shows in a plain colour (not hidden, not see-through, not a gradient fill). */
     textShows(element) {
@@ -26646,9 +27378,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const fill = this.rgbaOf(style.webkitTextFillColor || style.color);
       return !!fill && fill[3] > 0;
     },
-    /** The pictures, videos and drawings of a slide with their boxes (a text over one: its background cannot be told). */
+    /** The pictures and videos of a slide with their boxes (a text over one: its background cannot be told). A line
+        drawing (svg: a frame, arrows, a chart's lines) does not count: the text is measured against what is under it;
+        an svg counts only when it holds a picture (<image>, <foreignObject>). */
     picturesOf(scene) {
-      return Array.from(scene.querySelectorAll('img, video, canvas, svg, .image-frame, .video-frame'))
+      return Array.from(scene.querySelectorAll('img, video, canvas, .image-frame, .video-frame, svg:has(image, foreignObject)'))
         .filter(picture => !picture.closest('.speaker-notes') && picture.getClientRects().length)
         .map(picture => [picture, picture.getBoundingClientRect()]);
     },
