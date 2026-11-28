@@ -3459,7 +3459,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
-.editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-surface); }
+.editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
 .editor-template-grid button[hidden] { display: none; }
@@ -3829,9 +3829,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-stage .scene [data-editor-note] { outline: 2px dashed color-mix(in srgb, var(--color-violet) 75%, transparent); outline-offset: 5px; }
 .editor-author-notes { display: grid; gap: 4px; }
 .editor .editor-author-notes button { text-align: left; font-size: .8rem; padding: 6px 8px; border-left: 3px solid var(--color-violet); }
-/* ✓ Check my slides (All slides tab): one row per loose end, its text, then Go to and a Fix when there is one */
+/* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
+   there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
+.editor-check-summary { margin: 10px 0 8px; font-size: .85rem; font-weight: 600; }
+.editor-check-heading { margin: 8px 0 0; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-check-list { display: grid; gap: 6px; }
-.editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-accent); border-radius: 4px; background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.editor-check-item.is-note { border-left-color: var(--color-violet); }
+.editor-check-item.is-sample, .editor-check-item.is-title { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-check-item p { margin: 0 0 5px; font-size: .8rem; line-height: 1.35; }
 .editor .editor-check-item button { font-size: .75rem; padding: 3px 9px; }
 /* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */
@@ -5942,7 +5947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     {"layout": "odometer", "title": "The market", "secs": 45, "texts": [["The big number", "The opportunity"], ["Visitors this year", "How big is the market?"], ["1,284", "50"], ["+", "M"], ["people came to the open day", "potential customers (name your source)"]], "tip": "Use one number you can defend, and name where it comes from."},
     {"layout": "versus", "title": "Why us", "secs": 60, "texts": [["Head to head", "Why us"], ["Two ways,", "Us versus"], ["one choice", "the alternatives"], ["Build it", "Alternatives"], ["Fits us exactly", "What customers use today"], ["Slower to start", "Where it falls short"], ["We own the code", "What it costs them"], ["Buy it", "Us"], ["Ready this week", "What we do better"], ["Monthly fee", "Proof: a number or a name"], ["Less control", "Why it is hard to copy"]], "tip": "Be fair to the alternatives: a fair comparison is more believable."},
     {"layout": "stats", "title": "Traction", "secs": 60, "texts": [["Topic", "Traction"], ["The numbers", "Proof that it works"], ["42", "120"], ["what the number means", "customers or users so far"], ["98.5", "35"], ["a percentage", "growth per month"], ["3", "6"], ["days", "months"], ["a number with a unit", "since the first customer"]], "tip": "Show real numbers, even small ones. A true 12 beats a vague “growing fast”."},
-    {"layout": "plans", "title": "Business model", "secs": 60, "texts": [["Options", "Business model"], ["Pick the", "How we"], ["right plan", "make money"], ["One project", "What is included"], ["Basic support", "A second benefit"], ["Weekly report", "A third benefit"], ["Ten projects", "Everything in Starter"], ["Priority support", "One more benefit"], ["Daily report", "Another benefit"], ["Unlimited projects", "Everything in Team"], ["Named contact", "One more benefit"], ["Live dashboard", "Another benefit"]], "tip": "Say which plan you want most people to choose, and why."},
+    {"layout": "plans", "title": "Business model", "secs": 60, "texts": [["Options", "Business model"], ["Pick the", "How we"], ["right plan", "make money"], ["One project", "What is included"], ["Basic support", "A second benefit"], ["Weekly report", "A third benefit"], ["Ten projects", "Everything in Basic"], ["Priority support", "One more benefit"], ["Daily report", "Another benefit"], ["Unlimited projects", "Everything in Plus"], ["Named contact", "One more benefit"], ["Live dashboard", "Another benefit"], ["Starter", "Basic"], ["per month", "a month"], ["Best choice", "Most chosen"], ["Team", "Plus"], ["per month", "a month"], ["Large", "Pro"], ["per month", "a month"]], "tip": "Say which plan you want most people to choose, and why."},
     {"layout": "process", "title": "Roadmap", "secs": 60, "texts": [["Topic", "Roadmap"], ["How it works", "Where we go next"], ["Step one", "Next 3 months"], ["What happens here", "The goal, and the proof we got there"], ["Step two", "Months 4 to 6"], ["What happens here", "The goal for this step"], ["Step three", "Months 7 to 12"], ["What happens here", "The goal for this step"], ["Step four", "Year two"], ["What happens here", "The vision"]], "tip": "Name results, not activities: people remember milestones."},
     {"layout": "quote", "title": "What customers say", "secs": 45, "texts": [["One sentence the audience should remember.", "“A real sentence from a real customer.”"], ["Name, role", "Customer name, company"]], "tip": "Use a real quote with a real name, ideally from someone your audience knows."},
     {"layout": "title-bullets", "title": "The ask", "secs": 60, "texts": [["Title of this slide", "What we ask of you"], ["First point", "The amount, partner or introduction we need"], ["Second point", "What you get in return"], ["Third point", "The next step, with a date"]], "tip": "Say the ask clearly, then stop talking and let them answer."},
@@ -5952,7 +5957,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     {"layout": "title", "title": "Team update", "secs": 45, "texts": [["Topic · date", "Team update · Month"], ["Big title of the talk", "What the team did, and what comes next"], ["One line that says what this is about.", "Prepared by your name."]], "tip": "Say the period you cover and how long you will take."},
     {"layout": "title-bullets", "title": "Highlights", "secs": 90, "texts": [["Title of this slide", "What went well"], ["First point", "A result we are proud of"], ["Second point", "A problem we solved"], ["Third point", "Someone to thank"]], "tip": "Start with good news, it sets the tone. Be honest about the rest later."},
     {"layout": "stats", "title": "Key numbers", "secs": 90, "texts": [["Topic", "Key numbers"], ["The numbers", "How we did against our goals"], ["42", "85"], ["what the number means", "your first number, and its goal"], ["98.5", "97"], ["a percentage", "your second number, in percent"], ["3", "12"], ["days", "days per release"], ["a number with a unit", "your third number, with its unit"]], "tip": "Three numbers at most. For each one, say whether it is good or bad."},
-    {"layout": "kanban", "title": "Status of the work", "secs": 120, "texts": [["Workflow", "Status"], ["Work moves", "Where"], ["left to right", "the work stands"], ["Write the outline", "Task one"], ["Draft the slides", "Task two"], ["Review with the team", "Task three"], ["Fix the feedback", "Task four"], ["Present it", "Task five"]], "tip": "Click through the board and say one sentence per card."},
+    {"layout": "kanban", "title": "Status of the work", "secs": 120, "texts": [["Workflow", "Status"], ["Work moves", "Where"], ["left to right", "the work stands"], ["Write the outline", "Task one"], ["Draft the slides", "Task two"], ["Review with the team", "Task three"], ["Fix the feedback", "Task four"], ["Present it", "Task five"], ["To do", "Not started"], ["Doing", "In progress"], ["Done", "Finished"]], "tip": "Click through the board and say one sentence per card."},
     {"layout": "chart", "title": "Trend", "secs": 90, "texts": [["Topic", "Trend"], ["A chart", "How the main number moved"], ["What the numbers show, in one line", "Your main number per quarter, in percent of the goal"], ["2023", "Q1"], ["34", "60"], ["2024", "Q2"], ["51", "72"], ["2025", "Q3"], ["68", "85"], ["2026", "Q4"], ["92", "90"]], "tip": "Say what the trend means for the team, not only what it is."},
     {"layout": "compare", "title": "What changed", "secs": 90, "texts": [["Topic", "What changed"], ["Before and", "Since last"], ["after", "period"], ["Before", "Last period"], ["Manual step", "How it was"], ["Takes days", "A second detail"], ["After", "This period"], ["Automated", "How it is now"], ["Takes minutes", "A second detail"]], "tip": "One change per side is enough: say what is different and why it matters."},
     {"layout": "title-bullets", "title": "Challenges", "secs": 120, "texts": [["Title of this slide", "Challenges and risks"], ["First point", "The biggest problem right now"], ["Second point", "What we are doing about it"], ["Third point", "Where we need help"]], "tip": "Name the problem plainly: people trust a team that says what is hard."},
@@ -5980,21 +5985,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     {"layout": "process", "title": "Agenda", "secs": 120, "texts": [["Topic", "Agenda"], ["How it works", "The plan for today"], ["Step one", "Warm-up"], ["What happens here", "Time and what we do"], ["Step two", "Exercise one"], ["What happens here", "Time and what we do"], ["Step three", "Break"], ["What happens here", "Time and what we do"], ["Step four", "Exercise two"], ["What happens here", "Time and what we do"]], "tip": "Show where the break is: people relax once they know when it comes."},
     {"layout": "question", "title": "Warm-up", "secs": 180, "texts": [["Question", "Warm-up"], ["What do you think happens next?", "A question everyone can answer in one sentence"], ["Answer:", "Your turn:"], ["the answer appears on the next click.", "go around the room and let everyone answer."]], "tip": "Pick a question with no wrong answer, so everyone speaks in the first 10 minutes."},
     {"layout": "timer", "title": "Exercise 1", "secs": 600, "texts": [["Exercise", "Exercise 1"], ["Try it", "Work in groups,"], ["yourself", "together"], ["5", "8"], ["minutes to try it", "minutes to work on the task"]], "tip": "Write the task, the group size and the result to hand in on the slide before the clock starts."},
-    {"layout": "matrix", "title": "Sort the ideas", "secs": 300, "texts": [["Prioritising", "Sort the ideas"], ["Idea one", "An idea from the group"], ["Idea two", "An idea from the group"], ["Idea three", "An idea from the group"], ["Idea four", "An idea from the group"], ["Idea five", "An idea from the group"]], "tip": "Let the groups place their own ideas and explain why."},
+    {"layout": "matrix", "title": "Sort the ideas", "secs": 300, "texts": [["Prioritising", "Sort the ideas"], ["Idea one", "An idea from the group"], ["Idea two", "An idea from the group"], ["Idea three", "An idea from the group"], ["Idea four", "An idea from the group"], ["Idea five", "An idea from the group"], ["land", "belong"], ["Impact", "Value"], ["Effort", "Work"], ["Quick wins", "Do first"], ["Big bets", "Plan for"], ["Fill-ins", "If time"], ["Skip", "Drop"]], "tip": "Let the groups place their own ideas and explain why."},
     {"layout": "break", "title": "Break", "secs": 600, "texts": [["Short break", "Break"]], "tip": "Say exactly when you restart, and start on time."},
     {"layout": "timer", "title": "Exercise 2", "secs": 360, "texts": [["Exercise", "Exercise 2"], ["Try it", "Turn ideas into"], ["yourself", "actions"], ["5", "5"], ["minutes to try it", "minutes to agree on actions"]], "tip": "Ask for actions, not ideas: who does what."},
-    {"layout": "kanban", "title": "Action plan", "secs": 180, "texts": [["Workflow", "Action plan"], ["Work moves", "Who does"], ["left to right", "what, by when"], ["Write the outline", "Action one: who, by when"], ["Draft the slides", "Action two: who, by when"], ["Review with the team", "Action three: who, by when"], ["Fix the feedback", "Action four: who, by when"], ["Present it", "Action five: who, by when"]], "tip": "End with a name and a date for every action. No name, no action."},
+    {"layout": "kanban", "title": "Action plan", "secs": 180, "texts": [["Workflow", "Action plan"], ["Work moves", "Who does"], ["left to right", "what, by when"], ["Write the outline", "Action one: who, by when"], ["Draft the slides", "Action two: who, by when"], ["Review with the team", "Action three: who, by when"], ["Fix the feedback", "Action four: who, by when"], ["Present it", "Action five: who, by when"], ["To do", "Not started"], ["Doing", "In progress"], ["Done", "Finished"]], "tip": "End with a name and a date for every action. No name, no action."},
     {"layout": "title-bullets", "title": "Next steps", "secs": 120, "texts": [["Title of this slide", "What happens next"], ["First point", "Who sends the notes, and when"], ["Second point", "When we meet again"], ["Third point", "Please tell us what to improve"]], "tip": "Ask for one thing that went well and one to improve before people leave."}
   ],
   "product-demo": [
     {"layout": "title", "title": "Product demo", "secs": 60, "texts": [["Topic · date", "Product demo · Date"], ["Big title of the talk", "Product name"], ["One line that says what this is about.", "What it does, for whom, in one line."]], "tip": "Open with the result the product gives, not with a list of features."},
     {"layout": "title-bullets", "title": "The problem", "secs": 90, "texts": [["Title of this slide", "The problem we solve"], ["First point", "Who has it"], ["Second point", "What they do today"], ["Third point", "Why that is not good enough"]], "tip": "One short story of a real user shows the problem better than a list."},
-    {"layout": "device", "title": "Every screen", "secs": 90, "texts": [["Product", "Your product"], ["Same page,", "Your product,"]], "tip": "If you have real screenshots, put them in place of the drawn screens."},
+    {"layout": "device", "title": "Every screen", "secs": 90, "texts": [["Product", "Your product"], ["Same page,", "Your product,"], ["every screen", "on every screen"]], "tip": "If you have real screenshots, put them in place of the drawn screens."},
     {"layout": "process", "title": "How it works", "secs": 120, "texts": [["Topic", "How it works, in short"], ["How it works", "Three steps to a result"], ["Step one", "Connect"], ["What happens here", "What the user does"], ["Step two", "Set up"], ["What happens here", "What the user does"], ["Step three", "Use it"], ["What happens here", "What the user does"], ["Step four", "See the result"], ["What happens here", "What the user gets"]], "tip": "Keep to the steps a new user really takes."},
     {"layout": "browser", "title": "Live demo", "secs": 360, "texts": [["Demo", "Live product demo"], ["From address to", "See the product"], ["page", "in action"], ["example.com/launch", "yourproduct.com"]], "tip": "Switch to the real product here. Rehearse the path, and keep a screenshot as a backup."},
     {"layout": "cards", "title": "Key features", "secs": 120, "texts": [["Topic", "Features"], ["Three things to know", "What you can do with it"], ["Card title", "Feature one"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature two"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature three"], ["One short line of text", "The result for the user, in one line"]], "tip": "Show each feature as a result for the user, not as a button."},
     {"layout": "stats", "title": "Results", "secs": 90, "texts": [["Topic", "Results"], ["The numbers", "What customers get"], ["42", "12"], ["what the number means", "hours saved per week"], ["98.5", "95"], ["a percentage", "of customers who stay"], ["3", "5"], ["days", "minutes"], ["a number with a unit", "to get started"]], "tip": "Use numbers from real customers and say where they come from."},
-    {"layout": "plans", "title": "Pricing", "secs": 90, "texts": [["Options", "Pricing"], ["Pick the", "Simple"], ["right plan", "prices"], ["One project", "What is included"], ["Basic support", "A second benefit"], ["Weekly report", "A third benefit"], ["Ten projects", "Everything in Starter"], ["Priority support", "One more benefit"], ["Daily report", "Another benefit"], ["Unlimited projects", "Everything in Team"], ["Named contact", "One more benefit"], ["Live dashboard", "Another benefit"]], "tip": "Say which plan most people choose, and why."},
+    {"layout": "plans", "title": "Pricing", "secs": 90, "texts": [["Options", "Pricing"], ["Pick the", "Simple"], ["right plan", "prices"], ["One project", "What is included"], ["Basic support", "A second benefit"], ["Weekly report", "A third benefit"], ["Ten projects", "Everything in Basic"], ["Priority support", "One more benefit"], ["Daily report", "Another benefit"], ["Unlimited projects", "Everything in Plus"], ["Named contact", "One more benefit"], ["Live dashboard", "Another benefit"], ["Starter", "Basic"], ["per month", "a month"], ["Best choice", "Most chosen"], ["Team", "Plus"], ["per month", "a month"], ["Large", "Pro"], ["per month", "a month"]], "tip": "Say which plan most people choose, and why."},
     {"layout": "quote", "title": "What customers say", "secs": 60, "texts": [["One sentence the audience should remember.", "“A real sentence from a real customer.”"], ["Name, role", "Customer name, company"]], "tip": "A real quote with a real name is worth more than any claim."},
     {"layout": "qr", "title": "Try it", "secs": 120, "texts": [["Topic", "Next step"], ["Scan for the", "Try it"], ["slides", "today"], ["example.com/feedback", "yourproduct.com/trial"]], "tip": "Make the next step one thing: scan, click or sign up. Replace the example link and test it."}
   ]
@@ -7017,6 +7022,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.versionsOpened": "When you opened it",
   "editor.versionsRestore": "Restore",
   "editor.versionsDownload": "Download",
+  "editor.versionsDownloaded": "Downloaded as {file} (in your Downloads folder).",
   "editor.versionsUnreadable": "This version could not be read.",
   "editor.versionsRestored": "Restored the version of {time}. It is not saved yet: Undo goes back.",
   "editor.historyRestoreVersion": "Restore an earlier version",
@@ -8319,6 +8325,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkFixAlt": "Describe it",
   "editor.checkFixRemove": "Remove",
   "editor.checkFixTooltip": "Fix it (Ctrl+Z takes it back)",
+  "editor.checkFixShrinkAll": "Shrink all {count}",
+  "editor.checkFixColourAll": "Text colour for all {count}",
+  "editor.checkFixRemoveAll": "Remove all {count}",
+  "editor.checkFixedAll": "Fixed {count} on this slide. Ctrl+Z takes it back.",
+  "editor.checkGroupFit": "{count} texts do not fit",
+  "editor.checkGroupContrast": "{count} texts are hard to read in this theme",
+  "editor.checkGroupAlt": "{count} images without a description (for screen readers)",
+  "editor.checkGroupLink": "{count} links to slides that are not there",
+  "editor.checkGroupNote": "{count} comments",
+  "editor.checkGroupSample": "{count} example texts: {texts}",
+  "editor.checkSamplesHeading": "Example texts left from a layout",
+  "editor.checkSummaryProblem": "1 problem",
+  "editor.checkSummaryProblems": "{count} problems",
+  "editor.checkSummaryNoProblems": "No problems",
+  "editor.checkSummaryComment": "1 comment",
+  "editor.checkSummaryComments": "{count} comments",
+  "editor.checkSummarySample": "1 slide with example texts",
+  "editor.checkSummarySamples": "{count} slides with example texts",
   "editor.fitWarning": "Text does not fit",
   "editor.fitWarningNote": "This text runs out of its box or off the slide.",
   "editor.shrinkToFit": "Shrink to fit",
@@ -19106,7 +19130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (html === null) { showToast(ui('editor.versionsUnreadable')); return; }
       const name = this.downloadName(meta.at);
       downloadFile(name, this.separateCopy(html), 'text/html');
-      showToast(ui('editor.downloaded', { file: name }));
+      showToast(ui('editor.versionsDownloaded', { file: name }));
     },
     /** A version as a separate file: a deck id of its own, so its settings, drafts and versions stay apart from this one's. */
     separateCopy(html) {
@@ -19382,15 +19406,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;
       this.select(scenesNow.find(scene => scene.getAttribute('data-name') === snapshot.selectedName) || scenesNow[0]);
-      // undo keeps the element you were working on, and the Animations or Layers tab when it was open (e.g. after dragging a timeline bar)
+      // undo keeps the element you were working on, and the Animations, Layers, Code or All slides tab when it was open
+      // (e.g. after dragging a timeline bar, or changing the talk length in Check my slides)
       if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; }
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
-      if (tabBefore === 'animations' || tabBefore === 'layers' || tabBefore === 'code') this.panelTab = tabBefore;
+      if (['animations', 'layers', 'code', 'deck'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();
       this.renderAll();
     },
     /** Remembers the state before a change (for undo). */
     record() {
+      if (this.oneStep) { if (this.oneStep.recorded) return; this.oneStep.recorded = true; }   // (asOneStep: only the first change records)
       const snapshot = this.snapshot();
       snapshot.label = this.nextLabel || ui('editor.historyChange');   // what this undo step takes back (the History list, section 20)
       snapshot.themeChange = !!this.nextThemeChange;
@@ -19400,6 +19426,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.history.push(snapshot);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
       this.future = [];
+    },
+    /** Runs `work` as ONE undo step named `label`, however many changes it makes (Check my slides: one Fix for a slide). */
+    asOneStep(label, work) {
+      this.oneStep = { recorded: false };
+      try {
+        work();
+      } finally {
+        const recorded = this.oneStep.recorded;
+        this.oneStep = null;
+        if (recorded && this.history.length) this.history[this.history.length - 1].label = label;
+      }
     },
     undo() {
       if (!this.history.length) return;
@@ -24760,11 +24797,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         .map(key => new RegExp('^' + ui(key, { number: '\u0000' }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\u0000', '\\d+') + '$'));
     },
     /* ---- ✓ Check my slides: loose ends, texts that do not fit or are hard to read, too many words, the talk length ----
-       Each finding is [slide or null, element or null, text, fixes]; Go to selects it, a Fix button repairs it (one
-       undo step each). Fixes: shrink (Shrink to fit), split (Split slide), colour (the theme's text colour), alt (the
-       Alt text field), remove (an example text). */
+       Each finding is [slide or null, element or null, text, fixes, kind]. The list shows one row per slide and kind
+       (CHECK_KINDS, real problems first, example texts last) with a count; Go to selects its first element, a Fix
+       button repairs all of that kind on the slide (one undo step). Fixes: shrink (Shrink to fit), split (Split slide),
+       colour (the theme's text colour), alt (the Alt text field), remove (example texts). */
     /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
-        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes]. */
+        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
     measureScenes(scenes) {
       const assets = editor.modelAssets(), result = new Map();
       const box = document.createElement('div');
@@ -24783,16 +24821,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const misfit = this.misfitOf(block);
             if (!misfit) return;
             const model = twin(block);
-            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? ['shrink'].concat(this.splitListOf(model) ? ['split'] : []) : []]);
+            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? ['shrink'].concat(this.splitListOf(model) ? ['split'] : []) : [], 'fit']);
           });
           // anything else of the layout below the bottom edge (a picture, a chart): as before, without a Fix
           if (content && !found.length) {
             const off = this.blockOffSlide(copy);
-            if (off) found.push([twin(off), ui('editor.checkOverflow'), []]);
+            if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
           }
           this.contrastProblems(copy).forEach(({ element, ratio, need }, target) => {
             const words = this.textOf(element), model = twin(target);
-            found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : []]);
+            found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
           });
           if (found.length) result.set(scene, found);
         }));
@@ -25088,62 +25126,136 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the talk length (minutes, in the check): the planned times of the slides that are presented
       const deckElement = editor.model.getElementById('deck'), target = parseFloat(deckElement && deckElement.getAttribute('data-talk-minutes')) || 0;
       const planned = scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')).reduce((sum, scene) => sum + (parseInt(scene.getAttribute('data-estimate'), 10) || 0), 0);
-      if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60) }), []]);
+      if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60) }), [], 'time']);
       scenes.forEach(scene => {
-        (measured.get(scene) || []).forEach(([element, text, fixes]) => findings.push([scene, element, text, fixes]));
-        if (!(scene.getAttribute('data-title') || '').trim()) findings.push([scene, null, ui('editor.checkNoTitle'), []]);
+        (measured.get(scene) || []).forEach(([element, text, fixes, kind]) => findings.push([scene, element, text, fixes, kind]));
+        if (!(scene.getAttribute('data-title') || '').trim()) findings.push([scene, null, ui('editor.checkNoTitle'), [], 'title']);
         const words = wordCount(scene);
-        if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : []]); }
-        scene.querySelectorAll('[data-editor-note]').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), []]));
-        scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), []]); });
-        scene.querySelectorAll('img').forEach(image => { const alt = (image.getAttribute('alt') || '').trim(); if ((!alt || alt === ui('editor.newImageAlt')) && !image.closest('.logo')) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkAlt'), ['alt']]); });
+        if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
+        scene.querySelectorAll('[data-editor-note]').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
+        scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
+        scene.querySelectorAll('img').forEach(image => { const alt = (image.getAttribute('alt') || '').trim(); if ((!alt || alt === ui('editor.newImageAlt')) && !image.closest('.logo')) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkAlt'), ['alt'], 'alt']); });
         scene.querySelectorAll('*').forEach(element => {   // every text with nothing inside it but words
           if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
-          if (this.isSampleText(element.textContent)) findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove']]);   // (Insert's and the layouts' example texts)
+          if (this.isSampleText(element.textContent)) findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove'], 'sample']);   // (Insert's and the layouts' example texts)
         });
       });
       return findings;
     },
     CHECK_MAX_WORDS: 70,
     CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove' },
+    // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
+    CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll' },
+    // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
+    CHECK_KINDS: { time: '', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', title: '', note: 'editor.checkGroupNote', sample: 'editor.checkGroupSample' },
+    /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
+    checkGroups(findings) {
+      const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
+      findings.forEach(finding => {
+        const [scene, , , , kind] = finding;
+        const key = (scene ? scene.getAttribute('data-name') : '') + ' ' + kind;
+        if (!byKey.has(key)) { byKey.set(key, { scene, kind, items: [] }); groups.push(byKey.get(key)); }
+        byKey.get(key).items.push(finding);
+      });
+      return groups.map((group, order) => [group, order]).sort((a, b) => kinds.indexOf(a[0].kind) - kinds.indexOf(b[0].kind) || a[1] - b[1]).map(pair => pair[0]);
+    },
+    /** The line at the top: "4 problems, 1 comment, 23 slides with example texts". */
+    checkSummary(groups) {
+      const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
+      const problems = count(['time', 'fit', 'contrast', 'alt', 'words', 'link', 'title']), notes = count(['note']);
+      const samples = groups.filter(group => group.kind === 'sample').length;
+      const part = (number, one, many) => ui(number === 1 ? one : many, { count: number });
+      return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
+        notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
+        samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
+    },
+    /** A row's text: the finding's own text for one, else the count (example texts: the count and the first two texts). */
+    checkGroupText(group) {
+      const items = group.items;
+      if (items.length === 1 || !this.CHECK_KINDS[group.kind]) return items[0][2];
+      if (group.kind !== 'sample') return ui(this.CHECK_KINDS[group.kind], { count: items.length });
+      const texts = Array.from(new Set(items.map(item => item[1].textContent.trim())));
+      const shown = texts.slice(0, 2).map(text => '"' + (text.length > 28 ? text.slice(0, 26) + '…' : text) + '"').join(', ') + (texts.length > 2 ? ', …' : '');
+      return ui('editor.checkGroupSample', { count: items.length, texts: shown });
+    },
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';
-      const findings = this.deckFindings();
-      this.checkTargets = findings;
+      const groups = this.checkGroups(this.deckFindings());
+      this.checkTargets = groups;
       const deckElement = editor.model.getElementById('deck');
-      const row = ([scene, element, text, fixes], index) => '<div class="editor-check-item"><p>' + (scene ? '<b>' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(text) + '</p>' +
-        (scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' +
-          fixes.map(fix => '<button data-action="check-fix" data-fix="' + fix + '" data-index="' + index + '" data-ui="' + this.CHECK_FIXES[fix] + '" data-ui-title="editor.checkFixTooltip"></button>').join('') + '</div>' : '') + '</div>';
-      return '<h4 data-ui="editor.checkDeck"></h4>' + (findings.length ? '<div class="editor-check-list">' + findings.map(row).join('') + '</div>' : '<p class="editor-note">' + escapeHtml(ui('editor.checkAllGood')) + '</p>') +
+      const fixButton = (group, fix, index) => {
+        const label = group.items.length > 1 ? this.CHECK_FIXES_ALL[fix] : this.CHECK_FIXES[fix];
+        return '<button data-action="check-fix" data-fix="' + fix + '" data-index="' + index + '" title="' + escapeHtml(ui('editor.checkFixTooltip')) + '">' + escapeHtml(ui(label, { count: group.items.length })) + '</button>';
+      };
+      const row = (group, index) => {
+        const fixes = group.items.length > 1 ? group.items[0][3].filter(fix => this.CHECK_FIXES_ALL[fix]) : group.items[0][3];
+        const firstSample = group.kind === 'sample' && (index === 0 || groups[index - 1].kind !== 'sample');
+        return (firstSample ? '<p class="editor-check-heading">' + escapeHtml(ui('editor.checkSamplesHeading')) + '</p>' : '') +
+          '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml(group.scene.getAttribute('data-title') || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + '</p>' +
+          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(fix => fixButton(group, fix, index)).join('') + '</div>' : '') + '</div>';
+      };
+      return '<h4 data-ui="editor.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
+        (groups.length ? '<p class="editor-check-summary">' + escapeHtml(this.checkSummary(groups)) + '</p><div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-note">' + escapeHtml(ui('editor.checkAllGood')) + '</p>') +
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
     },
-    /** Go: that slide, that element selected (found on the canvas by a mark the model carries only for a moment). */
-    checkGo(index) {
-      const finding = this.checkTargets && this.checkTargets[index];
-      if (!finding) return;
-      const [scene, element] = finding;
-      if (!scene || !scene.isConnected || (element && !element.isConnected)) { editor.renderPanel(); return; }
-      if (element) element.setAttribute('data-check-target', '');
-      editor.select(scene);
-      if (element) {
-        element.removeAttribute('data-check-target');
-        const target = editorCanvas.scene && editorCanvas.scene.querySelector('[data-check-target]');
-        document.querySelectorAll('[data-check-target]').forEach(copy => copy.removeAttribute('data-check-target'));   // (the slide list's small copies have it too)
-        if (target) editorCanvas.selectElement(target);
+    /** The canvas twins of model elements of one slide: that slide shown, each found by a mark the model carries only
+        for a moment (null for one not found). */
+    canvasTwinsOf(scene, elements) {
+      elements.forEach((element, number) => element.setAttribute('data-check-target', String(number)));
+      try {
+        editor.select(scene);
+      } finally {
+        elements.forEach(element => element.removeAttribute('data-check-target'));
       }
+      const twins = elements.map((element, number) => (editorCanvas.scene && editorCanvas.scene.querySelector('[data-check-target="' + number + '"]')) || null);
+      document.querySelectorAll('[data-check-target]').forEach(copy => copy.removeAttribute('data-check-target'));   // (the slide list's small copies have it too)
+      return twins;
     },
-    /** Fix (Check my slides): goes to the finding, then repairs it as its button says; back to the list, checked again. */
+    /** Go: that slide, the row's first element selected. */
+    checkGo(index) {
+      const group = this.checkTargets && this.checkTargets[index];
+      if (!group) return;
+      const [scene, element] = group.items[0];
+      if (!scene || !scene.isConnected || (element && !element.isConnected)) { editor.renderPanel(); return; }
+      const [target] = this.canvasTwinsOf(scene, element ? [element] : []);
+      if (target) editorCanvas.selectElement(target);
+    },
+    /** Fix (Check my slides): goes to the row, then repairs all its findings as its button says, as ONE undo step; back
+        to the list, checked again. */
     checkFix(index, fix) {
-      const finding = this.checkTargets && this.checkTargets[index];
-      if (!finding || !finding[0] || !finding[0].isConnected) { editor.renderPanel(); return; }
-      this.checkGo(index);
-      if (!editorCanvas.selected) return;
-      if (fix === 'alt') { editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }); return; }   // (the words are yours to write)
-      if (fix === 'shrink') this.shrinkToFit();
-      else if (fix === 'split') this.splitSlide();
-      else if (fix === 'colour') this.fixContrast();
-      else if (fix === 'remove') editorCanvas.runAction('delete');
+      const group = this.checkTargets && this.checkTargets[index];
+      if (!group || !group.scene || !group.scene.isConnected) { editor.renderPanel(); return; }
+      if (fix === 'alt' || fix === 'split' || group.items.length === 1) {   // one finding (or Describe it: the first)
+        this.checkGo(index);
+        if (!editorCanvas.selected) return;
+        if (fix === 'alt') { editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }); return; }   // (the words are yours to write)
+        if (fix === 'shrink') this.shrinkToFit();
+        else if (fix === 'split') this.splitSlide();
+        else if (fix === 'colour') this.fixContrast();
+        else if (fix === 'remove') editorCanvas.runAction('delete');
+      } else {
+        const elements = group.items.map(item => item[1]).filter(element => element && element.isConnected);
+        const targets = this.canvasTwinsOf(group.scene, elements).filter(Boolean);
+        if (!targets.length) { editor.renderPanel(); return; }
+        if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
+        let done = false;
+        editor.asOneStep(ui(this.CHECK_FIXES_ALL[fix], { count: targets.length }), () => {
+          if (fix === 'remove') {
+            if (editorLayers.refusesRemoval(targets.filter(target => !target.matches('td, th')))) return;
+            editorCanvas.change(() => targets.forEach(target => { if (target.matches('td, th')) target.textContent = ''; else target.remove(); }), { rerender: true });   // (a table cell keeps its place)
+          } else {
+            targets.forEach(target => {   // (each fix changes the canvas in place, so the other targets stay where they are)
+              editorCanvas.selected = target;
+              if (fix === 'shrink') this.shrinkToFit();
+              else if (fix === 'colour') this.fixContrast();
+            });
+          }
+          done = true;
+        });
+        editorCanvas.selectElement(null);
+        if (done) showToast(ui('editor.checkFixedAll', { count: targets.length }));
+      }
       editor.panelTab = 'deck';
       editor.renderPanel();
     },
@@ -25537,7 +25649,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         },
         'slide-pace': () => this.setSlidePace(button.dataset.pace),
         'slide-order': () => this.setSlideOrder(button.dataset.order),
-        'check-deck': () => { this.checkOpen = true; editor.renderPanel(); }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
+        'check-deck': () => {
+          this.checkOpen = true;
+          editor.renderPanel();
+          const heading = editor.element.querySelector('.editor-panel-body h4[data-ui="editor.checkDeck"]');   // (the results in view, also from the menu or Ctrl+K)
+          if (heading) heading.scrollIntoView({ block: 'start' });
+        }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
         'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
         'select-note': () => { const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number)); if (target) { editorCanvas.selectElement(target); editor.panelTab = 'element'; editor.renderPanel(); } },
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
@@ -25944,9 +26061,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.style.removeProperty('--h');
         box.textContent = text.replace(/\s+/g, ' ').trim().slice(0, 2000);
         editorCanvas.placeBlock(box, null);
+        this.fitPastedBox(box);
         this.moveOffOthers(box);
         editorCanvas.selected = box;
       }, { rerender: true });
+    },
+    /** A pasted text box that would run off the slide: wider (up to the slide less its margins) and higher up, so all its
+        text shows; a text too long even then gets a box as high as the slide allows and shrinks to fit it (down to half). */
+    fitPastedBox(box) {
+      const margin = 48, room = CONFIG.stage.height - 2 * margin, top = editorCanvas.freeValue(box, '--y');
+      const heightAt = width => { box.style.setProperty('--w', width + 'px'); return editorCanvas.boxInStage(box).height; };
+      if (top + editorCanvas.boxInStage(box).height <= CONFIG.stage.height - margin) return;
+      const widths = [560, 800, 1040, 1280, CONFIG.stage.width - 2 * margin];   // (wide enough to leave some room, else just to fit)
+      const width = widths.find(candidate => heightAt(candidate) <= room * 0.6) || widths.find(candidate => heightAt(candidate) <= room) || widths[widths.length - 1];
+      let height = heightAt(width);
+      if (height > room) {
+        box.setAttribute('data-fit-text', 'shrink');
+        box.style.setProperty('--h', room + 'px');
+        this.refit(box);
+        height = room;
+      }
+      box.style.setProperty('--x', Math.round((CONFIG.stage.width - width) / 2) + 'px');
+      box.style.setProperty('--y', Math.round(clamp(top, margin, CONFIG.stage.height - margin - height)) + 'px');
     },
     /** Tab-separated rows as a spreadsheet puts them on the clipboard: a cell in "quotes" may hold tabs and line breaks
         ("" is one quote); empty rows at the end are left out. */

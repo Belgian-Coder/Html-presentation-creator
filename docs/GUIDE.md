@@ -2,7 +2,7 @@
 
 `Presentation.html` is a whole presentation in one file. It has 38 template slides with placeholder texts, a presenter view, a built-in editor and 10 themes. It works offline.
 
-This guide covers what you need. The full details are in [MANUAL.md](MANUAL.md).
+This guide covers what you need.
 
 ![The opening slide](slide-01-title.png)
 
@@ -134,11 +134,17 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **New presentation.** *File › New presentation* first asks: **Blank**, or a starter (**Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**). A starter is a short, ready talk of 8 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times.
 
+![File › New presentation: Blank or a starter](editor-new-presentation.png)
+
 **Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. Select words to get a small bar with bold, colour and link.
 
 **+ Slide** opens the layouts: an empty slide or one of 70 slide templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects* and your own (*My layouts*). *All* shows every one. Many play an effect: rolling numbers, a gauge, a spinning wheel, a chat, a 3D cube, fireworks and more. Change their texts and numbers like any other text. Rest the pointer on a layout (or Tab to it) and its picture plays live, with its effects and clicks, until you move away; not with reduced motion.
 
+![A layout playing live while the pointer rests on it](editor-layout-preview.png)
+
 **Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. The canvas shows the texts as written; the slide thumbnail and **Present from this slide** show the effect itself.
+
+![The Effect section of a selected gauge](editor-effect-settings.png)
 
 ![+ Slide layouts](editor-add-slide.png)
 
@@ -156,6 +162,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Insert › Icon from the library** opens 2,100+ line icons to search by name or word; a click puts one on the slide, where you can resize it, recolour it (Colour), change its line thickness and let it draw itself in. **Replace icon** swaps the drawing. The tab *More icons online* searches more icon sets on the internet (only on your click; only icon sets free for commercial use; a required credit is kept with the icon).
 
+![The icon library](editor-icon-library.png)
+
 **Place freely.** Select an element and choose *Place freely* in the Element tab. Then drag it anywhere on its body. Eight handles resize it and the round handle turns it. It snaps to an 8 px grid and to other elements (red guide lines). Hold **Alt** while dragging to skip snapping. **G** shows the grid. Arrow keys move it 1 px (Shift: 10 px). Double-click an empty spot of the slide for a text box.
 
 ![Element tab](editor-element.png)
@@ -172,13 +180,17 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides.
 
-**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. **Go to** shows it; **Fix** repairs it where it can (Ctrl+Z takes it back).
+**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back).
+
+![Check my slides](editor-check.png)
 
 **Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When any text does not fit, the Element tab says so: **Shrink to fit** makes it smaller, and for a list **Split slide** moves the second half of the points to a new slide right after it.
 
 **Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. Until you save, a draft is kept in the browser.
 
 **Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them with a picture of the first slide: **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
+
+![Earlier versions](editor-versions.png)
 
 **Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes.
 
@@ -242,10 +254,6 @@ Real times are measured by the presenter view, so rehearse with **P** first. The
 3. Pick a theme for the room.
 4. Click **Save a copy with these settings** and present from that copy.
 
-| Light theme | High contrast theme |
-|---|---|
-| ![Light theme](theme-light.png) | ![High contrast theme](theme-high-contrast.png) |
-
 ## 7. Print and PDF
 
 In Settings, under **Print, handout and PDF**:
@@ -256,10 +264,6 @@ In Settings, under **Print, handout and PDF**:
 | Handout with notes | One slide per page with its notes below, portrait |
 
 In the print window, choose **Save as PDF** as the printer. Leave *Background graphics* on. Every slide prints finished. Tip: the Light theme saves ink.
-
-| Handout page | Slides page |
-|---|---|
-| ![Handout page](handout-page.png) | ![Slides page](slides-page.png) |
 
 | Handout page | Slides page |
 |---|---|
