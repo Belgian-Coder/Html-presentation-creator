@@ -4334,6 +4334,74 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
 .editor.is-touch .editor-transition-compact > button { min-height: 44px; }
 .editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* ==== Form view (js 20g editorForm): the slide as simple fields, a small live picture at the top; a phone opens in it.
+   Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
+.editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
+  container-type: size; background: var(--color-presenter-background); user-select: text; -webkit-user-select: text; }
+.editor .editor-form[hidden] { display: none; }
+.editor.is-form-view .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
+.editor.is-form-view :is(.editor-quickbar, .editor-textbar, .editor-timeline, .editor-typing-done) { display: none !important; }
+.editor-form-head { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 48px minmax(0, 300px) 48px; justify-content: center; align-items: center; gap: 6px 10px;
+  padding: 10px 16px 6px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); user-select: none; -webkit-user-select: none; }
+.editor-form-thumb { cursor: pointer; }
+.editor-form-thumb:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.editor .editor-form-step { justify-content: center; font-size: 1.6rem; line-height: 1; padding: 0; }
+.editor-form-where { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0; font-size: .9rem; color: var(--color-text-muted); text-align: center; }
+.editor-form-where b { color: var(--color-text); font-weight: 600; }
+.editor-form-body { display: grid; gap: 14px; max-width: 720px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.editor-form-field { display: grid; gap: 4px; min-width: 0; }
+.editor-form-label, .editor-form-group > h4 { font-size: .85rem; color: var(--color-text-muted); }
+.editor-form-group { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
+.editor-form-group > h4 { margin: 0; font-weight: 600; }
+.editor .editor-form-input { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; font: inherit; font-size: max(16px, 1rem); line-height: 1.4; color: var(--color-text);
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 8px; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text;
+  user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.editor .editor-form-input:focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
+.editor .editor-form-input:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); font-style: italic; pointer-events: none; }
+.editor .editor-form-input[aria-invalid="true"] { border-color: var(--color-red, #d9534f); outline-color: var(--color-red, #d9534f); }
+.editor .editor-form-input.is-notes { min-height: 132px; resize: vertical; white-space: pre-wrap; }
+.editor .editor-form-input.is-head { font-weight: 700; }
+/* the text's own bold, accent or small words: shown by a line under them only. Their font and colour stay the field's,
+   so the browser has no style to keep when you type over them (it would add spans of its own) */
+.editor .editor-form-input * { font: inherit !important; color: inherit !important; background: none !important; text-decoration: none !important; vertical-align: baseline !important;
+  letter-spacing: inherit !important; text-transform: inherit !important; }
+.editor .editor-form-input :is(b, strong, i, em, u, s, mark, small, sup, sub, code, a, span[class], span[style]) { box-shadow: inset 0 -2px color-mix(in srgb, var(--color-accent) 50%, transparent); }
+.editor .editor-form :is(input, select, textarea) { font-size: max(16px, 1rem); }
+.editor .editor-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; }
+.editor .editor-form button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; font-size: 1rem; }
+.editor-form-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.editor-form-row-number { padding-top: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
+.editor-form-row-tools { display: flex; gap: 4px; }
+.editor .editor-form-add { justify-self: start; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.editor-form-table { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(6.5rem, 1fr)); gap: 4px; overflow-x: auto; touch-action: pan-x pan-y; padding-bottom: 4px; }
+.editor-form-table .editor-form-field { display: contents; }
+.editor-form-cell-empty { min-height: 44px; border: 1px dashed var(--color-line); border-radius: 8px; }
+.editor-form .editor-field { gap: 4px; }   /* (an effect's fields: Element tab › Effect) */
+/* the switch in the status bar: ☰ Form view / ▭ Slide view */
+.editor .editor-form-switch { font-weight: 600; }
+.editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor.is-touch .editor-statusbar .editor-form-switch { min-height: 44px; padding-inline: 12px; }
+.editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
+.editor.is-narrow .editor-form-switch .is-short { display: inline; }
+.editor.is-form-view .editor-statusbar :is(.editor-zoom, .editor-pan-button) { display: none; }   /* (zoom and pan are for the slide) */
+.editor .editor-form-input small { margin-inline-start: .35em; }
+/* a phone upright: the buttons of a point under its text, so the text keeps the width */
+@container (max-width: 480px) {
+  .editor-form-row { grid-template-columns: 22px minmax(0, 1fr); }
+  .editor-form-row-tools { grid-column: 2; justify-content: flex-end; }
+  .editor-form-body { padding-inline: 12px; }
+}
+/* little height (a phone lying down, or the keyboard up): the head scrolls away with the fields... */
+@container (max-height: 520px) {
+  .editor-form-head { position: static; grid-template-columns: 44px minmax(0, 200px) 44px; padding-top: 6px; }
+}
+/* ...and when wide too, it stays beside them */
+@container (max-height: 560px) and (min-width: 620px) {
+  .editor-form-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; }
+  .editor-form-head { position: sticky; top: 0; height: 100cqh; box-sizing: border-box; align-content: start; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; padding: 8px 8px; border-bottom: 0; border-right: 1px solid var(--color-line); }
+  .editor-form-where { flex-direction: column; gap: 4px; }
+}
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -7045,6 +7113,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.formView": "Form view of the slide",
+  "editor.formToForm": "☰ Form view",
+  "editor.formToSlide": "▭ Slide view",
+  "editor.formSwitchTooltip": "Edit the slide's texts in simple fields, or see the slide itself",
+  "editor.formPrev": "Previous slide",
+  "editor.formNext": "Next slide",
+  "editor.formThumbTooltip": "Show the slide itself (Slide view)",
+  "editor.formWhere": "Slide {number} of {count}",
+  "editor.formEyebrow": "Eyebrow",
+  "editor.formSubtitle": "Subtitle",
+  "editor.formQuote": "Quote",
+  "editor.formSource": "Source",
+  "editor.formCaption": "Caption",
+  "editor.formCardTitle": "Title",
+  "editor.formLine": "Line",
+  "editor.formSmall": "Small text",
+  "editor.formWhen": "When",
+  "editor.formLabel": "Label",
+  "editor.formItem": "Item",
+  "editor.formPoints": "Points",
+  "editor.formPoint": "Point {number}",
+  "editor.formCell": "Row {row}, column {column}",
+  "editor.formAddPoint": "+ Add point",
+  "editor.formMoveUp": "Move this point up",
+  "editor.formMoveDown": "Move this point down",
+  "editor.formRemovePoint": "Remove this point",
+  "editor.formLastPoint": "A list keeps at least one point.",
+  "editor.formLocked": "This slide has its own script: its texts can change, its layout cannot.",
+  "editor.formNoTexts": "This slide has no texts to type in. Switch to Slide view to change it.",
+  "editor.formBadNumber": "Type a number, e.g. 42 or 0.5",
+  "editor.formHistoryAdd": "Add point",
+  "editor.formHistoryRemove": "Remove point",
+  "editor.formHistoryMove": "Move point",
+  "cmd.viewForm": "Form view (texts as simple fields)",
   "editor.historyMoveSlide": "Move slide",
   "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → ⋯ › Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap",
   "cmd.tourWelcomeTouch": "A short tour of the main parts: ten steps, under a minute. Tap Next, or Skip the tour. ⋯ › Help › Take the tour brings it back.",
@@ -20694,6 +20796,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
+      runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
       this.select(wanted || this.modelScenes()[0]);
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
@@ -21527,6 +21630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
           '<span class="editor-status" aria-live="polite"></span><span class="editor-file"></span>' +
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
+          '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
           '<span class="editor-zoom"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">−</button>' +
           '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
           '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">+</button>' +
@@ -21564,6 +21668,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorTools.setUp();
       editorLayers.setUp();
       editorTouch.setUp();   // tablets and phones: gestures, drawers, the keyboard (section 20f; before the docks' layout)
+      editorForm.setUp();   // the form view (section 20g)
       editorCommands.setUp();   // the menu bar, the docks, the status bar (section 20c)
       editorMotion.setUp();   // Draw a path (section 20b)
       editorTimeline.setUp();   // the animation panel (section 20d)
@@ -22095,6 +22200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', '<p class="editor-start-hint">' + escapeHtml(ui('cmd.panelStartHint')) + '</p>');
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       this.restoreFocus(body, focusBefore);
+      if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
     },
     /** The panel's sections (a heading and what follows it, up to the next heading) fold away with a click on their
         heading (or Enter), as in Figma or Blender, so a long panel shows what you use. What you fold or open is
@@ -23567,6 +23673,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     onInput(event) {
       if (!event.target.isContentEditable) return;
+      this.noteTyping(event.target);
+    },
+    /** Words typed into `target` of the canvas copy (on the canvas, or through a field of the form view, section 20g; null:
+        the speaker notes went): one undo step until typing ends, written into the file after a short pause. */
+    noteTyping(target) {
       if (!this.typingRecorded) {
         const future = editor.future;   // (record() empties it: kept for the case that nothing was typed after all)
         editor.nextLabel = ui('editor.historyTyping'); editor.record(); editor.nextLabel = null; this.typingRecorded = true;
@@ -23574,10 +23685,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         // typing in the slide's heading: the slide list's name may follow it (finishTyping), when that name is still the
         // layout's or the heading's own (a name chosen in the Slide tab stays)
         const heading = this.scene && this.scene.querySelector('h1, h2'), modelHeading = editor.selected && editor.selected.querySelector('h1, h2');
-        this.titleWatch = heading && modelHeading && (heading.contains(event.target) || event.target.contains(heading))
+        this.titleWatch = target && target !== this.scene && heading && modelHeading && (heading.contains(target) || target.contains(heading))
           ? { title: (editor.selected.getAttribute('data-title') || '').trim(), heading: modelHeading.textContent.replace(/\s+/g, ' ').trim() } : null;
       }
-      this.typingIn = event.target.closest('[data-fit-text]') || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
+      this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
       this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
       this.drawSelection();
@@ -23591,7 +23702,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const layoutNames = editor.templateScenes().map(template => (template.getAttribute('data-title') || '').replace(/^Template: /, '').trim().toLowerCase());
       if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && watch.title !== ui('editor.blankTitle')) return;
       const heading = scene.querySelector('h1, h2'), text = heading ? heading.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
-      if (text && text !== watch.title) { scene.setAttribute('data-title', text); editor.changed(scene); }
+      if (text && text !== watch.title) {
+        scene.setAttribute('data-title', text);
+        if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
+        editor.changed(scene);
+      }
     },
     finishTyping() {
       if (this.typingRecorded) {
@@ -25673,9 +25788,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return html;
     },
-    /** A field changed: the value is checked, then written by its setting (one undo step) and the slide drawn again. */
-    apply(input) {
-      const found = this.find(editorCanvas.selected);
+    /** A field changed: the value is checked, then written by its setting (one undo step) and the slide drawn again.
+        `element`: the effect's element on the canvas (the form view, section 20g); else the selection's. */
+    apply(input, element) {
+      const found = this.find(element || editorCanvas.selected);
       const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
       if (!setting || editorCanvas.locked()) return;
       let value = input.value;
@@ -32203,6 +32319,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-backup', 'cmd.slideBackup', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'backup', nth: 0, press: true })],   // (ticks it, or unticks: its message says which)
     ['slide-background', 'cmd.slideBackground', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'background-image', nth: 0 })],
     ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'transition', nth: 0 })],
+    ['view-form', 'cmd.viewForm', '', () => editorForm.toggle()],   // the form view (section 20g)
     ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
     ['crop-image', 'cmd.crop', '', { action: 'crop-image' }, 'image'],
@@ -32645,7 +32762,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A switch's state (✓ in the menu), or undefined for an action. */
     checked(id) {
-      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement }[id];
+      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on }[id];
     },
     openMenu(id) {
       this.closeMenu();
@@ -35759,6 +35876,615 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.compact && this.isFolded('left') && event.target.closest('li[data-index]') && !(event.ctrlKey || event.metaKey || event.shiftKey)) setTimeout(() => this.closeDock('left'), 120);   // a slide picked on a phone: the drawer goes, the slide shows
       }, true);
       list.addEventListener('dragstart', event => { if (this.on) event.preventDefault(); }, true);   // (a finger reorders with a hold, not the browser's drag)
+    },
+  };
+  /* ===========================================================================
+     20g. FORM VIEW (editorForm; css/13 "Form view")
+     The chosen slide as a simple form, for a phone (the view the editor opens in there) and handy on a desktop (View ›
+     Form view, or ☰ Form view in the status bar): a small live picture of the slide at the top, then one field per text
+     in reading order: the texts the canvas lets you type in (editorCanvas.makeTextsEditable), numbers that count up and
+     words kept in an attribute (as the Texts drawer finds them), the points of a list (move, add, remove), the cells of
+     a table as a grid, an effect's settings (editorEffects) and the speaker notes. Example texts show as the field's hint.
+       How a change goes in   a field writes into the canvas copy of the slide, which goes the canvas's own way into the
+                              file (editorCanvas.noteTyping: one undo step per field, written back after a short pause);
+                              adding, moving or removing a point is one undo step (editorCanvas.change). The form keeps
+                              no state of its own: it is drawn from the canvas copy after every change, so Slide view,
+                              undo and the saved file always show the same.
+       Moving around          ‹ › or a sideways swipe: the slide before or after; the slide list drawer works as ever;
+                              a tap on the picture: Slide view. On a phone the field being typed in stays above the
+                              keyboard (the editor shrinks to the room above it, js 20f onViewport).
+     =========================================================================== */
+  const editorForm = {
+    on: false,          // the form shows instead of the slide
+    chosen: false,      // a view was picked in this page (the phone's default is only for the first opening)
+    element: null,
+    signature: '',      // the slide and the fields the form shows now: it is drawn anew only when this changes
+    focusKey: null,     // the field that gets the keyboard after the next drawing (a new point)
+    thumbTimer: null,
+    swipe: null,        // a finger on the form: { x, y, time } (a sideways swipe changes the slide)
+    labelNumber: 0,
+
+    /** Once, when the editor is built: the form's box and what it listens to. */
+    setUp() {
+      const element = this.element = document.createElement('section');
+      element.className = 'editor-form';
+      element.hidden = true;
+      element.setAttribute('aria-label', ui('editor.formView'));
+      editor.element.querySelector('.editor-canvas').after(element);
+      try { const probe = document.createElement('div'); probe.contentEditable = 'plaintext-only'; this.plainEditing = probe.contentEditable === 'plaintext-only'; } catch (error) { this.plainEditing = false; }
+      editor.element.addEventListener('click', event => {
+        const button = event.target.closest('[data-form]');
+        if (button && editor.element.contains(button) && !button.disabled) this.onButton(button);
+      });
+      element.addEventListener('input', event => this.onInput(event.target));
+      element.addEventListener('change', event => { if (event.target.matches('[data-fx-setting]')) this.onEffectChange(event.target); });
+      element.addEventListener('focusout', event => { if (event.target.matches('.editor-form-input')) this.onLeave(); });
+      element.addEventListener('focusin', event => { if (event.target.matches('.editor-form-input, [data-fx-setting]')) setTimeout(() => this.keepInView(event.target), 320); });   // (after the keyboard came up)
+      element.addEventListener('keydown', event => this.onKeyDown(event));
+      element.addEventListener('paste', event => {   // only plain text comes in, on one line (as on the canvas)
+        const input = event.target.closest && event.target.closest('.editor-form-input');
+        if (!input || !input.isContentEditable) return;
+        event.preventDefault();
+        const text = (event.clipboardData || window.clipboardData).getData('text/plain').replace(/\s*\r?\n\s*/g, ' ');
+        document.execCommand('insertText', false, text);
+      });
+      element.addEventListener('drop', event => { if (event.target.closest && event.target.closest('.editor-form-input')) event.preventDefault(); });
+      element.addEventListener('touchstart', event => {
+        const field = event.target.closest && event.target.closest('.editor-form-input');
+        const inField = (field && field === document.activeElement) || (event.target.closest && event.target.closest('input, textarea, select, .editor-form-table'));   // (a finger in the text being typed: the caret)
+        const touch = event.touches[0];
+        this.swipe = event.touches.length === 1 && !inField ? { x: touch.clientX, y: touch.clientY, time: Date.now() } : null;
+      }, { passive: true });
+      element.addEventListener('touchend', event => {
+        const start = this.swipe, touch = event.changedTouches[0];
+        this.swipe = null;
+        if (!start || !touch) return;
+        const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+        if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - start.time < 800) this.go(dx < 0 ? 1 : -1);
+      });
+      element.addEventListener('touchcancel', () => { this.swipe = null; });
+      const keepLater = () => { if (this.on) requestAnimationFrame(() => requestAnimationFrame(() => this.keepInView(document.activeElement))); };
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', keepLater);   // the on-screen keyboard came or went
+      window.addEventListener('resize', keepLater);
+      this.drawSwitch();
+    },
+    /** The editor opens: on a phone in the form view, unless a view was picked in this page already. */
+    onOpen() {
+      if (!this.chosen) {
+        const finger = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const phone = finger && (window.innerWidth < 600 || window.innerHeight < 500);
+        if (phone !== this.on) this.setView(phone, false);
+      }
+      this.drawSwitch();
+    },
+    toggle() { this.setView(!this.on); },
+    /** Form view (true) or Slide view (false); `chosen` false: the editor's default, not a pick. */
+    setView(form, chosen = true) {
+      if (chosen) this.chosen = true;
+      if (!editor.element || form === this.on) { this.drawSwitch(); return; }
+      const active = document.activeElement;
+      if (active && this.element.contains(active)) active.blur();   // (its words go in first)
+      editorCanvas.finishTyping();
+      this.on = form;
+      this.element.hidden = !form;
+      editor.element.classList.toggle('is-form-view', form);
+      this.signature = '';
+      if (form) {
+        if (editorTouch.compact) editorTouch.closeDrawers();
+        this.render();
+        this.element.scrollTop = 0;
+      } else {
+        requestAnimationFrame(() => { if (editor.isOpen()) editorCanvas.fit(); });
+      }
+      this.drawSwitch();
+    },
+    /** The switch in the status bar says what it switches to. */
+    drawSwitch() {
+      const button = editor.element && editor.element.querySelector('.editor-form-switch');
+      if (!button) return;
+      const label = ui(this.on ? 'editor.formToSlide' : 'editor.formToForm');
+      button.innerHTML = '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "☰ Form")
+      button.setAttribute('aria-pressed', String(this.on));
+    },
+    /** The slide before (-1) or after (1). */
+    go(step) {
+      const scenes = editor.modelScenes(), next = scenes[editor.selectedIndex() + step];
+      if (!next) return;
+      const active = document.activeElement;
+      if (active && this.element.contains(active)) active.blur();
+      editor.select(next);
+    },
+
+    /* ---- What the form shows ---- */
+    /** A path of child numbers from the canvas slide to `element`, as text ("0/2/1"). */
+    pathText(element) { return editorCanvas.pathOf(element).join('/'); },
+    /** The element of the canvas slide at a path text, or null. */
+    atPath(text) { return text ? editorCanvas.elementAtPath(String(text).split('/').map(Number)) : null; },
+    /** The texts of the canvas slide in reading order, grouped: lone fields, items (a card, a column: repeated boxes
+        with more than one text), lists (one row per point), tables (a grid of cells), effects with settings. */
+    plan(scene) {
+      const parts = [];
+      scene.querySelectorAll('*').forEach(element => {
+        if (element.closest('.slide-footer, .speaker-notes, [data-editor-drawing], [data-fx-runtime], svg, [hidden], script, style')) return;
+        if (element.getAttribute('contenteditable') === 'true' && !(element.parentElement && element.parentElement.closest('[contenteditable="true"]'))) parts.push({ kind: 't', element });
+        else if (element.matches('.count-up') && !element.closest('[data-no-edit]')) parts.push({ kind: 'n', element });
+        else if (element.hasAttribute('data-edit-attr') && !element.closest('[data-no-edit]')) parts.push({ kind: 'a', element });
+      });
+      parts.forEach(part => { part.key = part.kind + ':' + this.pathText(part.element); });
+      const groups = [], byNode = new Map();
+      const groupOf = (node, make) => {
+        if (!byNode.has(node)) { const group = make(); byNode.set(node, group); groups.push(group); }
+        return byNode.get(node);
+      };
+      const partCount = node => parts.filter(part => node.contains(part.element)).length;
+      parts.forEach(part => {
+        const element = part.element;
+        const cell = element.closest('table td, table th');
+        if (cell && scene.contains(cell)) {
+          const table = cell.closest('table');
+          groupOf(table, () => ({ type: 'table', node: table, parts: [] })).parts.push(part);
+          return;
+        }
+        const item = element.closest('li');
+        if (item && scene.contains(item) && item.parentElement.matches('ul, ol')) {
+          const group = groupOf(item.parentElement, () => ({ type: 'list', node: item.parentElement, rows: new Map() }));
+          if (!group.rows.has(item)) group.rows.set(item, []);
+          group.rows.get(item).push(part);
+          return;
+        }
+        // a repeated box (a card, a column, a number with its words): its parent has another child like it
+        let box = null;
+        for (let node = element.parentElement; node && node !== scene && !box; node = node.parentElement) {
+          const twin = Array.from(node.parentElement.children).some(other => other !== node && other.tagName === node.tagName && (other.classList[0] || '') === (node.classList[0] || ''));
+          if (twin && !node.matches('.content') && partCount(node) > 1) box = node;
+        }
+        if (box) { groupOf(box, () => ({ type: 'item', node: box, parts: [] })).parts.push(part); return; }
+        groups.push({ type: 'field', part });
+      });
+      const hosts = [];
+      effects.filter(effect => effect.settings && effect.settings.length).forEach(effect => {
+        [scene].concat(Array.from(scene.querySelectorAll(effect.selector))).forEach(host => { if (host.matches(effect.selector) && !hosts.includes(host)) hosts.push(host); });
+      });
+      hosts.sort((one, other) => (one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      const locked = editorCanvas.locked();
+      hosts.forEach(host => {
+        const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, locked ? ' disabled' : ''), '');
+        if (html) groups.push({ type: 'effect', node: host, html, key: 'F:' + this.pathText(host) });
+      });
+      // what the form shows: drawn anew when any of this changes (a point added, an effect's value, another slide)
+      const keys = groups.map(group => group.type === 'field' ? group.part.key
+        : group.type === 'list' ? 'L:' + this.pathText(group.node) + '(' + Array.from(group.rows.entries()).map(([item, row]) => this.pathText(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')'
+          : group.type === 'effect' ? group.key + '=' + group.html
+            : group.type.charAt(0) + ':' + this.pathText(group.node) + '(' + group.parts.map(part => part.key).join('+') + ')');
+      return { groups, keys };
+    },
+    /** What a text is called in the form ("Title", "Eyebrow", "Point 2"). */
+    labelOf(part, inItem, first) {
+      const element = part.element.matches('[data-editor-wrap]') ? part.element.parentElement : part.element;
+      if (part.kind === 'n') return ui('editor.partNumber');
+      if (part.kind === 'a' && element.getAttribute('data-edit-attr') === 'data-minutes') return ui('editor.breakMinutes');
+      if (element.closest('.eyebrow')) return ui('editor.formEyebrow');
+      if (element.closest('cite, .quote-source, .source, .source-note')) return ui('editor.formSource');
+      if (element.closest('blockquote, .quote')) return ui('editor.formQuote');
+      if (element.closest('.subtitle, .lead, .tagline')) return ui('editor.formSubtitle');
+      if (element.closest('figcaption')) return ui('editor.formCaption');
+      if (element.matches('time')) return ui('editor.formWhen');
+      if (element.matches('h1') || (element.matches('h2') && !inItem)) return ui('editor.partTitle');
+      if (inItem) {
+        if (element.matches('small')) return ui('editor.formSmall');
+        if (element.matches('[class*="label"]')) return ui('editor.formLabel');
+        if (element.matches('b, strong, h2, h3, h4, h5, h6') || first) return ui('editor.formCardTitle');
+        return ui('editor.formLine');
+      }
+      if (element.matches('h3, h4, h5, h6')) return ui('editor.partHeading');
+      return editorCanvas.partNameOf(element);
+    },
+    /** The name of an item box ("Card", "Number", else "Item"). */
+    itemName(node) {
+      if (node.matches('blockquote, .quote')) return ui('editor.formQuote');
+      const name = editorCanvas.partNameOf(node);
+      return name === ui('editor.partBox') || name === ui('editor.partText') ? ui('editor.formItem') : name;
+    },
+    /** One field: a text (typed in place, its bold or accent words kept), a number, or an attribute's words. */
+    fieldHtml(part, label, options) {
+      const shown = !(options && options.hideLabel);
+      const id = 'form-label-' + (++this.labelNumber);
+      const head = shown ? '<span class="editor-form-label" id="' + id + '">' + escapeHtml(label) + '</span>' : '';
+      const named = shown ? ' aria-labelledby="' + id + '"' : ' aria-label="' + escapeHtml(label) + '"';
+      const key = ' data-form-key="' + escapeHtml(part.key) + '"';
+      if (part.kind === 'n') return '<div class="editor-form-field">' + head + '<input class="editor-form-input is-number" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"' + named + key + '></div>';
+      if (part.kind === 'a') return '<div class="editor-form-field">' + head + '<input class="editor-form-input" type="text" autocomplete="off" enterkeyhint="next"' + named + key + '></div>';
+      return '<div class="editor-form-field">' + head + '<div class="editor-form-input' + (options && options.extraClass ? ' ' + options.extraClass : '') + '" contenteditable="' + (this.plainEditing ? 'plaintext-only' : 'true') + '" role="textbox" spellcheck="true" enterkeyhint="' + (options && options.enter || 'next') + '"' + named + key + '></div></div>';
+    },
+    /** The whole form: the head (picture, ‹ ›, where), the fields, the speaker notes. */
+    formHtml(plan) {
+      const scenes = editor.modelScenes(), index = scenes.indexOf(editor.selected);
+      const locked = editorCanvas.locked();
+      const off = locked ? ' disabled' : '';
+      let html = '<div class="editor-form-layout"><header class="editor-form-head">' +
+        '<button class="editor-form-step" data-form="prev" data-ui-title="editor.formPrev" data-ui-aria-label="editor.formPrev"' + (index > 0 ? '' : ' disabled') + '>‹</button>' +
+        '<div class="editor-form-thumb editor-thumb still-slide" role="button" tabindex="0" data-form="slide-view" data-ui-title="editor.formThumbTooltip" data-ui-aria-label="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
+        '<button class="editor-form-step" data-form="next" data-ui-title="editor.formNext" data-ui-aria-label="editor.formNext"' + (index < scenes.length - 1 ? '' : ' disabled') + '>›</button>' +
+        '<p class="editor-form-where"><span><b>' + escapeHtml(ui('editor.formWhere', { number: index + 1, count: scenes.length })) + '</b> · ' + escapeHtml(editor.selected ? editor.selected.getAttribute('data-title') || editor.selected.getAttribute('data-name') || '' : '') + '</span>' +
+        '<button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p>' +
+        '</header><div class="editor-form-body">';
+      if (locked) html += '<p class="editor-note">' + escapeHtml(ui('editor.formLocked')) + '</p>';
+      const itemCounts = {};
+      plan.groups.forEach(group => {
+        if (group.type === 'field') { html += this.fieldHtml(group.part, this.labelOf(group.part, false, false)); return; }
+        if (group.type === 'item') {
+          const name = this.itemName(group.node);
+          itemCounts[name] = (itemCounts[name] || 0) + 1;
+          const firstText = group.parts.find(part => part.kind === 't');
+          html += '<section class="editor-form-group"><h4>' + escapeHtml(name + ' ' + itemCounts[name]) + '</h4>' +
+            group.parts.map(part => this.fieldHtml(part, this.labelOf(part, true, part === firstText))).join('') + '</section>';
+          return;
+        }
+        if (group.type === 'list') {
+          const rows = Array.from(group.rows.entries());
+          html += '<section class="editor-form-group is-list" data-form-list="' + escapeHtml(this.pathText(group.node)) + '"><h4 data-ui="editor.formPoints"></h4>';
+          rows.forEach(([item, row], rowIndex) => {
+            const name = ui('editor.formPoint', { number: rowIndex + 1 });
+            const single = row.length === 1 && row[0].kind === 't';
+            const firstText = row.find(part => part.kind === 't');
+            html += '<div class="editor-form-row" data-form-row="' + escapeHtml(this.pathText(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
+              row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
+              '<div class="editor-form-row-tools">' +
+              '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : off) + '>↑</button>' +
+              '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : off) + '>↓</button>' +
+              '<button data-form="remove" data-ui-title="editor.formRemovePoint" data-ui-aria-label="editor.formRemovePoint"' + off + '>×</button></div></div>';
+          });
+          html += '<button class="editor-form-add" data-form="add"' + off + ' data-ui="editor.formAddPoint"></button></section>';
+          return;
+        }
+        if (group.type === 'table') {
+          const rows = Array.from(group.node.rows);
+          const columns = Math.max(1, ...rows.map(row => row.cells.length));
+          html += '<section class="editor-form-group"><h4 data-ui="editor.partTable"></h4><div class="editor-form-table" style="--columns:' + columns + '">';
+          rows.forEach((row, rowIndex) => {
+            for (let column = 0; column < columns; column++) {
+              const cell = row.cells[column];
+              const part = cell && group.parts.find(candidate => cell.contains(candidate.element));
+              html += part ? this.fieldHtml(part, ui('editor.formCell', { row: rowIndex + 1, column: column + 1 }), { hideLabel: true, extraClass: cell.tagName === 'TH' ? 'is-cell is-head' : 'is-cell' }) : '<span class="editor-form-cell-empty"></span>';
+            }
+          });
+          html += '</div>';
+          // a text of the table outside its cells (its caption): below the grid
+          group.parts.filter(part => !rows.some(row => Array.from(row.cells).some(cell => cell.contains(part.element)))).forEach(part => { html += this.fieldHtml(part, this.labelOf(part, false, false)); });
+          html += '</section>';
+          return;
+        }
+        if (group.type === 'effect') html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(this.pathText(group.node)) + '">' + group.html + '</section>';
+      });
+      if (!plan.groups.length) html += '<p class="editor-note">' + escapeHtml(ui('editor.formNoTexts')) + '</p>';
+      html += '<div class="editor-form-field"><span class="editor-form-label" id="form-label-notes" data-ui="editor.slideNotes"></span>' +
+        '<textarea class="editor-form-input is-notes" rows="5" aria-labelledby="form-label-notes" data-form-key="notes"></textarea></div>';
+      return html + '</div></div>';
+    },
+    /** Draws the form for the slide on the canvas: anew when its fields changed, else only their values. The field that
+        had the keyboard keeps it (with its caret), and so does the scroll position on the same slide. */
+    render() {
+      if (!this.on || !this.element || !editor.element) return;
+      const scene = editorCanvas.scene;
+      const plan = scene ? this.plan(scene) : { groups: [], keys: [] };
+      const name = editor.selected ? editor.selected.getAttribute('data-name') : '';
+      const scenes = editor.modelScenes();
+      const signature = name + '|' + scenes.indexOf(editor.selected) + '/' + scenes.length + '|' + (editor.selected ? editor.selected.getAttribute('data-title') : '') + '|' + editorCanvas.locked() + '|' + plan.keys.join(',');
+      if (signature === this.signature && this.element.querySelector('.editor-form-body')) { this.refreshValues(); this.thumbLater(0); return; }
+      const sameSlide = this.signature.split('|')[0] === name && !!name;
+      const active = document.activeElement;
+      const key = this.focusKey || (active && this.element.contains(active) && active.dataset.formKey) || null;
+      const caret = !this.focusKey && key ? this.caretOf(active) : null;
+      const scrollTop = sameSlide ? this.element.scrollTop : 0;
+      this.signature = signature;
+      this.labelNumber = 0;
+      this.element.innerHTML = this.formHtml(plan);
+      applyInterfaceTexts(this.element);
+      this.element.querySelectorAll('[data-form-fx] [data-fx-setting]').forEach(input => {   // (found again after a drawing)
+        input.dataset.formKey = 'F:' + input.closest('[data-form-fx]').dataset.formFx + ':' + input.dataset.fxSetting;
+      });
+      this.refreshValues(true);
+      this.drawThumb();
+      this.element.scrollTop = scrollTop;
+      const again = key && this.element.querySelector('[data-form-key="' + CSS.escape(key) + '"]');
+      if (again) {
+        again.focus({ preventScroll: true });
+        this.setCaret(again, this.focusKey ? null : caret);
+        this.keepInView(again);
+      }
+      this.focusKey = null;
+    },
+    /** Each field shows what the canvas slide holds now (not the one being typed in). `all`: also that one. */
+    refreshValues(all) {
+      const active = document.activeElement;
+      this.element.querySelectorAll('[data-form-key]').forEach(input => {
+        const key = input.dataset.formKey;
+        if (key.startsWith('F:')) return;   // (an effect's fields: drawn anew with the form when a value changes)
+        if (!all && input === active && editorCanvas.typingRecorded) return;
+        if (key === 'notes') {
+          const text = editorCanvas.scene ? editor.notesToText(editorCanvas.scene) : '';
+          if (input.value.split('\n').map(line => line.trim()).filter(Boolean).join('\n') !== text) input.value = text;
+          return;
+        }
+        const target = this.atPath(key.slice(2));
+        if (!target) return;
+        if (key[0] === 'n') { const value = target.getAttribute('data-to') || '0'; if (input.value !== value) input.value = value; input.removeAttribute('aria-invalid'); return; }
+        if (key[0] === 'a') { const value = target.getAttribute(target.getAttribute('data-edit-attr')) || ''; if (input.value !== value) input.value = value; return; }
+        const words = target.textContent.replace(/\s+/g, ' ').trim();
+        const sample = !!words && editorTools.isSampleText(target.textContent);
+        input.setAttribute('data-placeholder', sample ? words : ui('editor.typeHere'));
+        input.sampleHtml = sample ? target.innerHTML : null;   // (a field emptied again: the example text comes back)
+        const html = words && !sample ? this.shownHtml(target) : '';
+        if (this.fieldHtmlOf(input) !== html) input.innerHTML = this.ownMarked(html);
+      });
+    },
+    /** The words of a canvas text for its field: its own markup (bold, accent words), without the canvas's marks. */
+    shownHtml(target) {
+      const copy = target.cloneNode(true);
+      copy.querySelectorAll('[contenteditable="true"], [spellcheck]').forEach(element => { element.removeAttribute('contenteditable'); element.removeAttribute('spellcheck'); });
+      copy.querySelectorAll('.is-editor-selected').forEach(element => element.classList.remove('is-editor-selected'));
+      return copy.innerHTML;
+    },
+    /** The same markup with each element marked as the text's own (data-form-own): what the browser adds while you
+        type (a font tag, a span with the style of deleted words) has no mark, and fieldHtmlOf leaves it out. */
+    ownMarked(html) {
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      template.content.querySelectorAll('*').forEach(element => element.setAttribute('data-form-own', ''));
+      return template.innerHTML;
+    },
+    /** What a text field holds, tidied: only the text's own markup (and line breaks), no line break at the very end. */
+    fieldHtmlOf(input) {
+      const copy = input.cloneNode(true);
+      Array.from(copy.querySelectorAll('*')).reverse().forEach(element => {   // (inner ones first)
+        if (element.tagName === 'DIV' || element.tagName === 'P') element.replaceWith(document.createElement('br'), ...element.childNodes);
+        else if (element.tagName !== 'BR' && !element.hasAttribute('data-form-own')) element.replaceWith(...element.childNodes);
+      });
+      copy.querySelectorAll('[data-form-own]').forEach(element => element.removeAttribute('data-form-own'));
+      while (copy.lastChild && ((copy.lastChild.nodeType === Node.ELEMENT_NODE && copy.lastChild.tagName === 'BR') || (copy.lastChild.nodeType === Node.TEXT_NODE && !copy.lastChild.nodeValue))) copy.lastChild.remove();
+      while (copy.firstChild && copy.firstChild.nodeType === Node.ELEMENT_NODE && copy.firstChild.tagName === 'BR') copy.firstChild.remove();
+      return copy.textContent.trim() ? copy.innerHTML : '';
+    },
+    /** The small picture of the slide: a still copy of the canvas slide as it is now (soon: `ms` later). */
+    thumbLater(ms = 150) {
+      clearTimeout(this.thumbTimer);
+      this.thumbTimer = setTimeout(() => this.drawThumb(), ms);
+    },
+    drawThumb() {
+      clearTimeout(this.thumbTimer);
+      const box = this.element && this.element.querySelector('.editor-form-thumb');
+      if (!box || !editorCanvas.scene) return;
+      const copy = editorCanvas.scene.cloneNode(true);
+      copy.querySelectorAll('[contenteditable]').forEach(element => element.removeAttribute('contenteditable'));
+      copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));
+      copy.querySelectorAll('.is-editor-selected').forEach(element => element.classList.remove('is-editor-selected'));
+      copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+      copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
+      copy.inert = true;
+      box.querySelector('.editor-thumb-stage').replaceChildren(copy);
+      scaleThumbnails(this.element.querySelector('.editor-form-head'));
+    },
+
+    /* ---- Typing in the form ---- */
+    /** A field changed: its value goes into the canvas slide (the canvas's typing path takes it to the file). */
+    onInput(input) {
+      const key = input.dataset && input.dataset.formKey;
+      if (!key || key.startsWith('F:') || !editorCanvas.scene) return;
+      if (key === 'notes') {
+        editor.textToNotes(editorCanvas.scene, input.value);
+        editorCanvas.noteTyping(editorCanvas.scene.querySelector(':scope > .speaker-notes'));
+        return;
+      }
+      const target = this.atPath(key.slice(2));
+      if (!target) return;
+      if (key[0] === 'n') {
+        const value = parseCountUpValue(input.value);
+        input.setAttribute('aria-invalid', String(value === null));
+        input.title = value === null ? ui('editor.formBadNumber') : '';
+        if (value === null) return;
+        writeTextItem({ kind: 'number', element: target }, value);
+      } else if (key[0] === 'a') {
+        writeTextItem({ kind: 'attribute', attribute: target.getAttribute('data-edit-attr'), element: target }, input.value.trim());
+      } else {
+        const html = this.fieldHtmlOf(input);
+        target.innerHTML = html || input.sampleHtml || '';   // (emptied: an example text comes back, a real text is gone)
+        target.classList.remove('is-sample-text');
+        target.removeAttribute('data-editor-sample');
+        if (!html && input.innerHTML) input.innerHTML = '';   // (only a line break left: the hint shows again)
+      }
+      editorCanvas.noteTyping(target);
+      this.thumbLater();
+    },
+    /** A field gave up the keyboard: its typing is one undo step, written into the file now. */
+    onLeave() {
+      editorCanvas.finishTyping();
+      // the panel and the form show the slide as it is now (a number that was no number: the slide's again; the panel's
+      // speaker notes); after the keyboard moved on, so the field it went to keeps it when the form is drawn anew
+      setTimeout(() => { if (this.on && editor.isOpen()) editor.renderPanel(); }, 0);
+      this.thumbLater(0);
+    },
+    /** Enter: the next field (in a point of a list: a new point after it); Shift+Enter: a new line in the text. */
+    onKeyDown(event) {
+      const input = event.target;
+      if (input.matches('.editor-form-thumb') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); this.setView(false); return; }
+      if (!input.matches('.editor-form-input') || event.isComposing || event.keyCode === 229) return;   // (typing with an input method: left alone)
+      if (input.isContentEditable && (event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(event.key.toLowerCase())) { event.preventDefault(); return; }   // (bold and the like: Slide view)
+      if (event.key !== 'Enter' || input.matches('textarea')) return;
+      event.preventDefault();
+      if (event.shiftKey && input.isContentEditable) { this.insertLineBreak(input); return; }
+      const row = input.closest('.editor-form-row');
+      if (row && input.isContentEditable && row.querySelectorAll('.editor-form-input').length === 1 && !editorCanvas.locked()) {
+        this.addPoint(row.closest('[data-form-list]').dataset.formList, row.dataset.formRow);
+        return;
+      }
+      const fields = Array.from(this.element.querySelectorAll('.editor-form-input, [data-fx-setting]')).filter(field => !field.disabled);
+      const next = fields[fields.indexOf(input) + 1];
+      if (next) next.focus(); else input.blur();
+    },
+    /** A line break at the caret (a second one at the very end, so the new line shows). */
+    insertLineBreak(input) {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !input.contains(selection.anchorNode)) return;
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      const lineBreak = document.createElement('br');
+      range.insertNode(lineBreak);
+      let after = lineBreak.nextSibling;
+      while (after && after.nodeType === Node.TEXT_NODE && !after.nodeValue) after = after.nextSibling;
+      if (!after) lineBreak.after(document.createElement('br'));
+      range.setStartAfter(lineBreak);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      this.onInput(input);
+    },
+    /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew). */
+    onEffectChange(input) {
+      const hostPath = input.closest('[data-form-fx]') && input.closest('[data-form-fx]').dataset.formFx;
+      const label = input.closest('.editor-field');
+      setTimeout(() => {
+        const host = this.on && this.atPath(hostPath);
+        if (!host) return;
+        editor.nextLabel = label ? historyLabel((label.querySelector('span') || label).textContent) : null;
+        try { editorEffects.apply(input, host); } finally { editor.nextLabel = null; }
+      }, 0);
+    },
+
+    /* ---- The points of a list ---- */
+    /** A button of the form. */
+    onButton(button) {
+      const what = button.dataset.form;
+      if (what === 'toggle') this.toggle();
+      else if (what === 'slide-view') this.setView(false);
+      else if (what === 'prev' || what === 'next') this.go(what === 'next' ? 1 : -1);
+      else if (what === 'add') this.addPoint(button.closest('[data-form-list]').dataset.formList, null);
+      else if (what === 'up' || what === 'down' || what === 'remove') this.changePoint(what, button.closest('[data-form-list]').dataset.formList, button.closest('.editor-form-row').dataset.formRow);
+    },
+    /** The points of a list on the canvas. */
+    pointsOf(list) { return Array.from(list.children).filter(child => child.matches('li')); },
+    /** When each place in the list appears (its click step, its order): a point that moves takes the place's. */
+    placesOf(list) { return this.pointsOf(list).map(item => ({ step: item.getAttribute('data-reveal-step'), order: item.style.getPropertyValue('--order') })); },
+    givePlaces(list, places) {
+      this.pointsOf(list).forEach((item, index) => {
+        const place = places[index];
+        if (!place) return;
+        if (place.step === null) item.removeAttribute('data-reveal-step'); else item.setAttribute('data-reveal-step', place.step);
+        if (place.order === '') item.style.removeProperty('--order'); else item.style.setProperty('--order', place.order);
+        if (item.getAttribute('style') === '') item.removeAttribute('style');
+      });
+    },
+    /** The blank text before a node (its line break and indent), or null. */
+    gapBefore(node) {
+      const gap = node.previousSibling;
+      return gap && gap.nodeType === Node.TEXT_NODE && !gap.nodeValue.trim() ? gap : null;
+    },
+    /** One undo step named `label` that changes the canvas slide; the form is drawn anew. */
+    pointChange(label, work) {
+      if (editorCanvas.locked()) { showToast(ui('editor.formLocked')); return; }
+      editor.nextLabel = label;
+      try { editorCanvas.change(work, { rerender: true }); } finally { editor.nextLabel = null; }
+    },
+    /** + Add point (or Enter in a point): a copy of the point after it, its first text only "Point n" (an example text:
+        the field shows it as its hint, typing replaces it); the places keep when they appear (the new last place one
+        click or one step later); the keyboard goes to it. */
+    addPoint(listPath, afterPath) {
+      const list = this.atPath(listPath);
+      if (!list) return;
+      const points = this.pointsOf(list);
+      const after = (afterPath && this.atPath(afterPath)) || points[points.length - 1];
+      if (!after) return;
+      this.pointChange(ui('editor.formHistoryAdd'), () => {
+        const places = this.placesOf(list), last = places[places.length - 1];
+        const copy = after.cloneNode(true);
+        const gap = this.gapBefore(after);
+        after.after(copy);
+        if (gap) copy.before(document.createTextNode(gap.nodeValue));
+        const words = ui('editor.newPoint', { number: points.indexOf(after) + 2 });
+        const first = copy.matches('[contenteditable="true"]') ? copy : copy.querySelector('[contenteditable="true"]');
+        if (first) first.textContent = words;   // (its small print or bold words go: a new point starts plain)
+        const step = parseInt(last.step, 10), order = parseFloat(last.order);
+        places.push({ step: Number.isFinite(step) ? String(step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '' });
+        this.givePlaces(list, places);
+        this.focusKey = first ? 't:' + this.pathText(first) : null;
+      });
+    },
+    /** ↑ ↓ × of a point: moved one place (the places keep when they appear), or removed (never the last one). */
+    changePoint(what, listPath, itemPath) {
+      const list = this.atPath(listPath), item = this.atPath(itemPath);
+      if (!list || !item) return;
+      const points = this.pointsOf(list), index = points.indexOf(item);
+      if (what === 'remove' && points.length < 2) { showToast(ui('editor.formLastPoint')); return; }
+      const other = what === 'up' ? points[index - 1] : what === 'down' ? points[index + 1] : null;
+      if (what !== 'remove' && !other) return;
+      this.pointChange(ui(what === 'remove' ? 'editor.formHistoryRemove' : 'editor.formHistoryMove'), () => {
+        const places = this.placesOf(list);
+        if (what === 'remove') {
+          const gap = this.gapBefore(item);
+          if (gap) gap.remove();
+          item.remove();
+        } else {
+          const [upper, lower] = what === 'up' ? [other, item] : [item, other];   // the lower one goes before the upper one
+          const gap = this.gapBefore(lower);
+          upper.before(lower);
+          if (gap) lower.after(gap);
+        }
+        this.givePlaces(list, places);
+      });
+    },
+
+    /* ---- Keyboard and caret ---- */
+    /** Where the caret is in a field: [start, end] in characters (null: not in it). */
+    caretOf(input) {
+      if (!input) return null;
+      if (input.matches('input, textarea')) { try { return [input.selectionStart, input.selectionEnd]; } catch (error) { return null; } }
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !input.contains(selection.anchorNode)) return null;
+      const range = selection.getRangeAt(0), before = document.createRange();
+      before.selectNodeContents(input);
+      before.setEnd(range.startContainer, range.startOffset);
+      const start = before.toString().length;
+      return [start, start + range.toString().length];
+    },
+    /** Puts the caret back ([start, end]; null: at the end). */
+    setCaret(input, caret) {
+      if (input.matches('input, textarea')) {
+        const end = input.value.length;
+        try { input.setSelectionRange(caret ? Math.min(caret[0], end) : end, caret ? Math.min(caret[1], end) : end); } catch (error) { /* (a field without a caret) */ }
+        return;
+      }
+      if (!input.isContentEditable) return;
+      const pointAt = offset => {
+        const walker = document.createTreeWalker(input, NodeFilter.SHOW_TEXT);
+        let left = offset;
+        while (walker.nextNode()) {
+          const length = walker.currentNode.nodeValue.length;
+          if (left <= length) return [walker.currentNode, left];
+          left -= length;
+        }
+        return [input, input.childNodes.length];
+      };
+      const total = input.textContent.length;
+      const [startNode, startOffset] = pointAt(caret ? Math.min(caret[0], total) : total);
+      const [endNode, endOffset] = pointAt(caret ? Math.min(caret[1], total) : total);
+      const range = document.createRange();
+      range.setStart(startNode, startOffset);
+      range.setEnd(endNode, endOffset);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    },
+    /** The field with the keyboard (and its name above it) inside the visible part of the form, above the keyboard. */
+    keepInView(input) {
+      if (!this.on || !input || !input.closest || !this.element.contains(input) || document.activeElement !== input) return;
+      const view = this.element.getBoundingClientRect();
+      const head = this.element.querySelector('.editor-form-head');
+      const headBox = head && getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect() : null;
+      const covered = headBox && headBox.width > view.width * .6 && headBox.bottom > view.top + 4 ? headBox.bottom - view.top : 0;   // (a head across the top; beside the fields it covers none)
+      const top = view.top + covered + 8, bottom = view.bottom - 8;
+      const row = (input.closest('.editor-form-field, .editor-field') || input).getBoundingClientRect(), box = input.getBoundingClientRect();
+      if (row.height > bottom - top) { this.element.scrollTop += box.top - top; return; }   // (taller than the room: the field's top)
+      if (row.top < top) this.element.scrollTop -= top - row.top;
+      else if (row.bottom > bottom) this.element.scrollTop += row.bottom - bottom;
     },
   };
 /* EDITOR-ONLY-END */

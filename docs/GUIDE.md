@@ -215,6 +215,8 @@ The editor does not open while the audience window is open. Close it first.
 
 Swipe a drawer towards its edge to close it (the settings sheet: swipe its top down); a swipe never makes the browser go back a page, and two fingers zoom only the slide, not the page. On a phone lying down the settings lie beside the slide, and a field you type in stays above the keyboard with its name. A small selected element keeps only one corner handle and the move grip, so a drag on it moves it. While you hold a slide in the list near its top or bottom, the list scrolls along. A number you type in the settings shows on the slide after a short pause (one Undo takes the whole number back). Messages and tips speak of taps and the ↶ Undo button instead of keyboard shortcuts.
 
+**Form view.** On a phone the editor opens in the form view: the slide as simple fields under a small picture of it. There is one field per text in reading order (eyebrow, title, the points of a list, the cards, the cells of a table, a quote and its source), the effect's settings and the speaker notes; an example text shows as the field's hint until you type over it. Points have ↑ ↓ × and **+ Add point** (Enter in a point adds one after it). **‹ ›** or a sideways swipe go to the slide before or after, a tap on the picture or **▭ Slide view** shows the slide itself, and **☰ Form view** in the bottom bar brings the form back. Every change is a normal change: Undo takes back one field or one point at a time. On a computer the same view is under **View › Form view** and in the status bar.
+
 ## 5. Pictures and video
 
 - **Replace an image:** select it and click **Replace the image…**. Or drag a file from Windows Explorer onto it.
