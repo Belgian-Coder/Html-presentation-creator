@@ -71,6 +71,7 @@
 html, body { height: 100%; }
 body { background: var(--color-background); color: var(--color-text); font-family: var(--font-body); font-size: 16px; line-height: 1.45; overflow: clip; margin: 0; }
 .deck { position: relative; height: 100%; overflow: clip; user-select: none; -webkit-user-select: none; }
+.deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
 
 /* faint grid behind everything */
@@ -3914,6 +3915,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .editor-check-item.is-note { border-left-color: var(--color-violet); }
 .editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture or gradient: check by eye (quiet) */
 .editor-check-item p { margin: 0 0 5px; font-size: .8rem; line-height: 1.35; }
 .editor .editor-check-item button { font-size: .75rem; padding: 3px 9px; }
 /* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */
@@ -7208,6 +7210,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "editor.fileChangedTitle": "The file on disk is another version",
+  "editor.fileChangedNote": "{file} on disk is not the version this page shows: it was changed outside the editor, or it is another copy with the same name. Nothing was saved yet. Choose the file to save into, replace that file with your work, or save your work as a new file.",
+  "editor.fileChangedPick": "Choose the file…",
+  "editor.fileChangedOverwrite": "Replace it with my work",
+  "editor.fileChangedSaveAs": "Save as new file…",
+  "editor.draftFailed": "Your changes could not be kept as a draft in this browser (its storage is blocked or full). Save soon so nothing is lost.",
+  "editor.statusDraftFailed": "Not saved yet, and no draft could be kept in this browser: save soon",
+  "editor.checkByEye": "\"{text}\" is over a picture or a gradient: check by eye that it reads well",
+  "editor.checkGroupEye": "{count} texts over a picture or a gradient: check by eye that they read well",
+  "editor.checkSummaryEye": "1 text to check by eye",
+  "editor.checkSummaryEyes": "{count} texts to check by eye",
+  "fx.set.slicesLeftOut": "Left out of the ring (only numbers of 0 or more count): {items}",
   "cmd.versions": "Earlier versions…",
   "editor.versionsTitle": "Earlier versions",
   "editor.versionsNote": "Every save keeps a copy in this browser (the last 15), and the file as it was when you opened it. Restore puts one into the editor as an unsaved change: Undo takes it back.",
@@ -7234,7 +7248,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.versionsRestored": "Restored the version of {time}. It is not saved yet: Undo goes back.",
   "editor.historyRestoreVersion": "Restore an earlier version",
   "cmd.saveAs": "Save as new file…",
-  "cmd.exportClean": "Save a copy to share (view only, without the editor)…",
+  "cmd.exportClean": "Save a copy to share (view only, without the editor; keeps the speaker notes)…",
   "cmd.new": "New presentation…",
   "cmd.play": "Present from this slide",
   "cmd.settings": "Theme and settings",
@@ -7830,8 +7844,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.keyBrightness": "Brightness ×",
   "editor.keyHue": "Hue (°)",
   "editor.quickFlash": "Flash",
-  "cmd.exportNoPresenter": "Save a copy without the presenter view…",
-  "cmd.exportSlidesOnly": "Save a copy with the slides only (no editor, no presenter view)…",
+  "cmd.exportNoPresenter": "Save a copy without the presenter view (keeps the speaker notes)…",
+  "cmd.exportSlidesOnly": "Save a copy with the slides only (no editor, no presenter view, no speaker notes)…",
   "editor.blockDiamond": "Diamond",
   "editor.blockHexagon": "Hexagon",
   "editor.blockHeart": "Heart",
@@ -9030,6 +9044,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       escapeAgainMs: 3000,                            // Esc with nothing left to close: a second Esc within this time closes the editor
       undoSteps: 60,                                  // how many changes Undo can take back
       draftAfterMs: 1500,                             // a draft is kept in this browser this long after the last change
+      draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key
       transitionPreviewMs: 3200,                      // Slide tab, ▶ Preview: how long the slide's entrance plays on the canvas
       gridPx: 8, snapPx: 6,                           // free placement: grid, and how close a guide catches an element
@@ -9074,7 +9089,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
     },
-    audience: { helloDelayMs: 300, fullscreenHintMs: 20000 },
+    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000 },
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
       spotlightSizePercent: 20,                       // start radius of the circle, % of the slide height (Settings can change it)
       minSpotlightSizePercent: 8, maxSpotlightSizePercent: 50,   // also the limits for the mouse wheel and + / −
@@ -9478,7 +9493,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      In presenter mode two windows show the deck: this one (presenter) and the
      audience window it opened. Whatever happens in one is sent to the other
      with postMessage, as one of these message types:
-       hello                  audience -> presenter: "I just loaded" (both restart the slide)
+       hello                  audience -> presenter: "I just loaded" (the presenter answers with a snapshot)
+       snapshot               { slideIndex, step, showEndState, blank, agendaReturn, motion }  presenter -> audience: where
+                              the talk is; the audience window (black until then) shows it, the presenter's slide goes on
        go                     { slideIndex, showEndState }  go to a slide
        step                   { slideName, step }      show a step of a slide with data-steps
        timeline-start         slide 3: start the car
@@ -9505,6 +9522,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     applyingRemoteMessage: false,
     helloReceived: false,
     helloSent: false,            // audience window: nothing goes to the presenter before its hello (also after a reload)
+    snapshotApplied: false,      // audience window: the presenter's snapshot came (until then the screen stays black)
   };
 
   /** The other window, or null when it is closed. */
@@ -9533,10 +9551,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!sync.isAudience) {
         sync.helloReceived = true;
         if (hasPresenterView()) audienceConnection.onHello();   // (the checks, section 12)
-        adjustableValues.sendAll();  // numbers changed on the slides (section 7), before the restart
-        restartCurrentSlide();       // both windows restart the current slide at the same moment
-        pointerTools.send();         // a spotlight that is on also shows in the new window
-        ink.sendAll();               // and the lines drawn so far (section 9)
+        sendSnapshot();              // the new window goes to this slide and click; this window's slide is not restarted
       }
       return;
     }
@@ -9576,6 +9591,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'blank':
           deck.classList.toggle('is-blank', !!payload.on);
           break;
+        case 'snapshot':
+          if (sync.isAudience) applySnapshot(payload);
+          break;
         case 'fx-value':   // a number of an effect changed on the slide (section 7, adjustableValues)
           adjustableValues.receive(payload);
           break;
@@ -9612,6 +9630,79 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     } finally {
       sync.applyingRemoteMessage = false;
     }
+  }
+
+  /** Presenter: tells the audience window (after its hello, or P while it is open) where the talk is, in one message:
+      slide, click, black screen, the way back to an agenda, animations forced on; with the numbers changed on the
+      slides before it, and the spotlight and the drawn lines after it. Only the audience window moves. */
+  function sendSnapshot() {
+    const scene = currentScene();
+    if (!scene) return;
+    adjustableValues.sendAll();   // numbers changed on the slides (section 7): the slide there starts with them
+    const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
+    sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
+      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced() });
+    pointerTools.send();          // a spotlight that is on also shows in the new window
+    ink.sendAll();                // and the lines drawn so far (section 9)
+  }
+
+  /** Audience window: the presenter's snapshot. Its slide and click show at once (no click is played again), and the
+      black screen it started with stays only while the presenter's screen is black. */
+  function applySnapshot(payload) {
+    sync.snapshotApplied = true;
+    stage.classList.add('no-transitions');
+    if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
+    agenda.returnTo = payload.agendaReturn || null;
+    if (payload.slideIndex === state.currentIndex) {   // the same slide: it starts again here (a video from the beginning)
+      runSafely('slide components', () => slideComponents.leave(currentScene()));
+      state.currentIndex = -1;
+    }
+    goToSlide(payload.slideIndex, payload.showEndState);
+    const scene = currentScene();
+    if (scene && payload.step > 0 && !payload.showEndState) {
+      state.step = payload.step;
+      revealStepsBehaviour.quiet = true;   // (no confetti: nobody clicked)
+      try { showStepOf(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
+    }
+    deck.classList.toggle('is-blank', !!payload.blank);
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
+  }
+
+  /* ---- Numbers as people write them (the effects read their numbers from the slide's text) ----
+     "12.5" and "12,5" (a decimal comma), "12,500" and "1.250.000" and "12 500" (thousands), "-5" and "−5", "€ 1,200",
+     "45 %". The first number in the text counts. One comma followed by exactly three digits is thousands (12,500);
+     one point is always the decimal sign (3.141); with both, the last one is the decimal sign (1.250,75). */
+  function parseWrittenNumber(text) {
+    const found = /([-\u2212])?\s?(\d[\d.,'\s\u00a0\u202f]*)/.exec(String(text || ''));
+    if (!found) return { value: 0, decimals: 0, mark: '.', group: '', negative: false, ok: false };
+    // a space or ' is a thousands sign only before exactly three digits ("12 500"), else the number ends there ("Q1 2024")
+    const pieces = found[2].split(/([\s\u00a0\u202f']+)/);
+    let body = pieces[0], group = '';
+    for (let i = 1; i + 1 < pieces.length; i += 2) {
+      if (!/^\d{3}(?![\d])/.test(pieces[i + 1]) || /[.,]/.test(body)) break;
+      group = group || (pieces[i].includes("'") ? "'" : '\u202f');   // (written back as a narrow space, which never breaks)
+      body += pieces[i + 1];
+    }
+    body = body.replace(/[.,]+$/, '');
+    const lastPoint = body.lastIndexOf('.'), lastComma = body.lastIndexOf(',');
+    let mark = '';
+    if (lastPoint >= 0 && lastComma >= 0) mark = lastPoint > lastComma ? '.' : ',';
+    else if (lastPoint >= 0) mark = body.indexOf('.') === lastPoint ? '.' : '';             // 1.250.000: thousands
+    else if (lastComma >= 0) mark = body.indexOf(',') === lastComma && !/^[1-9]\d{0,2},\d{3}$/.test(body) ? ',' : '';   // 12,500: thousands (0,125: decimals)
+    const cut = mark ? body.lastIndexOf(mark) : body.length;
+    const whole = body.slice(0, cut), fraction = mark ? body.slice(cut + 1) : '';
+    const thousands = whole.replace(/\d/g, '').charAt(0);
+    if (thousands) group = thousands;
+    const magnitude = Number(whole.replace(/[.,]/g, '') + (fraction ? '.' + fraction : '')) || 0;
+    const negative = !!found[1] && magnitude !== 0;
+    return { value: negative ? -magnitude : magnitude, decimals: fraction.length, mark: mark || (group === '.' ? ',' : '.'), group, negative, ok: true };
+  }
+  /** A number written like `like` (a parseWrittenNumber result): its decimals, decimal sign and thousands sign. */
+  function formatWrittenNumber(value, like) {
+    const decimals = like ? like.decimals : 0;
+    const text = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: !!(like && like.group) });
+    const swapped = text.replace(/[.,]/g, sign => (sign === '.' ? '\u0000' : '\u0001')).replace(/\u0000/g, like ? like.mark : '.').replace(/\u0001/g, like && like.group ? like.group : ',');
+    return (value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? '-' : '') + swapped;
   }
 
   /* ---- Count-ups --------------------------------------------------------------
@@ -11559,15 +11650,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       /** The written number as a plain number. */
       read(el) {
         const valueText = el.querySelector('.fx-odometer-value');
-        return valueText ? parseFloat(valueText.textContent.replace(/[^0-9.]/g, '')) || 0 : 0;
+        return valueText ? Math.max(0, parseWrittenNumber(valueText.textContent).value) : 0;
       },
       /** Writes a number into the written value, keeping its commas and decimals. */
       write(el, value) {
         const valueText = el.querySelector('.fx-odometer-value');
         if (!valueText) return;
-        const old = valueText.textContent;
-        const decimals = (old.split('.')[1] || '').replace(/[^0-9]/g, '').length;
-        const text = Number(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: old.includes(',') });
+        const text = formatWrittenNumber(Math.max(0, Number(value) || 0), parseWrittenNumber(valueText.textContent));   // (its decimals, decimal sign and thousands sign)
         if (valueText.firstChild) valueText.firstChild.nodeValue = text; else valueText.appendChild(document.createTextNode(text));
       },
     },
@@ -11690,21 +11779,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => {
         const label = item.querySelector('b');
         const number = item.querySelector('span');
-        const text = number ? number.textContent : '';
+        const parsed = parseWrittenNumber(number ? number.textContent : '');
         return {
           item,
           label: label ? label.textContent.trim() : '',
-          value: Math.max(0, parseFloat(text.replace(/[^0-9.]/g, '')) || 0),
-          decimals: (text.split('.')[1] || '').replace(/[^0-9]/g, '').length,
+          value: Math.max(0, parsed.value),   // a negative share has no place in a ring: left out (the Effect settings say so)
+          parsed,
+          decimals: parsed.decimals,
         };
       });
     },
     /** The labels and numbers as one text, to see when the list was changed. */
     signature(el) { return this.items(el).map(entry => entry.label + ':' + entry.value).join('|'); },
-    /** A number written the way the list writes them (same decimals, with commas). */
+    /** A number written the way the list writes them (the most decimals, its decimal sign and thousands sign). */
     format(el, value) {
-      const decimals = this.state(el).decimals;
-      return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      const fx = this.state(el);
+      const like = fx.like || { mark: '.', group: '' };
+      return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: like.group || (like.mark === ',' ? '.' : ',') });
     },
     /** One circle of the ring (a full circle of length 100, so a dash is a percentage). */
     circle(className) {
@@ -11724,6 +11815,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const items = this.items(el);
       fx.total = items.reduce((sum, entry) => sum + entry.value, 0);
       fx.decimals = Math.max(0, ...items.map(entry => entry.decimals));
+      fx.like = (items.find(entry => entry.parsed.ok && (entry.parsed.decimals || entry.parsed.group)) || items[0] || {}).parsed;   // (how the list writes numbers)
       fx.segments = [];
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 400 400');
@@ -11869,22 +11961,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     read(el) {
       const rows = Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(cell => cell.textContent.trim()));
       const periods = (rows[0] || []).slice(1);
-      let decimals = 0;
+      let decimals = 0, like = null;   // (like: the first number, for the decimal sign and thousands sign)
       const items = rows.slice(1).filter(cells => cells.length > 1).map(cells => ({
         label: cells[0],
         values: periods.map((name, index) => {
-          const text = cells[index + 1] || '';
-          decimals = Math.max(decimals, (text.split('.')[1] || '').replace(/[^0-9]/g, '').length);
-          return parseFloat(text.replace(/[^0-9.\-]/g, '')) || 0;
+          const parsed = parseWrittenNumber(cells[index + 1] || '');
+          decimals = Math.max(decimals, parsed.decimals);
+          if (!like && parsed.ok) like = parsed;
+          return parsed.value;
         }),
       }));
-      return { periods, items, decimals };
+      const mark = like ? like.mark : '.';
+      return { periods, items, decimals, mark, group: like && like.group ? like.group : mark === ',' ? '.' : ',' };
     },
     signature(el) { return JSON.stringify(this.read(el)); },
     /** A number written with the decimals of the table. */
     format(el, value) {
-      const decimals = this.state(el).data.decimals;
-      return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      const data = this.state(el).data;
+      return formatWrittenNumber(value, { decimals: data.decimals, mark: data.mark, group: data.group });
     },
     /** Builds the chart (one row per item), the period label and one invisible click marker per period after the first. */
     build(el) {
@@ -12048,7 +12142,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       /** The written number (the one in front of "of 100"). */
       read(el) {
         const number = el.querySelector('.fx-waffle-big b');
-        return number ? Math.round(clamp(parseFloat(number.textContent) || 0, 0, 100)) : 0;
+        return number ? Math.round(clamp(parseWrittenNumber(number.textContent).value, 0, 100)) : 0;
       },
       /** Writes the number into the written text. */
       write(el, value) {
@@ -12163,7 +12257,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       /** The written value. */
       read(el) {
         const number = el.querySelector('.fx-gauge-value b');
-        return number ? Math.round(clamp(parseFloat(number.textContent) || 0, 0, 100)) : 0;
+        return number ? Math.round(clamp(parseWrittenNumber(number.textContent).value, 0, 100)) : 0;
       },
       /** Writes the value into the written text. */
       write(el, value) {
@@ -12326,8 +12420,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const width = 1280, height = 360, top = 84, base = height - 16;
       const points = Array.from(el.querySelectorAll(':scope > ul > li')).map(item => {
         const text = (item.querySelector('b') || item).textContent;
-        const value = parseFloat(text.replace(/[^0-9.\-]/g, ''));
-        return { value: Number.isFinite(value) ? value : 0, callout: item.getAttribute('data-callout') || '' };
+        return { value: parseWrittenNumber(text).value, callout: item.getAttribute('data-callout') || '' };
       });
       if (points.length < 2) return;
       const low = Math.min(0, ...points.map(point => point.value));
@@ -12398,7 +12491,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Works out the percentage between each two stages and adds one badge per gap. */
     build(el) {
       const stages = Array.from(el.querySelectorAll(':scope > ol > li'));
-      const numbers = stages.map(stage => parseFloat((stage.querySelector('span') || stage).textContent.replace(/[^0-9.\-]/g, '')) || 0);
+      const numbers = stages.map(stage => Math.max(0, parseWrittenNumber((stage.querySelector('span') || stage).textContent).value));
       // bar widths follow the numbers (at least 30 %, and never narrower than their words: CSS), in a run-time style that only reaches this funnel (@scope without a prelude)
       const style = document.createElement('style');
       style.setAttribute('data-fx-runtime', '');
@@ -14287,7 +14380,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selector: '.fx-poll',
     adjust: {
       /** The vote count written in the row. */
-      read(el) { const node = el.querySelector('.poll-votes'); return Math.max(0, parseInt(node && node.textContent, 10) || 0); },
+      read(el) { const node = el.querySelector('.poll-votes'); return Math.max(0, Math.round(parseWrittenNumber(node && node.textContent).value)); },
       /** Writes a new vote count; the other rows of the poll are refreshed (percent, bar length, winner). */
       write(el, value) {
         const node = el.querySelector('.poll-votes');
@@ -15179,6 +15272,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fxSetText(item.querySelector('b'), label);
       fxSetText(item.querySelector('span'), value || '0');
     }),
+    /** Slices the ring cannot show: a negative number, or no number at all (shown under the field). */
+    problems(el) {
+      const effect = effects.find(item => item.name === 'donut');
+      const bad = effect ? effect.items(el).filter(entry => entry.parsed.negative || !entry.parsed.ok) : [];
+      return bad.length ? [ui('fx.set.slicesLeftOut', { items: bad.map(entry => entry.label + ': ' + fxText(entry.item.querySelector('span'))).join(', ') })] : [];
+    },
   }]);
 
   effectSettings('bar-race', [{
@@ -16259,9 +16358,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!sync.isAudience) showToast(motion.reduced ? ui('toast.animationsOff') : ui('toast.animationsOn'));
   }
 
+  /* ---- Where the keyboard goes back to when Settings or the editor closes ----
+     Buttons drop focus after a click (below), so the control is noted first. Pressed with the keyboard (Tab, then
+     Enter), it gets the focus back; else (a mouse click, or a key such as S or E) the slides get it (the deck: it
+     takes no Space or Enter of its own, so a clicker goes on as before). */
+  const focusReturn = {
+    pressed: null,   // the control just pressed with the keyboard
+    /** Notes a pressed control, when the keyboard pressed it (a mouse click shows no focus ring). */
+    note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; },
+    /** The control to go back to later: the focused one (outside `inside`), else the one just noted. */
+    take(inside) {
+      const active = document.activeElement;
+      const target = active && active !== document.body && !(inside && inside.contains(active)) ? active : this.pressed;
+      this.pressed = null;
+      return target;
+    },
+    /** Puts the keyboard back on `target`; when it is gone, hidden or disabled, on the slides (in the editor: nowhere). */
+    restore(target) {
+      if (target && target.isConnected && target.getClientRects().length && !target.closest('[hidden], [inert]') && !target.disabled) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (editorIsOpen()) { if (document.activeElement) document.activeElement.blur(); return; }   // (the editor's keys need no focus)
+      if (!deck.hasAttribute('tabindex')) deck.tabIndex = -1;   // (focusable from the script only, never by Tab)
+      deck.focus({ preventScroll: true });
+    },
+  };
+
   /* ---- Buttons: they drop focus after a click, so a clicker's Space/Enter never fires them twice ---- */
   function setUpButtons() {
-    const onClick = (id, action) => byId(id).addEventListener('click', event => { event.currentTarget.blur(); action(); });
+    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); event.currentTarget.blur(); action(); });
     onClick('btnNext', goNext);
     onClick('btnPrevious', goBack);
     onClick('btnFullscreen', toggleFullscreen);
@@ -16308,6 +16434,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-checks button')) return;
+    // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible')) return;
     if (textEditor.isTyping()) {
       if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return; }
       if (!['PageDown', 'PageUp'].includes(event.key)) return;
@@ -16335,7 +16463,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select');
       const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel button, .settings-panel input');
       if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return;
-      settingsPanel.close();
+      settingsPanel.close(true);
     }
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (isKey(event, 'startShow')) {
@@ -16970,7 +17098,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { audience.focus(); } catch (e) { /* not allowed */ }
       audienceConnection.onOpened();   // the check row waits for its next answer
       audienceConnection.lastPingAt = 0;
-      restartCurrentSlide();           // already open: bring it forward and resync
+      sendSnapshot();                  // already open: bring it forward and resync (this window's slide goes on)
     } else {
       sync.helloReceived = false;
       sync.audienceWindow = window.open(audienceUrl(), 'presentation-audience', 'popup,width=1280,height=720');
@@ -17075,6 +17203,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     presenterTimer.init();
     presenterTimer.render();
     const onToolClick = (selector, action) => panel.querySelector(selector).addEventListener('click', event => {
+      focusReturn.note(event.currentTarget);
       event.currentTarget.blur();
       action();
       updatePresenterView();
@@ -17889,13 +18018,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     isOpen() { return !this.element.hidden; },
     open() {
+      if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
       this.render();
       this.element.hidden = false;
       byId('btnCloseSettings').focus();
     },
-    close() {
+    /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
+        key closed it and goes on to the slides). */
+    close(toSlides) {
+      if (this.element.hidden) return;
       this.element.hidden = true;
-      if (document.activeElement) document.activeElement.blur();
+      const target = toSlides ? null : this.returnFocus;
+      this.returnFocus = null;
+      focusReturn.restore(target);
     },
     /** Tab and Shift+Tab cycle through the panel only, never to the buttons behind it. */
     keepFocusInside(event) {
@@ -19260,12 +19395,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     };
     return {
       get: key => run('readonly', store => store.get(key)),
+      keys: () => run('readonly', store => store.getAllKeys()),
       set: (key, value) => run('readwrite', store => store.put(value, key)),
       remove: key => run('readwrite', store => store.delete(key)),
     };
   }
   const editorDrafts = editorStore('drafts');
   const editorFiles = editorStore('files');
+
+  /* ---- Drafts: one per version of the file (deck id + the file's fingerprint), so another copy of the file with the
+     same deck id keeps its own draft instead of replacing this one. (Older editors kept one draft per deck id, under
+     'draft': it is taken over once, when it belongs to this version.) ---- */
+  function draftKey() { return 'draft-' + fileFingerprint(); }
+  /** This file version's draft, or null. */
+  async function readDraft() {
+    const draft = await editorDrafts.get(draftKey());
+    if (draft && typeof draft.html === 'string') return draft;
+    const shared = await editorDrafts.get('draft');
+    if (!shared || typeof shared.html !== 'string' || shared.base !== fileFingerprint()) return null;
+    if (await editorDrafts.set(draftKey(), shared) !== undefined) await editorDrafts.remove('draft');   // (moved to its own key)
+    return shared;
+  }
+  /** Removes drafts of other file versions that are older than CONFIG.editor.draftKeepDays (a file changed since). */
+  async function pruneDrafts() {
+    const keys = (await editorDrafts.keys()) || [];
+    const oldest = Date.now() - CONFIG.editor.draftKeepDays * 86400000;
+    for (const key of keys) {
+      if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey()) continue;
+      const draft = await editorDrafts.get(key);
+      if (!draft || !(draft.at > oldest)) await editorDrafts.remove(key);
+    }
+  }
 
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
@@ -19519,6 +19679,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return text.length + ':' + hash.toString(36);
   }
 
+  /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
+  function pageText(html) {
+    return html.replace(/\s+(<\/body>\s*<\/html>\s*)$/, '$1');
+  }
+
   /** The name of this HTML file, e.g. "my-talk.html". */
   function currentFileName() {
     const name = decodeURIComponent(location.pathname.split('/').pop() || '');
@@ -19620,6 +19785,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       closePresenterView();
       settingsPanel.close();
       if (!this.isOpen()) this.titleBefore = document.title;
+      if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
       boothMode.stop();
       if (!this.model) await this.loadModel();
       this.takeBrowserSettings();
@@ -19648,17 +19814,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.flushDraft();
       this.element.hidden = true;
       deck.classList.remove('is-editing');
+      focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
+      this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
-      if (this.dirty) showToast(ui('editor.closedWithDraft'));
+      if (this.dirty) showToast(ui(this.draftFailed ? 'editor.draftFailed' : 'editor.closedWithDraft'));
     },
     /** The file as it was opened, or a draft kept from before (only a draft of this same file version). */
     async loadModel() {
       this.model = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
-      const draft = await editorDrafts.get('draft');
-      if (draft && typeof draft.html === 'string' && draft.base !== fileFingerprint()) {
-        // the file changed since: not offered and not mentioned (nothing can be done with it here; the draft stays
-        // for that older file, until a change here replaces it)
-      } else if (draft && typeof draft.html === 'string' && askToConfirm(ui('editor.restoreDraft', { time: formatClockTime(new Date(draft.at)) }))) {
+      // (a draft of another version of the file is not offered: it stays under its own key for that version)
+      const draft = await readDraft();
+      if (draft && askToConfirm(ui('editor.restoreDraft', { time: formatClockTime(new Date(draft.at)) }))) {
         this.model = new DOMParser().parseFromString(draft.html, 'text/html');
         this.dirty = true;
         // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
@@ -19818,6 +19984,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (scene) this.changedNodes.add(scene);
       }
       this.dirty = true;
+      this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)
       this.renderStatus();
       clearTimeout(this.draftTimer);
       this.draftTimer = setTimeout(() => this.flushDraft(), CONFIG.editor.draftAfterMs);
@@ -19827,6 +19994,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     flushDraft() {
       if (!this.dirty || !this.model) return Promise.resolve();
       clearTimeout(this.draftTimer);
+      this.draftPending = false;
       const html = this.serialize();
       // the file as it was opened: kept whole, or (after a restored draft) only its fingerprint
       if (this.cleanHtml !== undefined && !this.cleanPrint) this.cleanPrint = textFingerprint(this.cleanHtml);
@@ -19836,17 +20004,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.renderStatus();
         if (!this.wroteDraft) return Promise.resolve();   // (a draft of another version of the file is not this page's to remove)
         this.wroteDraft = false;
-        return editorDrafts.remove('draft');
+        return editorDrafts.remove(draftKey());
       }
       this.wroteDraft = true;
-      return editorDrafts.set('draft', { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint });
+      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint }).then(result => this.draftWritten(result !== undefined));
+    },
+    /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
+    draftWritten(ok) {
+      const failedBefore = this.draftFailed;
+      this.draftFailed = !ok;
+      if (!ok && !failedBefore) showToast(ui('editor.draftFailed'));
+      this.renderStatus();
+      if (ok && !this.draftsPruned) { this.draftsPruned = true; pruneDrafts(); }
     },
 
     /* ---- Saving ---- */
     /** The model as an HTML file: themes, spotlight and interface texts of this browser written in,
         numbered slide banners, unused assets dropped. */
     serialize(options) {
-      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter } = options || {};
+      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes } = options || {};
       const asNewFile = newFile || previewCopy;
       const copy = this.model.cloneNode(true);
       applyGlobalSettingsTo(copy);
@@ -19867,6 +20043,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
       if (withoutEditor) copy.getElementById('deck').removeAttribute('data-editor-guides');   // (so do its guides)
       if (withoutPresenter) copy.getElementById('deck').setAttribute('data-no-presenter', '');
+      // slides only (for the audience): the speaker notes go too, so nobody reads your cues in the file
+      if (withoutNotes) copy.querySelectorAll('.speaker-notes').forEach(notes => notes.remove());
+      if (withoutNotes) copy.querySelectorAll('[data-note-step]').forEach(line => line.removeAttribute('data-note-step'));
       let html = serializeDocument(copy);
       if (withoutEditor) html = html.replace(markedPart('EDITOR'), '');
       if (withoutPresenter) html = html.replace(markedPart('PRESENTER'), '');
@@ -19881,16 +20060,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return null;
       }
     },
-    /** True when a remembered file is this page's file: same name, and changed on disk when this page was loaded. */
-    async isThisFile(handle) {
-      if (!handle || handle.name !== currentFileName()) return false;
-      if (!(await this.allowWriting(handle))) return false;   // a new session asks permission first (one click)
+    /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
+        'changed' (same name, other content: changed outside the editor, or another copy of the file) or 'none'
+        (another name, no permission, or gone). A name and a time are not enough: two copies can share both. */
+    async fileCheck(handle) {
+      if (!handle || handle.name !== currentFileName()) return 'none';
+      if (!(await this.allowWriting(handle))) return 'none';   // a new session asks permission first (one click)
+      let text = '';
       try {
-        const file = await handle.getFile();
-        return Math.abs(file.lastModified - new Date(document.lastModified).getTime()) < 3000;
+        text = await (await handle.getFile()).text();
       } catch (error) {
-        return false;
+        return 'none';
       }
+      // what Save wrote there last time, when this page is that save (its stamp): the exact text
+      const record = await editorFiles.get('fileSaved');
+      const stamp = deck.getAttribute('data-saved-at');
+      if (record && stamp && record.savedAt === stamp && record.print === textFingerprint(text)) return 'same';
+      // else: the file read the way this page was read (parsed), against the page as it was loaded
+      const parsed = new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML;
+      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(ORIGINAL_HTML)) ? 'same' : 'changed';
     },
     async allowWriting(handle) {
       try {
@@ -19917,14 +20105,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       let handle = this.fileHandle || await editorFiles.get('file');
-      if (handle && !(await this.isThisFile(handle))) handle = null;   // remembered for another file (or a copy of the same name)
+      const check = handle ? await this.fileCheck(handle) : 'none';
+      if (check === 'changed') { this.askWhereToSave(handle); return; }   // not the version this page shows: you choose
+      if (check === 'none') handle = null;   // remembered for another file, or gone
       if (!handle) {
         // the save window opens straight from the click (a question first would use up the browser's permission)
         showToast(ui('editor.pickThisFile', { file: currentFileName() }));
-        handle = await this.pickFile(currentFileName());
-        if (!handle) return;
-        if (handle.name !== currentFileName() && !askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) return;
+        await this.pickAndSave();
+        return;
       }
+      await this.saveInto(handle);
+    },
+    /** The save window, then Save into the chosen file (another name: asked first). */
+    async pickAndSave() {
+      const handle = await this.pickFile(currentFileName());
+      if (!handle) return;
+      if (handle.name !== currentFileName() && !askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) return;
+      await this.saveInto(handle);
+    },
+    /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
+        same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
+    askWhereToSave(handle) {
+      const dialog = this.openDialog(ui('editor.fileChangedTitle'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const note = document.createElement('p');
+      note.className = 'editor-note';
+      note.style.gridColumn = '1 / -1';
+      note.textContent = ui('editor.fileChangedNote', { file: currentFileName() });
+      const buttons = document.createElement('div');
+      buttons.className = 'editor-buttons';
+      buttons.style.gridColumn = '1 / -1';
+      [['pick', 'editor.fileChangedPick', () => this.pickAndSave()], ['overwrite', 'editor.fileChangedOverwrite', () => this.saveInto(handle)],
+        ['save-as', 'editor.fileChangedSaveAs', () => this.saveAs()]].forEach(([choice, key, action]) => {
+        const button = document.createElement('button');
+        button.dataset.fileChoice = choice;
+        button.textContent = ui(key);
+        // (the click itself opens the save window: the browser allows that only straight from a click)
+        button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });
+        buttons.appendChild(button);
+      });
+      grid.append(note, buttons);
+    },
+    /** Writes the work into `handle`; this file: the page then opens it again (reloadAfterSave). */
+    async saveInto(handle) {
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
       const savedAt = new Date().toISOString();
       let savedHtml = '';
@@ -19939,6 +20163,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return; }
       this.fileHandle = handle;
       await editorFiles.set('file', handle);
+      await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml) });   // (the next Save checks the file against this)
       await editorVersions.keepSaved(savedHtml);   // Earlier versions: once the file is written (before the page reloads)
       await this.reloadAfterSave(savedAt);
     },
@@ -19949,7 +20174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       await this.flushDraft();   // kept until the reloaded page proves it is the saved file, then removed
       this.dirty = false;
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', savedAt }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', savedAt, draftKey: draftKey() }));
       } catch (e) { /* no session storage */ }
       location.reload();
     },
@@ -19964,7 +20189,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const slidesOnly = parts.editor && parts.presenter;
       const name = currentFileName().replace(/\.html?$/i, '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
-      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter }));
+      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly }));
     },
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
@@ -20496,8 +20721,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
       });
       window.addEventListener('beforeunload', event => {
-        if (this.dirty && this.isOpen()) { event.preventDefault(); event.returnValue = ''; }   // the draft is kept anyway
+        if (this.dirty && (this.isOpen() || this.draftFailed)) { event.preventDefault(); event.returnValue = ''; }   // the draft is kept anyway (unless it could not be)
       });
+      // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
+      const draftNow = () => { if (this.draftPending) this.flushDraft(); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') draftNow(); });
+      window.addEventListener('pagehide', draftNow);
     },
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -20547,7 +20776,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderStatus() {
       if (!this.element) return;
       this.element.querySelector('.editor-file').textContent = currentFileName();
-      this.element.querySelector('.editor-status').textContent = this.dirty ? ui('editor.statusUnsaved') : ui('editor.statusSaved');
+      this.element.querySelector('.editor-status').textContent = this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui('editor.statusSaved');
       this.element.querySelector('.editor-status').classList.toggle('is-unsaved', this.dirty);
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
@@ -23974,6 +24203,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           input = '<input type="text" value="' + escapeHtml(String(value)) + '"' + attributes + '>';
         }
         html += editor.field(setting.label, input, setting.note ? ui(setting.note) : '');
+        // what the effect cannot use of the values (a negative slice of a donut): said under the field, never silently dropped
+        const problems = setting.problems ? runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.problems(host), []) : [];
+        (problems || []).forEach(text => { html += '<p class="editor-note is-warning" data-fx-problem>' + escapeHtml(text) + '</p>'; });
       });
       return html;
     },
@@ -25266,9 +25498,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const off = this.blockOffSlide(copy);
             if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
           }
-          this.contrastProblems(copy).forEach(({ element, ratio, need }, target) => {
+          const overImagery = [];
+          this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
             const words = this.textOf(element), model = twin(target);
             found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
+          });
+          // texts over a picture or a gradient: their contrast cannot be measured, so a quiet row asks you to look
+          overImagery.forEach(element => {
+            const words = this.textOf(element);
+            found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
           });
           if (found.length) result.set(scene, found);
           if (Array.from(copy.querySelectorAll('img')).every(image => image.complete)) cache.set(scene, { html, found });   // (a picture still loading: measured again next time)
@@ -25306,7 +25544,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ownHeight = editorCanvas.isFree(block) && editorCanvas.freeValue(block, '--h') > 0;
       if (ownHeight && block.clientHeight && (block.scrollHeight > block.clientHeight + 2 || block.scrollWidth > block.clientWidth + 2)) return 'box';
       const slide = scene.getBoundingClientRect(), rect = block.getBoundingClientRect(), slack = 2 * slide.width / CONFIG.stage.width;
-      return rect.bottom > slide.bottom + slack || rect.right > slide.right + slack ? 'off' : '';
+      // (all four edges: a text moved up or to the left runs off the slide too)
+      return rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack ? 'off' : '';
     },
     /** The block whose text size Shrink to fit changes: the freely placed element, or the block of the layout that holds it. */
     fitBlockOf(element) {
@@ -25556,21 +25795,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { ratio: this.contrastRatio(this.blendColours(fill, back), back), need: this.contrastNeedOf(style), back };
     },
     /** The texts of a slide that are hard to read, by the element whose own colour makes them so (its Fix changes
-        that one): Map element → { element (the text), ratio, need }. Parts marked data-check-quiet are left out. */
-    contrastProblems(scene) {
+        that one): Map element → { element (the text), ratio, need }. Parts marked data-check-quiet are left out.
+        `overImagery` (an array, optional) gets the texts over a picture or a gradient, which cannot be measured. */
+    contrastProblems(scene, overImagery) {
       const found = new Map(), pictures = this.picturesOf(scene);
       scene.querySelectorAll('*').forEach(element => {
         // (data-check-quiet: a part of a mock screen that is faded on purpose, as an app name or a time; its contrast is left alone)
         if (element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"], [data-check-quiet]')) return;
         if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length) return;
-        if (this.overPicture(element, pictures)) return;   // (what is behind it cannot be told: no finding, so no Fix that could make it worse)
+        // (what is behind it cannot be told: no contrast finding, so no Fix that could make it worse; to check by eye)
+        if (this.overPicture(element, pictures)) { if (overImagery && this.textShows(element)) overImagery.push(element); return; }
         const measured = this.contrastOf(element, scene);
+        if (!measured && overImagery && this.textShows(element) && !this.backgroundBehind(element, scene)) overImagery.push(element);
         if (!measured || measured.ratio >= measured.need) return;
         let target = element;
         for (let node = element; node && node !== scene; node = node.parentElement) if (node.style && node.style.color) { target = node; break; }
         if (!found.has(target)) found.set(target, { element, ratio: measured.ratio, need: measured.need });
       });
       return found;
+    },
+    /** True when an element's own text shows in a plain colour (not hidden, not see-through, not a gradient fill). */
+    textShows(element) {
+      const style = getComputedStyle(element);
+      if (style.visibility === 'hidden' || parseFloat(style.opacity) === 0 || /text/.test(style.backgroundClip || '') || /text/.test(style.webkitBackgroundClip || '')) return false;
+      const fill = this.rgbaOf(style.webkitTextFillColor || style.color);
+      return !!fill && fill[3] > 0;
     },
     /** The pictures, videos and drawings of a slide with their boxes (a text over one: its background cannot be told). */
     picturesOf(scene) {
@@ -25637,7 +25886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
@@ -25659,12 +25908,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
-      const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']);
+      const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']);
       const part = (number, one, many) => this.countText(number, one, many);
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
         empty ? part(empty, 'editor.checkEmptyOne', 'editor.checkGroupEmpty') : '',
+        eye ? part(eye, 'editor.checkSummaryEye', 'editor.checkSummaryEyes') : '',
         samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
     },
     /** A row's Fix buttons as [fix, its findings], from all of the row's findings (not only the first). With several,
@@ -33718,7 +33968,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideFullscreenHint(); });
     document.addEventListener('keydown', hideFullscreenHint);
     window.addEventListener('resize', () => { if (window.innerHeight >= screen.height - 2) hideFullscreenHint(); });   // F11 full screen
+    // black until the presenter's snapshot (it may be black there: reopening never shows the slide by mistake);
+    // no snapshot in time (no presenter window behind it): the slides show
+    if (peerWindow()) deck.classList.add('is-blank');
     setTimeout(() => sendToPeer('hello'), CONFIG.audience.helloDelayMs);
+    setTimeout(() => { if (!sync.snapshotApplied) deck.classList.remove('is-blank'); }, CONFIG.audience.snapshotWaitMs);
   }
 
   /* ===========================================================================
@@ -33814,7 +34068,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       finishSaveAfterReload(reopen);
       return;
     }
-    if (hasEditor()) editorDrafts.get('draft').then(draft => { if (draft && draft.html && draft.base === fileFingerprint()) showToast(ui('editor.draftWaiting')); });
+    if (hasEditor()) readDraft().then(draft => { if (draft) showToast(ui('editor.draftWaiting')); });
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
@@ -33832,7 +34086,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     await imageSwaps.clearStore();
-    await editorDrafts.remove('draft');
+    if (reopen.draftKey) await editorDrafts.remove(reopen.draftKey);   // the draft of the page before the save (another fingerprint)
     await editor.open(reopen.slide);
     showToast(ui('editor.saved', { file: currentFileName() }));
   }
