@@ -120,6 +120,10 @@ Shape: `{ "active": "Dark", "themes": { "Dark": { "--color-background": "#0b1a20
   `--title-tracking` (`-.02em`), `--display-stretch` (`112%`, fonts with a width axis only), `--title-scale` (a plain
   number from 0.5 to 1.5 that sizes headings and titles; Launch uses `0.84` so its wide font fits). A font named here needs
   an `@font-face` in the file, else the next one in the list is used.
+- Optional `--color-accent-text` (`#rrggbb`): the accent for small text (labels, links, small numbers, a highlighted
+  row) when `--color-accent` is too light to read small. Then `--color-accent` only has to reach 3:1 (big numbers,
+  headings, shapes) and `--color-accent-text` 4.5:1. CSS uses `var(--color-accent-text, var(--color-accent))`, so a
+  theme without it uses its accent everywhere. Light, Editorial and Studio set it. An accent picked in Settings drops it.
 - Built-in themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch.
 
 ### 7.2 `deckUiTexts`

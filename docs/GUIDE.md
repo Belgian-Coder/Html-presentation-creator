@@ -207,7 +207,7 @@ The editor does not open while the audience window is open. Close it first.
 
 - **Replace an image:** select it and click **Replace the image…**. Or drag a file from Windows Explorer onto it.
 - **New image:** drag a picture file onto the slide. It becomes an image block. A pasted screenshot works too. Anything pasted is selected, with its settings in the Element tab (Ctrl+Z: *Paste*).
-- **Video:** select it and click **Replace the video…**. It can play with the slide or on a click.
+- **Video:** select it and click **Replace the video…**. It can play with the slide or on a click. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*.
 - **Without the editor:** in the presenter view, drag an image file onto an image of the large slide. Or open the Texts drawer (T), tab **Images**, and click **Replace…**.
 
 ![Images tab](presenter-images.png)
