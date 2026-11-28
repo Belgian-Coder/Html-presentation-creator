@@ -203,6 +203,8 @@ The **File** menu has Save, *Export without editor…* and Print.
 
 The editor does not open while the audience window is open. Close it first.
 
+**On a tablet or phone.** Open the file and tap the pencil at the bottom (tap the screen once if the buttons are hidden). The top bar becomes short: **▤ Slides** and **⚙ Properties** slide the slide list and the settings in (upright, the settings come up from the bottom), **⋯** holds the menus, *Find* and *Close*. Tap an element to select it, double-tap a text (or tap **✎ Edit text**) to type, and hold a finger on it for its menu. Drag a selected element to move it, pinch to zoom, and pan with two fingers. In the slide list, hold a slide and drag it to move it. In **+ Slide**, hold a layout to see it play, then tap it to add it. **Save** downloads the file there: open the downloaded copy from your Files app (Downloads) to keep working on it. The animation timeline needs a wide screen; on a phone use the **Animations** tab.
+
 ## 5. Pictures and video
 
 - **Replace an image:** select it and click **Replace the image…**. Or drag a file from Windows Explorer onto it.
