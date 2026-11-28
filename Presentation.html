@@ -3452,10 +3452,10 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .editor-versions { grid-column: 1 / -1; display: grid; gap: 10px; }
 .editor-version { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
 .editor-version .editor-thumb { flex: 0 0 176px; width: 176px; }
-.editor-version .editor-thumb-stage { --thumb-scale: .11; }
+.editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .11; }
 .editor-version-text { flex: 1 1 180px; display: grid; gap: 2px; min-width: 0; }
 .editor-version-text b { font-family: var(--font-heading); }
-.editor-version-text span { color: var(--color-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
@@ -5946,33 +5946,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     {"layout": "process", "title": "Roadmap", "secs": 60, "texts": [["Topic", "Roadmap"], ["How it works", "Where we go next"], ["Step one", "Next 3 months"], ["What happens here", "The goal, and the proof we got there"], ["Step two", "Months 4 to 6"], ["What happens here", "The goal for this step"], ["Step three", "Months 7 to 12"], ["What happens here", "The goal for this step"], ["Step four", "Year two"], ["What happens here", "The vision"]], "tip": "Name results, not activities: people remember milestones."},
     {"layout": "quote", "title": "What customers say", "secs": 45, "texts": [["One sentence the audience should remember.", "“A real sentence from a real customer.”"], ["Name, role", "Customer name, company"]], "tip": "Use a real quote with a real name, ideally from someone your audience knows."},
     {"layout": "title-bullets", "title": "The ask", "secs": 60, "texts": [["Title of this slide", "What we ask of you"], ["First point", "The amount, partner or introduction we need"], ["Second point", "What you get in return"], ["Third point", "The next step, with a date"]], "tip": "Say the ask clearly, then stop talking and let them answer."},
-    {"layout": "fireworks", "title": "Thank you", "secs": 45, "texts": [["The end", "Thank you"], ["Questions, ideas,", "Your contact:"], ["feedback?", "name@example.com"], ["Thank you", "Questions?"]], "tip": "End on your contact details, not on a slide that says nothing."}
+    {"layout": "fireworks", "title": "Thank you", "secs": 45, "texts": [["The end", "Thank you for listening"], ["Questions, ideas,", "Your contact:"], ["feedback?", "name@example.com"], ["Thank you", "Questions?"]], "tip": "End on your contact details, not on a slide that says nothing."}
   ],
   "team-update": [
     {"layout": "title", "title": "Team update", "secs": 45, "texts": [["Topic · date", "Team update · Month"], ["Big title of the talk", "What the team did, and what comes next"], ["One line that says what this is about.", "Prepared by your name."]], "tip": "Say the period you cover and how long you will take."},
     {"layout": "title-bullets", "title": "Highlights", "secs": 90, "texts": [["Title of this slide", "What went well"], ["First point", "A result we are proud of"], ["Second point", "A problem we solved"], ["Third point", "Someone to thank"]], "tip": "Start with good news, it sets the tone. Be honest about the rest later."},
-    {"layout": "stats", "title": "Key numbers", "secs": 90, "texts": [["Topic", "Key numbers"], ["The numbers", "How we did against our goals"], ["42", "85"], ["what the number means", "your first number, and its goal"], ["98.5", "97"], ["a percentage", "your second number, in percent"], ["3", "12"], ["days", "days"], ["a number with a unit", "your third number, with its unit"]], "tip": "Three numbers at most. For each one, say whether it is good or bad."},
+    {"layout": "stats", "title": "Key numbers", "secs": 90, "texts": [["Topic", "Key numbers"], ["The numbers", "How we did against our goals"], ["42", "85"], ["what the number means", "your first number, and its goal"], ["98.5", "97"], ["a percentage", "your second number, in percent"], ["3", "12"], ["days", "days per release"], ["a number with a unit", "your third number, with its unit"]], "tip": "Three numbers at most. For each one, say whether it is good or bad."},
     {"layout": "kanban", "title": "Status of the work", "secs": 120, "texts": [["Workflow", "Status"], ["Work moves", "Where"], ["left to right", "the work stands"], ["Write the outline", "Task one"], ["Draft the slides", "Task two"], ["Review with the team", "Task three"], ["Fix the feedback", "Task four"], ["Present it", "Task five"]], "tip": "Click through the board and say one sentence per card."},
     {"layout": "chart", "title": "Trend", "secs": 90, "texts": [["Topic", "Trend"], ["A chart", "How the main number moved"], ["What the numbers show, in one line", "Your main number per quarter, in percent of the goal"], ["2023", "Q1"], ["34", "60"], ["2024", "Q2"], ["51", "72"], ["2025", "Q3"], ["68", "85"], ["2026", "Q4"], ["92", "90"]], "tip": "Say what the trend means for the team, not only what it is."},
     {"layout": "compare", "title": "What changed", "secs": 90, "texts": [["Topic", "What changed"], ["Before and", "Since last"], ["after", "period"], ["Before", "Last period"], ["Manual step", "How it was"], ["Takes days", "A second detail"], ["After", "This period"], ["Automated", "How it is now"], ["Takes minutes", "A second detail"]], "tip": "One change per side is enough: say what is different and why it matters."},
     {"layout": "title-bullets", "title": "Challenges", "secs": 120, "texts": [["Title of this slide", "Challenges and risks"], ["First point", "The biggest problem right now"], ["Second point", "What we are doing about it"], ["Third point", "Where we need help"]], "tip": "Name the problem plainly: people trust a team that says what is hard."},
     {"layout": "cards", "title": "Priorities", "secs": 90, "texts": [["Topic", "Next period"], ["Three things to know", "Our three priorities"], ["Card title", "Priority one"], ["One short line of text", "What done looks like, and who owns it"], ["Card title", "Priority two"], ["One short line of text", "What done looks like, and who owns it"], ["Card title", "Priority three"], ["One short line of text", "What done looks like, and who owns it"]], "tip": "Three priorities, each with one owner and one date."},
     {"layout": "question", "title": "Discussion", "secs": 120, "texts": [["Question", "Discussion"], ["What do you think happens next?", "What should we stop, start or change?"], ["Answer:", "Write down:"], ["the answer appears on the next click.", "what the team says, and who follows up."]], "tip": "Ask the question, then wait. Count to ten before you fill the silence."},
-    {"layout": "title", "title": "Thank you", "secs": 45, "texts": [["Topic · date", "Questions and ideas"], ["Big title of the talk", "Thank you"], ["One line that says what this is about.", "Reach me at name@example.com or in the team chat."]], "tip": "Say who to ask for what, so questions after the meeting reach the right person."}
+    {"layout": "title", "title": "Thank you", "secs": 45, "texts": [["Topic · date", "Questions and ideas"], ["Big title of the talk", "Thank you, team"], ["One line that says what this is about.", "Reach me at name@example.com or in the team chat."]], "tip": "Say who to ask for what, so questions after the meeting reach the right person."}
   ],
   "training": [
     {"layout": "title", "title": "Training", "secs": 60, "texts": [["Topic · date", "Training · Your name · Date"], ["Big title of the talk", "Name of the training"], ["One line that says what this is about.", "Who it is for, and what they will be able to do."]], "tip": "Say who you are and why you can teach this, in two sentences."},
     {"layout": "title-bullets", "title": "Goals", "secs": 120, "texts": [["Title of this slide", "After this training you can…"], ["First point", "Do the first thing"], ["Second point", "Explain the second thing"], ["Third point", "Avoid the usual mistake"]], "tip": "Write goals as things people can do, not as things you will talk about."},
     {"layout": "process", "title": "Agenda", "secs": 90, "texts": [["Topic", "Agenda"], ["How it works", "What we do today"], ["Step one", "Part 1: Basics"], ["What happens here", "Time and topic"], ["Step two", "Part 2: Practice"], ["What happens here", "Time and topic"], ["Step three", "Check"], ["What happens here", "Time and topic"], ["Step four", "Wrap-up"], ["What happens here", "Time and topic"]], "tip": "Show the plan with times, and say when the breaks are."},
-    {"layout": "section", "title": "Part 1: Basics", "secs": 15, "texts": [["02", "01"], ["Name of the next", "Part 1:"], ["chapter", "Basics"]], "tip": "A short pause between parts helps people follow the structure."},
+    {"layout": "section", "title": "Part 1: Basics", "secs": 15, "texts": [["02", "01"], ["Name of the next", "Part 1:"], ["chapter", "The basics"]], "tip": "A short pause between parts helps people follow the structure."},
     {"layout": "cards", "title": "Key ideas", "secs": 180, "texts": [["Topic", "Part 1"], ["Three things to know", "Three key ideas"], ["Card title", "Key idea one"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea two"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea three"], ["One short line of text", "Explain it in one line, with an example"]], "tip": "Give one example for each idea before you move on."},
     {"layout": "process", "title": "Step by step", "secs": 240, "texts": [["Topic", "Part 1"], ["How it works", "How to do it, step by step"], ["Step one", "Start with…"], ["What happens here", "What to do, and what to watch for"], ["Step two", "Then…"], ["What happens here", "What to do, and what to watch for"], ["Step three", "Check that…"], ["What happens here", "What to do, and what to watch for"], ["Step four", "Finish with…"], ["What happens here", "What to do, and what to watch for"]], "tip": "Show it once yourself, then let people repeat each step."},
     {"layout": "compare", "title": "Do and don't", "secs": 180, "texts": [["Topic", "Good practice"], ["Before and", "Don't and"], ["after", "do"], ["Before", "Don't"], ["Manual step", "A common mistake"], ["Takes days", "Why it hurts"], ["After", "Do"], ["Automated", "The better way"], ["Takes minutes", "Why it works"]], "tip": "Use real mistakes you have seen: it is memorable and honest."},
-    {"layout": "section", "title": "Part 2: Practice", "secs": 15, "texts": [["Name of the next", "Part 2:"], ["chapter", "Practice"]], "tip": "Say what people will do in the next part, so they come ready."},
-    {"layout": "timer", "title": "Exercise", "secs": 600, "texts": [["Exercise", "Practice"], ["Try it", "Do the exercise"], ["yourself", "yourself"], ["5", "10"], ["minutes to try it", "minutes for the exercise"]], "tip": "Give the task on paper or on the slide before you start the clock. Walk around and help."},
-    {"layout": "question", "title": "Check", "secs": 180, "texts": [["Question", "Check your understanding"], ["What do you think happens next?", "A question about what you just practised?"], ["Answer:", "Answer:"], ["the answer appears on the next click.", "the answer and the reason, on the next click."]], "tip": "Ask first, let people answer in pairs, then click for the answer."},
+    {"layout": "section", "title": "Part 2: Practice", "secs": 15, "texts": [["Name of the next", "Part 2:"], ["chapter", "Practice time"]], "tip": "Say what people will do in the next part, so they come ready."},
+    {"layout": "timer", "title": "Exercise", "secs": 600, "texts": [["Exercise", "Practice round"], ["Try it", "Do the exercise"], ["yourself", "on your own"], ["5", "10"], ["minutes to try it", "minutes for the exercise"]], "tip": "Give the task on paper or on the slide before you start the clock. Walk around and help."},
+    {"layout": "question", "title": "Check", "secs": 180, "texts": [["Question", "Check your understanding"], ["What do you think happens next?", "A question about what you just practised?"], ["Answer:", "The answer:"], ["the answer appears on the next click.", "the answer and the reason, on the next click."]], "tip": "Ask first, let people answer in pairs, then click for the answer."},
     {"layout": "checklist", "title": "Summary", "secs": 90, "texts": [["Before launch", "Summary"], ["Ready to", "What to"], ["go", "remember"], ["?", "."], ["Content reviewed", "Key idea one"], ["Slides tested on the big screen", "Key idea two"], ["Handouts printed", "The step to remember"], ["Questions prepared", "The mistake to avoid"], ["Backup copy saved", "Where to find help"]], "tip": "Let the group name the points before you click each one."},
-    {"layout": "qr", "title": "Feedback", "secs": 30, "texts": [["Topic", "Feedback"], ["Scan for the", "Scan to give"], ["slides", "feedback"], ["example.com/feedback", "example.com/your-link"]], "tip": "Replace the example link with your own, in the code and in the text, and test it with your phone."}
+    {"layout": "qr", "title": "Feedback", "secs": 30, "texts": [["Topic", "Your feedback"], ["Scan for the", "Scan to give"], ["slides", "feedback"], ["example.com/feedback", "example.com/your-link"]], "tip": "Replace the example link with your own, in the code and in the text, and test it with your phone."}
   ],
   "workshop": [
     {"layout": "title", "title": "Workshop", "secs": 60, "texts": [["Topic · date", "Workshop · Date"], ["Big title of the talk", "Name of the workshop"], ["One line that says what this is about.", "The question we answer together today."]], "tip": "Greet people as they arrive. Say this is a working session, not a lecture."},
@@ -5990,8 +5990,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     {"layout": "title", "title": "Product demo", "secs": 60, "texts": [["Topic · date", "Product demo · Date"], ["Big title of the talk", "Product name"], ["One line that says what this is about.", "What it does, for whom, in one line."]], "tip": "Open with the result the product gives, not with a list of features."},
     {"layout": "title-bullets", "title": "The problem", "secs": 90, "texts": [["Title of this slide", "The problem we solve"], ["First point", "Who has it"], ["Second point", "What they do today"], ["Third point", "Why that is not good enough"]], "tip": "One short story of a real user shows the problem better than a list."},
     {"layout": "device", "title": "Every screen", "secs": 90, "texts": [["Product", "Your product"], ["Same page,", "Your product,"]], "tip": "If you have real screenshots, put them in place of the drawn screens."},
-    {"layout": "process", "title": "How it works", "secs": 120, "texts": [["Topic", "How it works"], ["How it works", "Three steps to a result"], ["Step one", "Connect"], ["What happens here", "What the user does"], ["Step two", "Set up"], ["What happens here", "What the user does"], ["Step three", "Use it"], ["What happens here", "What the user does"], ["Step four", "See the result"], ["What happens here", "What the user gets"]], "tip": "Keep to the steps a new user really takes."},
-    {"layout": "browser", "title": "Live demo", "secs": 360, "texts": [["Demo", "Live demo"], ["From address to", "See the product"], ["page", "in action"], ["example.com/launch", "yourproduct.com"]], "tip": "Switch to the real product here. Rehearse the path, and keep a screenshot as a backup."},
+    {"layout": "process", "title": "How it works", "secs": 120, "texts": [["Topic", "How it works, in short"], ["How it works", "Three steps to a result"], ["Step one", "Connect"], ["What happens here", "What the user does"], ["Step two", "Set up"], ["What happens here", "What the user does"], ["Step three", "Use it"], ["What happens here", "What the user does"], ["Step four", "See the result"], ["What happens here", "What the user gets"]], "tip": "Keep to the steps a new user really takes."},
+    {"layout": "browser", "title": "Live demo", "secs": 360, "texts": [["Demo", "Live product demo"], ["From address to", "See the product"], ["page", "in action"], ["example.com/launch", "yourproduct.com"]], "tip": "Switch to the real product here. Rehearse the path, and keep a screenshot as a backup."},
     {"layout": "cards", "title": "Key features", "secs": 120, "texts": [["Topic", "Features"], ["Three things to know", "What you can do with it"], ["Card title", "Feature one"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature two"], ["One short line of text", "The result for the user, in one line"], ["Card title", "Feature three"], ["One short line of text", "The result for the user, in one line"]], "tip": "Show each feature as a result for the user, not as a button."},
     {"layout": "stats", "title": "Results", "secs": 90, "texts": [["Topic", "Results"], ["The numbers", "What customers get"], ["42", "12"], ["what the number means", "hours saved per week"], ["98.5", "95"], ["a percentage", "of customers who stay"], ["3", "5"], ["days", "minutes"], ["a number with a unit", "to get started"]], "tip": "Use numbers from real customers and say where they come from."},
     {"layout": "plans", "title": "Pricing", "secs": 90, "texts": [["Options", "Pricing"], ["Pick the", "Simple"], ["right plan", "prices"], ["One project", "What is included"], ["Basic support", "A second benefit"], ["Weekly report", "A third benefit"], ["Ten projects", "Everything in Starter"], ["Priority support", "One more benefit"], ["Daily report", "Another benefit"], ["Unlimited projects", "Everything in Team"], ["Named contact", "One more benefit"], ["Live dashboard", "Another benefit"]], "tip": "Say which plan most people choose, and why."},
@@ -14721,6 +14721,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   });
   /* ==== EFFECTS END ==== */
 
+  /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ==== EFFECT SETTINGS: the fields of an effect in the editor's Element tab (section Effect) ====
      effectSettings(name, [setting, …], hint) puts `settings` (and `hint`, a ui key shown above them) on that effect's
      object in `effects`. A setting: { key, label (ui key), note (ui key, optional), type, read(element), write(element, value) }
@@ -14801,6 +14802,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The number an effect lets the presenter change (its `adjust`), here written into the file. */
   function fxAdjustSetting(name, label) {
     const adjust = (effects.find(effect => effect.name === name) || {}).adjust;
+    if (!adjust) return null;   // (no such effect, or no number to change: no field; effectSettings leaves it out)
     return { key: 'value', label, type: 'number', min: adjust.min, max: adjust.max, step: adjust.step || 1, read: el => adjust.read(el), write: (el, value) => adjust.write(el, value) };
   }
   /** How many clicks an effect has, when each click is an empty marker `selector` (data-reveal-step 1, 2, 3 …). */
@@ -14835,7 +14837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function effectSettings(name, settings, hint) {
     const effect = effects.find(item => item.name === name);
     if (!effect) return;
-    effect.settings = settings;
+    effect.settings = settings.filter(Boolean);
     if (hint) effect.hint = hint;
   }
 
@@ -15218,6 +15220,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }]);
 
   effectSettings('fireworks', [fxClicksSetting('fx.set.bursts', ':scope > span[data-reveal-step]', '', 10)]);
+  /* EDITOR-ONLY-END */
 
   const slideComponents = {
     /** At start-up: draws the QR codes and charts, and listens for agenda clicks. */
@@ -19102,8 +19105,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const html = await this.load(meta);
       if (html === null) { showToast(ui('editor.versionsUnreadable')); return; }
       const name = this.downloadName(meta.at);
-      downloadFile(name, html, 'text/html');
+      downloadFile(name, this.separateCopy(html), 'text/html');
       showToast(ui('editor.downloaded', { file: name }));
+    },
+    /** A version as a separate file: a deck id of its own, so its settings, drafts and versions stay apart from this one's. */
+    separateCopy(html) {
+      return runSafely('version copy', () => {
+        const other = new DOMParser().parseFromString(html, 'text/html');
+        if (!other.getElementById('deck')) return html;
+        giveNewDeckId(other);
+        return serializeDocument(other);
+      }, html);
     },
     /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
         way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
@@ -19333,7 +19345,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
         title: this.model.title,
         deckStyle: deckElement.getAttribute('style'),
-        footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'),   // (section 7; your guides, section 19)
+        footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'),   // (section 7; your guides, section 19)
         animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
         textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
         customCss: this.model.getElementById('deckCustomCss') ? this.model.getElementById('deckCustomCss').textContent : null,
@@ -19350,7 +19362,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.model.title = snapshot.title;
       const deckElement = this.model.getElementById('deck');
       if (snapshot.deckStyle === null) deckElement.removeAttribute('style'); else deckElement.setAttribute('style', snapshot.deckStyle);
-      [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
+      [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);
@@ -19475,7 +19487,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         copy.getElementById('deck').setAttribute('data-no-editor', '');
         const texts = copy.getElementById('deckUiTexts');
         const table = texts && parseJsonOr(texts.textContent, null);
-        if (table) texts.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !/^(editor|cmd)\./.test(key))), null, 2) + '\n';
+        if (table) texts.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !/^(editor\.|cmd\.|fx\.set\.|fx\.hint\.)/.test(key))), null, 2) + '\n';
       }
       if (withoutEditor) copy.querySelectorAll('[data-editor-note]').forEach(element => element.removeAttribute('data-editor-note'));
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
@@ -19584,8 +19596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async saveAs() {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-copy.html';
-      const html = this.serialize({ newFile: true });
-      if (await this.writeNewFile(name, html)) editorVersions.keepSaved(this.serialize());   // Earlier versions: this presentation as it is now
+      await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
     async writeNewFile(suggestedName, html) {
       if (!this.canWriteFiles()) {
@@ -19622,26 +19633,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
       if (title) add('', title, ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
-      Object.keys(this.starters()).forEach(id => {
+      Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
         const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
         add(id, scenes[0], ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
-      });
+      }));
       scaleThumbnails(grid);
     },
     /** The starters of the STARTERS block: { name: [ { layout, title, secs, texts, tip } ] }. */
     starters() {
       const block = this.model.getElementById('deckStarters');
       const data = parseJsonOr(block && block.textContent, {});
-      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+      return Object.fromEntries(Object.entries(data).filter(([, slides]) => Array.isArray(slides)));   // (a starter that is not a list of slides is left out)
     },
     /** The slides of one starter, made in the document doc from its layouts: texts replaced, notes, chapter title and time set. */
     starterScenes(doc, id) {
       const templates = doc.getElementById('slideTemplates');
       const used = new Set();
       const scenes = [];
-      (this.starters()[id] || []).forEach(spec => {
+      (this.starters()[id] || []).forEach(spec => runSafely('starter ' + id, () => {   // (a slide that cannot be made is reported and left out)
         const source = templates && templates.content.querySelector('section[data-name="template-' + spec.layout + '"]');
         if (!source) { console.error('Starter ' + id + ': no layout named ' + spec.layout); return; }
         const scene = doc.importNode(source, true);
@@ -19665,9 +19677,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scene.appendChild(doc.createTextNode('\n    '));
         const walker = doc.createTreeWalker(scene, NodeFilter.SHOW_TEXT);   // templates sit 2 spaces deeper in the file than slides
         while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
-        this.replaceStarterTexts(scene, spec.texts || []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
+        this.replaceStarterTexts(scene, Array.isArray(spec.texts) ? spec.texts : []).forEach(missing => console.error('Starter ' + id + ', slide ' + spec.title + ': text not found in the layout: ' + missing));
         scenes.push(scene);
-      });
+      }));
       return scenes;
     },
     /** Replaces texts of a slide by the pairs [text now, new text] (see the STARTERS comment); returns the texts not found. */
@@ -19677,7 +19689,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('.speaker-notes, style, script')) nodes.push(walker.currentNode);
       const done = new Set();
       const missing = [];
-      pairs.forEach(([find, text]) => {
+      pairs.forEach(pair => {
+        if (!Array.isArray(pair) || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') { missing.push(JSON.stringify(pair)); return; }   // (not a pair of texts)
+        const [find, text] = pair;
         const node = nodes.find(candidate => !done.has(candidate) && candidate.nodeValue.trim() === find);
         if (!node) { missing.push(find); return; }
         done.add(node);
@@ -19718,6 +19732,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       copy.title = ui('editor.newTitle');
       copy.getElementById('deckAnimations').textContent = '\n{}\n';
+      copy.getElementById('deck').removeAttribute('data-talk-minutes');   // (the talk length belongs to this presentation)
       applyGlobalSettingsTo(copy);
       writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       giveNewDeckId(copy);
@@ -20441,7 +20456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       this.addCategoryTabs(grid);
       scaleThumbnails(grid);
-      layoutPreview.watch(grid);
+      layoutPreview.watch(grid, assets);
     },
     /** The tabs over the layouts: All, then each category that has layouts (TEMPLATE_CATEGORIES); the last one chosen stays. */
     addCategoryTabs(grid) {
@@ -20963,10 +20978,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scenes: new WeakMap(),   // layout button -> its slide in the editor's model
     button: null, box: null, holder: null, still: null, copy: null,
     waiting: null, timer: 0, step: 0, total: 0,
+    assets: null,   // the presentation's pictures, read once when the window opens
     /** Remembers the model slide of a layout button. */
     remember(button, scene) { this.scenes.set(button, scene); },
-    /** Listens (once per grid) to the pointer and the keyboard on the layout buttons. */
-    watch(grid) {
+    /** Listens (once per grid) to the pointer and the keyboard on the layout buttons; `assets`: the pictures for the copies. */
+    watch(grid, assets) {
+      this.assets = assets || null;
       if (grid.layoutPreviewWatched) return;
       grid.layoutPreviewWatched = true;
       const buttonOf = event => { const button = event.target.closest && event.target.closest('button[data-action="add-template"]'); return button && grid.contains(button) ? button : null; };
@@ -21015,7 +21032,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     liveCopyOf(scene) {
       const copy = document.importNode(scene, true);
       copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
-      resolveAssets(copy, editor.modelAssets());
+      resolveAssets(copy, this.assets || editor.modelAssets());
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
@@ -23685,7 +23702,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (this.isCcBy(item.collection) ? '<i class="icon-credit-mark" aria-hidden="true">©</i>' : '') + '</button>').join('');
       };
       go.addEventListener('click', run);
-      input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); run(); } });
+      input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); if (this.onlineAllowed) run(); else go.focus(); } });   // (the first search needs the button: it says what is sent)
       const show = event => {
         const cell = event.target.closest('[data-online-index]');
         if (cell) { const item = this.onlineResults[Number(cell.dataset.onlineIndex)]; info.textContent = item.id + ' · ' + this.licenceLine(item.collection) + (this.isCcBy(item.collection) ? ' · ' + ui('editor.iconCreditNeeded') : ''); }
@@ -24766,7 +24783,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const misfit = this.misfitOf(block);
             if (!misfit) return;
             const model = twin(block);
-            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), ['shrink'].concat(model && this.splitListOf(model) ? ['split'] : [])]);
+            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? ['shrink'].concat(this.splitListOf(model) ? ['split'] : []) : []]);
           });
           // anything else of the layout below the bottom edge (a picture, a chart): as before, without a Fix
           if (content && !found.length) {
@@ -24774,8 +24791,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             if (off) found.push([twin(off), ui('editor.checkOverflow'), []]);
           }
           this.contrastProblems(copy).forEach(({ element, ratio, need }, target) => {
-            const words = this.textOf(element);
-            found.push([twin(target), ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), ['colour']]);
+            const words = this.textOf(element), model = twin(target);
+            found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : []]);
           });
           if (found.length) result.set(scene, found);
         }));
@@ -25018,10 +25035,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The texts of a slide that are hard to read, by the element whose own colour makes them so (its Fix changes
         that one): Map element → { element (the text), ratio, need }. */
     contrastProblems(scene) {
-      const found = new Map();
+      const found = new Map(), pictures = this.picturesOf(scene);
       scene.querySelectorAll('*').forEach(element => {
         if (element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"]')) return;
         if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length) return;
+        if (this.overPicture(element, pictures)) return;   // (what is behind it cannot be told: no finding, so no Fix that could make it worse)
         const measured = this.contrastOf(element, scene);
         if (!measured || measured.ratio >= measured.need) return;
         let target = element;
@@ -25029,6 +25047,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!found.has(target)) found.set(target, { element, ratio: measured.ratio, need: measured.need });
       });
       return found;
+    },
+    /** The pictures, videos and drawings of a slide with their boxes (a text over one: its background cannot be told). */
+    picturesOf(scene) {
+      return Array.from(scene.querySelectorAll('img, video, canvas, svg, .image-frame, .video-frame'))
+        .filter(picture => !picture.closest('.speaker-notes') && picture.getClientRects().length)
+        .map(picture => [picture, picture.getBoundingClientRect()]);
+    },
+    /** True when one of `pictures` (picturesOf) lies under the middle of the element and is not inside it. */
+    overPicture(element, pictures) {
+      const box = element.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+      return pictures.some(([picture, rect]) => !element.contains(picture) && rect.width > 0 && rect.height > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
     },
     /** Use text colour (Check my slides): the selected text in the theme's text colour, or in its background colour when
         that reads better on the box behind it (a light box in a dark theme). One undo step. */
@@ -25911,6 +25940,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const template = document.createElement('template');
         template.innerHTML = this.freeBlockHtml('textbox');
         const box = template.content.firstElementChild;
+        box.removeAttribute('data-fit-text');   // pasted text: its box grows with it (a new empty text box shrinks instead)
+        box.style.removeProperty('--h');
         box.textContent = text.replace(/\s+/g, ' ').trim().slice(0, 2000);
         editorCanvas.placeBlock(box, null);
         this.moveOffOthers(box);
