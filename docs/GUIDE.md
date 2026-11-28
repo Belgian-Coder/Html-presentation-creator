@@ -69,7 +69,7 @@ The presenter view shows:
 | Countdown | The planned time left. Past zero it turns rose: *+00:40 over* |
 | Clock | The time of day |
 | Pace line | Ahead (teal), on schedule, behind (amber), far behind (rose) |
-| Next | What the next click does, with a small preview |
+| Next | What the next click does, with a small preview. *waits for your click* means an effect (a rolling number, a wheel) rests until you click |
 | Notes | Your speaker notes. **A−** and **A+** change the size |
 | Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
 
@@ -143,7 +143,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![A layout playing live while the pointer rests on it](editor-layout-preview.png)
 
-**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. Effects do not play on the canvas: it shows their texts as written, with a faint outline and a small label (for example *Gauge · plays when presenting*). The slide thumbnail and **Present from this slide** show the effect itself.
+**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. Effects do not play on the canvas: it shows their texts as written, with a faint outline and a small label (for example *Gauge · plays when presenting*, or *Odometer · 1,284 · starts on click 1* for one that waits for a click). The slide thumbnail and **Present from this slide** show the effect itself.
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
 
@@ -177,9 +177,9 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 ![Slide tab](editor-slide.png)
 
-**Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides.
+**Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides. The example logo (*Your logo*) shows only in the editor; while presenting, the corner stays empty until you set your own logo.
 
-**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. A slide without a title is shown quiet and counted apart. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit. **Remove** takes away a loose example line (an eyebrow, a note); an example text inside a card, list or table, and a slide's heading, is emptied instead, so the layout keeps its shape and the canvas shows *Type here* in it.
+**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. A slide without a title is shown quiet and counted apart. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit. **Remove** takes away a loose example line (an eyebrow, a note); an example text inside a card, list or table, and a slide's heading, is emptied instead, so the layout keeps its shape and the canvas shows *Type here* in it. Texts left empty get a quiet row *N empty texts*: its **Remove** deletes a card or point with no words left, and **Present from this slide** says when the slide still has empty texts.
 
 ![Check my slides](editor-check.png)
 

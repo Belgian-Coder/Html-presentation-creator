@@ -117,8 +117,9 @@ Shape: `{ "active": "Dark", "themes": { "Dark": { "--color-background": "#0b1a20
 - Save rewrites the block (all themes the browser knows; `active` = the theme on screen; Settings colours become a new theme `Custom`).
 - By hand: change `active`, or add a key with all 10 colours. `set-theme-color` changes one colour.
 - Optional look keys: `--font-display`, `--font-body`, `--font-mono` (font lists), `--radius-scale` (0 = square),
-  `--title-tracking` (`-.02em`), `--display-stretch` (`112%`, fonts with a width axis only). A font named here needs an
-  `@font-face` in the file, else the next one in the list is used.
+  `--title-tracking` (`-.02em`), `--display-stretch` (`112%`, fonts with a width axis only), `--title-scale` (a plain
+  number from 0.5 to 1.5 that sizes headings and titles; Launch uses `0.84` so its wide font fits). A font named here needs
+  an `@font-face` in the file, else the next one in the list is used.
 - Built-in themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch.
 
 ### 7.2 `deckUiTexts`

@@ -40,6 +40,7 @@
   --radius-scale: 1;              /* corners: 0 square, 1 as designed, more rounder */
   --title-tracking: -.02em;       /* letter spacing of titles */
   --display-stretch: 100%;        /* width of title letters (a wide font: 125%) */
+  --title-scale: 1;               /* size of headings and titles (a wide font: .85 so they fit) */
   /* the theme's fonts as resolved here: All slides › Fonts swaps titles and text with these (never a loop) */
   --font-theme-display: var(--font-display);
   --font-theme-body: var(--font-body);
@@ -104,6 +105,9 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .logo[data-corner="bottom-left"] { top: auto; right: auto; bottom: 34px; left: 56px; transform-origin: bottom left; --logo-large-x: calc(1394px - 100%); --logo-large-y: calc(100% - 716px); }
 .logo img { height: 200px; width: auto; }
 .stage.no-transitions .logo { transition: none; }   /* no logo animation on the very first paint */
+/* the example logo ("Your logo", img/logo-placeholder.svg) is only a hint in the editor: presenting, printing and in the
+   previews nothing shows until a real logo is set (editor: Presentation tab, Logo) */
+.logo:has(> img[data-asset="img/logo-placeholder.svg"]):not(.editor-stage > .logo) { display: none; }
 :is(.stage, .print-stage, .editor-stage)[data-slide="title"] .logo:not([data-large="off"]), :is(.stage, .print-stage, .editor-stage)[data-slide="thanks"] .logo:not([data-large="off"]) { transform: translate(var(--logo-large-x), var(--logo-large-y)); }
 .stage:has(> .scene.is-active[data-hide-logo]) .logo, :is(.print-stage, .editor-stage):has(> .scene[data-hide-logo]) .logo { opacity: 0; pointer-events: none; transition-delay: 0s; }
 
@@ -225,9 +229,25 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .scene :is(.is-morph-target, .is-morphed) :is(.reveal, .split-part):not([data-reveal-step], [data-reveal-step] *) { animation: none !important; opacity: var(--element-opacity, 1) !important; }
 .scene .is-morph-source { opacity: 0 !important; transition: none !important; }
 
-/* the content column of a slide */
+/* the content column of a slide: every column starts 160 px from the left; a wide one (.wide) only reaches further right */
 .content { width: 1280px; display: grid; gap: 40px; min-width: 0; }
-.content.wide { width: 1472px; }
+.content.wide { width: 1376px; justify-self: end; }
+/* One title anchor: a content slide (its column starts with an eyebrow or a heading) is laid out from the top, so the
+   eyebrow sits at 80 px and the heading at 155 px on every one of them; the rest fills the room below. Slides meant to
+   stand in the middle stay centred: a title (h1), a chapter number, a quote, the break timer, the closing slide and a
+   column marked .statement (a question). */
+.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) {
+  align-content: stretch; grid-template-rows: 1fr; padding-top: 80px; padding-bottom: 60px; }
+.scene.scene:has(> .content:not(.hero, .closing, .statement) > h2:first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) { padding-top: 155px; }   /* (no eyebrow: the heading still at its place) */
+/* the column fills that room as a stack; what follows the heading is centred in the room under it (an auto margin above
+   it, and one on an empty item after it): a short list or a row of cards stands in the middle, not stuck under the title.
+   A lead line (.subtitle) right under the heading stays with it.
+   (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
+.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content { display: flex; flex-direction: column; }
+.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content > :is(h2:first-child, .eyebrow:first-child + h2) + :not(.subtitle),
+.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content > :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle + *,
+.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content > .eyebrow:first-child + :not(h2) { margin-top: auto; }
+.scene:has(> .content:not(.hero, .closing, .statement) > :is(.eyebrow, h2):first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) > .content::after { content: ""; margin-top: auto; }
 
 /* elements with class "reveal" rise in one after another (order set with --order).
    "is-visible" stays on while a slide fades out, so nothing snaps back during the fade */
@@ -240,7 +260,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .eyebrow { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .eyebrow.warning { color: var(--color-rose); }
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: var(--title-tracking); line-height: 1; font-stretch: var(--display-stretch); }
-h2 { font-size: 4.6rem; font-weight: 800; }
+h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .highlight { color: var(--color-accent); }
 /* The editor's own opacity and shadow belong to the element itself: never passed on to what lies inside it (a group's click item
    would else get them twice) */
@@ -287,17 +307,18 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .cards.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 /* Per row (editor, Element tab): cards, numbers or agenda items next to each other (--per-row: 1 to 6) */
 :where(.scene) :is(.cards, .stats, .agenda)[style*="--per-row"] { grid-template-columns: repeat(var(--per-row), minmax(0, 1fr)); }
-.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 26px; display: grid; gap: 12px; align-content: start; min-width: 0; }
-.card b { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.15; }
-.card span { color: var(--color-text-muted); font-size: 1.5rem; line-height: 1.3; }
-.card .card-icon { width: 48px; height: 48px; border-radius: calc(12px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--color-teal) 18%, transparent); }
-.card .card-icon svg { width: 26px; height: 26px; fill: none; stroke: var(--color-teal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.card b { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.15; }
+.card span { color: var(--color-text-muted); font-size: 1.75rem; line-height: 1.3; }
+.cards.cols-5 .card { padding: 26px; } .cards.cols-5 .card b { font-size: 1.8rem; } .cards.cols-5 .card span { font-size: 1.5rem; }   /* (five in a row: less room each) */
+.card .card-icon { width: 56px; height: 56px; border-radius: calc(12px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--color-teal) 18%, transparent); }
+.card .card-icon svg { width: 30px; height: 30px; fill: none; stroke: var(--color-teal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* .draw-icons: the card icons draw themselves line by line (paths need pathLength="1") */
 .draw-icons .card-icon svg * { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .scene.is-visible .draw-icons .card-icon svg * { animation: draw-stroke .9s var(--ease-in-out) both; animation-delay: calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) + 350ms); }
 
 /* ---- Generic building blocks, used by the slide templates (open the file with ?templates=1) ---- */
-.template-title { font-size: 8rem; font-weight: 800; letter-spacing: -.04em; line-height: .95; }
+.template-title { font-size: calc(8rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: -.04em; line-height: .95; }
 .section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: -.05em; color: var(--color-accent); }
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 .two-columns h2 { margin-bottom: 24px; }
@@ -327,19 +348,19 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .count-roll-strip { position: absolute; inset: 0 auto auto 0; width: 100%; display: flex; flex-direction: column; }
 .count-roll-strip > span { display: block; text-align: center; }
 .image-placeholder { aspect-ratio: 16 / 10; display: grid; place-items: center; padding: 24px; text-align: center; border: 2px dashed var(--color-line); border-radius: calc(18px * var(--radius-scale)); color: var(--color-text-muted); font-family: var(--font-mono); font-size: 1.4rem; }
-.quote { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 4.4rem; line-height: 1.15; text-wrap: balance; }
+.quote { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: calc(4.4rem * var(--title-scale, 1)); line-height: 1.15; text-wrap: balance; }
 .quote::before { content: "\201C"; color: var(--color-accent); }
 .quote::after { content: "\201D"; color: var(--color-accent); }
 .quote-source { font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.compare-column { display: grid; gap: 14px; align-content: start; padding: 28px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
-.compare-column h3 { margin: 0; font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .12em; text-transform: uppercase; }
-.compare-column ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-size: 1.8rem; }
+.compare-column { display: grid; gap: 22px; align-content: start; min-height: 300px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+.compare-column h3 { margin: 0; font-family: var(--font-mono); font-size: 1.7rem; letter-spacing: .12em; text-transform: uppercase; }
+.compare-column ul { margin: 0; padding-left: 1.2em; display: grid; gap: 14px; font-size: 2.4rem; line-height: 1.25; }
 .compare-column.before h3 { color: var(--color-rose); }
 .compare-column.after { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .compare-column.after h3 { color: var(--color-teal); }
-.process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.4rem; }   /* (sizes in em: Text size on the list changes all of it) */
-.process-steps li { counter-increment: process-step; display: grid; gap: 8px; align-content: start; padding: 22px; background: var(--color-surface); border: 1px solid var(--color-line); border-top: 4px solid var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
+.process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.8rem; }   /* (sizes in em: Text size on the list changes all of it) */
+.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 32px 30px; background: var(--color-surface); border: 1px solid var(--color-line); border-top: 4px solid var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: .93em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
@@ -424,7 +445,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .qr-link { font-family: var(--font-mono); font-size: 1.4rem; color: var(--color-accent); overflow-wrap: anywhere; }
 /* video */
 /* a sound (the editor's Insert › Sound): a speaker and its name; hidden while presenting when chosen so */
-.sound-badge { display: inline-flex; align-items: center; gap: .5em; justify-self: start; width: max-content; padding: .45em .9em; border-radius: 999px;
+.sound-badge { display: inline-flex; align-items: center; gap: .5em; justify-self: start; align-self: flex-start; width: max-content; padding: .45em .9em; border-radius: 999px;
   border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: 1.2rem; }
 .sound-badge .sound-icon { font-size: 1.3em; line-height: 1; }
 #stage .sound-badge[data-badge-hidden] { visibility: hidden; }
@@ -432,7 +453,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .slide-video { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* chart: the table is the data (for screen readers and the Texts drawer); the script draws the picture */
 .chart { margin: 0; display: grid; gap: 14px; }
-.chart figcaption { font-size: 1.3rem; color: var(--color-text-muted); }
+.chart figcaption { font-size: 1.5rem; color: var(--color-text-muted); }
 .chart table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
@@ -456,11 +477,11 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
 .agenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.agenda-item { all: unset; cursor: pointer; display: grid; gap: 8px; align-content: start; padding: 26px 28px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
+.agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: 230px; box-sizing: border-box; padding: 38px 36px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
 .agenda-item:hover, .agenda-item:focus-visible { border-color: var(--color-accent); transform: translateY(-4px); }
-.agenda-item b { font-family: var(--font-display); font-size: 2rem; }
-.agenda-item small { font-size: 1.15rem; color: var(--color-text-muted); }
-.agenda-number { font-family: var(--font-mono); font-size: 1.2rem; color: var(--color-accent); }
+.agenda-item b { font-family: var(--font-display); font-size: 2.6rem; line-height: 1.1; }
+.agenda-item small { font-size: 1.7rem; line-height: 1.3; color: var(--color-text-muted); }
+.agenda-number { font-family: var(--font-mono); font-size: 1.9rem; font-weight: 700; color: var(--color-accent); margin-bottom: 18px; }
 .agenda-item.is-visited { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .agenda-item.is-visited .agenda-number::after { content: " ✓"; color: var(--color-teal); }
 /* morph template: two cards that swap places and change size between two slides */
@@ -530,7 +551,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 
 /* table (editor, Insert): a heading row, then the rows; the first column a little stronger */
 .data-table { width: min(100%, 1100px); border-collapse: separate; border-spacing: 0;   /* (separate: a row waiting for its click hides its lines too) */ font-size: 1.6rem; line-height: 1.3; }
-.data-table th { font-family: var(--font-mono); font-size: .7em; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); text-align: left; padding: 0 18px 12px; border-bottom: 2px solid var(--color-accent); }
+.data-table th { font-family: var(--font-mono); font-size: .85em; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); text-align: left; padding: 0 18px 12px; border-bottom: 2px solid var(--color-accent); }
 .data-table td { padding: 14px 18px; border-bottom: 1px solid var(--color-line); }
 .data-table td:first-child { font-weight: 700; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
@@ -600,10 +621,12 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 }
 .scene.is-visible :is(.shape, .icon-art)[data-draw]:not([data-reveal-step]:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) *, [data-reveal-step]:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"])) svg * { animation: shape-draw 1.3s var(--ease-out) backwards; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 200ms); }
 .scene :is([data-reveal-step].is-revealed:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) :is(.shape, .icon-art)[data-draw], :is(.shape, .icon-art)[data-draw][data-reveal-step].is-revealed:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"])) svg * { animation: shape-draw 1.1s var(--ease-out) backwards; animation-delay: 100ms; }
-/* Dim the rest on this click (data-focus, section 6): the rest of the slide darkens while that click is the newest */
+/* Dim the rest on this click (data-focus, section 6): the rest of the slide fades while that click is the newest */
 /* (only on what is already shown and stays so: a click item that changes on this click is never marked, so its own transition plays) */
-.scene .is-dimmed.is-dimmed { transition: filter .5s var(--ease-out); }
-.scene.has-focus .is-dimmed { filter: brightness(.35) saturate(.6) var(--image-look, ) var(--element-shadow, ) !important; }
+/* (it fades towards the slide's own background, so it reads the same in a dark and a light theme; headings and eyebrows are
+   never dimmed: the question stays at full contrast, only the other options fade) */
+.scene .is-dimmed.is-dimmed { transition: opacity .5s var(--ease-out), filter .5s var(--ease-out); }
+.scene.has-focus .is-dimmed { opacity: calc(.38 * var(--element-opacity, 1)) !important; filter: saturate(.6) var(--image-look, ) var(--element-shadow, ) !important; }
 .still-slide .is-dimmed { filter: var(--image-look, ) var(--element-shadow, ) !important; }
 /* Flip (editor, Style: --flip-x / --flip-y: -1): the picture inside is mirrored, not the element (its motion, morph and handles stay) */
 :is(.shape, .icon-art, .image-frame, .video-frame)[style*="--flip-"] > :is(svg, img, video) { transform: scale(var(--flip-x, 1), var(--flip-y, 1)); }
@@ -1061,7 +1084,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 
 /* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
 .fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
-.fx-org-tree { justify-self: center; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); }
+.fx-org-tree { justify-self: center; align-self: center; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); }
 .fx-org-tree ul { position: relative; }
 .fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 8px 0; }
 .fx-org-tree > li { padding-top: 0; }
@@ -2085,7 +2108,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .fx-photo-pile.fx-live .fx-photo[data-reveal-step] { opacity: 0; transition: none; }
 
 /* ---- fx-timer: exercise countdown ring (MM:SS, rose in the last 10 s, pulse and burst at zero) ---- */
-.fx-timer { position: relative; width: 500px; height: 500px; justify-self: center; }
+.fx-timer { position: relative; width: 500px; height: 500px; justify-self: center; align-self: center; }
 .fx-timer .timer-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .fx-timer .timer-ring circle { fill: none; stroke-width: 22; stroke-linecap: round; }
 .fx-timer .timer-track { stroke: var(--color-line); }
@@ -2148,7 +2171,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .fx-wheel .wheel-name { font-family: var(--font-display); font-weight: 800; font-size: 5.6rem; line-height: 1.05; color: var(--color-accent); overflow-wrap: anywhere; }
 .fx-wheel .wheel-result:not(.is-won) .wheel-name { opacity: 0; }
 .fx-wheel .wheel-result.is-won .wheel-name { animation: fx-wheel-name .8s var(--ease-pop) both; }
-.fx-wheel .seg.is-winner { animation: fx-wheel-pulse .8s ease-in-out 4; }
+.fx-wheel .seg.is-winner { animation: fx-wheel-pulse .8s ease-in-out 2; }
 @keyframes fx-wheel-name { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes fx-wheel-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
 @media (prefers-reduced-motion: reduce) {
@@ -2156,7 +2179,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 }
 
 /* ---- fx-scratch: a silver foil over a hidden answer; click scratches it away, the mouse can scratch too ---- */
-.fx-scratch { position: relative; width: 860px; height: 380px; justify-self: center; display: grid; place-items: center; overflow: hidden; border-radius: calc(28px * var(--radius-scale)); border: 2px solid var(--color-line); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }
+.fx-scratch { position: relative; width: 860px; height: 380px; justify-self: center; align-self: center; display: grid; place-items: center; overflow: hidden; border-radius: calc(28px * var(--radius-scale)); border: 2px solid var(--color-line); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }
 .fx-scratch .scratch-answer { display: grid; gap: 14px; justify-items: center; text-align: center; padding: 0 40px; }
 .fx-scratch .scratch-label { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-scratch .scratch-text { font-family: var(--font-display); font-weight: 800; font-size: 6.4rem; line-height: 1.05; color: var(--color-accent); }
@@ -2474,7 +2497,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
    The letters drop in; the crossed-out word (.missed) fades in after a pause
    and keeps flickering like a ghost.
    --------------------------------------------------------------------------- */
-.hero h1 { font-size: 17rem; font-weight: 800; letter-spacing: -.05em; line-height: .85; }
+.hero h1 { font-size: calc(17rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: -.05em; line-height: .85; }
 .hero h1 span { display: inline-block; }
 .scene.is-visible .hero h1 span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 110ms + var(--scene-enter-delay)); }
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
@@ -2493,10 +2516,10 @@ h2 { font-size: 4.6rem; font-weight: 800; }
    card lands the "Chosen" stamp hits the chosen one (the others dim).
    --------------------------------------------------------------------------- */
 .car-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.car-card { position: relative; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 28px 26px 26px; display: grid; gap: 6px; }
-.car-card .car-name { font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; }
-.car-card .car-description { color: var(--color-text-muted); font-size: 1.5rem; }
-.car-card svg { width: 100%; height: 76px; }
+.car-card { position: relative; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 40px 34px 36px; display: grid; gap: 10px; align-content: start; }
+.car-card .car-name { font-family: var(--font-display); font-size: 3.2rem; font-weight: 800; }
+.car-card .car-description { color: var(--color-text-muted); font-size: 2rem; }
+.car-card svg { width: 100%; height: 130px; margin-bottom: 10px; }
 .car-card svg * { fill: none; stroke: var(--color-text-muted); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .scene.is-visible .car-card { animation: pop-in var(--duration-medium) var(--ease-pop) both; animation-delay: calc(var(--order) * 220ms + 300ms); }
 .car-card svg * { stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -2518,10 +2541,10 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 
 /* ---------------------------------------------------------------------------
    SLIDE 07-road · the road: planned date and actual date
-   The car starts after 2 s (or on Next) and drives 4.4 s from the start to the goal.
-   When it arrives: the plan is struck through, the actual date and the goal
+   The car starts after 0.9 s (or on Next) and drives 1.8 s from the start to the goal.
+   As it arrives: the plan is struck through, the actual date and the goal
    appear, the old deadline topples over and the saved months fill in.
-   The result line comes last (1.5 s after the rest).
+   The result line comes last; all is settled about 4 s after the slide comes on.
    --------------------------------------------------------------------------- */
 .road h2 { display: grid; gap: 10px; }
 .road h2 > span { justify-self: start; }
@@ -2543,27 +2566,27 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 /* the plan gets struck through as the car reaches the goal */
 .planned-date, .milestone-eta { position: relative; }
 .planned-date::after { content: ""; position: absolute; left: -2px; right: -2px; top: 52%; height: 5px; border-radius: 3px; background: var(--color-rose); transform: scaleX(0); transform-origin: left; }
-.scene.is-playing .planned-date { color: var(--color-text-muted); transition: color .5s ease 3.6s; }
-.scene.is-playing .planned-date::after { animation: grow-x .45s var(--ease-in-out) both 3.6s; }
+.scene.is-playing .planned-date { color: var(--color-text-muted); transition: color .4s ease 1.45s; }
+.scene.is-playing .planned-date::after { animation: grow-x .35s var(--ease-in-out) both 1.45s; }
 /* the old deadline falls over when the car arrives, and the gap fills with the months saved */
 .milestone.old-deadline { transform-origin: 50% 100%; }
-.scene.is-playing .milestone.old-deadline { animation: topple-over .9s var(--ease-in) both 4.3s; }
+.scene.is-playing .milestone.old-deadline { animation: topple-over .7s var(--ease-in) both 1.75s; }
 @keyframes topple-over { 0% { transform: translateX(-50%); } 65% { transform: translateX(-50%) rotate(25deg); opacity: .7; } 82% { transform: translateX(-50%) rotate(17deg); } 100% { transform: translateX(-50%) rotate(20deg); opacity: .45; } }
 .road-saved { position: absolute; left: 55.5%; width: 26%; top: 120px; height: 22px; border-radius: 4px; transform-origin: left; transform: scaleX(0);
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-accent) 55%, transparent) 0 8px, color-mix(in srgb, var(--color-accent) 18%, transparent) 8px 16px); }
-.scene.is-playing .road-saved { animation: grow-x .7s var(--ease-out) both 4.5s; }
+.scene.is-playing .road-saved { animation: grow-x .5s var(--ease-out) both 1.85s; }
 .road .appears-later { opacity: 0; }
-.scene.is-playing .road .appears-later { animation: fade-in .7s ease both 3.9s; }
+.scene.is-playing .road .appears-later { animation: fade-in .5s ease both 1.6s; }
 /* the drive itself */
-.scene.is-playing .road-progress { animation: grow-x 4.4s var(--ease-in-out) both; }
-.scene.is-playing .road-car { animation: drive-to-goal 4.4s var(--ease-in-out) both; }
+.scene.is-playing .road-progress { animation: grow-x 1.8s var(--ease-in-out) both; }
+.scene.is-playing .road-car { animation: drive-to-goal 1.8s var(--ease-in-out) both; }
 @keyframes drive-to-goal { to { transform: translateX(calc(-50% + 361px)); } }
 .road-result { display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: baseline; opacity: 0; }
 .road-result b { font-family: var(--font-display); font-weight: 800; font-size: 3.2rem; }
 .road-result span { font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; color: var(--color-accent); }
-.scene.is-playing .road-result { animation: rise-in var(--duration-slow) var(--ease-out) both 6.2s; }   /* 1.5 s after the reveal ends (4.7 s) */
+.scene.is-playing .road-result { animation: rise-in .6s var(--ease-out) both 2.3s; }   /* last, once the rest has landed */
 .road .actual-date { opacity: 0; }
-.scene.is-playing .road .actual-date { animation: rise-in var(--duration-slow) var(--ease-out) both 3.9s; }
+.scene.is-playing .road .actual-date { animation: rise-in .6s var(--ease-out) both 1.6s; }
 /* end state (after the drive, or entered with Back) */
 .scene.is-finished .road-progress { animation: none; transform: none; }
 .scene.is-finished .road-car { animation: none; transform: translateX(calc(-50% + 361px)); }
@@ -2605,8 +2628,6 @@ h2 { font-size: 4.6rem; font-weight: 800; }
    Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps. The script
    (flowSlide) draws the connectors and moves an amber dot through the steps.
    --------------------------------------------------------------------------- */
-.scene[data-name=flow] { padding-inline: 30px; }
-.scene[data-name=flow] .content.wide { width: 1540px; }
 .swimlanes { position: relative; display: grid; grid-template-columns: 170px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
 /* a lane class sets the lane's row and colour */
 .lane-analyst { --lane-color: var(--color-accent); grid-row: 1; }
@@ -2698,7 +2719,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
    --------------------------------------------------------------------------- */
 .scene.product { padding-top: 36px; }
 .scene.product .content { gap: 22px; }
-.scene.product h2 { font-size: 3.4rem; margin: 0; }
+.scene.product h2 { font-size: calc(3.4rem * var(--title-scale, 1)); margin: 0; }
 /* the screenshots as large as the slide allows: the title sits in the column beside them (over the tabs), so the browser
    window uses the full height */
 .scene.product .gallery { grid-template-columns: minmax(0, 1fr) 380px; align-items: center; min-height: 800px; }
@@ -2780,7 +2801,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 /* ---------------------------------------------------------------------------
    SLIDE 38-thanks · thank you, contact and a QR code
    --------------------------------------------------------------------------- */
-.closing h1 { font-size: 10rem; font-weight: 800; letter-spacing: -.04em; }
+.closing h1 { font-size: calc(10rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: -.04em; }
 .closing h1.drop-in-words span { display: inline-block; }
 .scene.is-visible .closing h1.drop-in-words span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 160ms + var(--scene-enter-delay) + 150ms); }
 .closing .subtitle { font-size: 2.4rem; }
@@ -3075,6 +3096,11 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .image-row.is-changed .image-row-reset { visibility: visible; }
 .deck.is-presenter .stage img.is-drop-target { outline: 4px dashed var(--color-accent); outline-offset: 4px; }
 .presenter-cue-self { color: var(--color-text-muted); font-size: .85em; white-space: nowrap; }   /* a slide that moves on by itself (section 8) */
+/* the next click starts an effect that rests until then (an odometer on 0, a wheel at rest): a quiet pill, only here */
+.presenter-cue-wait { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-teal) 50%, var(--color-line)); color: var(--color-teal); font-size: .8em; white-space: nowrap; vertical-align: 1px; }
+.presenter-cue-wait::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: cue-wait 1.6s ease-in-out infinite; }
+@keyframes cue-wait { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-cue-wait::before { animation: none; } }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -3843,7 +3869,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-check-list { display: grid; gap: 6px; }
 .editor-check-item { padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .editor-check-item.is-note { border-left-color: var(--color-violet); }
-.editor-check-item.is-sample, .editor-check-item.is-title { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-check-item p { margin: 0 0 5px; font-size: .8rem; line-height: 1.35; }
 .editor .editor-check-item button { font-size: .75rem; padding: 3px 9px; }
 /* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */
@@ -4020,10 +4046,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <section class="scene" data-name="agenda" data-title="Agenda" data-estimate="30">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0">Agenda · click a chapter</div>
+      <h2 class="reveal" style="--order:1">What this talk <span class="highlight">covers</span></h2>
       <div class="agenda">
-        <button class="agenda-item reveal" style="--order:1" data-goto="chapter-1" data-until="quiz"><span class="agenda-number">01</span><b>First chapter</b><small>what it covers</small></button>
-        <button class="agenda-item reveal" style="--order:2" data-goto="chapter-2" data-until="demo"><span class="agenda-number">02</span><b>Second chapter</b><small>what it covers</small></button>
-        <button class="agenda-item reveal" style="--order:3" data-goto="chapter-3" data-until="takeaways"><span class="agenda-number">03</span><b>Third chapter</b><small>what it covers</small></button>
+        <button class="agenda-item reveal" style="--order:2" data-goto="chapter-1" data-until="quiz"><span class="agenda-number">01</span><b>First chapter</b><small>what it covers</small></button>
+        <button class="agenda-item reveal" style="--order:3" data-goto="chapter-2" data-until="demo"><span class="agenda-number">02</span><b>Second chapter</b><small>what it covers</small></button>
+        <button class="agenda-item reveal" style="--order:4" data-goto="chapter-3" data-until="takeaways"><span class="agenda-number">03</span><b>Third chapter</b><small>what it covers</small></button>
       </div>
     </div>
     <aside class="speaker-notes"><p>Click a chapter to jump to it; Next at its end brings you back here.</p></aside>
@@ -4085,7 +4112,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </div>
       <div class="road-result"><b>≈ X months ahead of plan</b><span>≈ Y% of the planned time saved</span></div>
     </div>
-    <aside class="speaker-notes"><p>The car starts by itself after 2 seconds (or on Next); Next during the drive speeds it up. Change the texts and months; the positions of the milestones are fixed by the design.</p></aside>
+    <aside class="speaker-notes"><p>The car starts by itself after a second (or on Next); Next during the drive speeds it up. Change the texts and months; the positions of the milestones are fixed by the design.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 08 · product-tour ==================== -->
   <section class="scene product" data-name="product" data-title="Product tour" data-estimate="60" data-steps="3" data-hide-logo>
@@ -4334,12 +4361,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <section class="scene" data-name="image" data-title="Image and text" data-estimate="45">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0">Topic</div>
+      <h2 class="reveal" style="--order:1">Image with a story</h2>
       <div class="two-columns">
-        <div class="reveal" style="--order:1">
-          <h2>Image with a story</h2>
-          <p class="subtitle">Two or three lines that explain what the audience sees on the right.</p>
-        </div>
-        <div class="image-placeholder reveal" style="--order:2">Your image here</div>
+        <p class="subtitle reveal" style="--order:2">Two or three lines that explain what the audience sees on the right.</p>
+        <div class="image-placeholder reveal" style="--order:3">Your image here</div>
       </div>
     </div>
     <aside class="speaker-notes"><p>In the editor: select the placeholder and use Insert › Image, or drop a picture on it.</p></aside>
@@ -4348,16 +4373,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <section class="scene" data-name="walkthrough" data-title="Walk-through" data-estimate="50">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0">Walk-through</div>
+      <h2 class="reveal" style="--order:1">Three things to <span class="highlight">notice</span></h2>
       <div class="two-columns">
-        <div class="image-placeholder reveal" style="--order:1">A screenshot of your product</div>
-        <div>
-          <h2 class="reveal" style="--order:2">Three things to <span class="highlight">notice</span></h2>
-          <ul class="big-list">
-            <li data-reveal-step="1" data-focus><span>First thing<small>where to look</small></span></li>
-            <li data-reveal-step="2" data-focus><span>Second thing<small>where to look</small></span></li>
-            <li data-reveal-step="3" data-focus><span>Third thing<small>where to look</small></span></li>
-          </ul>
-        </div>
+        <div class="image-placeholder reveal" style="--order:2">A screenshot of your product</div>
+        <ul class="big-list">
+          <li data-reveal-step="1" data-focus><span>First thing<small>where to look</small></span></li>
+          <li data-reveal-step="2" data-focus><span>Second thing<small>where to look</small></span></li>
+          <li data-reveal-step="3" data-focus><span>Third thing<small>where to look</small></span></li>
+        </ul>
       </div>
     </div>
     <aside class="speaker-notes"><p>Each click puts one point in the spotlight and dims the rest.</p></aside>
@@ -4511,7 +4534,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   </section>
   <!-- ==================== TEMPLATE SLIDE 36 · question ==================== -->
   <section class="scene" data-name="question" data-title="Question" data-estimate="40">
-    <div class="content">
+    <div class="content statement">
       <div class="eyebrow reveal" style="--order:0">Question</div>
       <h2 class="reveal" style="--order:1">What do you think happens next?</h2>
       <p class="subtitle" data-reveal-step="1"><b>Answer:</b> the answer appears on the next click.</p>
@@ -4522,12 +4545,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <section class="scene" data-name="feedback" data-title="Feedback" data-estimate="20">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0">Your opinion counts</div>
+      <h2 class="reveal" style="--order:1">Scan to <span class="highlight">vote</span> or give feedback</h2>
       <div class="qr-block">
-        <div class="qr-code reveal" style="--order:1" data-qr="https://example.com/feedback" data-edit-attr="data-qr"></div>
-        <div class="reveal" style="--order:2">
-          <h2>Scan to <span class="highlight">vote</span> or give feedback</h2>
-          <p class="subtitle">Or type the link: <span class="qr-link">example.com/feedback</span></p>
-        </div>
+        <div class="qr-code reveal" style="--order:2" data-qr="https://example.com/feedback" data-edit-attr="data-qr"></div>
+        <p class="subtitle reveal" style="--order:3">Or type the link: <span class="qr-link">example.com/feedback</span></p>
       </div>
     </div>
     <aside class="speaker-notes"><p>Put the link of your poll or form in the QR code (editor, Element tab).</p></aside>
@@ -4649,12 +4670,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <section class="scene" data-name="template-image" data-category="media" data-title="Template: image and text" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <h2 class="reveal" style="--order:1">Image with a story</h2>
         <div class="two-columns">
-          <div class="reveal" style="--order:1">
-            <h2>Image with a story</h2>
-            <p class="subtitle">Two or three lines that explain what the audience sees on the right.</p>
-          </div>
-          <div class="image-placeholder reveal" style="--order:2">Your image here</div>
+          <p class="subtitle reveal" style="--order:2">Two or three lines that explain what the audience sees on the right.</p>
+          <div class="image-placeholder reveal" style="--order:3">Your image here</div>
         </div>
       </div>
     </section>
@@ -4681,7 +4700,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · a question, its answer on a click (a quiz, a check for the class) -->
     <section class="scene" data-name="template-question" data-category="audience" data-title="Template: question, answer on a click" data-estimate="40">
-      <div class="content">
+      <div class="content statement">
         <div class="eyebrow reveal" style="--order:0">Question</div>
         <h2 class="reveal" style="--order:1">What do you think happens next?</h2>
         <p class="subtitle" data-reveal-step="1"><b>Answer:</b> the answer appears on the next click.</p>
@@ -4710,10 +4729,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <section class="scene" data-name="template-agenda" data-category="basics" data-title="Template: clickable agenda" data-estimate="30" data-transition="zoom">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Agenda · click a chapter</div>
+        <h2 class="reveal" style="--order:1">What this talk <span class="highlight">covers</span></h2>
         <div class="agenda">
-          <button class="agenda-item reveal" style="--order:1" data-goto="template-cards"><span class="agenda-number">01</span><b data-morph="agenda-cards">Three things to know</b><small>cards with icons</small></button>
-          <button class="agenda-item reveal" style="--order:2" data-goto="template-stats"><span class="agenda-number">02</span><b data-morph="agenda-stats">The numbers</b><small>numbers that count up</small></button>
-          <button class="agenda-item reveal" style="--order:3" data-goto="template-chart" data-until="template-chart"><span class="agenda-number">03</span><b data-morph="agenda-chart">A chart</b><small>bars from a small table</small></button>
+          <button class="agenda-item reveal" style="--order:2" data-goto="template-cards"><span class="agenda-number">01</span><b data-morph="agenda-cards">Three things to know</b><small>cards with icons</small></button>
+          <button class="agenda-item reveal" style="--order:3" data-goto="template-stats"><span class="agenda-number">02</span><b data-morph="agenda-stats">The numbers</b><small>numbers that count up</small></button>
+          <button class="agenda-item reveal" style="--order:4" data-goto="template-chart" data-until="template-chart"><span class="agenda-number">03</span><b data-morph="agenda-chart">A chart</b><small>bars from a small table</small></button>
         </div>
       </div>
       <aside class="speaker-notes"><p>Click a chapter. Next at its end brings you back here.</p></aside>
@@ -4794,12 +4814,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <section class="scene" data-name="template-qr" data-category="audience" data-title="Template: QR code" data-estimate="20">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
+        <h2 class="reveal" style="--order:1">Scan for the <span class="highlight">slides</span></h2>
         <div class="qr-block">
-          <div class="qr-code reveal" style="--order:1" data-qr="https://example.com/feedback" data-edit-attr="data-qr"></div>
-          <div class="reveal" style="--order:2">
-            <h2>Scan for the <span class="highlight">slides</span></h2>
-            <p class="subtitle">Or type the link: <span class="qr-link">example.com/feedback</span></p>
-          </div>
+          <div class="qr-code reveal" style="--order:2" data-qr="https://example.com/feedback" data-edit-attr="data-qr"></div>
+          <p class="subtitle reveal" style="--order:3">Or type the link: <span class="qr-link">example.com/feedback</span></p>
         </div>
       </div>
     </section>
@@ -6340,7 +6358,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--font-mono": "\"Spline Sans Mono\", ui-monospace, Consolas, monospace",
       "--radius-scale": "1.6",
       "--title-tracking": "-.025em",
-      "--display-stretch": "118%"
+      "--display-stretch": "118%",
+      "--title-scale": "0.84"
     }
   }
 }
@@ -6394,6 +6413,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.goesOn": "goes on",
   "cue.stepNumber": "step {step}",
   "cue.startsCar": "starts the car",
+  "cue.startsCarAuto": "starts the car (it also starts by itself in a moment)",
+  "cue.fxStarts": "plays the {name}",
+  "cue.fxStartsTarget": "plays the {name}: {target}",
+  "cue.fx.fireworks": "sends more fireworks",
+  "cue.fxWaits": "waits for your click",
+  "cue.fx.odometer": "rolls the number to {target}",
+  "cue.fx.wheel": "spins the wheel",
+  "cue.fx.emojiRain": "sends a shower of emoji",
+  "cue.fx.scratch": "scratches off the foil",
+  "cue.fx.timer": "starts the clock",
   "cue.speedsUp": "speeds up the drive",
   "cue.ignoredForAMoment": "is ignored for a moment",
   "cue.finishesFlow": "finishes the flow",
@@ -8357,6 +8386,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkGroupLink": "{count} links to slides that are not there",
   "editor.checkGroupNote": "{count} comments",
   "editor.checkGroupSample": "{count} example texts: {texts}",
+  "editor.checkEmptyOne": "1 empty text",
+  "editor.checkGroupEmpty": "{count} empty texts",
+  "editor.checkFixDropTooltip": "Removes the empty texts: a card or point with no words left goes as a whole; a heading or table cell keeps its place (Ctrl+Z takes it back)",
+  "editor.checkEmptyRemoved": "Removed {count}, with the cards and points left without words. Ctrl+Z takes it back.",
+  "editor.checkEmptySome": "Removed {count}. The rest ({left}) hold a place (a heading, a cell, a card with other words) and stay. Ctrl+Z takes it back.",
+  "editor.checkEmptyKept": "Nothing removed: these empty texts hold a place (a heading, a cell, a card with other words). Type in them or delete them.",
   "editor.checkSamplesHeading": "Example texts left from a layout",
   "editor.checkSummaryProblem": "1 problem",
   "editor.checkSummaryProblems": "{count} problems",
@@ -8392,6 +8427,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_f7": "F7 (Shift+F7)",
   "editor.key_f7Text": "Check spelling: the next (previous) text with the keyboard in it; Esc stops",
   "editor.playOpened": "Presenting in a new tab, from this slide. Esc or closing that tab brings you back here.",
+  "editor.playEmptyText": "Presenting in a new tab. This slide has 1 empty text: it shows as nothing (Check my slides finds it).",
+  "editor.playEmptyTexts": "Presenting in a new tab. This slide has {count} empty texts: they show as nothing (Check my slides finds them).",
   "editor.advanceAllTooltip": "The same time on every slide (for a screen that runs by itself)",
   "editor.textScale": "Text size on all slides",
   "editor.textScale_normal": "Normal",
@@ -8401,6 +8438,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sampleTextTooltip": "Example text: click and type over it",
   "editor.typeHere": "Type here",
   "editor.fxHint": "{name} · plays when presenting",
+  "editor.fxHintClick": "{name} · starts on click {step}",
+  "editor.fxHintClickTarget": "{name} · {target} · starts on click {step}",
   "editor.imageCircle": "◯ Make it a circle",
   "editor.tableHeader": "Header row stands out",
   "editor.sameTransitionAll": "Same transition on every slide",
@@ -8779,9 +8818,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
     timeline: {                                       // slide 3
-      autoStartMs: 2000,                              // the car starts by itself after this
-      driveDoneMs: 7100,                              // from start of the drive until everything has played
-      ignoreNextMs: 1500,                             // Next presses this soon after the start are ignored
+      autoStartMs: 900,                               // the car starts by itself after this
+      driveDoneMs: 2950,                              // from start of the drive until everything has played
+      ignoreNextMs: 500,                              // Next presses this soon after the start are ignored
       fastForwardRate: 6,                             // Next during the drive plays the rest this many times faster
     },
     mindset: {                                        // slide 5, last step: the knob tours several modes
@@ -8906,7 +8945,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ];
   /** Besides its colours, a theme can set its look: the three fonts (titles, text, labels), how round the corners are
       (a factor: 0 square, 1 as designed), the letter spacing of titles, and how wide titles are drawn (font-stretch). */
-  const THEME_STYLE_TOKENS = ['--font-display', '--font-body', '--font-mono', '--radius-scale', '--title-tracking', '--display-stretch'];
+  const THEME_STYLE_TOKENS = ['--font-display', '--font-body', '--font-mono', '--radius-scale', '--title-tracking', '--display-stretch', '--title-scale'];
 
   /* ===========================================================================
      2. PAGE ELEMENTS AND STATE
@@ -9606,7 +9645,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           return true;
         }
         if (!isFinished(scene)) {
-          if (canFastForward(scene)) {    // a press in the first 1.5 s of the drive is ignored
+          if (canFastForward(scene)) {    // a press in the first half second of the drive is ignored
             fastForward(scene);
             sendToPeer('timeline-fast-forward');
           }
@@ -9620,7 +9659,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return 1;
       },
       nextCue(scene) {
-        if (!isPlaying(scene)) return ui('cue.startsCar');
+        if (!isPlaying(scene)) return ui('cue.startsCarAuto');
         if (!isFinished(scene)) return canFastForward(scene) ? ui('cue.speedsUp') : ui('cue.ignoredForAMoment');
         return null;
       },
@@ -10206,6 +10245,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setTimeout(() => layer.remove(), CONFIG.confetti.durationMs * 1.3);
   }
 
+  /** What Dim the rest never dims: the slide's heading and eyebrow (the question stays readable; only the options fade). */
+  const FOCUS_KEEPS = 'h1, h2, h3, .eyebrow';
+  /** ...and, when it is not beside the focused item but around it, a picture (an image, a placeholder, a video). */
+  const FOCUS_KEEPS_AROUND = 'img, video, .image-frame, .image-placeholder, .video-frame';
   function focusOnStep(scene, step, changed = new Set()) {
     clearTimeout(scene.focusTimer);
     // not dimmed: click items not shown yet, and those that change now (`changed`: shown or hidden by this step): their own transition plays
@@ -10221,8 +10264,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const keep = new Set();
     focused.forEach(element => { for (let node = element; node && node !== scene; node = node.parentElement) keep.add(node); });
     scene.querySelectorAll('.is-dimmed').forEach(element => element.classList.remove('is-dimmed'));
+    // the other options (beside a focused item) dim; further out, a picture stays too (the screenshot a walk-through points into)
     keep.forEach(node => Array.from(node.parentElement.children).forEach(other => {
-      if (!keep.has(other) && !hidden(other) && !other.matches('.slide-footer, .speaker-notes, .logo, style, script, template')) other.classList.add('is-dimmed');
+      const kept = '.slide-footer, .speaker-notes, .logo, style, script, template, ' + FOCUS_KEEPS + (focused.includes(node) ? '' : ', ' + FOCUS_KEEPS_AROUND);
+      if (!keep.has(other) && !hidden(other) && !other.matches(kept)) other.classList.add('is-dimmed');
     }));
     scene.classList.add('has-focus');
   }
@@ -11163,6 +11208,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                                          typing): not saved; the other window follows
        settings, hint                    fields for the editor's Element tab (Effect section): see EFFECT SETTINGS
                                          after EFFECTS END
+       target(element), cue              what it shows in a few words ("1,284") and the ui key of what its click does
+                                         ("rolls the number to {target}"), for an effect that waits for a click: an
+                                         empty click item inside it starts it (see effectWaitingFor)
      The live element gets class fx-live: its CSS plays only under .fx-live. A still copy is built again from scratch,
      then loses fx-live and the − + bar. The editor's canvas never runs effects: it shows the HTML as written.
      enter comes before the first step; info.showEndState is true when the slide came with Back.
@@ -11187,6 +11235,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (typeof effect[method] === 'function') runSafely('effect ' + effect.name + ' (' + method + ')', () => effect[method](element, ...args));
     });
   }
+  /* ---- Effects that wait for a click: an empty click item inside the effect (a data-reveal-step with no text, e.g. the
+     odometer's fx-odometer-start, the wheel's wheel-spin) is the click that starts it. The presenter view's next-click hint
+     says so ("waits for your click"), and the editor's hint label names the click; the audience sees nothing of it. ---- */
+  /** The empty click items of an effect element (its triggers). */
+  function effectTriggers(element) {
+    return Array.from(element.querySelectorAll('[data-reveal-step]')).filter(item => !item.children.length && !item.textContent.trim());
+  }
+  /** The effect that click `step` of the slide starts, as [effect, element], or null. */
+  function effectWaitingFor(scene, step) {
+    return effectsIn(scene).find(([effect, element]) => effect.step && effectTriggers(element).some(item => revealStepOf(item) === step)) || null;
+  }
+  /** The first click an effect element waits for, or 0 when it plays by itself. */
+  function effectFirstClick(effect, element) {
+    const steps = effect.step ? effectTriggers(element).map(revealStepOf).filter(step => step > 0) : [];
+    return steps.length ? Math.min(...steps) : 0;
+  }
+  /** An effect's name as people read it ("Split flap"). */
+  function effectTitle(effect) { return effect.name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()); }
+  /** What an effect shows, in a few words (its target(), e.g. the odometer's "1,284"), or ''. */
+  function effectTarget(effect, element) {
+    const text = effect.target ? runSafely('effect ' + effect.name + ' (target)', () => effect.target(element), '') : '';
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    return clean.length > 24 ? clean.slice(0, 23) + '…' : clean;
+  }
+
   /** A still copy (preview, print, editor canvas and thumbnails): each effect built if it is not yet, in its end state. */
   function stillEffects(copy) {
     effectsIn(copy).forEach(([effect, element]) => {
@@ -11295,6 +11368,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'odometer',
     selector: '.fx-odometer',
+    cue: 'cue.fx.odometer',
+    /** The number it rolls to, as written (the hint label and the presenter's cue). */
+    target(el) { const value = el.querySelector('.fx-odometer-value'); return value ? value.textContent : ''; },
     adjust: {
       min: 0, max: 99999999, step: 1,
       /** The written number as a plain number. */
@@ -12838,7 +12914,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- fx-split-flap: a departure board; each letter flips through the alphabet and lands on the message ---- */
   const FLAP_LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-/!?&'·";
-  const FLAP_STEP_MS = 70;
+  const FLAP_STEP_MS = 60;   // one flip; the whole board lands in about 2 s
   /** Builds one flap cell with its four halves (new top, old bottom, falling top flap, rising bottom flap). */
   function flapMakeCell() {
     const element = document.createElement('span');
@@ -12953,8 +13029,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.cells.forEach(cell => {
         if (cell.target === ' ') return;
         const random = number => seededRandom(state.text + ':' + cell.row + ':' + cell.column + ':' + number);
-        const count = 5 + Math.floor(random(1) * 9);
-        const start = 6 + cell.row * 4 + Math.floor(cell.column * 0.6 + random(2) * 3);
+        const count = 4 + Math.floor(random(1) * 6);   // (4 to 9 flips; rows and columns start a little apart)
+        const start = 3 + cell.row * 2 + Math.floor(cell.column * 0.4 + random(2) * 2);
         plans.push({ cell, count, start });
         lastTick = Math.max(lastTick, start + count);
       });
@@ -13614,6 +13690,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'timer',
     selector: '.fx-timer',
+    cue: 'cue.fx.timer',
     adjust: {
       /** The minutes written in the ring. */
       read(el) { const node = el.querySelector('.timer-minutes'); return clamp(parseInt(node && node.textContent, 10) || 5, 1, 60); },
@@ -13724,9 +13801,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   });
 
   /* ---- fx-wheel: spin the wheel; each click spins once and lands on a name picked with seededRandom (same in both windows) ---- */
+  const WHEEL_SPIN_MS = 3000;   // one spin; with the winner's two pulses all is settled in about 5 s
   effects.push({
     name: 'wheel',
     selector: '.fx-wheel',
+    cue: 'cue.fx.wheel',
     /** The names of the authored list, 6 to 10 of them. */
     names(el) {
       return Array.from(el.querySelectorAll('.wheel-names li')).map(item => item.textContent.trim()).filter(Boolean).slice(0, 10);
@@ -13800,7 +13879,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     turn(el, angle, animated) {
       const spinner = el.querySelector('.wheel-rot');
       if (!spinner) return;
-      spinner.style.transition = animated ? 'transform 4.2s cubic-bezier(.12,.72,.14,1)' : 'none';
+      spinner.style.transition = animated ? 'transform ' + WHEEL_SPIN_MS + 'ms cubic-bezier(.12,.72,.14,1)' : 'none';
       spinner.style.transform = 'rotate(' + angle + 'deg)';
     },
     /** Shows the winning piece and its name big. */
@@ -13844,7 +13923,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.timers.push(setTimeout(() => {
         fx.spinning = false;
         this.showWinner(el, result.winner, result.name);
-      }, 4300));
+      }, WHEEL_SPIN_MS + 100));
     },
     leave(el) { this.clear(el); },
   });
@@ -13853,6 +13932,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'scratch',
     selector: '.fx-scratch',
+    cue: 'cue.fx.scratch',
+    /** The answer under the foil (the hint label and the presenter's cue). */
+    target(el) { const answer = el.querySelector('.scratch-text'); return answer ? answer.textContent : ''; },
     /** Adds the foil canvas and listens to the mouse on it. */
     build(el) {
       const canvas = document.createElement('canvas');
@@ -14086,6 +14168,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'emoji-rain',
     selector: '.fx-emoji-rain',
+    cue: 'cue.fx.emojiRain',
+    /** The emoji it sends (the hint label). */
+    target(el) { return this.list(el).join(' '); },
     /** The emoji of the data-emojis list. */
     list(el) {
       const found = (el.getAttribute('data-emojis') || '').split(/\s+/).filter(Boolean);
@@ -14719,6 +14804,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effects.push({
     name: 'fireworks',
+    cue: 'cue.fx.fireworks',
     selector: '.fx-fireworks',
     /** Adds the canvas (a run-time part) and the state kept on the element. */
     build(el) {
@@ -16505,6 +16591,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const slideCue = behaviour.nextCue ? runSafely(slideLabel(scene, 'cue'), () => behaviour.nextCue(scene), null) : null;
     if (slideCue) return slideCue;
     if (state.step >= stepsOf(scene) && agenda.cue()) return agenda.cue();
+    const waiting = state.step < stepsOf(scene) ? effectWaitingFor(scene, state.step + 1) : null;
+    if (waiting) return effectStartCue(waiting);
     if (state.step < stepsOf(scene)) {
       const nextStep = state.step + 1;
       const usesOwnStep = behaviour.stepLabel && (behaviour === revealStepsBehaviour || nextStep <= ownStepsOf(scene));
@@ -16514,6 +16602,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     const nextIndex = nextSlideIndex(state.currentIndex);
     return nextIndex < 0 ? '' : ui('cue.goesTo', { number: slideNumberText(nextIndex), title: titleOf(scenes[nextIndex]) });
+  }
+
+  /** The cue for a click that starts an effect: its own words ("rolls the number to 1,284"), or "plays the gauge". */
+  function effectStartCue([effect, element]) {
+    const target = effectTarget(effect, element);
+    if (effect.cue) return ui(effect.cue, { target });
+    return ui(target ? 'cue.fxStartsTarget' : 'cue.fxStarts', { name: effectTitle(effect).toLowerCase(), target });
+  }
+  /** True when the next click starts an effect that rests until then (the presenter's "waits for your click"). */
+  function nextClickWaits() {
+    const scene = currentScene();
+    return state.step < stepsOf(scene) && !behaviourOf(scene).nextCue && !!effectWaitingFor(scene, state.step + 1);
   }
 
   /** The cue for a click step: "shows …", or what its click effect does ("hides …", "plays the video"). */
@@ -16630,6 +16730,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
     panel.querySelector('.presenter-cue').innerHTML = '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +
+      (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
       panel.dataset.previewFor = index;
@@ -17178,7 +17279,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const isHexColor = value => /^#[0-9a-f]{6}$/i.test(String(value));
   /** A safe value for a theme's look (THEME_STYLE_TOKENS): a font list in plain words, or a number (with em or %). */
   const isStyleValue = (token, value) => typeof value === 'string' && value.length <= 200 &&
-    (token.startsWith('--font-') ? /^[\w\s"',.-]+$/.test(value) : /^-?\d*\.?\d+(em|%)?$/.test(value));
+    (token.startsWith('--font-') ? /^[\w\s"',.-]+$/.test(value) : token === '--title-scale' ? /^\d*\.?\d+$/.test(value) && Number(value) >= .5 && Number(value) <= 1.5 : /^-?\d*\.?\d+(em|%)?$/.test(value));
   const RESERVED_NAMES = ['__proto__', 'constructor', 'prototype'];
 
   /** A safe theme name: trimmed, at most 40 characters, never a JavaScript reserved property name. */
@@ -19831,7 +19932,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + '#' + (this.selected ? this.selected.getAttribute('data-name') : ''), '_blank');
+      // texts emptied by Check my slides show as nothing: said once, for the slide it starts on
+      const empty = this.selected ? editorTools.emptyTextsOf(this.selected).length : 0;
       if (!opened) showToast(ui('toast.popupBlockedTab'));
+      else if (empty) showToast(ui(empty === 1 ? 'editor.playEmptyText' : 'editor.playEmptyTexts', { count: empty }));
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
@@ -21883,7 +21987,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCommands.placeBar();   // the bar above it (section 20c)
     },
     /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
-        that plays gets a faint outline and a small label ("Gauge · plays when presenting") in the overlay: aria-hidden,
+        that plays gets a faint outline and a small label ("Gauge · plays when presenting", or for one that waits for a
+        click "Odometer · 1,284 · starts on click 1") in the overlay: aria-hidden,
         no clicks, never saved (the overlay is not part of the slide). */
     drawEffectHints() {
       const overlay = this.stageElement.querySelector('.editor-overlay');
@@ -21901,8 +22006,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           overlay.insertBefore(hint, overlay.firstChild);   // (under the selection outline)
           hints[index] = hint;
         }
-        const name = effect.name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase());
-        const label = ui('editor.fxHint', { name });
+        // one that waits for a click names it and what it shows: "Odometer · 1,284 · starts on click 1"
+        const name = effectTitle(effect), click = effectFirstClick(effect, element), target = effectTarget(effect, element);
+        const label = !click ? ui('editor.fxHint', { name }) : ui(target ? 'editor.fxHintClickTarget' : 'editor.fxHintClick', { name, target, step: click });
         if (hint.firstChild.textContent !== label) hint.firstChild.textContent = label;
         const box = this.boxInStage(element);
         Object.assign(hint.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
@@ -25261,15 +25367,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
           if (this.isSampleText(element.textContent)) findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove'], 'sample']);   // (Insert's and the layouts' example texts)
         });
+        this.emptyTextsOf(scene).forEach(element => findings.push([scene, element, ui('editor.checkEmptyOne'), ['drop'], 'empty']));   // (texts emptied and never typed in: they show as nothing)
       });
       return findings;
     },
     CHECK_MAX_WORDS: 70,
-    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove' },
+    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove' },
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
-    CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll' },
+    CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
@@ -25286,11 +25393,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
-      const samples = groups.filter(group => group.kind === 'sample').length;
+      const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']);
       const part = (number, one, many) => ui(number === 1 ? one : many, { count: number });
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
+        empty ? part(empty, 'editor.checkEmptyOne', 'editor.checkGroupEmpty') : '',
         samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
     },
     /** A row's Fix buttons as [fix, its findings], from all of the row's findings (not only the first). With several,
@@ -25316,7 +25424,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const deckElement = editor.model.getElementById('deck');
       const fixButton = ([fix, items], index) => {
         const label = items.length > 1 ? this.CHECK_FIXES_ALL[fix] : this.CHECK_FIXES[fix];
-        return '<button data-action="check-fix" data-fix="' + fix + '" data-index="' + index + '" title="' + escapeHtml(ui(fix === 'remove' ? 'editor.checkFixRemoveTooltip' : 'editor.checkFixTooltip')) + '">' + escapeHtml(ui(label, { count: items.length })) + '</button>';
+        const tooltip = { remove: 'editor.checkFixRemoveTooltip', drop: 'editor.checkFixDropTooltip' }[fix] || 'editor.checkFixTooltip';
+        return '<button data-action="check-fix" data-fix="' + fix + '" data-index="' + index + '" title="' + escapeHtml(ui(tooltip)) + '">' + escapeHtml(ui(label, { count: items.length })) + '</button>';
       };
       const row = (group, index) => {
         const fixes = this.groupFixes(group);
@@ -25370,6 +25479,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (fix === 'split') this.splitSlide();
         else if (fix === 'colour') this.fixContrast();
         else if (fix === 'remove') { const done = this.removeSampleTexts([editorCanvas.selected], ui('editor.checkFixRemove')); if (done) showToast(this.sampleFixMessage(done)); }
+        else if (fix === 'drop') { const done = this.dropEmptyTexts([editorCanvas.selected], ui('editor.checkFixRemove')); if (done) showToast(this.emptyFixMessage(done)); }
       } else {
         const targets = this.canvasTwinsOf(group.scene, items.map(item => item[1])).filter(Boolean);
         if (!targets.length) { editor.renderPanel(); return; }
@@ -25379,6 +25489,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (fix === 'remove') {
             const done = this.removeSampleTexts(targets);
             if (done) message = this.sampleFixMessage(done);
+            return;
+          }
+          if (fix === 'drop') {
+            const done = this.dropEmptyTexts(targets);
+            if (done) message = this.emptyFixMessage(done);
             return;
           }
           let left = 0;   // (texts the fix could not repair: said honestly, as the single Fix does)
@@ -25419,6 +25534,56 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorCanvas.isFree(element)) return false;
       const block = this.fitBlockOf(element);
       return !!block && block !== element;
+    },
+    /** The texts of a slide that Check my slides emptied (data-empty-text) and nobody typed in since: they show as nothing. */
+    emptyTextsOf(scene) {
+      return Array.from(scene.querySelectorAll('[data-empty-text]')).filter(element => !element.textContent.trim() && !element.closest('.speaker-notes'));
+    },
+    /** The card or list point an emptied text sits in: the nearest element (inside the slide's block) among two or more
+        siblings like it (the same tag and first class: cards, points, steps, agenda items); null when there is none. */
+    emptyItemOf(element) {
+      const block = this.fitBlockOf(element);
+      if (!block) return null;
+      for (let node = element; node; node = node.parentElement) {
+        const parent = node.parentElement;
+        if (!parent || node === block.parentElement) return null;
+        const alike = parent && Array.from(parent.children).filter(child => child.tagName === node.tagName && child.classList[0] === node.classList[0]);
+        if (!node.matches('td, th, tr, thead, tbody') && alike.length >= 2) return node;
+        if (node === block) return null;
+      }
+      return null;
+    },
+    /** Remove for empty texts (Check my slides): a card or list point whose texts are all empty goes as a whole (a block
+        left with nothing in it goes too); an empty optional line (an eyebrow, a note) goes; an empty text that holds a
+        place (a heading, a table cell, a card that still has other words) stays. One change; { removed, left }, or null
+        when refused. */
+    dropEmptyTexts(targets, label) {
+      const gone = new Set();
+      let left = 0;
+      targets.forEach(target => {
+        const item = this.emptyItemOf(target);
+        if (item && !item.textContent.trim() && !item.querySelector('img, video, audio, canvas, .qr-code')) gone.add(item);
+        else if (!this.sampleKeepsPlace(target)) gone.add(target);
+        else left++;
+      });
+      const removed = Array.from(gone).filter(element => !Array.from(gone).some(other => other !== element && other.contains(element)));
+      if (!removed.length) return { removed: 0, texts: 0, left };
+      if (editorLayers.refusesRemoval(removed)) return null;
+      const texts = targets.length - left;
+      if (label) editor.nextLabel = label;
+      try {
+        editorCanvas.change(() => {
+          const parents = new Set(removed.map(element => element.parentElement));
+          removed.forEach(element => element.remove());
+          parents.forEach(parent => { if (parent && !parent.children.length && !parent.textContent.trim() && !parent.matches('.content, section.scene')) parent.remove(); });   // (a list or row of cards with nothing left)
+        }, { rerender: true });
+      } finally { if (label) editor.nextLabel = null; }
+      return { removed: removed.length, texts, left };
+    },
+    /** What Remove did with empty texts, in words. */
+    emptyFixMessage(done) {
+      if (!done.removed) return ui('editor.checkEmptyKept', { count: done.left });
+      return done.left ? ui('editor.checkEmptySome', { count: done.texts, left: done.left }) : ui('editor.checkEmptyRemoved', { count: done.texts });
     },
     /** What Remove did, in words. */
     sampleFixMessage(done) {
