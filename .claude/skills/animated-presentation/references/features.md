@@ -193,7 +193,8 @@ Inside `div.content`, each on its own indented line. `N` = the next free `--orde
 | break | `<div class="break-timer"><div class="eyebrow reveal" ...>Short break</div><div class="break-until reveal" ...>Back at <time class="break-time" data-minutes="10" data-edit-attr="data-minutes">--:--</time></div><div class="break-countdown reveal" ... data-no-edit>10:00</div></div>` |
 
 Other classes from the templates: `two-columns`, `image-placeholder`, `section-number`, `compare-columns` with `compare-column before|after`,
-`card-icon` (svg, paths with `pathLength="1"`), `source-note`. `data-no-edit` text is skipped by the Texts drawer;
+`card-icon` (svg, paths with `pathLength="1"`), `source-note`. `data-no-edit` text is skipped by the Texts drawer; `data-check-quiet` marks faded small print on purpose (a mock
+screen's app name or time): the editor's Check my slides leaves its contrast alone;
 `data-edit-attr="attr"` makes it edit that attribute (`aria-label`, `data-qr`, `data-minutes`).
 
 ## 6. Free elements and placement

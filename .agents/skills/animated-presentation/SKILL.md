@@ -10,4 +10,5 @@ Read `.claude/skills/animated-presentation/SKILL.md` and follow it. Its scripts 
 
 - `scripts/deck.py`: read, change and validate the file (Python, no packages)
 - `scripts/render_check.mjs`: open the file in Chrome or Edge and report problems
+- `scripts/theme_check.mjs`: run the editor's Check my slides in every theme (`--templates`: the layouts too)
 - `references/`: the file format and every feature

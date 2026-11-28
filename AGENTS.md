@@ -19,7 +19,8 @@ The repository holds only:
 | `.agents/skills/animated-presentation/` | the same skill for Codex (it points to the one above) |
 
 **Editing a presentation file** (texts, slides, notes, themes, translation): use the skill. Its `scripts/deck.py`
-reads, changes and validates the file; `scripts/render_check.mjs` opens it in Chrome or Edge and reports problems.
+reads, changes and validates the file; `scripts/render_check.mjs` opens it in Chrome or Edge and reports problems;
+`scripts/theme_check.mjs` runs the editor's Check my slides in every theme.
 
 ## Map of the file
 
@@ -55,6 +56,7 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
 - Pictures: `<img data-asset="img/name.png">`, with the data in the `ASSETS` JSON block.
 - Notes: `<aside class="speaker-notes"><p>…</p></aside>`; `data-note-step="2"` lights up on click 2.
 - `data-empty-text`: a text emptied by Check my slides; the editor keeps it editable ("Type here").
+- `data-check-quiet`: faded on purpose (the small print of a mock screen); Check my slides leaves its contrast alone.
 
 ## Rules
 
@@ -68,6 +70,7 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
 - **When patching with scripts**, never append a `//` or unclosed `/*` comment to a replacement in the middle of a
   line: it has silently broken code before.
 - **After a change:** run `python .claude/skills/animated-presentation/scripts/deck.py validate Presentation.html`
-  and `node .claude/skills/animated-presentation/scripts/render_check.mjs Presentation.html`. Fix every error.
+  and `node .claude/skills/animated-presentation/scripts/render_check.mjs Presentation.html`. Fix every error. After a change
+  to colours, themes or layouts also run `node .claude/skills/animated-presentation/scripts/theme_check.mjs Presentation.html --templates`.
 - **New features:** add them to `docs/GUIDE.md` in a sentence or two, with a screenshot when it helps.
 - Short, clear text everywhere. No YAML unless a tool needs it.

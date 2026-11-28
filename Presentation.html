@@ -3496,6 +3496,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
 .editor-template-grid button[hidden] { display: none; }
+/* + Slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
+.editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
+.editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
 /* + Slide: the live preview of a layout (17 layoutPreview): nothing to adjust or click on it */
 .editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
 /* New presentation: the starters (17 openNewDialog): the line under a name */
@@ -5186,20 +5189,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <span class="fx-axis fx-axis-y">Impact</span>
           <div class="fx-plot">
             <div class="fx-quad" data-quadrant="1">
-              <b class="fx-quad-name">Quick wins</b>
+              <b class="fx-quad-name" data-check-quiet>Quick wins</b>
               <span class="fx-chip" data-reveal-step="1">Idea one</span>
             </div>
             <div class="fx-quad" data-quadrant="2">
-              <b class="fx-quad-name">Big bets</b>
+              <b class="fx-quad-name" data-check-quiet>Big bets</b>
               <span class="fx-chip" data-reveal-step="2">Idea two</span>
               <span class="fx-chip" data-reveal-step="3">Idea three</span>
             </div>
             <div class="fx-quad" data-quadrant="3">
-              <b class="fx-quad-name">Fill-ins</b>
+              <b class="fx-quad-name" data-check-quiet>Fill-ins</b>
               <span class="fx-chip" data-reveal-step="4">Idea four</span>
             </div>
             <div class="fx-quad" data-quadrant="4">
-              <b class="fx-quad-name">Skip</b>
+              <b class="fx-quad-name" data-check-quiet>Skip</b>
               <span class="fx-chip" data-reveal-step="5">Idea five</span>
             </div>
           </div>
@@ -5501,9 +5504,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="eyebrow reveal" style="--order:0">Options</div>
         <h2 class="reveal" style="--order:1">Pick the <span class="highlight">right plan</span></h2>
         <div class="fx-plans reveal" style="--order:2">
-          <div class="plan"><div class="plan-card"><h3>Starter</h3><div class="plan-price">$9<small>per month</small></div><ul><li>One project</li><li>Basic support</li><li>Weekly report</li></ul></div></div>
-          <div class="plan plan-best" data-reveal-step="1"><div class="plan-card"><span class="plan-ribbon">Best choice</span><h3>Team</h3><div class="plan-price">$29<small>per month</small></div><ul><li>Ten projects</li><li>Priority support</li><li>Daily report</li></ul></div></div>
-          <div class="plan"><div class="plan-card"><h3>Large</h3><div class="plan-price">$99<small>per month</small></div><ul><li>Unlimited projects</li><li>Named contact</li><li>Live dashboard</li></ul></div></div>
+          <div class="plan"><div class="plan-card"><h3>Starter</h3><div class="plan-price">$9<small data-check-quiet>per month</small></div><ul><li>One project</li><li>Basic support</li><li>Weekly report</li></ul></div></div>
+          <div class="plan plan-best" data-reveal-step="1"><div class="plan-card"><span class="plan-ribbon">Best choice</span><h3>Team</h3><div class="plan-price">$29<small data-check-quiet>per month</small></div><ul><li>Ten projects</li><li>Priority support</li><li>Daily report</li></ul></div></div>
+          <div class="plan"><div class="plan-card"><h3>Large</h3><div class="plan-price">$99<small data-check-quiet>per month</small></div><ul><li>Unlimited projects</li><li>Named contact</li><li>Live dashboard</li></ul></div></div>
         </div>
       </div>
       <aside class="speaker-notes">
@@ -5618,13 +5621,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="eyebrow reveal" style="--order:0">Conversation</div>
         <h2 class="reveal" style="--order:1">A chat, <span class="highlight">message by message</span></h2>
         <div class="fx-chat reveal" style="--order:2">
-          <div class="fx-chat-head"><span class="fx-avatar">MK</span><b>Mara</b><small>online</small></div>
-          <div class="fx-msg them" data-reveal-step="1"><span class="fx-avatar">MK</span><p class="fx-bubble">Did the new release go out?</p></div>
-          <div class="fx-msg me" data-reveal-step="2"><span class="fx-avatar">JR</span><p class="fx-bubble">Yes, an hour ago. Nothing broke.</p></div>
-          <div class="fx-msg them" data-reveal-step="3"><span class="fx-avatar">MK</span><p class="fx-bubble">Great. Any feedback from the first users?</p></div>
-          <div class="fx-msg me" data-reveal-step="4"><span class="fx-avatar">JR</span><p class="fx-bubble">A few messages already. People like the faster start.</p></div>
-          <div class="fx-msg them" data-reveal-step="5"><span class="fx-avatar">MK</span><p class="fx-bubble">Nice. Can you send me the numbers?</p></div>
-          <div class="fx-msg me" data-reveal-step="6"><span class="fx-avatar">JR</span><p class="fx-bubble">Sending them now.</p></div>
+          <div class="fx-chat-head"><span class="fx-avatar" data-check-quiet>MK</span><b>Mara</b><small data-check-quiet>online</small></div>
+          <div class="fx-msg them" data-reveal-step="1"><span class="fx-avatar" data-check-quiet>MK</span><p class="fx-bubble">Did the new release go out?</p></div>
+          <div class="fx-msg me" data-reveal-step="2"><span class="fx-avatar" data-check-quiet>JR</span><p class="fx-bubble">Yes, an hour ago. Nothing broke.</p></div>
+          <div class="fx-msg them" data-reveal-step="3"><span class="fx-avatar" data-check-quiet>MK</span><p class="fx-bubble">Great. Any feedback from the first users?</p></div>
+          <div class="fx-msg me" data-reveal-step="4"><span class="fx-avatar" data-check-quiet>JR</span><p class="fx-bubble">A few messages already. People like the faster start.</p></div>
+          <div class="fx-msg them" data-reveal-step="5"><span class="fx-avatar" data-check-quiet>MK</span><p class="fx-bubble">Nice. Can you send me the numbers?</p></div>
+          <div class="fx-msg me" data-reveal-step="6"><span class="fx-avatar" data-check-quiet>JR</span><p class="fx-bubble">Sending them now.</p></div>
         </div>
       </div>
       <aside class="speaker-notes">
@@ -5640,10 +5643,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <h2 class="reveal" style="--order:1">The day starts with <span class="highlight">a buzz</span></h2>
         <div class="fx-notifications reveal" style="--order:2">
           <div class="fx-lock"><b>9:41</b><span>Tuesday, 12 March</span></div>
-          <div class="fx-note" data-reveal-step="1"><span class="fx-icon a">M</span><div class="fx-note-body"><div class="fx-note-top"><b>Mail</b><small>now</small></div><p>Your report is ready to read.</p></div></div>
-          <div class="fx-note" data-reveal-step="2"><span class="fx-icon b">C</span><div class="fx-note-body"><div class="fx-note-top"><b>Calendar</b><small>2 min ago</small></div><p>Team meeting starts in 15 minutes.</p></div></div>
-          <div class="fx-note" data-reveal-step="3"><span class="fx-icon c">T</span><div class="fx-note-body"><div class="fx-note-top"><b>Messages</b><small>5 min ago</small></div><p>Are we still on for lunch at noon?</p></div></div>
-          <div class="fx-note" data-reveal-step="4"><span class="fx-icon d">R</span><div class="fx-note-body"><div class="fx-note-top"><b>Reminders</b><small>9 min ago</small></div><p>Send the slides before the talk.</p></div></div>
+          <div class="fx-note" data-reveal-step="1"><span class="fx-icon a">M</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Mail</b><small>now</small></div><p>Your report is ready to read.</p></div></div>
+          <div class="fx-note" data-reveal-step="2"><span class="fx-icon b">C</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Calendar</b><small>2 min ago</small></div><p>Team meeting starts in 15 minutes.</p></div></div>
+          <div class="fx-note" data-reveal-step="3"><span class="fx-icon c">T</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Messages</b><small>5 min ago</small></div><p>Are we still on for lunch at noon?</p></div></div>
+          <div class="fx-note" data-reveal-step="4"><span class="fx-icon d">R</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Reminders</b><small>9 min ago</small></div><p>Send the slides before the talk.</p></div></div>
         </div>
       </div>
       <aside class="speaker-notes">
@@ -5658,9 +5661,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="eyebrow reveal" style="--order:0">Code change</div>
         <h2 class="reveal" style="--order:1">One change <span class="highlight">at a time</span></h2>
         <div class="fx-code-diff reveal" style="--order:2">
-          <div class="fx-code-diff-head"><span>src/settings.js</span><small><b class="plus">+5</b> <b class="minus">−4</b></small></div>
+          <div class="fx-code-diff-head" data-check-quiet><span>src/settings.js</span><small><b class="plus">+5</b> <b class="minus">−4</b></small></div>
           <div class="fx-hunk" data-reveal-step="1">
-            <p class="fx-hunk-title">@@ loadSettings @@</p>
+            <p class="fx-hunk-title" data-check-quiet>@@ loadSettings @@</p>
             <div class="ctx">function loadSettings() {</div>
             <div class="del">  const saved = localStorage.getItem("theme");</div>
             <div class="add">  const saved = readSetting("theme");</div>
@@ -5668,7 +5671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             <div class="ctx">  return { saved, size };</div>
           </div>
           <div class="fx-hunk" data-reveal-step="2">
-            <p class="fx-hunk-title">@@ saveSettings @@</p>
+            <p class="fx-hunk-title" data-check-quiet>@@ saveSettings @@</p>
             <div class="ctx">function saveSettings(values) {</div>
             <div class="del">  localStorage.setItem("theme", values.theme);</div>
             <div class="del">  localStorage.setItem("size", values.size);</div>
@@ -5676,7 +5679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             <div class="ctx">}</div>
           </div>
           <div class="fx-hunk" data-reveal-step="3">
-            <p class="fx-hunk-title">@@ start up @@</p>
+            <p class="fx-hunk-title" data-check-quiet>@@ start up @@</p>
             <div class="ctx">document.addEventListener("ready", () => {</div>
             <div class="del">  applyTheme(loadSettings().saved);</div>
             <div class="add">  const { saved, size } = loadSettings();</div>
@@ -8354,6 +8357,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sectionDeckPlay": "Footer, timing and progress",
   "cmd.boxBorder": "Border and space inside…",
   "cmd.checkSpelling": "Check spelling, text by text",
+  "editor.checkAtHalf": "Already at half size: split the slide or cut text",
+  "editor.checkEmptyStay": "They hold a place (a heading, a cell, a card with other words): type in them.",
+  "editor.checkEmptyStayOne": "It holds a place (a heading, a cell, a card with other words): type in it.",
+  "editor.checkShrinkLeftOne": "Shrank {count} texts, but 1 still does not fit at half its size: split the slide or make it shorter. Ctrl+Z takes it back.",
+  "editor.checkShrinkLeftSingle": "Shrank it to half its size, but it still does not fit: split the slide or make it shorter. Ctrl+Z takes it back.",
+  "editor.checkColourLeftOne": "Changed {count} colours, but 1 is still hard to read: pick another colour for it. Ctrl+Z takes it back.",
+  "editor.checkColourLeftSingle": "Changed its colour, but it is still hard to read: pick another colour for it. Ctrl+Z takes it back.",
+  "editor.checkSampleEmptiedOne": "Emptied 1: it keeps its place, ready to type in. Ctrl+Z takes it back.",
+  "editor.checkSampleBothOne": "Removed {removed} and emptied 1 (that one keeps its place, ready to type in). Ctrl+Z takes it back.",
+  "editor.checkEmptySomeOne": "Removed {count}. The other one holds a place (a heading, a cell, a card with other words) and stays. Ctrl+Z takes it back.",
+  "editor.checkEmptyKeptOne": "Nothing removed: this empty text holds a place (a heading, a cell, a card with other words). Type in it or delete it.",
   "cmd.shrinkToFit": "Shrink the text to fit",
   "cmd.splitSlide": "Split the slide (half of the list to a new slide)",
   "editor.checkGo": "Go to",
@@ -8427,8 +8441,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_f7": "F7 (Shift+F7)",
   "editor.key_f7Text": "Check spelling: the next (previous) text with the keyboard in it; Esc stops",
   "editor.playOpened": "Presenting in a new tab, from this slide. Esc or closing that tab brings you back here.",
-  "editor.playEmptyText": "Presenting in a new tab. This slide has 1 empty text: it shows as nothing (Check my slides finds it).",
-  "editor.playEmptyTexts": "Presenting in a new tab. This slide has {count} empty texts: they show as nothing (Check my slides finds them).",
+  "editor.playEmptyText": "Presenting in a new tab. This slide has 1 empty text: it shows as nothing (Check my slides finds it). Esc or closing that tab brings you back here.",
+  "editor.playEmptyTexts": "Presenting in a new tab. This slide has {count} empty texts: they show as nothing (Check my slides finds them). Esc or closing that tab brings you back here.",
   "editor.advanceAllTooltip": "The same time on every slide (for a screen that runs by itself)",
   "editor.textScale": "Text size on all slides",
   "editor.textScale_normal": "Normal",
@@ -20629,7 +20643,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     openTemplateDialog(changing) {
       if (changing && this.selected && isScriptedSlide(this.selected)) { showToast(ui('editor.scriptedNoLayout')); return; }
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
-      const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'));   // the same window also shows the editor keys and the overview
+      const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true });   // the same window also shows the editor keys and the overview
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.innerHTML = '';
@@ -20676,6 +20690,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         layoutPreview.stop();
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
         buttons.forEach(button => { button.hidden = category !== 'all' && button.dataset.category !== category; });
+        grid.scrollTop = 0;   // (a tab starts at its top)
         scaleThumbnails(grid);
       };
       grid.prepend(tabs);
@@ -20691,7 +20706,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;
+      dialog.querySelector('.editor-template-grid').scrollTop = 0;
       if (dialog.hidden) this.dialogReturn = document.activeElement;   // (where the keyboard goes back to)
       dialog.hidden = false;
       Array.from(this.element.children).forEach(child => { if (child !== dialog) child.inert = true; });
@@ -21672,7 +21689,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onInput(event) {
       if (!event.target.isContentEditable) return;
       if (!this.typingRecorded) {
+        const future = editor.future;   // (record() empties it: kept for the case that nothing was typed after all)
         editor.nextLabel = ui('editor.historyTyping'); editor.record(); editor.nextLabel = null; this.typingRecorded = true;
+        this.typingStep = { step: editor.history[editor.history.length - 1], future };
         // typing in the slide's heading: the slide list's name may follow it (finishTyping), when that name is still the
         // layout's or the heading's own (a name chosen in the Slide tab stays)
         const heading = this.scene && this.scene.querySelector('h1, h2'), modelHeading = editor.selected && editor.selected.querySelector('h1, h2');
@@ -21703,8 +21722,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.typingIn = null;
         this.typingRecorded = false;
         runSafely('slide name', () => this.followHeading());
+        runSafely('typing step', () => this.dropIdleTypingStep());
         if (editor.element) editor.renderSlideList();
       }
+    },
+    /** A Typing step of a text that is back to what it was (typed and deleted, or undone by the browser's own Ctrl+Z) is
+        not kept: Ctrl+Z would spend a step on nothing. Redo steps from before the typing come back with it. */
+    dropIdleTypingStep() {
+      const typed = this.typingStep;
+      this.typingStep = null;
+      if (!typed || editor.history[editor.history.length - 1] !== typed.step) return;
+      const before = typed.step.children, now = editor.snapshot().children;
+      if (before.length !== now.length || before.some((html, index) => html !== now[index])) return;
+      editor.history.pop();
+      editor.future = typed.future;
     },
 
     /* ---- Selecting ---- */
@@ -25036,7 +25067,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const misfit = this.misfitOf(block);
             if (!misfit) return;
             const model = twin(block);
-            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? ['shrink'].concat(this.splitListOf(model) ? ['split'] : []) : [], 'fit']);
+            const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
+            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
           });
           // anything else of the layout below the bottom edge (a picture, a chart): as before, without a Fix
           if (content && !found.length) {
@@ -25102,8 +25134,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Text does not fit (Element tab, under Text): Shrink to fit, and Split slide when the text is a list. */
     fitWarningHtml(element, disabled) {
       if (!runSafely('text fit', () => this.selectionMisfits(element))) return '';
-      return '<div class="editor-fit-warning"><p><b>' + escapeHtml(ui('editor.fitWarning')) + '.</b> ' + escapeHtml(ui('editor.fitWarningNote')) + '</p><div class="editor-buttons">' +
-        '<button data-action="shrink-to-fit"' + disabled + ' data-ui="editor.shrinkToFit" data-ui-title="editor.shrinkToFitTooltip"></button>' +
+      const atHalf = runSafely('text fit', () => this.shrinkAtMinimum(this.fitBlockOf(element)));   // (at half size already: the note instead of the Shrink button)
+      return '<div class="editor-fit-warning"><p><b>' + escapeHtml(ui('editor.fitWarning')) + '.</b> ' + escapeHtml(ui('editor.fitWarningNote')) + '</p>' +
+        (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') + '<div class="editor-buttons">' +
+        (atHalf ? '' : '<button data-action="shrink-to-fit"' + disabled + ' data-ui="editor.shrinkToFit" data-ui-title="editor.shrinkToFitTooltip"></button>') +
         (this.splitListOf(element) ? '<button data-action="split-slide"' + disabled + ' data-ui="editor.splitSlide" data-ui-title="editor.splitSlideTooltip"></button>' : '') + '</div></div>';
     },
     /** The list that Split slide divides: the block's only list (or the one the element is in), with two or more points. */
@@ -25141,20 +25175,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!element.getAttribute('style')) element.removeAttribute('style');
       });
     },
-    /** The largest size (in % of their designed size) between half of `designed` and `designed` at which fits() is
-        true: { size, fits }; when even half does not fit, that half with fits false. Leaves that size written. */
-    largestFitting(elements, designed, fits) {
+    /** The largest size (in % of their designed size) between half of `designed` (or `floor`) and `designed` at which
+        fits() is true: { size, fits }; when even that smallest size does not fit, it with fits false. Leaves that size written. */
+    largestFitting(elements, designed, fits, floor) {
       const tryAt = percent => { this.writeFitSize(elements, percent); return fits(); };
       if (tryAt(designed)) return { size: designed, fits: true };
-      let low = Math.max(1, Math.ceil(designed / 2)), high = designed;
+      let low = Math.max(1, floor || Math.ceil(designed / 2)), high = designed;
       if (!tryAt(low)) return { size: low, fits: false };
       while (high - low > 1) { const middle = Math.floor((low + high) / 2); if (tryAt(middle)) low = middle; else high = middle; }
       this.writeFitSize(elements, low);
       return { size: low, fits: true };
     },
+    /** The size Shrink to fit starts from, in % of the designed size: the largest of the texts' sizes (100 when none has its own). */
+    shrinkSizeOf(targets) {
+      return Math.max(...targets.map(element => parseFloat(textSizeOf(element)) || 100));
+    },
+    /** The smallest size Shrink to fit goes to: half the designed size (half of a larger size the person chose). */
+    shrinkFloorOf(current) {
+      return Math.ceil(Math.max(current, 100) / 2);
+    },
+    /** True when Shrink to fit can do no more for a block: its text is at half size already (Check my slides then offers
+        no Shrink button: another press would only make it smaller than half). */
+    shrinkAtMinimum(block) {
+      const current = this.shrinkSizeOf(this.sizeTargetsOf(block));
+      return current <= this.shrinkFloorOf(current);
+    },
     /** Shrink to fit (Element tab, Check my slides, Ctrl+K): the selected text smaller until it fits its box and the
         slide, down to half its size; one undo step. Returns 'fits' (it did already), 'done', 'short' (even half does not
-        fit) or null (nothing to do); `quiet`: no message (Shrink all says it once for all). */
+        fit), 'minimum' (it was at half size already) or null (nothing to do); `quiet`: no message (Shrink all says it once for all). */
     shrinkToFit(quiet) {
       const block = this.fitBlockOf(editorCanvas.selected);
       if (!block || !this.textOf(block)) return null;
@@ -25164,8 +25212,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const fits = () => !this.misfitOf(block) && (editorCanvas.isFree(block) || !this.blockOffSlide(scene));
       if (fits()) { if (!quiet) showToast(ui('editor.shrinkFits')); return 'fits'; }
       const targets = this.sizeTargetsOf(block);
+      const current = this.shrinkSizeOf(targets), floor = this.shrinkFloorOf(current);
+      if (current <= floor) { if (!quiet) showToast(ui('editor.checkAtHalf')); return 'minimum'; }   // (half size already: nothing smaller to try)
       const before = targets.map(element => ['style', 'data-text-size', 'data-fit-text'].map(name => [name, element.getAttribute(name)]));
-      const best = this.largestFitting(targets, Math.max(...targets.map(element => parseFloat(textSizeOf(element)) || 100)), fits);
+      const best = this.largestFitting(targets, current, fits, floor);
       targets.forEach((element, index) => before[index].forEach(([name, value]) => { if (value === null) element.removeAttribute(name); else element.setAttribute(name, value); }));   // (only measured so far)
       editor.nextLabel = ui('editor.shrinkToFit');
       try {
@@ -25296,11 +25346,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { ratio: this.contrastRatio(this.blendColours(fill, back), back), need: this.contrastNeedOf(style), back };
     },
     /** The texts of a slide that are hard to read, by the element whose own colour makes them so (its Fix changes
-        that one): Map element → { element (the text), ratio, need }. */
+        that one): Map element → { element (the text), ratio, need }. Parts marked data-check-quiet are left out. */
     contrastProblems(scene) {
       const found = new Map(), pictures = this.picturesOf(scene);
       scene.querySelectorAll('*').forEach(element => {
-        if (element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"]')) return;
+        // (data-check-quiet: a part of a mock screen that is faded on purpose, as an app name or a time; its contrast is left alone)
+        if (element.closest('.speaker-notes, svg, script, style, template, .qr-code, [aria-hidden="true"], [data-check-quiet]')) return;
         if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) || !element.getClientRects().length) return;
         if (this.overPicture(element, pictures)) return;   // (what is behind it cannot be told: no finding, so no Fix that could make it worse)
         const measured = this.contrastOf(element, scene);
@@ -25367,7 +25418,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
           if (this.isSampleText(element.textContent)) findings.push([scene, element, ui('editor.checkPlaceholder', { text: element.textContent.trim() }), ['remove'], 'sample']);   // (Insert's and the layouts' example texts)
         });
-        this.emptyTextsOf(scene).forEach(element => findings.push([scene, element, ui('editor.checkEmptyOne'), ['drop'], 'empty']));   // (texts emptied and never typed in: they show as nothing)
+        this.emptyTextsOf(scene).forEach(element => findings.push([scene, element, ui('editor.checkEmptyOne'), [this.emptyGoneOf(element) ? 'drop' : 'stay'], 'empty']));   // ('stay': nothing can go, said in the row instead of a button)   // (texts emptied and never typed in: they show as nothing)
       });
       return findings;
     },
@@ -25388,13 +25439,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return groups.map((group, order) => [group, order]).sort((a, b) => kinds.indexOf(a[0].kind) - kinds.indexOf(b[0].kind) || a[1] - b[1]).map(pair => pair[0]);
     },
+    /** A message of the check with a number that reads right for 1 and for more ("1 problem", "3 problems"): the text
+        under oneKey for exactly 1, else the one under manyKey, both with {count} and any other values. */
+    countText(count, oneKey, manyKey, values) {
+      return ui(count === 1 ? oneKey : manyKey, Object.assign({ count }, values));
+    },
     /** The line at the top: "4 problems, 1 comment, 2 slides without a title, 23 slides with example texts" (a missing
         title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']);
-      const part = (number, one, many) => ui(number === 1 ? one : many, { count: number });
+      const part = (number, one, many) => this.countText(number, one, many);
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
@@ -25406,7 +25462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     groupFixes(group) {
       const byFix = new Map();
       group.items.forEach(item => (item[3] || []).forEach(fix => { if (!byFix.has(fix)) byFix.set(fix, []); byFix.get(fix).push(item); }));
-      return Array.from(byFix.entries()).filter(([fix, items]) => items.length === 1 || this.CHECK_FIXES_ALL[fix]);
+      return Array.from(byFix.entries()).filter(([fix, items]) => !['minimum', 'stay'].includes(fix) && (items.length === 1 || this.CHECK_FIXES_ALL[fix]));
     },
     /** A row's text: the finding's own text for one, else the count (example texts: the count and the first two texts). */
     checkGroupText(group) {
@@ -25430,8 +25486,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const row = (group, index) => {
         const fixes = this.groupFixes(group);
         const firstSample = group.kind === 'sample' && (index === 0 || groups[index - 1].kind !== 'sample');
+        const atHalf = group.kind === 'fit' && group.items.every(item => (item[3] || []).includes('minimum'));   // (all its texts are at half size: no Shrink button, this instead)
         return (firstSample ? '<p class="editor-check-heading">' + escapeHtml(ui('editor.checkSamplesHeading')) + '</p>' : '') +
           '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + '</p>' +
+          (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
+          (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(this.countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="editor.checkDeck"></h4>' +
@@ -25502,8 +25561,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const result = fix === 'shrink' ? this.shrinkToFit(true) : this.fixContrast(true);
             if (result !== 'done' && result !== 'fits' && result !== true) left++;
           });
+          // (the words for what is left: one text alone, 1 of several, or several)
+          const [alone, oneLeft, manyLeft] = fix === 'shrink' ? ['editor.checkShrinkLeftSingle', 'editor.checkShrinkLeftOne', 'editor.checkShrinkLeft']
+            : ['editor.checkColourLeftSingle', 'editor.checkColourLeftOne', 'editor.checkColourLeft'];
           message = !left ? ui('editor.checkFixedAll', { count: targets.length })
-            : ui(fix === 'shrink' ? 'editor.checkShrinkLeft' : 'editor.checkColourLeft', { count: targets.length, left });
+            : targets.length === 1 ? ui(alone) : this.countText(left, oneLeft, manyLeft, { count: targets.length, left });
         });
         editorCanvas.selectElement(null);
         if (message) showToast(message);
@@ -25515,13 +25577,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         removed; a text inside a structure (a card, a list, a table) is only emptied, so the layout keeps its shape and
         the empty text stays on the canvas, ready to type in. One change; { removed, emptied }, or null when refused. */
     removeSampleTexts(targets, label) {
+      targets = Array.from(new Set(targets.map(target => this.soleLineOf(target) || target)));   // (a heading that is one highlighted phrase: the heading is emptied)
       const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
       if (editorLayers.refusesRemoval(removed) || (emptied.length && editorLayers.refuses(emptied))) return null;
       if (label) editor.nextLabel = label;
       try {
         editorCanvas.change(() => {
           emptied.forEach(target => { target.textContent = ''; target.setAttribute('data-empty-text', ''); });   // (the mark keeps it editable after a save; typing in it takes the mark away)
-          removed.forEach(target => target.remove());
+          removed.forEach(target => { if (this.isPhraseInLine(target)) this.tidyLineAround(target); target.remove(); });
         }, { rerender: true });
       } finally { if (label) editor.nextLabel = null; }
       return { removed: removed.length, emptied: emptied.length };
@@ -25531,9 +25594,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         freely placed box. */
     sampleKeepsPlace(element) {
       if (element.matches('td, th, h1, h2, blockquote')) return true;
+      if (this.isPhraseInLine(element)) return false;   // (a highlighted phrase among other words: it goes, the line keeps the rest)
       if (editorCanvas.isFree(element)) return false;
       const block = this.fitBlockOf(element);
       return !!block && block !== element;
+    },
+    /** True for a phrase inside a line that has other words (the highlighted part of a heading, a bold word in a quote). */
+    isPhraseInLine(element) {
+      const line = element.parentElement;
+      if (!line || !element.matches('span, b, strong, i, em, mark, u') || !line.matches('h1, h2, h3, h4, h5, h6, blockquote, p')) return false;
+      return Array.from(line.childNodes).some(node => node !== element && (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.ELEMENT_NODE) && node.textContent.trim());
+    },
+    /** The line (heading, quote, paragraph) when a phrase is all it holds: that line is what Remove empties, not the phrase. */
+    soleLineOf(element) {
+      const line = element.parentElement;
+      return line && element.matches('span, b, strong, i, em, mark, u') && line.matches('h1, h2, h3, h4, h5, h6, blockquote, p') && !this.isPhraseInLine(element) ? line : null;
+    },
+    /** Before a phrase goes out of its line: the space it leaves behind goes too (at the end of the line, or at its start). */
+    tidyLineAround(phrase) {
+      const before = phrase.previousSibling, after = phrase.nextSibling;
+      const textAfter = after && after.textContent.trim();
+      if (before && before.nodeType === Node.TEXT_NODE && !textAfter) before.nodeValue = before.nodeValue.replace(/[\s\u00a0]+$/, '');
+      else if (after && after.nodeType === Node.TEXT_NODE && !before) after.nodeValue = after.nodeValue.replace(/^[\s\u00a0]+/, '');
     },
     /** The texts of a slide that Check my slides emptied (data-empty-text) and nobody typed in since: they show as nothing. */
     emptyTextsOf(scene) {
@@ -25553,6 +25635,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return null;
     },
+    /** What Remove takes away for an empty text: its card or point when that holds no words at all, a table row with no
+        words (never the last one), the text itself when it is an optional part (an eyebrow, a note, a phrase among words);
+        null when it holds a place (a heading, a cell next to other words, a card with other words). */
+    emptyGoneOf(target) {
+      const item = this.emptyItemOf(target);
+      if (item && !item.textContent.trim() && !item.querySelector('img, video, audio, canvas, .qr-code')) return item;
+      const row = target.closest('tbody > tr');
+      if (row) return row.parentElement.children.length >= 2 && !row.textContent.trim() ? row : null;
+      return this.sampleKeepsPlace(target) ? null : target;
+    },
     /** Remove for empty texts (Check my slides): a card or list point whose texts are all empty goes as a whole (a block
         left with nothing in it goes too); an empty optional line (an eyebrow, a note) goes; an empty text that holds a
         place (a heading, a table cell, a card that still has other words) stays. One change; { removed, left }, or null
@@ -25561,10 +25653,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const gone = new Set();
       let left = 0;
       targets.forEach(target => {
-        const item = this.emptyItemOf(target);
-        if (item && !item.textContent.trim() && !item.querySelector('img, video, audio, canvas, .qr-code')) gone.add(item);
-        else if (!this.sampleKeepsPlace(target)) gone.add(target);
-        else left++;
+        const away = this.emptyGoneOf(target);
+        if (away) gone.add(away); else left++;
       });
       const removed = Array.from(gone).filter(element => !Array.from(gone).some(other => other !== element && other.contains(element)));
       if (!removed.length) return { removed: 0, texts: 0, left };
@@ -25575,20 +25665,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorCanvas.change(() => {
           const parents = new Set(removed.map(element => element.parentElement));
           removed.forEach(element => element.remove());
-          parents.forEach(parent => { if (parent && !parent.children.length && !parent.textContent.trim() && !parent.matches('.content, section.scene')) parent.remove(); });   // (a list or row of cards with nothing left)
+          // (a list or row of cards with nothing left, also when only its drawn frame is left)
+          parents.forEach(parent => { if (parent && !parent.textContent.trim() && Array.from(parent.children).every(child => child.matches('svg.context-frame')) && !parent.matches('.content, section.scene')) parent.remove(); });
         }, { rerender: true });
       } finally { if (label) editor.nextLabel = null; }
       return { removed: removed.length, texts, left };
     },
     /** What Remove did with empty texts, in words. */
     emptyFixMessage(done) {
-      if (!done.removed) return ui('editor.checkEmptyKept', { count: done.left });
-      return done.left ? ui('editor.checkEmptySome', { count: done.texts, left: done.left }) : ui('editor.checkEmptyRemoved', { count: done.texts });
+      if (!done.removed) return this.countText(done.left, 'editor.checkEmptyKeptOne', 'editor.checkEmptyKept');
+      return done.left ? this.countText(done.left, 'editor.checkEmptySomeOne', 'editor.checkEmptySome', { count: done.texts, left: done.left }) : ui('editor.checkEmptyRemoved', { count: done.texts });
     },
     /** What Remove did, in words. */
     sampleFixMessage(done) {
-      if (done.removed && done.emptied) return ui('editor.checkSampleBoth', { removed: done.removed, emptied: done.emptied });
-      return done.emptied ? ui('editor.checkSampleEmptied', { count: done.emptied }) : ui('editor.checkSampleRemoved', { count: done.removed });
+      if (done.removed && done.emptied) return this.countText(done.emptied, 'editor.checkSampleBothOne', 'editor.checkSampleBoth', { removed: done.removed, emptied: done.emptied });
+      return done.emptied ? this.countText(done.emptied, 'editor.checkSampleEmptiedOne', 'editor.checkSampleEmptied') : ui('editor.checkSampleRemoved', { count: done.removed });
     },
     /** ✂ Crop… (Image section, right-click, Ctrl+K "crop"): the whole picture in a window with a frame over the part that
         shows; drag the frame to move it, a corner to make it larger or smaller. The frame keeps the shape of the picture's

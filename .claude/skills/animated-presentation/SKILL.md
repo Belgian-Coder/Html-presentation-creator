@@ -17,6 +17,8 @@ Slides use a fixed 1600 x 900 stage that is scaled to the screen. Think in those
   `F.orig`), renumbers the slide banners, and refuses a change that adds errors.
 - `scripts/render_check.mjs` (Node 22+, Chrome or Edge): headless run that plays every click, reports script errors
   and overflowing text, saves a screenshot per slide. Exit code 1 on problems.
+- `scripts/theme_check.mjs F [--templates]` (Node 22+, Chrome or Edge): switches through every theme and runs the editor's
+  Check my slides in each (texts hard to read, texts that do not fit); `--templates` includes the + Slide layouts.
 - `references/file-format.md` (anatomy of the file, what breaks it) and `references/features.md` (every editor feature as markup).
 
 Run `python <skill>/scripts/deck.py <command> F [args] [options]` (`F` = the presentation file, right after the command).

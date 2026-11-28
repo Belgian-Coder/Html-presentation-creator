@@ -139,7 +139,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. Select words to get a small bar with bold, colour and link.
 
-**+ Slide** opens the layouts: an empty slide or one of 70 slide templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects* and your own (*My layouts*). *All* shows every one. Many play an effect: rolling numbers, a gauge, a spinning wheel, a chat, a 3D cube, fireworks and more. Change their texts and numbers like any other text. Rest the pointer on a layout (or Tab to it) and its picture plays live, with its effects and clicks, until you move away; not with reduced motion.
+**+ Slide** opens the layouts: an empty slide or one of 70 slide templates. Tabs sort them: *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects* and your own (*My layouts*). *All* shows every one; the window keeps its size on every tab and the layouts scroll inside it. Many play an effect: rolling numbers, a gauge, a spinning wheel, a chat, a 3D cube, fireworks and more. Change their texts and numbers like any other text. Rest the pointer on a layout (or Tab to it) and its picture plays live, with its effects and clicks, until you move away; not with reduced motion.
 
 ![A layout playing live while the pointer rests on it](editor-layout-preview.png)
 
@@ -179,7 +179,7 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides. The example logo (*Your logo*) shows only in the editor; while presenting, the corner stays empty until you set your own logo.
 
-**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. A slide without a title is shown quiet and counted apart. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit. **Remove** takes away a loose example line (an eyebrow, a note); an example text inside a card, list or table, and a slide's heading, is emptied instead, so the layout keeps its shape and the canvas shows *Type here* in it. Texts left empty get a quiet row *N empty texts*: its **Remove** deletes a card or point with no words left, and **Present from this slide** says when the slide still has empty texts.
+**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. A slide without a title is shown quiet and counted apart. The faded small print of the mock-up layouts (app names, times, initials) is left out of the contrast check on purpose. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit. A text that is at half its size already gets the note *Already at half size: split the slide or cut text* instead of another Shrink button. **Remove** takes away a loose example line (an eyebrow, a note); an example text inside a card, list or table, and a slide's heading, is emptied instead, so the layout keeps its shape and the canvas shows *Type here* in it. Texts left empty get a quiet row *N empty texts*: its **Remove** deletes a card or point (or table row) with no words left, and a card group left with only its frame, A heading, a quote or a table cell stays and the row says so instead of offering **Remove**; a highlighted phrase in a heading just goes. **Present from this slide** says when the slide still has empty texts.
 
 ![Check my slides](editor-check.png)
 
@@ -191,7 +191,7 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 ![Earlier versions](editor-versions.png)
 
-**Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing; once the field's value is in, it undoes the editor's last change.
+**Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing; once the field's value is in, it undoes the editor's last change. Typing that changed nothing (typed, then deleted or undone) leaves no step behind.
 
 **Find anything.** Press **Ctrl+K** and type a few letters of what you want, for example *new slide* or *border*. **?** shows all editor keys.
 
