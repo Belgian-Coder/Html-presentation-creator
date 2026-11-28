@@ -74,7 +74,7 @@ function sweepStaleBrowsers() {
   const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
   const stale = new Map();   // profile folder -> process ids
   for (const item of list) {
-    const found = /--user-data-dir="?([^"]*?deck-(?:test|render)-[A-Za-z0-9]+)/.exec(item.CommandLine || '');
+    const found = /--user-data-dir="?([^"]*?deck-(?:test|render)-[A-Za-z0-9-]+)/.exec(item.CommandLine || '');
     if (!found) continue;
     const dir = found[1];
     let owner = 0, old = true;
