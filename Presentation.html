@@ -326,8 +326,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .draw-icons .card-icon svg * { animation: draw-stroke .9s var(--ease-in-out) both; animation-delay: calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) + 350ms); }
 
 /* ---- Generic building blocks, used by the slide templates (open the file with ?templates=1) ---- */
-.template-title { font-size: calc(8rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: -.04em; line-height: .95; }
-.section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: -.05em; color: var(--color-accent); }
+.template-title { font-size: calc(8rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .95; }   /* (the theme's title spacing: big heavy letters never touch) */
+.section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
 .two-columns:has(> .subtitle:first-child + .image-placeholder) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
@@ -654,6 +654,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .is-dimmed.is-dimmed { transition: opacity .5s var(--ease-out), filter .5s var(--ease-out); }
 .scene.has-focus .is-dimmed { opacity: calc(.38 * var(--element-opacity, 1)) !important; filter: saturate(.6) var(--image-look, ) var(--element-shadow, ) !important; }
 .still-slide .is-dimmed { filter: var(--image-look, ) var(--element-shadow, ) !important; }
+/* a quiz (.quiz-answers): after the reveal the other answers stay readable (only a little fainter) and the right one keeps
+   its ✓ Correct label (hidden until its click; still copies and the editor show it, so it can be typed over) */
+.scene.has-focus .quiz-answers .is-dimmed { opacity: calc(.8 * var(--element-opacity, 1)) !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
+.quiz-answers .quiz-correct { justify-self: start; padding: 4px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); border: 2px solid var(--color-accent); }
+.scene .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden; }
+.still-slide .quiz-answers .quiz-correct { visibility: visible !important; }
 /* Flip (editor, Style: --flip-x / --flip-y: -1): the picture inside is mirrored, not the element (its motion, morph and handles stay) */
 :is(.shape, .icon-art, .image-frame, .video-frame)[style*="--flip-"] > :is(svg, img, video) { transform: scale(var(--flip-x, 1), var(--flip-y, 1)); }
 /* a background gradient that moves slowly while the slide is shown (editor, Slide tab: data-background-drift; not over an image) */
@@ -2046,7 +2053,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ---- fx-notifications: phone notifications drop in at the top right, one per click; older ones move down the list, a little smaller and dimmer; a small buzz on arrival ---- */
 .fx-notifications { position: relative; box-sizing: border-box; height: 510px; }
 .fx-notifications .fx-lock { position: absolute; left: 0; top: 30px; display: grid; gap: 6px; }
-.fx-notifications .fx-lock b { font-family: var(--font-display); font-size: 9rem; font-weight: 800; line-height: .9; letter-spacing: -.04em; }
+.fx-notifications .fx-lock b { font-family: var(--font-display); font-size: 9rem; font-weight: 800; line-height: .9; letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
 .fx-notifications .fx-lock span { font-size: 1.8rem; color: var(--color-text-muted); }
 /* the end state without the script: a plain column of all notifications at the right */
 .fx-notifications .fx-note { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; box-sizing: border-box; width: 620px; height: 116px; margin: 0 0 14px auto; padding: 14px 18px; transform-origin: 100% 0;
@@ -2199,6 +2206,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-wheel .wheel-name { font-family: var(--font-display); font-weight: 800; font-size: calc(5.6rem * var(--title-scale, 1)); line-height: 1.05; color: var(--color-accent); overflow-wrap: anywhere; }
 .fx-wheel .wheel-result:not(.is-won) .wheel-name { opacity: 0; }
 .fx-wheel .wheel-result.is-won .wheel-name { animation: fx-wheel-name .8s var(--ease-pop) both; }
+.fx-wheel .wheel-status { font-family: var(--font-mono); font-size: 1.6rem; letter-spacing: .14em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-wheel .wheel-status:empty { display: none; }
 .fx-wheel .seg.is-winner { animation: fx-wheel-pulse .8s ease-in-out 2; }
 @keyframes fx-wheel-name { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes fx-wheel-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
@@ -2525,7 +2534,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    The letters drop in; the crossed-out word (.missed) fades in after a pause
    and keeps flickering like a ghost.
    --------------------------------------------------------------------------- */
-.hero h1 { font-size: calc(17rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: -.05em; line-height: .85; }
+.hero h1 { font-size: calc(17rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .85; }
 .hero h1 span { display: inline-block; }
 .scene.is-visible .hero h1 span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 110ms + var(--scene-enter-delay)); }
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
@@ -2795,7 +2804,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .reuse-shots { position: relative; padding: 0 70px 80px 0; }   /* (80px: the slide still fits with a two-line heading in a wide theme font, e.g. Launch) */
 .reuse-shots .reuse-shot-side { position: absolute; right: 0; bottom: 0; width: 42%; rotate: 2.5deg; box-shadow: 0 22px 46px rgb(0 0 0 / .45); }
 .one-day-label { font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; color: var(--color-text-muted); }
-.one-day { margin-top: 8px; font-family: var(--font-display); font-weight: 800; font-size: 12rem; line-height: .85; color: var(--color-accent); letter-spacing: -.04em; }
+.one-day { margin-top: 8px; font-family: var(--font-display); font-weight: 800; font-size: 12rem; line-height: .85; color: var(--color-accent); letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
 .one-digit { position: relative; display: inline-block; }
 .one-digit .baseline-mark { display: inline-block; width: 0; height: 0; }   /* invisible, marks the text baseline for the script */
 .clock-ring { position: absolute; left: 50%; top: 50%; width: .95em; height: .95em; transform: translate(-50%, -50%) rotate(-90deg); overflow: visible; pointer-events: none; }
@@ -2832,7 +2841,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ---------------------------------------------------------------------------
    SLIDE 38-thanks · thank you, contact and a QR code
    --------------------------------------------------------------------------- */
-.closing h1 { font-size: calc(10rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: -.04em; }
+.closing h1 { font-size: calc(10rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); }
 .closing h1.drop-in-words span { display: inline-block; }
 .scene.is-visible .closing h1.drop-in-words span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 160ms + var(--scene-enter-delay) + 150ms); }
 .closing .subtitle { font-size: 2.4rem; }
@@ -3477,6 +3486,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
 .editor-transition-row > .editor-field:first-child { display: none; }
+/* Slide tab: the transition, its speed and ▶ Preview in one row (the pictures of all transitions open on demand) */
+.editor-transition-compact { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.editor-transition-compact > .editor-field { flex: 2 1 140px; min-width: 0; margin: 0; }
+.editor-transition-compact > .editor-field + .editor-field { flex: 1 1 96px; }
+.editor-transition-compact > button { flex: none; }
+.editor-transition-compact select { width: 100%; min-width: 0; }
+.editor-transition-compact > button { white-space: nowrap; }
 .editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: .85rem; color: var(--color-text-muted); }
@@ -4142,6 +4158,53 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
 .editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }
 .editor.is-touch.has-keyboard .editor-statusbar { display: none; }
+/* ==== Tablets and phones, round 6 (js 20f setUpExtras): typing, pan mode, Move to…, layout targets, cues ==== */
+/* typing on a tablet or phone (.is-typing): the browser's own gestures in the text (cursor, select, paste), a finger can
+   scroll the zoomed slide; the logo, the footer, the handles and the selection bar step aside; ✓ Done above the keyboard */
+.editor.is-touch.is-typing :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
+.editor.is-touch.is-typing :is(.editor-stage > .logo, .editor-stage .slide-footer, .editor-selection .editor-handle, .editor-selection .editor-move, .editor-selection .editor-rotate, .editor-quickbar) { visibility: hidden !important; }
+.editor .editor-typing-done { display: none; }
+.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; font-weight: 700; background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+/* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */
+.editor .editor-pan-button { display: none; }
+.editor.is-touch .editor-pan-button { display: inline-flex; }
+.editor .editor-pan-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor.is-panning :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
+.editor.is-panning .editor-stage { pointer-events: none; }
+/* Move to…: the places, one per row with its number */
+.editor-move-menu { max-height: min(60vh, 520px); overflow: auto; }
+.editor-move-menu button b { display: inline-block; min-width: 2.2em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.editor-move-menu button[aria-current] { opacity: 1; outline: 2px solid var(--color-accent); outline-offset: -2px; }
+/* the selection bar on a small screen: ⋯ More stays at its right end while the rest scrolls under it */
+.editor .quickbar-more-word { display: none; }
+.editor.is-compact .editor-quickbar [data-action="bar-more"] { position: sticky; right: -4px; margin-right: -4px; gap: 4px; background: var(--color-presenter-background); box-shadow: -14px 0 12px -6px var(--color-presenter-background); }
+.editor.is-compact .editor-quickbar .quickbar-more-word { display: inline; }
+/* a row that scrolls sideways fades at the side where more is hidden */
+.editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+.editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+/* the panel's tabs wrap to a second row on a tablet or phone (never one cut off at the edge) */
+.editor.is-compact .editor-tabs { flex-wrap: wrap; overflow-x: visible; }
+/* + Slide with a finger: ▶ Preview on the picture, + Add under it (the whole tile adds) */
+.editor .layout-preview-pill, .editor .layout-add-pill { font-style: normal; }
+.editor .layout-preview-pill { position: absolute; right: 5px; bottom: 5px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
+  font-size: .78rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
+.editor .layout-preview-pill em { font-style: normal; }
+.editor .layout-preview-pill::before { content: "▶"; font-size: .8em; }
+.editor .is-previewing .layout-preview-pill::before { content: "■"; }
+.editor.is-narrow .layout-preview-pill { padding: 0; }
+.editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
+.editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-child { display: none; }
+.editor .is-previewing .layout-preview-pill em + em { display: inline; }
+.editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); border: 1px solid currentColor; }
+/* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
+.editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
+/* the ⋯ menu's head: the file being edited, and where its changes are */
+.editor .editor-more-file { display: grid; gap: 2px; padding: 8px 12px 10px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; }
+.editor .editor-more-file b { font-family: var(--font-mono); font-size: .9rem; overflow-wrap: anywhere; }
+.editor .editor-more-file span { font-size: .8rem; color: var(--color-text-muted); }
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -4349,13 +4412,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="content">
       <div class="eyebrow reveal" style="--order:0">Quick quiz · hands up</div>
       <h2 class="reveal" style="--order:1">Which answer is <span class="highlight">right</span>?</h2>
-      <div class="cards">
+      <div class="cards quiz-answers">
         <div class="card reveal" style="--order:2"><b>A</b><span>A plausible answer</span></div>
-        <div class="card" data-reveal-step="1" data-reveal-effect="highlight" data-focus data-confetti><b>B</b><span>The right answer</span></div>
+        <div class="card" data-reveal-step="1" data-reveal-effect="highlight" data-focus data-confetti><b>B</b><span>The right answer</span><small class="quiz-correct">✓ Correct</small></div>
         <div class="card reveal" style="--order:4"><b>C</b><span>A tempting answer</span></div>
       </div>
     </div>
-    <aside class="speaker-notes"><p>Ask the room to vote with hands. The click lights up the right answer, dims the others, with confetti.</p></aside>
+    <aside class="speaker-notes"><p>Ask the room to vote with hands. The click lights up the right answer and marks it Correct, with confetti; the others stay readable while you explain.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 14 · chapter-2 ==================== -->
   <section class="scene" data-name="chapter-2" data-title="Chapter 2" data-estimate="15">
@@ -6848,6 +6911,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "fx.wheelSpinning": "Spinning…",
+  "editor.transitionPick": "Transition",
+  "editor.transitionSpeedPick": "Speed",
+  "editor.transitionGalleryShow": "All transitions as pictures…",
+  "editor.transitionGalleryHide": "Hide the pictures",
+  "editor.touchDone": "✓ Done",
+  "editor.touchDoneTooltip": "Finish typing (the keyboard goes down)",
+  "editor.touchPan": "✋ Pan",
+  "editor.touchPanTooltip": "One finger moves the slide around instead of selecting (press again to select)",
+  "editor.touchPanOn": "Pan: one finger moves the slide. Press ✋ Pan again to select things.",
+  "editor.touchPanOff": "Pan off: a tap selects again.",
+  "editor.touchMoveTo": "Move to…",
+  "editor.touchMoveToTooltip": "Move this slide to another place, picked by its number",
+  "editor.touchMoveToNote": "This is slide {number}. Move it to place:",
+  "editor.touchMovedTo": "Moved to place {number}.",
+  "editor.touchMoreWord": "More",
+  "editor.touchDownload": "Download",
+  "editor.touchDownloadRow": "Download updated file",
+  "editor.touchDownloadTooltip": "Download the updated file ({file}); open it from your Files app to keep working on it",
+  "editor.touchDraftPending": "Not downloaded yet · a draft is kept in this browser",
+  "editor.touchDraftNone": "No changes to download",
+  "editor.layoutPreview": "Preview",
+  "editor.layoutPreviewStop": "Stop",
+  "editor.layoutPreviewTooltip": "Play the layout {name}",
+  "editor.layoutAdd": "+ Add",
+  "editor.layoutUse": "Use",
+  "cmd.slideMoveTo": "Move the slide to…",
   "editor.touchSlides": "Slides",
   "editor.touchSlidesTooltip": "Show or hide the slide list",
   "editor.touchPanel": "Properties",
@@ -10168,6 +10258,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     return {
       enter(scene, showEndState) { play(showEndState); },
+      /** True while the dot still runs (Next shows the end at once). */
+      busy() { return isRunning; },
       next() {
         if (!isRunning) return false;
         finish();                   // Next while the dot moves: show the end
@@ -11386,6 +11478,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        still(element)                    a still copy (preview, Slides drawer, print, editor thumbnails): the end state
        message(element, data)            data the same element sent with effectSend(element, data) in the other window
                                          (a drag, a scratch: what only one window saw)
+       canvasDrawing: true               the editor's canvas shows the drawing its build makes (as in the thumbnails), never
+                                         saved, so the place on the slide can be judged (gauge, donut, heatmap, wheel, waffle)
+       settled(element)                  false while it still plays (render_check waits; see deckSettled)
        adjust: { read(element), write(element, value), min, max, step, label }
                                          a number the presenter can change on the slide while presenting (− and + or
                                          typing): not saved; the other window follows
@@ -11395,7 +11490,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                                          ("rolls the number to {target}"), for an effect that waits for a click: an
                                          empty click item inside it starts it (see effectWaitingFor)
      The live element gets class fx-live: its CSS plays only under .fx-live. A still copy is built again from scratch,
-     then loses fx-live and the − + bar. The editor's canvas never runs effects: it shows the HTML as written.
+     then loses fx-live and the − + bar. The editor's canvas never runs effects: it shows the HTML as written (with the
+     still drawing of a canvasDrawing effect).
      enter comes before the first step; info.showEndState is true when the slide came with Back.
      Rules: the HTML as written (no script) already shows the end state, so the editor and thumbnails look right; the
      script never changes or removes the texts the author wrote (the editor and the Texts drawer still find them). */
@@ -11469,6 +11565,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** The info every enter and step gets. */
   function effectInfo(showEndState) { return { showEndState: !!showEndState, reduced: motion.reduced }; }
+
+  /* ---- Settled: has the shown slide stopped moving? (for checking tools: render_check waits for it before its picture) ----
+     window.__deckSettled() is true when no finite animation or transition runs on the shown slide (endless ones do not
+     count), every number has counted up, no effect still plays and the slide's own script is not busy. An effect tells
+     with its settled(el) when it has one; otherwise it is still playing while its el._fx has a frame loop (raf), a spin,
+     a message on its way (pending) or a run (running). window.__deckBusy() is true when the slide's own script still
+     plays and takes the next Next (the flow): a check presses Next there, as a presenter would. */
+  function deckBusy() {
+    const scene = currentScene();
+    const behaviour = scene && behaviourOf(scene);
+    return !!(behaviour && typeof behaviour.busy === 'function' && runSafely(slideLabel(scene, 'busy'), () => behaviour.busy(scene), false));
+  }
+  /** True when this effect element has finished playing (see above). */
+  function effectSettled(effect, element) {
+    if (typeof effect.settled === 'function') return runSafely('effect ' + effect.name + ' (settled)', () => effect.settled(element), true) !== false;
+    const fx = element._fx;
+    return !fx || !(fx.raf || fx.spinning || fx.pending || fx.running);
+  }
+  function deckSettled() {
+    const scene = currentScene();
+    if (!scene) return true;
+    if (deckBusy()) return false;
+    const moving = document.getAnimations().some(animation => animation.playState === 'running' && animation.effect && animation.effect.target &&
+      scene.contains(animation.effect.target) && Number.isFinite(animation.effect.getComputedTiming().endTime));
+    if (moving) return false;
+    const counting = Array.from(scene.querySelectorAll('.count-up:not([data-count-style="roll"])')).some(number => {
+      if (!number.getClientRects().length || number.closest('[data-reveal-step]:not(.is-revealed)')) return false;   // (out of sight, or waiting for its click)
+      const target = parseFloat(number.dataset.to);
+      return Number.isFinite(target) && number.textContent !== countUpText(number, target);
+    });
+    return !counting && effectsIn(scene).every(([effect, element]) => effectSettled(effect, element));
+  }
+  window.__deckSettled = deckSettled;
+  window.__deckBusy = deckBusy;
   /** A random number from 0 to 1 that is the same in both windows for the same seed (a text and a count). */
   function seededRandom(seed) {
     let hash = 2166136261;
@@ -11680,6 +11810,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'donut',
     selector: '.fx-donut',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** The state kept on the element. */
     state(el) {
       if (!el._fx) el._fx = { anims: [], segments: [], raf: 0, started: false, signature: '', total: 0, decimals: 0, totalNode: null, over: null, out: null };
@@ -12043,6 +12174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'waffle',
     selector: '.fx-waffle',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     adjust: {
       min: 0, max: 100, step: 1,
       /** The written number (the one in front of "of 100"). */
@@ -12158,6 +12290,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'gauge',
     selector: '.fx-gauge',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     adjust: {
       min: 0, max: 100, step: 1,
       /** The written value. */
@@ -12441,6 +12574,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'heatmap',
     selector: '.fx-heatmap',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** Reads data-levels and builds the grid of squares (also shown without the script). */
     build(el) {
       const digits = (el.getAttribute('data-levels') || '').replace(/[^0-4]/g, '');
@@ -13874,6 +14008,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     name: 'timer',
     selector: '.fx-timer',
     cue: 'cue.fx.timer',
+    /** A running clock counts real minutes: it is settled as soon as it shows (its pulse and burst are animations). */
+    settled() { return true; },
     adjust: {
       /** The minutes written in the ring. */
       read(el) { const node = el.querySelector('.timer-minutes'); return clamp(parseInt(node && node.textContent, 10) || 5, 1, 60); },
@@ -13988,6 +14124,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'wheel',
     selector: '.fx-wheel',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     cue: 'cue.fx.wheel',
     /** The names of the authored list, 6 to 10 of them. */
     names(el) {
@@ -14017,14 +14154,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.setAttribute('aria-hidden', 'true');
       stage.innerHTML = svg + '<span class="wheel-pointer"></span>';
       stage.querySelectorAll('.seg text').forEach((text, i) => { text.textContent = names[i].length > 16 ? names[i].slice(0, 15) + '…' : names[i]; });
+      // the result: "Spinning…" while it turns (seen, not read out), then the winner, read out once (a live region)
       const result = document.createElement('div');
       result.className = 'wheel-result';
       result.setAttribute('data-fx-runtime', '');
-      result.setAttribute('aria-hidden', 'true');
-      result.innerHTML = '<span class="wheel-name"></span>';
+      result.innerHTML = '<span class="wheel-status" aria-hidden="true"></span><span class="wheel-name" aria-live="polite" aria-atomic="true"></span>';
       el.appendChild(stage);
       el.appendChild(result);
       this.clear(el);
+    },
+    /** Turns every name so it reads from left to right with the wheel at `angle` (the ones on the left half are flipped). */
+    orient(el, angle) {
+      const texts = el.querySelectorAll('.wheel-svg .seg text');
+      const size = 360 / (texts.length || 1), inset = 240 - 22;
+      texts.forEach((text, i) => {
+        const mid = (i + 0.5) * size;
+        const flip = ((((mid + angle) % 360) + 360) % 360) > 180;   // (0 is the top, clockwise: over 180 is the left half)
+        text.setAttribute('transform', 'rotate(' + (flip ? mid + 90 : mid - 90) + ')');
+        text.setAttribute('x', String(flip ? -inset : inset));
+        text.setAttribute('text-anchor', flip ? 'start' : 'end');
+      });
+    },
+    /** The text under the wheel's result: "Spinning…" while it turns, or nothing. */
+    status(el, spinning) {
+      const status = el.querySelector('.wheel-result .wheel-status');
+      if (status) status.textContent = spinning ? ui('fx.wheelSpinning') : '';
     },
     /** The angle the wheel ends on after spin number `spin` (the pointer is at the top); and the winner. */
     outcome(el, scene, spin) {
@@ -14051,6 +14205,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.angle = 0;
       fx.shown = 0;
       this.turn(el, 0, false);
+      this.orient(el, 0);
+      this.status(el, false);
       el.querySelectorAll('.seg.is-winner').forEach(seg => seg.classList.remove('is-winner'));
       const result = el.querySelector('.wheel-result');
       if (result) {
@@ -14070,6 +14226,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.querySelectorAll('.seg.is-winner').forEach(seg => seg.classList.remove('is-winner'));
       const segs = el.querySelectorAll('.seg');
       if (segs[winner]) segs[winner].classList.add('is-winner');
+      this.orient(el, el._fx ? el._fx.angle : 0);   // at rest: every name upright again
+      this.status(el, false);
       const result = el.querySelector('.wheel-result');
       if (!result) return;
       result.querySelector('.wheel-name').textContent = name;
@@ -14102,6 +14260,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.querySelectorAll('.seg.is-winner').forEach(seg => seg.classList.remove('is-winner'));
       if (resultBox) { resultBox.classList.remove('is-won'); resultBox.querySelector('.wheel-name').textContent = ''; }
       fx.spinning = true;
+      this.status(el, true);
       this.turn(el, result.angle, true);
       fx.timers.push(setTimeout(() => {
         fx.spinning = false;
@@ -20831,6 +20990,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         button.querySelector('span').textContent = label;
         button.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
+        if (editorTouch.on) {   // a finger: two targets you can see, ▶ Preview on the picture and + Add (the rest of the tile)
+          button.querySelector('.editor-thumb').insertAdjacentHTML('beforeend', '<i class="layout-preview-pill" role="button" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '"><em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></i>');
+          button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');
+        }
         layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)
         grid.appendChild(button);
       };
@@ -20872,6 +21035,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       grid.prepend(tabs);
       show(this.templateCategory || 'all');
+      editorTouch.updateCues(tabs);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
     },
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
@@ -21012,11 +21176,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '"' + (scripted ? ' disabled' : '') + '>', ui('editor.slideNameNote')) +
         '<div class="editor-buttons"><button data-action="change-layout" data-ui="editor.changeLayout" data-ui-title="editor.changeLayoutTooltip"' + (scripted ? ' disabled' : '') + '></button></div>' +
         this.field('editor.slideTime', '<input data-slide-field="estimate" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
-        '<div class="editor-row editor-transition-row">' + this.field('editor.slideTransition', '<select data-slide-field="transition">' + options + '</select>') +
-        this.field('editor.transitionSpeed', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') + '</div>' +
-        tiles + '<p class="editor-note is-tip">' + escapeHtml(ui('editor.transitionTilesNote')) + '</p>' +
-        '<div class="editor-buttons"><button data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
+        // the transition in one compact row (which one, its speed, ▶ Preview); the pictures of all of them only on demand
+        '<div class="editor-transition-compact">' + this.field('editor.transitionPick', '<select data-slide-field="transition">' + options + '</select>') +
+        this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
+        '<button data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button></div>' +
+        '<div class="editor-buttons"><button data-action="transition-gallery" aria-expanded="' + !!this.transitionGallery + '">' + escapeHtml(ui(this.transitionGallery ? 'editor.transitionGalleryHide' : 'editor.transitionGalleryShow')) + '</button>' +
         '<button data-action="transition-all" data-ui-title="editor.transitionAllTooltip">' + escapeHtml(this.everySlideLabel('editor.sameTransitionAll')) + '</button></div>' +
+        (this.transitionGallery ? tiles + '<p class="editor-note is-tip">' + escapeHtml(ui('editor.transitionTilesNote')) + '</p>' : '') +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" data-ui-title="editor.advanceAllTooltip">' + escapeHtml(this.everySlideLabel('editor.sameTimingAll')) + '</button></div>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
@@ -21342,8 +21508,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The categories of the layouts in + Slide, in their order (data-category on a template; none: mine). */
   const TEMPLATE_CATEGORIES = ['basics', 'text', 'numbers', 'diagrams', 'compare', 'media', 'audience', 'special', 'mine'];
 
+  /* (the scale is set on the picture's stage itself: a fixed --thumb-scale in the CSS for that stage would win over one
+     inherited from its box, and the slide would be cut off on the right instead of shrunk, e.g. in two columns on a phone.
+     A list or grid that changes width, a drawer opening, a tab shown, a phone turned, scales its pictures again) */
+  const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => scaleThumbnailsNow(entry.target))) : null;
+  const watchedThumbnailLists = new WeakSet();
+  function scaleThumbnailsNow(container) {
+    container.querySelectorAll('.editor-thumb').forEach(box => {
+      const stage = box.querySelector(':scope > .editor-thumb-stage');
+      if (stage && box.clientWidth > 0) stage.style.setProperty('--thumb-scale', box.clientWidth / CONFIG.stage.width);   // (hidden: 0 wide; scaled once it shows)
+    });
+  }
   function scaleThumbnails(container) {
-    container.querySelectorAll('.editor-thumb').forEach(box => box.style.setProperty('--thumb-scale', box.clientWidth / CONFIG.stage.width));
+    if (!container) return;
+    scaleThumbnailsNow(container);
+    if (thumbnailResize && !watchedThumbnailLists.has(container)) { watchedThumbnailLists.add(container); thumbnailResize.observe(container); }
   }
 
   /** Writes "SLIDE 03 · name" in the banner comment before every slide, so the numbers match the order. */
@@ -21390,15 +21569,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const buttonOf = event => { const button = event.target.closest && event.target.closest('button[data-action="add-template"]'); return button && grid.contains(button) ? button : null; };
       grid.addEventListener('pointerover', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch') this.wait(button); });
       grid.addEventListener('pointerout', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch' && !button.contains(event.relatedTarget)) this.stop(); });   // (a finger's preview plays on after the lift)
-      grid.addEventListener('pointerdown', event => {   // a finger held on a layout: its preview
-        const button = buttonOf(event);
-        clearTimeout(this.holdTimer);
-        this.held = null;
-        if (!button || event.pointerType !== 'touch') return;
-        this.holdTimer = setTimeout(() => { this.held = button; this.wait(button); }, 450);
-      });
-      ['pointerup', 'pointercancel'].forEach(type => grid.addEventListener(type, () => clearTimeout(this.holdTimer)));
-      grid.addEventListener('click', event => { if (this.held && buttonOf(event) === this.held) { event.preventDefault(); event.stopPropagation(); } this.held = null; }, true);   // (the lift after the hold adds nothing)
+      // a finger: ▶ Preview on the picture plays it (again: stops it); a tap anywhere else on the layout adds it (+ Add)
+      grid.addEventListener('click', event => {
+        const pill = event.target.closest && event.target.closest('.layout-preview-pill');
+        const button = pill && buttonOf(event);
+        if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (this.button === button) { this.stop(); return; }
+        this.stop();
+        runSafely('layout preview', () => this.start(button));
+      }, true);
       grid.addEventListener('focusin', event => { const button = buttonOf(event); if (button && button.matches(':focus-visible')) this.wait(button); });
       grid.addEventListener('focusout', event => { const button = buttonOf(event); if (button && !button.contains(event.relatedTarget)) this.stop(); });
     },
@@ -21416,6 +21597,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = button.querySelector('.editor-thumb'), holder = box && box.querySelector('.editor-thumb-stage');
       if (!scene || !holder || !button.isConnected || button.hidden) return;
       this.button = button; this.box = box; this.holder = holder; this.still = holder.firstElementChild;
+      button.classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
       this.play(scene);
     },
     /** One round: a fresh live copy, its entrance and effects, then the clicks on their own. */
@@ -21489,6 +21671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.endCopy();
       if (this.holder && this.still) this.holder.replaceChildren(this.still);
       if (this.box) this.box.classList.add('still-slide');
+      this.button.classList.remove('is-previewing');
       this.button = this.box = this.holder = this.still = null;
     },
   };
@@ -21587,6 +21770,48 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A design token's value ("--ease-out"), for the animation preview; `fallback` when it is not set. */
   function cssToken(name, fallback) { return getComputedStyle(root).getPropertyValue(name).trim() || fallback; }
 
+  /* ---- Effects drawn at run time, on the canvas (the gauge's dial, the donut's ring, the heatmap's squares, the wheel, the waffle) ----
+     The canvas shows a slide as written and never runs effects, so these would show only their texts and their place on
+     the slide could not be judged. For an effect marked canvasDrawing, the run-time parts of a still copy (its end state,
+     as in the thumbnails) go into the canvas copy at the same places: the slide lays out as when presenting. They take no
+     clicks, are hidden from screen readers and are never saved (data-fx-runtime: cleanCopy removes them); the texts the
+     author wrote stay editable where they are. */
+  const editorFxDrawings = {
+    /** Puts the drawings into `scene` (the canvas copy of the model slide `modelScene`); old ones go first. */
+    show(scene, modelScene, assets) {
+      if (!scene || !modelScene) return;
+      scene.querySelectorAll('[data-editor-drawing]').forEach(part => part.remove());
+      const pairs = effectsIn(scene);
+      if (!pairs.some(([effect]) => effect.canvasDrawing)) return;
+      const stillPairs = effectsIn(editorCanvas.stillCopyOf(modelScene, assets || editor.modelAssets()));
+      pairs.forEach(([effect, element], index) => {
+        const [stillEffect, stillElement] = stillPairs[index] || [];
+        if (effect.canvasDrawing && stillEffect === effect) this.moveParts(stillElement, element);
+      });
+    },
+    /** The written (not run-time) element children of `parent`. */
+    written(parent) { return Array.from(parent.children).filter(child => !child.hasAttribute('data-fx-runtime')); },
+    /** Moves the outermost run-time parts of `from` (an effect element of the still copy) to the same places in `to`. */
+    moveParts(from, to) {
+      const parts = Array.from(from.querySelectorAll('[data-fx-runtime]')).filter(part => part.parentElement === from || !part.parentElement.closest('[data-fx-runtime]'));
+      parts.forEach(part => {
+        const path = [];   // its parent, by its place among the written children at each level
+        for (let node = part.parentElement; node !== from; node = node.parentElement) path.unshift(this.written(node.parentElement).indexOf(node));
+        let parent = to;
+        for (const index of path) parent = parent && this.written(parent)[index];
+        if (!parent) return;
+        let next = part.nextElementSibling;   // the written element after it: the same one in the canvas copy
+        while (next && next.hasAttribute('data-fx-runtime')) next = next.nextElementSibling;
+        const before = next ? this.written(parent)[this.written(part.parentElement).indexOf(next)] || null : null;
+        part.setAttribute('data-editor-drawing', '');
+        part.setAttribute('aria-hidden', 'true');
+        part.setAttribute('contenteditable', 'false');
+        part.inert = true;
+        parent.insertBefore(part, before);
+      });
+    },
+  };
+
   const editorCanvas = {
     textPaths: new Map(),    // slide name -> paths of elements that had text (an emptied text stays editable)
     stageElement: null,
@@ -21684,6 +21909,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stageElement.appendChild(scene);
       this.makeTextsEditable(scene);
       runSafely('example text', () => this.markSampleTexts(scene));
+      runSafely('effect drawings', () => editorFxDrawings.show(scene, modelScene, assets));   // (before the paths below are looked up: they count the drawings)
       editorTools.group = groupPaths.map(path => this.elementAtPath(path)).filter(Boolean);
       if (editorTools.group.length < 2) editorTools.group = [];
       const overlay = document.createElement('div');
@@ -21859,6 +22085,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.selected.replaceWith(fresh);
       editor.selected = fresh;
       editor.changed(fresh);
+      runSafely('effect drawings', () => editorFxDrawings.show(this.scene, fresh));   // a typed value: the dial or ring follows it
     },
     /** A change made on the canvas: undo step, change, write back, redraw. */
     change(changeFunction, options) {
@@ -27881,6 +28108,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'copy-appear': () => this.copyAppear(),
         'preview-appear': () => this.previewAppear(editorCanvas.selected),
         'preview-transition': () => this.previewTransition(),
+        'transition-gallery': () => {   // the pictures of all transitions (Slide tab): shown or hidden, the keyboard stays on the button
+          editor.transitionGallery = !editor.transitionGallery;
+          editor.renderPanel();
+          const again = editor.element.querySelector('.editor-panel-body [data-action="transition-gallery"]');
+          if (again) again.focus({ preventScroll: true });
+        },
         'paste-appear': () => this.pasteAppear(),
         'view-grid': () => { this.setView({ grid: !this.grid }); showToast(ui(this.grid ? 'editor.gridOn' : 'editor.gridOff')); },   // (the small button says what it did)
         overview: () => this.openOverview(),
@@ -30386,6 +30619,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-backup', 'cmd.slideBackup', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'backup', nth: 0, press: true })],   // (ticks it, or unticks: its message says which)
     ['slide-background', 'cmd.slideBackground', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'background-image', nth: 0 })],
     ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'transition', nth: 0 })],
+    ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
     ['crop-image', 'cmd.crop', '', { action: 'crop-image' }, 'image'],
     ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorCommands.revealSetting('deck', { attribute: 'data-find-field', value: 'find', nth: 0 })], ['export-pdf', 'cmd.exportPdf', '', { action: 'export-pdf' }],
@@ -30742,6 +30976,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const low = view && view.width > bar.offsetWidth + 16 ? view.left + 8 : 8, high = view && view.width > bar.offsetWidth + 16 ? view.right - bar.offsetWidth - 8 : window.innerWidth - bar.offsetWidth - 8;
       bar.style.left = clamp(box.left + box.width / 2 - bar.offsetWidth / 2, low, high) + 'px';
       bar.style.top = top + 'px';
+      editorTouch.updateCues(bar);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
     },
     /** The canvas scrolled or zoomed: the bar goes with its words (or hides while they are out of sight). */
     placeTextBar() {
@@ -31465,7 +31700,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage') + gap : '') +
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack') + gap : '') +
         button('bar-animate', 'cmd.barAnimate', 'cmd.animate') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate') + button('delete', 'cmd.barDelete', 'cmd.delete') +
-        '<button data-action="bar-more" title="' + escapeHtml(ui('cmd.more')) + '">' + escapeHtml(ui('cmd.barMore')) + '</button>';
+        '<button data-action="bar-more" title="' + escapeHtml(ui('cmd.more')) + '">' + escapeHtml(ui('cmd.barMore')) + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
       bar.hidden = false;
       const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
@@ -33275,8 +33510,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      bottom) that a swipe, × or a tap beside them closes; the timeline hidden. The keyboard: the editor shrinks to the
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
+  /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
+  const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-textbar';
   const editorTouch = {
     on: false,          // a finger is the main pointer (pointer: coarse)
+    panning: false,     // ✋ Pan: one finger scrolls the slide
     compact: false,     // compact top bar, drawers
     sheet: false,       // upright: the properties come up from the bottom
     drawers: { left: false, right: false },   // the sides that are drawers because of the screen (not because of 📌)
@@ -33300,9 +33538,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       canvas.addEventListener('touchend', event => this.onTouchEnd(event), { passive: false });
       canvas.addEventListener('touchcancel', event => this.onTouchEnd(event), { passive: false });
       document.addEventListener('pointermove', event => { if (event.pointerType === 'touch') this.onFingerMove(event.clientX, event.clientY); }, true);   // (the browser holds back touchmove for the first pixels; pointermove comes at once)
-      // a held finger opens the editor's own menu (js 20f onTouchStart); the browser's long-press menu never does
-      canvas.addEventListener('contextmenu', event => { if (this.on && (event.pointerType === 'touch' || this.press || this.recentLong())) { event.preventDefault(); event.stopPropagation(); } }, true);
+      // a held finger opens the editor's own menu (js 20f onTouchStart); the browser's long-press menu never does (but in the
+      // text being typed it does: select, copy, paste as everywhere else)
+      canvas.addEventListener('contextmenu', event => { if (this.on && !this.inTypedText(event.target) && (event.pointerType === 'touch' || this.press || this.recentLong())) { event.preventDefault(); event.stopPropagation(); } }, true);
       canvas.addEventListener('focusout', event => { if (event.target.isContentEditable) setTimeout(() => this.afterTyping(), 0); });
+      canvas.addEventListener('focusin', event => { if (event.target.isContentEditable) this.typingChanged(); });
+      runSafely('touch extras', () => this.setUpExtras(element, canvas));
       // the finger that held an element lifts over the menu that opened under it: that lift is no click on a menu row
       document.addEventListener('click', event => { if (Date.now() < (this.swallowClicksUntil || 0)) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
       const scrim = document.createElement('div');
@@ -33331,7 +33572,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
       this.drawers = { left: this.compact, right: this.compact && (this.sheet || width < 1100) };
-      if (!this.on) this.endPress();
+      if (!this.on) { this.endPress(); this.setPanning(false); }
+      this.labelSave();
       return this.drawers;
     },
     /** True on a phone or tablet (no File System Access there: Save downloads the file). */
@@ -33412,10 +33654,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.classList.contains('is-narrow')) rows.push(['redo', ui('editor.redo'), !editor.future.length]);
       if (element.classList.contains('hides-menubar')) MENUS.forEach(([id, label]) => rows.push(['menu:' + id, ui(label), false, '›']));
       rows.push(['find', ui('cmd.find'), false], ['close', ui('editor.touchClose'), false]);
+      if (this.downloads()) rows.unshift(['download', ui('editor.touchDownloadRow'), false]);   // a phone or tablet: Save downloads the file
       const box = document.createElement('div');
       box.className = 'editor-menu editor-more-menu';
       box.setAttribute('role', 'menu');
-      box.innerHTML = rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
+      box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
         escapeHtml(label) + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();
@@ -33430,6 +33673,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (id.startsWith('menu:')) editorCommands.openMenu(id.slice(5));
         else if (id === 'redo') editor.runAction('redo', element.querySelector('.editor-bar [data-action="redo"]'));
         else if (id === 'find') editorCommands.openPalette();
+        else if (id === 'download') editor.runAction('save', element.querySelector('.editor-bar [data-action="save"]'));
         else if (id === 'close') editor.runAction('close', element.querySelector('.editor-bar [data-action="close"]'));
       });
       this.moreOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-more-button')) this.closeMore(); };
@@ -33451,6 +33695,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (action === 'touch-more') this.openMore();
       else if (action === 'touch-close-dock') this.hideDock(button && button.closest('.editor-dock') ? button.closest('.editor-dock').dataset.dock : 'left');
       else if (action === 'touch-edit-text') this.editSelectedText();
+      else if (action === 'touch-done') this.doneTyping();
+      else if (action === 'touch-pan') this.setPanning(!this.panning);
+      else if (action === 'touch-move-to') this.openMoveTo(button);
+      else if (action === 'touch-move-go') this.moveTo(Number(button && button.dataset.to));
       else return false;
       return true;
     },
@@ -33468,6 +33716,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       if (this.pinch) return;
+      if (this.panning) { this.endPress(); return; }   // pan mode: one finger scrolls the slide (the browser does it)
+      if (this.inTypedText(event.target)) { this.endPress(); return; }   // in the text being typed: the browser's own gestures (cursor, select, paste)
       const touch = event.touches[0];
       this.endPress();
       const press = this.press = { x: touch.clientX, y: touch.clientY, time: event.timeStamp, target: event.target, moved: false, long: false };
@@ -33595,13 +33845,43 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!active.isContentEditable || !editorCanvas.scene || !editorCanvas.scene.contains(active)) return;
       const area = editor.element.querySelector('.editor-canvas-scroll');
       const view = area.getBoundingClientRect(), box = active.getBoundingClientRect();
-      if (centre) { area.scrollLeft += box.left + box.width / 2 - (view.left + area.clientWidth / 2); area.scrollTop += box.top - (view.top + area.clientHeight / 4); return; }
-      if (box.bottom > view.top + area.clientHeight - 8) area.scrollTop += box.bottom - (view.top + area.clientHeight - 8);
-      if (box.top < view.top + 8) area.scrollTop -= view.top + 8 - box.top;
-      if (box.left < view.left + 8 || box.right > view.left + area.clientWidth - 8) area.scrollLeft += box.left + box.width / 2 - (view.left + area.clientWidth / 2);
+      const caret = this.caretBox(active);   // (the cursor itself: a long text can be wider or taller than the screen)
+      if (centre) {
+        const across = box.width > area.clientWidth - 16 && caret ? caret : box;
+        area.scrollLeft += across.left + across.width / 2 - (view.left + area.clientWidth / 2); area.scrollTop += box.top - (view.top + area.clientHeight / 4);
+        return;
+      }
+      const target = caret || box;
+      if (target.bottom > view.top + area.clientHeight - 8) area.scrollTop += target.bottom - (view.top + area.clientHeight - 8);
+      if (target.top < view.top + 8) area.scrollTop -= view.top + 8 - target.top;
+      if (target.left < view.left + 8 || target.right > view.left + area.clientWidth - 8) area.scrollLeft += target.left + target.width / 2 - (view.left + area.clientWidth / 2);
+    },
+    /** Where the cursor is on screen (the end of the selected words), or null. */
+    caretBox(active) {
+      const selection = window.getSelection();
+      if (!selection || !selection.rangeCount || !active.contains(selection.focusNode)) return null;
+      const range = selection.getRangeAt(0).cloneRange();
+      range.collapse(false);
+      const rects = range.getClientRects();
+      const box = rects.length ? rects[rects.length - 1] : range.getBoundingClientRect();
+      return box && (box.width || box.height) ? box : null;
+    },
+    /** True when `node` lies in the text of the slide being typed in now (a finger there: the browser's own gestures). */
+    inTypedText(node) {
+      const active = document.activeElement;
+      return !!(this.on && node && active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active) && active.contains(node));
+    },
+    /** Typing started or ended on a tablet or phone: .is-typing (decorations hidden, ✓ Done shown, native gestures). */
+    typingChanged() {
+      const element = editor.element;
+      if (!element) return;
+      const active = document.activeElement;
+      const typing = this.on && editor.isOpen() && !!(active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active));
+      element.classList.toggle('is-typing', typing);
     },
     /** Typing ended (the text lost the keyboard): the whole slide again, when it was zoomed in for typing. */
     afterTyping() {
+      this.typingChanged();
       if (!this.autoZoomed || !editor.isOpen()) return;
       const active = document.activeElement;
       if (active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active)) return;   // (another text of the slide)
@@ -33623,6 +33903,109 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.docksChanged();
         this.keepInView(this.autoZoomed);
       });
+    },
+
+    /* ---- ✓ Done, pan mode, Move to…, Download and the file name, scroll cues ---- */
+    /** Once: ✓ Done above the keyboard, ✋ Pan in the status bar, Move to… under the slide list, the cues of rows that scroll. */
+    setUpExtras(element, canvas) {
+      const make = (action, label, title, className) => {
+        const button = document.createElement('button');
+        button.dataset.action = action;
+        button.dataset.ui = label;
+        button.dataset.uiTitle = title;
+        if (className) button.className = className;
+        return button;
+      };
+      const done = make('touch-done', 'editor.touchDone', 'editor.touchDoneTooltip', 'editor-typing-done');
+      ['pointerdown', 'mousedown'].forEach(type => done.addEventListener(type, event => event.preventDefault()));   // (the text keeps the keyboard until the click)
+      element.appendChild(done);
+      const pan = make('touch-pan', 'editor.touchPan', 'editor.touchPanTooltip', 'editor-pan-button');
+      pan.setAttribute('aria-pressed', 'false');
+      const zoom = element.querySelector('.editor-statusbar .editor-zoom');
+      if (zoom) zoom.prepend(pan);
+      const move = make('touch-move-to', 'editor.touchMoveTo', 'editor.touchMoveToTooltip');
+      const down = element.querySelector('.editor-slide-actions [data-action="slide-down"]');
+      if (down) down.after(move);
+      [done, pan, move].forEach(button => { if (button.parentElement) applyInterfaceTexts(button.parentElement); });
+      // pan mode: a finger on the slide only scrolls it (no selecting, no box drawn)
+      canvas.addEventListener('pointerdown', event => { if (this.panning && event.pointerType === 'touch') event.stopImmediatePropagation(); }, true);
+      // typing: the cursor stays in view while it moves (typing, arrow keys, the browser's selection handles)
+      document.addEventListener('selectionchange', () => {
+        if (!this.on || !element.classList.contains('is-typing')) return;
+        cancelAnimationFrame(this.caretFrame);
+        this.caretFrame = requestAnimationFrame(() => this.keepInView());
+      });
+      // a row that scrolls sideways (the layouts' categories, the text bar) fades at the side where more is hidden
+      element.addEventListener('scroll', event => { if (event.target.matches && event.target.matches(SCROLL_CUE_ROWS)) this.updateCues(event.target); }, true);
+      window.addEventListener('resize', () => { if (editor.isOpen()) this.updateCues(); });
+    },
+    /** .is-cut-left / .is-cut-right on the rows that scroll sideways (all of them, or `row`): a fade where more is hidden. */
+    updateCues(row) {
+      const rows = row ? [row] : Array.from(editor.element ? editor.element.querySelectorAll(SCROLL_CUE_ROWS) : []);
+      rows.forEach(item => {
+        const more = item.scrollWidth - item.clientWidth;
+        item.classList.toggle('is-cut-left', more > 2 && item.scrollLeft > 2);
+        item.classList.toggle('is-cut-right', more > 2 && item.scrollLeft < more - 2);
+      });
+    },
+    /** ✓ Done: the text is finished, the keyboard goes down (the whole slide shows again). */
+    doneTyping() {
+      const active = document.activeElement;
+      if (active && active.isContentEditable) { editorCanvas.finishTyping(); active.blur(); }
+      window.getSelection()?.removeAllRanges();
+      this.typingChanged();
+    },
+    /** ✋ Pan on or off: one finger scrolls the slide instead of selecting; turned on with the whole slide in view, it zooms in to 200 %. */
+    setPanning(on) {
+      this.panning = !!on;
+      const element = editor.element;
+      if (!element) return;
+      element.classList.toggle('is-panning', this.panning);
+      const button = element.querySelector('.editor-pan-button');
+      if (button) button.setAttribute('aria-pressed', String(this.panning));
+      if (this.panning && (editorCanvas.zoom || 1) <= 1.01 && editorCanvas.stageElement) editorTools.setZoom(2);
+      if (on !== undefined && this.on) showToast(ui(this.panning ? 'editor.touchPanOn' : 'editor.touchPanOff'));
+    },
+    /** Move to…: the slide's new place picked from the list of places (1 to the number of slides), for long presentations. */
+    openMoveTo(button) {
+      const scenes = editor.modelScenes(), index = scenes.indexOf(editor.selected);
+      if (index < 0) return;
+      const anchor = button && button.isConnected && button.getClientRects().length ? button
+        : [editor.element.querySelector('.editor-slide-actions [data-action="touch-move-to"]'), editor.element.querySelector('.editor-menubar'), editor.element.querySelector('.editor-bar')].find(item => item && item.getClientRects().length);
+      editorLayers.openList(anchor, 'editor-move-menu', '<p class="editor-note">' + escapeHtml(ui('editor.touchMoveToNote', { number: index + 1 })) + '</p>' +
+        scenes.map((scene, place) => '<button data-action="touch-move-go" data-to="' + (place + 1) + '"' + (place === index ? ' disabled aria-current="true"' : '') + '><b>' + (place + 1) + '</b> ' +
+          escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) + '</button>').join(''));
+      const list = editorLayers.historyList;
+      const current = list && list.querySelector('[aria-current]');
+      if (current) current.scrollIntoView({ block: 'center' });
+      const next = current && (current.nextElementSibling || current.previousElementSibling);
+      if (next && next.matches('button')) next.focus({ preventScroll: true });
+    },
+    /** The selected slide goes to place `number` (1 is the first), one undo step. */
+    moveTo(number) {
+      editorLayers.closeHistory();
+      const scenes = editor.modelScenes(), scene = editor.selected, from = scenes.indexOf(scene), to = number - 1;
+      if (from < 0 || !Number.isInteger(to) || to < 0 || to >= scenes.length || to === from) return;
+      editor.nextLabel = ui('editor.touchMoveTo');
+      editor.moveSlide(scene, to < from ? scenes[to] : scenes[to + 1] || null);
+      showToast(ui('editor.touchMovedTo', { number }));
+    },
+    /** True where Save downloads the file (a phone or tablet: no saving into the file itself). */
+    downloads() { return this.isMobile() && !editor.canWriteFiles(); },
+    /** The Save button says what it does on this device: "Download" (the updated file) on a phone or tablet. */
+    labelSave() {
+      const button = editor.element && editor.element.querySelector('.editor-bar [data-action="save"]');
+      if (!button) return;
+      const download = this.downloads();
+      button.dataset.ui = download ? 'editor.touchDownload' : 'editor.save';
+      button.dataset.uiTitle = download ? 'editor.touchDownloadRow' : 'editor.saveTooltip';
+      applyInterfaceTexts(button.parentElement);
+      if (download) button.title = ui('editor.touchDownloadTooltip', { file: currentFileName() });
+    },
+    /** The head of the ⋯ menu: the file being edited and, apart from it, where the changes are (draft or downloaded). */
+    fileInfoHtml() {
+      const draft = editor.dirty ? ui(this.downloads() ? 'editor.touchDraftPending' : 'editor.statusUnsaved') : ui(this.downloads() ? 'editor.touchDraftNone' : 'editor.statusSaved');
+      return '<div class="editor-more-file" role="presentation"><b>' + escapeHtml(currentFileName()) + '</b><span>' + escapeHtml(draft) + '</span></div>';
     },
 
     /* ---- The slide list: hold a slide, then drag it to another place ---- */
