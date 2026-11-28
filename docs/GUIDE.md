@@ -145,7 +145,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![A layout playing live while the pointer rests on it](editor-layout-preview.png)
 
-**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. Numbers may use a decimal point or comma (12.5 or 12,5) and thousands signs (12,500 or 12 500); a donut slice with a negative number is left out, and its Effect section says so. Effects do not play on the canvas: it shows their texts as written, with a faint outline and a small label (for example *Gauge · plays when presenting*, or *Odometer · 1,284 · starts on click 1* for one that waits for a click). The slide thumbnail and **Present from this slide** show the effect itself.
+**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. Numbers may use a decimal point or comma (12.5 or 12,5) and thousands signs (12,500 or 12 500); a donut slice with a negative number is left out, and its Effect section says so. Effects do not play on the canvas: it shows their texts as written, with a faint outline and a small label (for example *Gauge · plays when presenting*, or *Odometer · 1,284 · starts on click 1* for one that waits for a click). The gauge, donut, heatmap, wheel and waffle also show their finished drawing there, so you can judge their place on the slide; it is only a picture (never saved), and their texts stay editable. The slide thumbnail and **Present from this slide** show the effect itself.
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
 
@@ -175,7 +175,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **The timeline.** Press **T** in the editor to open it under the slide. It has one row per element that appears or moves. Drag a bar to start it earlier or later. Drag its ends to change its length.
 
-The **Slide** tab holds the chapter title, planned time, transition, notes and background.
+The **Slide** tab holds the chapter title, planned time, transition, notes and background. The transition sits in one row (which one, its speed, **▶ Preview**); **All transitions as pictures…** shows each one as a small moving picture to choose from. **Move to…** under the slide list moves the selected slide to a place picked by its number (handy in a long presentation).
 
 ![Slide tab](editor-slide.png)
 
@@ -205,7 +205,7 @@ The **File** menu has Save, *Export without editor…* and Print.
 
 The editor does not open while the audience window is open. Close it first.
 
-**On a tablet or phone.** Open the file and tap the pencil at the bottom (tap the screen once if the buttons are hidden). The top bar becomes short: **▤ Slides** and **⚙ Properties** slide the slide list and the settings in (upright, the settings come up from the bottom), **⋯** holds the menus, *Find* and *Close*. Tap an element to select it, double-tap a text (or tap **✎ Edit text**) to type, and hold a finger on it for its menu. Drag a selected element to move it, pinch to zoom, and pan with two fingers. In the slide list, hold a slide and drag it to move it. In **+ Slide**, hold a layout to see it play, then tap it to add it. **Save** downloads the file there: open the downloaded copy from your Files app (Downloads) to keep working on it. The animation timeline needs a wide screen; on a phone use the **Animations** tab.
+**On a tablet or phone.** Open the file and tap the pencil at the bottom (tap the screen once if the buttons are hidden). The top bar becomes short: **▤ Slides** and **⚙ Properties** slide the slide list and the settings in (upright, the settings come up from the bottom), **⋯** holds the menus, *Find* and *Close*. Tap an element to select it, double-tap a text (or tap **✎ Edit text**) to type, and hold a finger on it for its menu. Drag a selected element to move it, pinch to zoom, and pan with two fingers. While you type, the browser's own gestures work in the text (hold to select, paste), the slide follows the cursor, and **✓ Done** in the corner ends typing. **✋ Pan** (bottom bar) lets one finger move a zoomed-in slide around instead of selecting. In the slide list, hold a slide and drag it to move it, or use **Move to…**. In **+ Slide**, tap **▶** on a layout's picture to see it play, and tap the layout (**+ Add**) to add it. Rows that do not fit fade at the edge (swipe them), and the selection bar keeps **⋯ More** in reach. The Save button says **Download** there: it downloads the updated file (the **⋯** menu shows the file's name and whether your changes are only in this browser's draft); open the downloaded copy from your Files app (Downloads) to keep working on it. The animation timeline needs a wide screen; on a phone use the **Animations** tab.
 
 ## 5. Pictures and video
 

@@ -183,9 +183,13 @@ try {
     }
     return { found: [...new Set(found)].slice(0, 12), words: (scene.innerText || '').split(/\\s+/).filter(Boolean).length };
   })()`;
-  // --fast waits are short: a transition or animation still running on the slide would make a box look cut off (code-diff folds
-  // its red lines away), so the check waits until the slide's finite ones have finished (endless ones never do), at most 5 s
-  const SETTLED = `(() => { const scene = document.querySelector('#stage > section.scene.is-active'); return !scene || !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && scene.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime)); })()`;
+  // the picture is the slide's end state: the check waits until the slide has settled (at most 5 s; 8 s without --fast).
+  // The file says when (window.__deckSettled: no finite animation running, numbers counted up, effects finished such as a
+  // spinning wheel or a donut, the slide's own script done); an older file without it: its finite animations have ended
+  // (endless ones never do). A box caught half-way would look cut off (code-diff folds its red lines away).
+  const SETTLED = `(() => { if (typeof window.__deckSettled === 'function') return window.__deckSettled(); const scene = document.querySelector('#stage > section.scene.is-active'); return !scene || !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && scene.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime)); })()`;
+  // a slide whose own script still plays and takes the next Next (the flow): Next is pressed, as a presenter would
+  const BUSY = `typeof window.__deckBusy === 'function' && window.__deckBusy()`;
   for (const [index, slide] of slides.entries()) {
     if (onlySlides && !onlySlides.has(slide.name)) continue;
     const before = errors.length;
@@ -194,7 +198,8 @@ try {
     await wait(1600);
     for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await wait(900); }   // every click of the slide
     await wait(600);
-    if (fast) await waitFor(SETTLED, 5000);
+    for (let press = 0; press < 3 && await evaluate(BUSY).catch(() => false); press++) { await key('ArrowRight', 'ArrowRight', 39); await wait(400); }
+    await waitFor(SETTLED, fast ? 5000 : 8000);
     const still = await evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`);
     const layout = await evaluate(LAYOUT).catch(e => ({ found: ['layout check failed: ' + e.message] }));
     const fileName = String(index + 1).padStart(2, '0') + '-' + slide.name + '.png';

@@ -180,6 +180,8 @@ Components with their own script, e.g. `.fx-gauge`, `.fx-wheel`, `.fx-chat`. CSS
 - Change content by editing the template's texts, list items or `data-*` attributes (the slide's notes say which).
 - Clicks come from `data-reveal-step` on parts or on empty markers, like any slide. Some effects add markers at run time.
 - `adjust`: a number the presenter changes on the slide (− value +); not saved, sent to the other window as `fx-value`.
+- `canvasDrawing: true`: the editor's canvas shows the effect's finished drawing (never saved). `settled(el)`: false while
+  it still plays; `window.__deckSettled()` (the whole shown slide) is what `render_check.mjs` waits for before its picture.
 
 ## 8. Assets
 
