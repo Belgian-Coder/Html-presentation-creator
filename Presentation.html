@@ -2086,7 +2086,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-code-diff .fx-code-diff-head small { font-size: 1em; }
 .fx-code-diff .fx-code-diff-head .plus { color: var(--color-teal); }
 .fx-code-diff .fx-code-diff-head .minus { color: var(--color-rose); }
-.fx-code-diff .fx-hunk-title { margin: 0; height: 30px; line-height: 30px; padding-left: 20px; font-size: .9em; font-weight: 700; color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 10%, transparent); }
+.fx-code-diff .fx-hunk-title { margin: 0; height: 30px; line-height: 30px; padding-left: 20px; font-size: .95em; font-weight: 700; color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 10%, transparent); }
 .fx-code-diff :is(.ctx, .del, .add) { display: grid; grid-template-columns: 66px 36px 1fr; height: 32px; line-height: 32px; overflow: hidden; white-space: pre; color: var(--color-text); }
 .fx-code-diff :is(.ctx, .del, .add)::before { order: -2; padding-right: 14px; text-align: right; color: var(--color-text-muted); opacity: .7; }
 .fx-code-diff :is(.ctx, .add)::before { counter-increment: fx-new; content: counter(fx-new); }
@@ -2644,7 +2644,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    --------------------------------------------------------------------------- */
 .spectrum { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 999px; padding: 6px; }
 .spectrum span { position: relative; z-index: 1; text-align: center; padding: 22px 8px; font-family: var(--font-display); font-weight: 700; font-size: 1.8rem; color: var(--color-text-muted); transition: color .25s ease .3s; }
-.spectrum.is-touring span { transition-delay: 0s; transition-duration: .12s; }
+.spectrum.is-touring span { transition: none; }   /* the lit label follows the knob frame by frame */
 .spectrum span.is-lit { color: var(--color-background); }   /* dark text on the amber knob */
 .spectrum .knob { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 4); border-radius: 999px; background: var(--color-accent); transition: transform .6s var(--ease-in-out); }
 .spectrum-ends { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .1em; }
@@ -7243,6 +7243,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newQuote": "One sentence the audience should remember.",
   "editor.newAgendaNote": "a chapter",
   "editor.newImageAlt": "Describe the image",
+  "editor.newVideoHint": "Your video here",
   "editor.largeFile": "This file is {size} MB. It goes into the presentation file, which then becomes that much bigger. Continue?",
   "editor.notWhilePresenting": "The editor does not open while an audience window is open or booth mode runs. Close the audience window first.",
   "editor.savedOtherFile": "Saved in the file you chose. This page is an older copy, so your work is kept here as a draft too.",
@@ -9760,15 +9761,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     function placeKnob(position) { knob.style.transform = 'translateX(' + position * 100 + '%)'; }
 
+    let followFrame = 0;
+    /** While the knob tours, lights the label under the knob's middle, every frame: a label the knob has passed is lit
+        while the knob covers it, and the one it is heading for lights when the knob gets there (never grey text on the amber). */
+    function followKnob() {
+      const box = knob.getBoundingClientRect(), middle = box.left + box.width / 2;
+      const under = Array.from(labels).findIndex(label => { const area = label.getBoundingClientRect(); return middle >= area.left && middle < area.right; });
+      if (under >= 0) lightLabel(under);
+      followFrame = requestAnimationFrame(followKnob);
+    }
+
     function stopTour() {
       tourTimers.forEach(clearTimeout);
       tourTimers = [];
+      cancelAnimationFrame(followFrame);
       knob.getAnimations().forEach(animation => animation.cancel());
       spectrum.classList.remove('is-touring');
     }
 
-    /** The knob visits each tour stop; it eases out of each stop. A label lights when the knob is half over it, which
-        also puts out the label it left, so the text under the knob is always the lit one. */
+    /** The knob visits each tour stop; it eases out of each stop. The label under the knob's middle is the lit one
+        (followKnob), which also puts out the label it left. */
     function playTour(finalPosition) {
       const { tourStops: stops, tourMoveMs: moveMs, tourHoldMs: holdMs } = CONFIG.mindset;
       const totalMs = (stops.length - 1) * moveMs + (stops.length - 2) * holdMs;
@@ -9779,8 +9791,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const transform = 'translateX(' + position * 100 + '%)';
         const isFirstStop = index === 0;
         const isLastStop = index === stops.length - 1;
-        if (!isFirstStop) {                      // arrive here (its label lit half-way there)
-          tourTimers.push(setTimeout(() => lightLabel(position), time + moveMs / 2));
+        if (!isFirstStop) {                      // arrive here
           time += moveMs;
           keyframes.push({ transform, offset: time / totalMs, easing: 'linear' });
         }
@@ -9792,7 +9803,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       keyframes[0].offset = 0;
       placeKnob(finalPosition);
       knob.animate(keyframes, { duration: totalMs });
-      tourTimers.push(setTimeout(() => spectrum.classList.remove('is-touring'), totalMs));
+      followKnob();
+      tourTimers.push(setTimeout(() => { cancelAnimationFrame(followFrame); lightLabel(finalPosition); spectrum.classList.remove('is-touring'); }, totalMs));   // (the end state also when frames were not drawn, e.g. in a hidden window)
     }
 
     /** Shows a step. quiet: no animation (used when the slide is entered). */
@@ -17456,7 +17468,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const theme = themeLibrary.colorsOf(this.activeThemeName()) || {};
       const look = {};
       THEME_STYLE_TOKENS.forEach(token => { if (isStyleValue(token, theme[token])) look[token] = theme[token]; });
-      if (hasOwn(this.overrides(), '--color-accent')) delete look['--color-accent-text'];   // (an accent picked in Settings: small text follows it)
+      const picked = this.overrides();
+      if (['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(picked, token))) delete look['--color-accent-text'];   // (an accent, background or surface picked in Settings: the theme's darker accent no longer matches, small text follows the accent)
       return look;
     },
     /** The colours on screen and the theme's look: what a saved, exported or copied theme holds. */
@@ -23525,7 +23538,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
           String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
         image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
-        video: '<div class="video-frame reveal" style="--order:' + order + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',
+        video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
         sound: '<div class="sound-badge reveal" style="--order:' + order + '"><span class="sound-icon" aria-hidden="true">🔊</span><span class="sound-name">' + escapeHtml(ui('editor.blockSound').replace(/…$/, '')) + '</span><audio class="slide-audio" data-asset="" preload="auto"></audio></div>',
       };
@@ -25204,7 +25217,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const follows = parseFloat(getComputedStyle(probe).fontSize) !== px;
       if (style === null) holder.removeAttribute('style'); else holder.setAttribute('style', style);
       const parts = Array.from(holder.children).filter(child => this.textOf(child) && !child.matches('.speaker-notes'));
-      return follows || !parts.length ? [holder] : parts;
+      const chosen = parts.some(part => part.hasAttribute('data-text-size'));   // (a point with a size chosen of its own stays the target, also once its text follows the list)
+      return (follows && !chosen) || !parts.length ? [holder] : parts;
+    },
+    /** The sizes the block's texts are shown at (their computed font sizes in px, joined), to see whether a change did anything. */
+    shownSizesOf(block) {
+      return [block, ...block.querySelectorAll('*')].filter(node => Array.from(node.childNodes).some(child => child.nodeType === Node.TEXT_NODE && child.nodeValue.trim()))
+        .map(node => getComputedStyle(node).fontSize).join(' ');
     },
     /** The text size as Shrink to fit writes it: in % of each one's designed size, through the Text size field's
         writeTextSize (100 = no size of its own); Keep fitting's data-fit-text stays as it was (writeTextSize would take
@@ -25236,11 +25255,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     shrinkFloorOf(current) {
       return Math.ceil(Math.max(current, 100) / 2);
     },
-    /** True when Shrink to fit can do no more for a block: its text is at half size already (Check my slides then offers
-        no Shrink button: another press would only make it smaller than half). */
+    /** Remembers the size attributes of the elements; the function it returns puts them back (a size is only tried). */
+    sizeAttributesOf(elements) {
+      const before = elements.map(element => ['style', 'data-text-size', 'data-fit-text'].map(name => [name, element.getAttribute(name)]));
+      return () => elements.forEach((element, index) => before[index].forEach(([name, value]) => { if (value === null) element.removeAttribute(name); else element.setAttribute(name, value); }));
+    },
+    /** True when Shrink to fit can do no more for a block: its text is at half size already, or a smaller size would not
+        show (the texts have sizes that do not follow): Check my slides then offers no Shrink button. */
     shrinkAtMinimum(block) {
-      const current = this.shrinkSizeOf(this.sizeTargetsOf(block));
-      return current <= this.shrinkFloorOf(current);
+      const targets = this.sizeTargetsOf(block);
+      const current = this.shrinkSizeOf(targets), floor = this.shrinkFloorOf(current);
+      if (current <= floor) return true;
+      const restore = this.sizeAttributesOf(targets), shown = this.shownSizesOf(block);
+      this.writeFitSize(targets, floor);
+      const unchanged = this.shownSizesOf(block) === shown;
+      restore();
+      return unchanged;
     },
     /** Shrink to fit (Element tab, Check my slides, Ctrl+K): the selected text smaller until it fits its box and the
         slide, down to half its size; one undo step. Returns 'fits' (it did already), 'done', 'short' (even half does not
@@ -25256,9 +25286,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const targets = this.sizeTargetsOf(block);
       const current = this.shrinkSizeOf(targets), floor = this.shrinkFloorOf(current);
       if (current <= floor) { if (!quiet) showToast(ui('editor.checkAtHalf')); return 'minimum'; }   // (half size already: nothing smaller to try)
-      const before = targets.map(element => ['style', 'data-text-size', 'data-fit-text'].map(name => [name, element.getAttribute(name)]));
+      const restore = this.sizeAttributesOf(targets), shownBefore = this.shownSizesOf(block);
       const best = this.largestFitting(targets, current, fits, floor);
-      targets.forEach((element, index) => before[index].forEach(([name, value]) => { if (value === null) element.removeAttribute(name); else element.setAttribute(name, value); }));   // (only measured so far)
+      const smaller = this.shownSizesOf(block) !== shownBefore;   // (a step that shows no difference is not recorded)
+      restore();   // (only measured so far)
+      if (!smaller) { if (!quiet) showToast(ui('editor.checkAtHalf')); return 'minimum'; }
       editor.nextLabel = ui('editor.shrinkToFit');
       try {
         editorCanvas.change(() => this.writeFitSize(targets, best.size));

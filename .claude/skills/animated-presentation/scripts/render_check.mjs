@@ -182,6 +182,9 @@ try {
     }
     return { found: [...new Set(found)].slice(0, 12), words: (scene.innerText || '').split(/\\s+/).filter(Boolean).length };
   })()`;
+  // --fast waits are short: a transition or animation still running on the slide would make a box look cut off (code-diff folds
+  // its red lines away), so the check waits until the slide's finite ones have finished (endless ones never do), at most 5 s
+  const SETTLED = `(() => { const scene = document.querySelector('#stage > section.scene.is-active'); return !scene || !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && scene.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime)); })()`;
   for (const [index, slide] of slides.entries()) {
     if (onlySlides && !onlySlides.has(slide.name)) continue;
     const before = errors.length;
@@ -190,6 +193,7 @@ try {
     await wait(1600);
     for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await wait(900); }   // every click of the slide
     await wait(600);
+    if (fast) await waitFor(SETTLED, 5000);
     const still = await evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`);
     const layout = await evaluate(LAYOUT).catch(e => ({ found: ['layout check failed: ' + e.message] }));
     const fileName = String(index + 1).padStart(2, '0') + '-' + slide.name + '.png';
