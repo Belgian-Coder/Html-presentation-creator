@@ -197,6 +197,8 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them with a picture of the first slide, the time, the number of slides and what changed since the version before (*+2 slides*, *edited 3 slides (Agenda, Roadmap, …)*): **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
 
+**Compare with now** (on each version) lists that version's slides next to the ones you have now, matched by slide name: *added*, *removed*, *changed*, *moved* or *the same*, with pictures of both sides and the words added or taken out. **Bring back this slide** puts a removed or changed slide back (one undo step); **Restore all** brings back the whole version.
+
 ![Earlier versions](editor-versions.png)
 
 **Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing; once the field's value is in, it undoes the editor's last change. Typing that changed nothing (typed, then deleted or undone) leaves no step behind.
@@ -259,6 +261,8 @@ Press **S**, click the gear, or click **Settings** in the presenter view.
 | Use realized times as plan | Your rehearsal times become the plan |
 
 Real times are measured by the presenter view, so rehearse with **P** first. They live only in that window: **export them before you close it**.
+
+**Rehearsals.** Press **Rehearse** in the presenter view to record a run: the time per slide and per click (press it again to stop). The first time you open the presenter view it also asks whether to record every run. The last 5 runs are kept in this browser; **Settings › Rehearsals** (or **Slide › Rehearsals…** in the editor) shows each slide's plan next to them as small bars, the last run's time per click, and the clicks where *you moved on before it finished*. **Use my average times as the plan** writes the times into the file in the editor (Undo takes them back); in Settings it shows them. Booth mode and the audience window never record.
 
 **A good routine:**
 

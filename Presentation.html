@@ -2978,6 +2978,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .presenter-tools button:hover { border-color: var(--color-accent); }
 .presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
+.presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .85rem; color: var(--color-text); }
+.rehearse-ask span { flex: 1 1 200px; }
+.rehearse-ask button { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.rehearse-ask button:hover { border-color: var(--color-accent); }
+.rehearse-ask button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .presenter-label { font-family: var(--font-mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); margin-top: 6px; }
 .presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
 .presenter-cue { font-size: 1.15rem; color: var(--color-text-muted); line-height: 1.3; }
@@ -3246,6 +3253,29 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .estimate-list .realized-time.is-over-time { color: var(--color-rose); }
 .settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+/* ==== Rehearsals (Settings › Rehearsals and the editor's Rehearsals…, js 10 rehearsals): per slide the plan and the last runs as small bars ==== */
+.rehearsal-view { display: grid; gap: 10px; min-width: 0; }
+.rehearsal-view p { margin: 0; }
+.rehearsal-always { display: flex; align-items: center; gap: 8px; }
+.rehearsal-always input { width: auto; margin: 0; }
+.rehearsal-runs { margin: 0; padding-left: 1.6em; font-size: .85rem; color: var(--color-text-muted); }
+.rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
+.rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rehearsal-head b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.rehearsal-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rehearsal-head small { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-muted); white-space: nowrap; }
+.rehearsal-bar { display: grid; grid-template-columns: 1fr 3.6em; align-items: center; gap: 8px; font: .72rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-bar i { display: block; height: 6px; min-width: 2px; width: var(--bar, 0%); border-radius: 3px; background: var(--color-accent); }
+.rehearsal-bar.is-plan i { background: var(--color-text-muted); opacity: .45; }
+.rehearsal-bar.is-older i { opacity: .55; }
+.rehearsal-bar.is-over i { background: var(--color-rose); }
+.rehearsal-bar em { font-style: normal; text-align: right; }
+.rehearsal-clicks { font-size: .75rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.rehearsal-early { font-size: .78rem; color: var(--color-rose); }
+.rehearsal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rehearsal-numbers { padding: 8px 12px; border-radius: 8px; background: var(--color-background); font-size: .85rem; }
+.rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: .8rem; }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
 .settings-card button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
@@ -3609,6 +3639,30 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
+/* Earlier versions › Compare with now (17 editorVersions.renderCompare): then | now per slide, matched by name */
+.version-compare-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.version-compare-bar .editor-note { flex: 1 1 260px; margin: 0; }
+.version-compare-bar label { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; white-space: nowrap; }
+.version-compare { grid-column: 1 / -1; display: grid; gap: 8px; }
+.version-compare-head, .version-compare-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; }
+.version-compare-head { grid-column: 1 / -1; padding: 0 9px; }
+.version-compare-head b { font-family: var(--font-heading); font-size: .9rem; }
+.version-compare-row { padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.version-compare-row[data-status="same"] { padding: 4px 8px; }
+.version-compare-side { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.version-compare-side > span { font-size: .9rem; overflow-wrap: anywhere; }
+.version-compare-side > .is-missing { color: var(--color-text-muted); font-style: italic; }
+.version-compare-side .editor-thumb { width: 100%; max-width: 280px; }
+.version-compare-info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .85rem; }
+.version-compare-status { font: .72rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; color: var(--color-text-muted); }
+[data-status="added"] > .version-compare-info .version-compare-status { color: var(--color-teal); }
+[data-status="removed"] > .version-compare-info .version-compare-status { color: var(--color-rose); }
+[data-status="changed"] > .version-compare-info .version-compare-status { color: var(--color-accent-text, var(--color-accent)); }
+[data-status="moved"] > .version-compare-info .version-compare-status { color: var(--color-violet); }
+.version-compare-words { flex: 1 1 100%; display: grid; gap: 2px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.editor-template-grid .version-compare-row button, .editor-template-grid .version-compare-bar button { display: inline-flex; padding: 6px 14px; }
+.editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
+.editor-template-grid .rehearsal-always input, .version-compare-bar input { width: auto; margin: 0; accent-color: var(--color-accent); }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
@@ -6468,6 +6522,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       <section>
+        <h3 data-ui="rehearse.heading"></h3>
+        <div class="rehearsal-view" id="rehearsalView"></div>
+      </section>
+      <section>
         <h3 data-ui="settings.exportHeading"></h3>
         <p class="settings-note" id="realizedNote"></p>
         <div class="settings-actions">
@@ -7469,6 +7527,67 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "cmd.rehearsals": "Rehearsals…",
+  "versions.compare": "Compare with now",
+  "versions.compareTooltip": "Lists this version's slides next to the slides you have now: added, removed, changed, moved",
+  "versions.compareTitle": "{time} compared with now",
+  "versions.compareBack": "← All versions",
+  "versions.compareRestoreAll": "Restore all",
+  "versions.compareThen": "This version · {time}",
+  "versions.compareNow": "Now, in the editor",
+  "versions.compareSummary": "{changed} changed · {removed} removed · {added} added · {moved} moved · {same} the same",
+  "versions.compareShowSame": "Show the slides that are the same",
+  "versions.compareNoChange": "No slide differs from now.",
+  "versions.statusAdded": "added",
+  "versions.statusRemoved": "removed",
+  "versions.statusChanged": "changed",
+  "versions.statusMoved": "moved",
+  "versions.statusSame": "the same",
+  "versions.compareMovedFrom": "was slide {from}, now slide {to}",
+  "versions.compareNotThen": "not in this version",
+  "versions.compareNotNow": "not in the presentation now",
+  "versions.compareWordsAdded": "Added since: {words}",
+  "versions.compareWordsRemoved": "Taken out since: {words}",
+  "versions.compareLookOnly": "Same words: only the look, layout or animation changed.",
+  "versions.compareNotesChanged": "The speaker notes changed.",
+  "versions.bringBack": "Bring back this slide",
+  "versions.bringBackTooltip": "Puts this version's slide back into the presentation (one undo step)",
+  "versions.historyBringBack": "Bring back a slide",
+  "versions.broughtBack": "Brought back the slide “{slide}”. It is not saved yet: Undo takes it back.",
+  "rehearse.button": "Rehearse",
+  "rehearse.buttonTooltip": "Records this run with the time per slide and per click, to compare with your plan (Settings › Rehearsals)",
+  "rehearse.askText": "Keep a record of each run, to compare it with your time plan later?",
+  "rehearse.askYes": "Yes, record my runs",
+  "rehearse.askNo": "No",
+  "rehearse.started": "Rehearsal started: every slide and click is timed. Press Rehearse again to stop.",
+  "rehearse.kept": "Rehearsal kept: {slides} slides in {time}. Settings › Rehearsals compares it with your plan.",
+  "rehearse.tooShort": "Rehearsal stopped. It was too short to keep.",
+  "rehearse.heading": "Rehearsals",
+  "rehearse.title": "Rehearsals",
+  "rehearse.note": "Your last 5 runs in the presenter view, per slide: the plan (grey) and each run, newest last. A run is recorded while Rehearse is on in the presenter view, or every time when you allow it here.",
+  "rehearse.always": "Record every run in the presenter view",
+  "rehearse.none": "No rehearsals yet. Open the presenter view (P) and press Rehearse.",
+  "rehearse.today": "Today {time}",
+  "rehearse.runLine": "{when} · {kind} · {slides} slides · {time}",
+  "rehearse.kindRehearsal": "rehearsal",
+  "rehearse.kindRun": "run",
+  "rehearse.planLabel": "Plan",
+  "rehearse.summary": "plan {plan} · average {average}",
+  "rehearse.summaryNoRuns": "plan {plan}",
+  "rehearse.clicks": "Last run, per click: {times}",
+  "rehearse.clickStart": "start",
+  "rehearse.earlyStart": "You moved on before the slide finished coming in ({count} of {runs} runs).",
+  "rehearse.earlyClick": "Click {click}: you moved on before it finished ({count} of {runs} runs).",
+  "rehearse.usePlan": "Use my average times as the plan",
+  "rehearse.clear": "Delete the rehearsals",
+  "rehearse.confirmClear": "Delete every kept rehearsal of this presentation in this browser?",
+  "rehearse.noTimes": "No slide has a rehearsed time yet.",
+  "rehearse.planSame": "The plan already matches your average times.",
+  "rehearse.historyPlan": "Plan from rehearsals",
+  "rehearse.planWritten": "The planned time of {count} slides now follows your rehearsals. It is not saved yet: Undo takes it back.",
+  "rehearse.planNumbers": "Your average times. To make them the plan in the file, open the editor (E) and choose Rehearsals… in the Slide menu.",
+  "rehearse.useHere": "Use them in this browser",
+  "rehearse.usedHere": "The planned time of {count} slides changed in this browser.",
   "keys.search": "Find a slide privately (also Ctrl+F)",
   "qa.findButton": "Find",
   "qa.findTooltip": "Find a slide by its words and look at it privately before you show it (Ctrl+F or /)",
@@ -9415,6 +9534,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       interfaceTexts: 'interfaceTexts',
       booth: 'booth',
       captions: 'captions',
+      rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
+      rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
     },
     exportFilePrefix: 'presentation',                 // exported files are named presentation-time-plan-<date>.json etc.
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"
@@ -16164,6 +16285,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     enterScene(scene, showEndState);
     selfRunning.schedule();   // a slide that moves on by itself (below)
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
+    rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
   }
 
@@ -16259,10 +16381,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext() {
+    rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
     const next = nextSlideIndex(index);   // (-1: the end; skipped slides passed over)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
+    rehearsals.follow();
     updatePresenterView();
   }
 
@@ -16275,13 +16399,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const previous = index === mainSlideCount ? state.returnIndex : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
       if (previous >= 0) goToSlide(previous, true);
     }
+    rehearsals.follow();
     updatePresenterView();
   }
 
   /** Returns true when the current slide used the Next click itself. */
   function advanceWithinScene(scene) {
     const behaviour = behaviourOf(scene);
-    if (behaviour.next && !brokenScenes.has(scene) && runSafely(slideLabel(scene, 'next'), () => behaviour.next(scene), false)) { selfRunning.schedule(); return true; }   // (its own click: the wait starts again)
+    if (behaviour.next && !brokenScenes.has(scene) && runSafely(slideLabel(scene, 'next'), () => behaviour.next(scene), false)) { selfRunning.schedule(); rehearsals.ownClick(); return true; }   // (its own click: the wait starts again)
     if (state.step >= stepsOf(scene)) return false;
     state.step++;
     showCurrentStep(scene);
@@ -16299,6 +16424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function goToStep(step) {
     state.step = step;
     showCurrentStep(currentScene());
+    rehearsals.follow();
     updatePresenterView();
   }
 
@@ -17107,6 +17233,292 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
+     Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
+     Rehearse is on, or on every run once you said yes to "Keep a record of each run?" (asked once; Settings ›
+     Rehearsals changes it). The time is the presenter timer's, so a pause does not count. The last 5 runs per deck stay
+     in this browser (localStorage, by slide name). A Next pressed while the slide still moved (deckSettled, section 7)
+     is noted on that click: "you moved on before it finished". Settings › Rehearsals and the editor's Rehearsals… show
+     the runs next to the plan; "Use my average times as the plan" writes data-estimate in the editor (one undo step),
+     elsewhere it shows the numbers. The navigation (section 8) calls beforeNext, ownClick and follow. */
+  const rehearsals = {
+    keep: 5,
+    minimumMs: 5000,      // a shorter run is not kept
+    run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks] } } }
+    rehearsing: false,    // Rehearse is on (presenter view)
+    place: null,          // what is being timed now: { name, step, click, sinceMs }
+
+    /** The kept runs, oldest first. */
+    saved() {
+      const list = storage.read(CONFIG.storageKeys.rehearsals);
+      return Array.isArray(list) ? list.filter(run => run && run.slides && typeof run.slides === 'object') : [];
+    },
+    /** 'yes', 'no' or null (not asked yet): record every run in the presenter view. */
+    recordAlways() { return storage.read(CONFIG.storageKeys.rehearseAlways); },
+    /** Record every run (yes) or only while Rehearse is on (no); a run starts or ends at once. */
+    setRecordAlways(on) {
+      storage.write(CONFIG.storageKeys.rehearseAlways, on ? 'yes' : 'no');
+      if (on && !this.run) this.start('run');   // (does nothing outside the presenter view)
+      if (!on && this.run && !this.rehearsing) this.stop();
+    },
+    /** True where a run may be recorded: the presenter view, not booth mode, not the editor. */
+    allowed() {
+      return !sync.isAudience && !!presenter.panel && !editorIsOpen() && !(typeof boothMode !== 'undefined' && boothMode.on);
+    },
+    /** Starts recording a run ('rehearsal' or 'run') from the slide and click shown now. */
+    start(kind) {
+      if (!this.allowed() || !currentScene()) return;
+      this.run = { at: Date.now(), kind, slides: {} };
+      this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs() };
+    },
+    /** The record of one slide in the run being recorded. */
+    slideOf(name) {
+      if (!hasOwn(this.run.slides, name)) this.run.slides[name] = { ms: 0, steps: [], early: [] };
+      return this.run.slides[name];
+    },
+    /** Adds the time since the last change to the slide and click being timed. */
+    book() {
+      if (!this.run || !this.place) return;
+      const now = presenterTimer.elapsedMs();
+      const ms = Math.max(0, now - this.place.sinceMs);
+      this.place.sinceMs = now;
+      if (!ms) return;
+      const slide = this.slideOf(this.place.name);
+      slide.ms += ms;
+      while (slide.steps.length <= this.place.click) slide.steps.push(0);
+      slide.steps[this.place.click] += ms;
+    },
+    /** Before a Next: a click while the slide still moves is noted on the click being timed. */
+    beforeNext() {
+      if (!this.run || !this.place) return;
+      if (!this.allowed()) { this.stop(false); return; }
+      if (deckSettled()) return;
+      const slide = this.slideOf(this.place.name);
+      if (!slide.early.includes(this.place.click)) slide.early.push(this.place.click);
+    },
+    /** The slide's own script took a click (section 8): the next click is timed from now. */
+    ownClick() {
+      if (!this.run || !this.place) return;
+      this.book();
+      this.place.click++;
+    },
+    /** After any move (another slide or another click): the time so far goes to what was shown before. */
+    follow() {
+      if (!this.run || !this.place) return;
+      if (!this.allowed()) { this.stop(false); return; }
+      const scene = currentScene();
+      if (!scene || (scene.dataset.name === this.place.name && state.step === this.place.step)) return;
+      this.book();
+      this.place.name = scene.dataset.name;
+      this.place.step = this.place.click = state.step;
+    },
+    /** Ends the run being recorded and keeps it (the last 5) when it is long enough; keep false drops it. The kept run, or null. */
+    stop(keep) {
+      if (!this.run) return null;
+      if (keep !== false) this.book();
+      const run = this.run;
+      this.run = null;
+      this.place = null;
+      if (keep === false) { this.rehearsing = false; this.renderButton(); return null; }
+      const slides = {};
+      Object.keys(run.slides).forEach(name => {
+        const slide = run.slides[name];
+        if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice() };
+      });
+      const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
+      if (totalMs < this.minimumMs) return null;
+      const kept = { at: run.at, kind: run.kind, totalMs, slides };
+      const list = this.saved().concat([kept]);
+      storage.write(CONFIG.storageKeys.rehearsals, list.slice(-this.keep));
+      return kept;
+    },
+    /** Rehearse (presenter view): on starts a rehearsal from here, off keeps it. */
+    toggle() {
+      if (this.rehearsing) {
+        this.rehearsing = false;
+        const kept = this.stop();
+        showToast(kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort'));
+        if (this.recordAlways() === 'yes') this.start('run');
+      } else {
+        this.stop();   // (a run recorded on its own so far is kept as it is)
+        this.start('rehearsal');
+        this.rehearsing = !!this.run;
+        if (this.rehearsing) showToast(ui('rehearse.started'));
+      }
+      this.renderButton();
+    },
+    /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */
+    renderButton() {
+      const button = presenter.panel && presenter.panel.querySelector('.presenter-rehearse');
+      if (!button) return;
+      button.classList.toggle('is-on', this.rehearsing);
+      button.setAttribute('aria-pressed', String(this.rehearsing));
+    },
+    /** The presenter view opened: a run is recorded when you said yes once. */
+    onPresenterOpen() {
+      if (!this.run && this.recordAlways() === 'yes') this.start('run');
+      this.renderButton();
+    },
+    /** The presenter view closes (or the page is left): the run so far is kept. */
+    onPresenterClose() {
+      this.rehearsing = false;
+      this.stop();
+    },
+    /** The presenter timer is reset (`reset` does it): the run so far is kept first, then a new one starts. */
+    onTimerReset(reset) {
+      const kind = this.run && this.run.kind;
+      this.stop();
+      reset();
+      if (kind) this.start(kind);
+    },
+
+    /** The slides of the plan: the editor's (inEditor, while it is open) or the shown deck's, without backup slides. */
+    slideList(inEditor) {
+      if (inEditor && editorIsOpen()) {
+        return editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')).map((scene, index) => ({
+          name: scene.getAttribute('data-name') || '', number: index + 1,
+          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: parseInt(scene.getAttribute('data-estimate'), 10) || 0 }));
+      }
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
+    },
+    /** Average seconds per slide name over the runs that spent a second or more on it, rounded to 5 seconds. */
+    averages(runs) {
+      const times = {};
+      runs.forEach(run => Object.keys(run.slides).forEach(name => {
+        const ms = Number(run.slides[name].ms);
+        if (ms >= 1000) (times[name] = times[name] || []).push(ms);
+      }));
+      const result = {};
+      Object.keys(times).forEach(name => {
+        const mean = times[name].reduce((sum, ms) => sum + ms, 0) / times[name].length;
+        result[name] = Math.max(5, Math.round(mean / 5000) * 5);
+      });
+      return result;
+    },
+    /** "Today 14:32" or "2026-11-20 16:40". */
+    whenText(at) {
+      const date = new Date(at), pad = number => String(number).padStart(2, '0');
+      if (date.toDateString() === new Date().toDateString()) return ui('rehearse.today', { time: formatClockTime(date) });
+      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + formatClockTime(date);
+    },
+    /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs, then per slide the plan
+        and each run as a bar, the last run's time per click and the clicks pressed before the slide had finished. */
+    renderView(box, inEditor) {
+      if (!box) return;
+      const runs = this.saved();
+      const slides = this.slideList(inEditor);
+      const noteClass = inEditor ? 'editor-note' : 'settings-note';
+      box.innerHTML = '';
+      const add = (parent, tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        parent.appendChild(node);
+        return node;
+      };
+      add(box, 'p', noteClass, ui('rehearse.note'));
+      const always = add(box, 'label', 'rehearsal-always');
+      const checkbox = add(always, 'input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = this.recordAlways() === 'yes';
+      checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
+      add(always, 'span', '', ui('rehearse.always'));
+      if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); return; }
+      const runList = add(box, 'ol', 'rehearsal-runs');
+      runs.forEach(run => add(runList, 'li', '', ui('rehearse.runLine', { when: this.whenText(run.at), kind: ui(run.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'),
+        slides: Object.keys(run.slides).length, time: formatMinutesSeconds((Number(run.totalMs) || 0) / 1000) })));
+      const averages = this.averages(runs);
+      const listed = new Set(slides.map(slide => slide.name));
+      const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
+      const grid = add(box, 'div', 'rehearsal-slides');
+      slides.forEach(slide => {
+        const card = add(grid, 'div', 'rehearsal-slide');
+        card.dataset.name = slide.name;
+        const head = add(card, 'div', 'rehearsal-head');
+        add(head, 'b', '', String(slide.number));
+        add(head, 'span', '', slide.title).title = slide.title;
+        const plan = formatMinutesSeconds(slide.planSeconds);
+        add(head, 'small', '', hasOwn(averages, slide.name) ? ui('rehearse.summary', { plan, average: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.summaryNoRuns', { plan }));
+        const bar = (ms, classes, label) => {
+          const row = add(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
+          row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
+          add(row, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
+          add(row, 'em', '', formatMinutesSeconds(ms / 1000));
+        };
+        bar(slide.planSeconds * 1000, ['is-plan'], ui('rehearse.planLabel'));
+        const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
+        timed.forEach(({ run, slide: entry }, index) => {
+          const over = slide.planSeconds > 0 && entry.ms > slide.planSeconds * 1000 + CONFIG.pace.slideMarginMs;
+          bar(Number(entry.ms) || 0, [index < timed.length - 1 ? 'is-older' : '', over ? 'is-over' : ''], this.whenText(run.at));
+        });
+        const last = timed.length ? timed[timed.length - 1].slide : null;
+        if (last && Array.isArray(last.steps) && last.steps.length > 1) {
+          const clickTime = ms => (ms < 10000 ? (ms / 1000).toFixed(1) + ' s' : formatMinutesSeconds(ms / 1000));   // (a click is often a few seconds)
+          const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + clickTime(Number(ms) || 0)).join(' · ');
+          add(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times }));
+        }
+        const early = new Map();
+        timed.forEach(({ slide: entry }) => (Array.isArray(entry.early) ? entry.early : []).forEach(click => early.set(click, (early.get(click) || 0) + 1)));
+        Array.from(early.keys()).sort((a, b) => a - b).forEach(click => {
+          add(card, 'p', 'rehearsal-early', ui(click ? 'rehearse.earlyClick' : 'rehearse.earlyStart', { click, count: early.get(click), runs: timed.length }));
+        });
+      });
+      const actions = add(box, 'div', 'rehearsal-actions');
+      const usePlan = add(actions, 'button', '', ui('rehearse.usePlan'));
+      usePlan.type = 'button';
+      usePlan.dataset.rehearsal = 'plan';
+      usePlan.addEventListener('click', () => this.usePlan(box, inEditor));
+      const clear = add(actions, 'button', '', ui('rehearse.clear'));
+      clear.type = 'button';
+      clear.dataset.rehearsal = 'clear';
+      clear.addEventListener('click', () => {
+        if (!askToConfirm(ui('rehearse.confirmClear'))) return;
+        storage.write(CONFIG.storageKeys.rehearsals, null);
+        this.renderView(box, inEditor);
+      });
+      add(box, 'div', 'rehearsal-numbers').hidden = true;
+    },
+    /** "Use my average times as the plan": in the editor data-estimate of each slide (ONE undo step); elsewhere the
+        numbers, with a button that uses them in this browser (the time plan of Settings). */
+    usePlan(box, inEditor) {
+      const averages = this.averages(this.saved());
+      const slides = this.slideList(inEditor).filter(slide => hasOwn(averages, slide.name));
+      if (!slides.length) { showToast(ui('rehearse.noTimes')); return; }
+      if (inEditor && editorIsOpen()) {
+        const changing = editor.modelScenes().filter(scene => hasOwn(averages, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(averages[scene.getAttribute('data-name')]));
+        if (!changing.length) { showToast(ui('rehearse.planSame')); return; }
+        editor.nextLabel = ui('rehearse.historyPlan');
+        try {
+          editor.edit(() => changing.forEach(scene => {
+            scene.setAttribute('data-estimate', String(averages[scene.getAttribute('data-name')]));
+            editor.changedNodes.add(scene);
+          }));
+        } finally {
+          editor.nextLabel = null;
+        }
+        showToast(ui('rehearse.planWritten', { count: changing.length }));
+        this.renderView(box, true);
+        return;
+      }
+      const numbers = box.querySelector('.rehearsal-numbers');
+      numbers.innerHTML = '<p></p><ul></ul><button type="button" data-rehearsal="here"></button>';
+      numbers.querySelector('p').textContent = ui('rehearse.planNumbers');
+      slides.forEach(slide => {
+        const item = document.createElement('li');
+        item.textContent = slide.number + '. ' + slide.title + ' · ' + formatMinutesSeconds(averages[slide.name]);
+        numbers.querySelector('ul').appendChild(item);
+      });
+      numbers.querySelector('button').textContent = ui('rehearse.useHere');
+      numbers.querySelector('button').addEventListener('click', () => {
+        showToast(ui('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
+        if (settingsPanel.isOpen()) settingsPanel.render();
+        updatePresenterView();
+      });
+      numbers.hidden = false;
+    },
+  };
+  window.addEventListener('pagehide', () => rehearsals.onPresenterClose());   // (a run being recorded is kept when the page is left)
+
   /** "07:42" */
   function formatDuration(ms) {
     const totalSeconds = Math.floor(ms / 1000);
@@ -17541,6 +17953,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="presenter-tools">' +
           '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
           '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
+          '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
           '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
           '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip"></button>' +
           '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
@@ -17624,8 +18037,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-reset', () => {
       const hasRealizedTimes = presenterTimer.initialized && scenes.some((scene, index) => paceTracker.spentOn(index) >= 1000);
       if (hasRealizedTimes && !askToConfirm(ui('confirm.resetTimer'))) return;
-      presenterTimer.reset();
+      rehearsals.onTimerReset(() => presenterTimer.reset());   // (a run being recorded is kept; a new one starts)
     });
+    onToolClick('.presenter-rehearse', () => rehearsals.toggle());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
@@ -17640,6 +18054,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     checkRow.setUp(panel);
     imageSwaps.setUpDropping(panel);
     slidesDrawer.setUp(panel);
+    askToRecordRuns(panel);
+    rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
 
     presenter.refreshTimer = setInterval(() => {
       panel.querySelector('.presenter-timer').textContent = formatDuration(presenterTimer.elapsedMs());
@@ -17649,6 +18065,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }, CONFIG.presenter.refreshMs);
     fitStageToWindow();
     updatePresenterView();
+  }
+
+  /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
+  function askToRecordRuns(panel) {
+    if (rehearsals.recordAlways() !== null) return;
+    const ask = document.createElement('div');
+    ask.className = 'rehearse-ask';
+    ask.innerHTML = '<span></span><button type="button" data-answer="yes"></button><button type="button" data-answer="no"></button>';
+    ask.querySelector('span').textContent = ui('rehearse.askText');
+    ask.querySelector('[data-answer="yes"]').textContent = ui('rehearse.askYes');
+    ask.querySelector('[data-answer="no"]').textContent = ui('rehearse.askNo');
+    ask.addEventListener('click', event => {
+      const button = event.target.closest('button[data-answer]');
+      if (!button) return;
+      rehearsals.setRecordAlways(button.dataset.answer === 'yes');
+      ask.remove();   // (the keyboard goes back to the slides)
+    });
+    panel.querySelector('.presenter-tools').after(ask);
   }
 
   /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */
@@ -17676,6 +18110,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clearInterval(presenter.refreshTimer);
     presenter.refreshTimer = null;
     qaPreview.returnTo = null;   // (the private search and its way back end with the view, section 11b)
+    rehearsals.onPresenterClose();   // a run being recorded is kept (section 10)
     deck.insertBefore(stage, presenter.panel);
     presenter.panel.remove();
     presenter.panel = null;
@@ -19013,6 +19448,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderSource();
       this.renderSpotlight();
       this.renderBoothAndCaptions();
+      runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
     },
     renderBoothAndCaptions() {
       byId('boothSeconds').value = boothMode.settings().slideSeconds;
@@ -20494,12 +20930,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const row = document.createElement('div');
         row.className = 'editor-version';
         row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
-          '<button data-version="restore"></button><button data-version="download"></button>';
+          '<button data-version="compare"></button><button data-version="restore"></button><button data-version="download"></button>';
         row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
         const change = this.changeText(meta, entries[number + 1]);   // (compared with the next older version)
         row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (number === entries.length - 1 && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
         row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
         row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
+        row.querySelector('[data-version="compare"]').textContent = ui('versions.compare');
+        row.querySelector('[data-version="compare"]').title = ui('versions.compareTooltip');
+        row.querySelector('[data-version="compare"]').addEventListener('click', () => this.compare(meta));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
         list.appendChild(row);
@@ -20563,7 +21002,282 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.restore(step);
       showToast(ui('editor.versionsRestored', { time: this.timeLabel(meta.at) }));
     },
+
+    /* ---- Compare with now: a version's slides next to the editor's, matched by data-name (added, removed, changed,
+       moved, the same), still pictures of both sides (drawn when they scroll into view), the words added and taken
+       out; Bring back this slide puts one slide of the version back (ONE undo step), Restore all is restore() ---- */
+    comparing: null,      // { meta, other (the version's parsed document), assets, showSame }
+    pendingPictures: new WeakMap(),   // picture box -> [slide, assets]: drawn once it scrolls into view
+    /** Compare with now: reads the version, then shows the comparison in the same window. */
+    async compare(meta) {
+      const html = await this.load(meta);
+      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
+      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
+      editorCanvas.finishTyping();
+      this.comparing = { meta, other, assets: readAssetsOf(other), showSame: false };
+      this.renderCompare();
+    },
+    /** The slides of the version (then) and of the editor (now), matched by name, in the order of now; a removed slide
+        follows the slide it followed then: [{ status: 'added' | 'removed' | 'changed' | 'moved' | 'same', then, now, moved }]. */
+    compareRows(thenScenes, nowScenes) {
+      const nameOf = scene => scene.getAttribute('data-name') || '';
+      const thenByName = new Map(thenScenes.map(scene => [nameOf(scene), scene]));
+      const nowNames = new Set(nowScenes.map(nameOf));
+      const inOrder = this.longestCommonOrder(thenScenes.map(nameOf).filter(name => nowNames.has(name)), nowScenes.map(nameOf).filter(name => thenByName.has(name)));
+      const removedAfter = new Map();   // the slide before it then (one that is still there) -> the removed slides; '' at the start
+      let anchor = '';
+      thenScenes.forEach(scene => {
+        if (nowNames.has(nameOf(scene))) { anchor = nameOf(scene); return; }
+        if (!removedAfter.has(anchor)) removedAfter.set(anchor, []);
+        removedAfter.get(anchor).push(scene);
+      });
+      const rows = [];
+      const addRemoved = key => (removedAfter.get(key) || []).forEach(scene => rows.push({ status: 'removed', then: scene, now: null, moved: false }));
+      addRemoved('');
+      nowScenes.forEach(scene => {
+        const then = thenByName.get(nameOf(scene));
+        if (!then) { rows.push({ status: 'added', then: null, now: scene, moved: false }); return; }
+        const moved = !inOrder.has(nameOf(scene));
+        const changed = then.outerHTML !== scene.outerHTML;
+        rows.push({ status: changed ? 'changed' : moved ? 'moved' : 'same', then, now: scene, moved });
+        addRemoved(nameOf(scene));
+      });
+      return rows;
+    },
+    /** The names of both lists that keep their order (a longest common subsequence): the others moved. */
+    longestCommonOrder(first, second) {
+      const table = Array.from({ length: first.length + 1 }, () => new Array(second.length + 1).fill(0));
+      for (let i = first.length - 1; i >= 0; i--) {
+        for (let j = second.length - 1; j >= 0; j--) table[i][j] = first[i] === second[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+      }
+      const kept = new Set();
+      for (let i = 0, j = 0; i < first.length && j < second.length;) {
+        if (first[i] === second[j]) { kept.add(first[i]); i++; j++; } else if (table[i + 1][j] >= table[i][j + 1]) i++; else j++;
+      }
+      return kept;
+    },
+    /** The words added and taken out between two states of a slide (its notes apart), and whether its notes changed. */
+    wordChanges(then, now) {
+      const words = scene => {
+        const copy = scene.cloneNode(true);
+        copy.querySelectorAll('.speaker-notes, script, style').forEach(node => node.remove());
+        return (copy.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’%-]*/gu) || []);
+      };
+      const without = (list, taken) => {
+        const left = new Map();
+        taken.forEach(word => left.set(word, (left.get(word) || 0) + 1));
+        return list.filter(word => { if (left.get(word) > 0) { left.set(word, left.get(word) - 1); return false; } return true; });
+      };
+      const notes = scene => { const block = scene.querySelector('.speaker-notes'); return block ? block.textContent.replace(/\s+/g, ' ').trim() : ''; };
+      const thenWords = words(then), nowWords = words(now);
+      return { added: without(nowWords, thenWords), removed: without(thenWords, nowWords), notes: notes(then) !== notes(now) };
+    },
+    /** "word word word …": at most 14 words. */
+    wordList(words) { return words.slice(0, 14).join(' ') + (words.length > 14 ? ' …' : ''); },
+    /** The comparison window: a bar (back, summary, Show the same, Restore all), the two headings, one row a slide. */
+    renderCompare() {
+      const { meta, other, assets, showSame } = this.comparing;
+      const card = editor.element.querySelector('.editor-dialog-card');
+      const scrolled = !editor.element.querySelector('.editor-dialog').hidden && card.querySelector('.version-compare') ? card.scrollTop : 0;   // (after Bring back: the same place)
+      const dialog = editor.openDialog(ui('versions.compareTitle', { time: this.timeLabel(meta.at) }), { done: true });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const thenScenes = Array.from(other.querySelectorAll('#stage > section.scene'));
+      const nowScenes = editor.modelScenes();
+      const rows = this.compareRows(thenScenes, nowScenes);
+      const counts = { changed: 0, removed: 0, added: 0, moved: 0, same: 0 };
+      rows.forEach(row => { counts[row.status]++; });
+      const bar = document.createElement('div');
+      bar.className = 'version-compare-bar';
+      bar.innerHTML = '<button data-compare="back"></button><p class="editor-note"></p><label><input type="checkbox" data-compare="same"> <span></span></label><button data-compare="restore"></button>';
+      bar.querySelector('[data-compare="back"]').textContent = ui('versions.compareBack');
+      bar.querySelector('.editor-note').textContent = counts.changed + counts.removed + counts.added + counts.moved ? ui('versions.compareSummary', counts) : ui('versions.compareNoChange');
+      bar.querySelector('label span').textContent = ui('versions.compareShowSame');
+      bar.querySelector('[data-compare="same"]').checked = showSame;
+      bar.querySelector('[data-compare="restore"]').textContent = ui('versions.compareRestoreAll');
+      bar.querySelector('[data-compare="back"]').addEventListener('click', () => { this.comparing = null; this.open(); });
+      bar.querySelector('[data-compare="same"]').addEventListener('change', event => { this.comparing.showSame = event.target.checked; this.renderCompare(); });
+      bar.querySelector('[data-compare="restore"]').addEventListener('click', () => { this.comparing = null; this.restore(meta); });
+      const head = document.createElement('div');
+      head.className = 'version-compare-head';
+      head.innerHTML = '<b></b><b></b>';
+      head.children[0].textContent = ui('versions.compareThen', { time: this.timeLabel(meta.at) });
+      head.children[1].textContent = ui('versions.compareNow');
+      const list = document.createElement('div');
+      list.className = 'version-compare';
+      const nowAssets = editor.modelAssets();
+      rows.forEach(row => { if (row.status !== 'same' || showSame) list.appendChild(this.compareRow(row, thenScenes, nowScenes, assets, nowAssets)); });
+      grid.append(bar, head, list);
+      scaleThumbnails(list);
+      this.drawPicturesInView(list);
+      if (scrolled) card.scrollTop = scrolled;
+    },
+    /** One row of the comparison: the slide then | now (a still picture for a changed, removed or added slide), its
+        status, the words that changed, and Bring back this slide for a removed or changed one. */
+    compareRow(row, thenScenes, nowScenes, thenAssets, nowAssets) {
+      const element = document.createElement('div');
+      element.className = 'version-compare-row';
+      element.dataset.status = row.status;
+      element.dataset.name = (row.then || row.now).getAttribute('data-name') || '';
+      const pictured = row.status !== 'same' && row.status !== 'moved';
+      const side = (scene, list, assets, missingKey) => {
+        const box = document.createElement('div');
+        box.className = 'version-compare-side';
+        if (scene && pictured) {
+          box.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>';
+          this.pendingPictures.set(box.firstChild, [scene, assets]);
+        }
+        const label = document.createElement('span');
+        label.textContent = scene ? (list.indexOf(scene) + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name') || '') : ui(missingKey);
+        if (!scene) label.className = 'is-missing';
+        box.appendChild(label);
+        return box;
+      };
+      element.append(side(row.then, thenScenes, thenAssets, 'versions.compareNotThen'), side(row.now, nowScenes, nowAssets, 'versions.compareNotNow'));
+      const info = document.createElement('div');
+      info.className = 'version-compare-info';
+      const status = document.createElement('em');
+      status.className = 'version-compare-status';
+      status.textContent = ui('versions.status' + row.status.charAt(0).toUpperCase() + row.status.slice(1));
+      info.appendChild(status);
+      if (row.moved) {
+        const moved = document.createElement('span');
+        moved.textContent = (row.status === 'changed' ? ui('versions.statusMoved') + ': ' : '') + ui('versions.compareMovedFrom', { from: thenScenes.indexOf(row.then) + 1, to: nowScenes.indexOf(row.now) + 1 });
+        info.appendChild(moved);
+      }
+      if (row.status === 'changed') {
+        const change = this.wordChanges(row.then, row.now);
+        const words = document.createElement('div');
+        words.className = 'version-compare-words';
+        const line = text => { const item = document.createElement('span'); item.textContent = text; words.appendChild(item); };
+        if (change.added.length) line(ui('versions.compareWordsAdded', { words: this.wordList(change.added) }));
+        if (change.removed.length) line(ui('versions.compareWordsRemoved', { words: this.wordList(change.removed) }));
+        if (!change.added.length && !change.removed.length && !change.notes) line(ui('versions.compareLookOnly'));
+        if (change.notes) line(ui('versions.compareNotesChanged'));
+        info.appendChild(words);
+      }
+      if (row.status === 'changed' || row.status === 'removed') {
+        const button = document.createElement('button');
+        button.dataset.compare = 'bring-back';
+        button.textContent = ui('versions.bringBack');
+        button.title = ui('versions.bringBackTooltip');
+        button.addEventListener('click', () => this.bringBack(row.then));
+        info.appendChild(button);
+      }
+      element.appendChild(info);
+      return element;
+    },
+    /** The still pictures of the comparison are drawn only when they scroll into view (a long deck stays quick). */
+    drawPicturesInView(list) {
+      const draw = box => {
+        const job = this.pendingPictures.get(box);
+        if (!job) return;
+        this.pendingPictures.delete(box);
+        runSafely('version picture', () => box.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(job[0], job[1])));
+      };
+      const boxes = Array.from(list.querySelectorAll('.editor-thumb'));
+      if (typeof IntersectionObserver !== 'function') { boxes.forEach(draw); return; }
+      const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        draw(entry.target);
+      }), { rootMargin: '300px 0px' });
+      boxes.forEach(box => observer.observe(box));
+    },
+    /** Bring back this slide: the version's slide goes into the presentation as ONE undo step. A changed slide takes the
+        place of today's; a removed one comes back after the slide it followed then (or before the one after it, or at
+        the end of the talk). Its pictures and animations come along. */
+    bringBack(thenScene) {
+      const thenScenes = Array.from(this.comparing.other.querySelectorAll('#stage > section.scene'));
+      const name = thenScene.getAttribute('data-name');
+      const nowByName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
+      const current = nowByName.get(name);
+      const at = thenScenes.indexOf(thenScene);
+      const before = thenScenes.slice(0, at).reverse().map(scene => nowByName.get(scene.getAttribute('data-name'))).find(Boolean);
+      const after = thenScenes.slice(at + 1).map(scene => nowByName.get(scene.getAttribute('data-name'))).find(Boolean);
+      editorCanvas.finishTyping();
+      let scene = null;
+      editor.nextLabel = ui('versions.historyBringBack');
+      try {
+        editor.edit(() => {
+          scene = editor.model.importNode(thenScene, true);
+          this.bringAlong(scene, current);
+          if (current) current.replaceWith(scene);
+          else this.placeSlide(scene, before, after);
+          editor.changedNodes.add(scene);
+        }, { render: false });
+      } finally {
+        editor.nextLabel = null;
+      }
+      editor.select(scene);
+      showToast(ui('versions.broughtBack', { slide: scene.getAttribute('data-title') || name }));
+      this.renderCompare();
+    },
+    /** Puts a slide into the editor's stage with its banner line: after `before`, else before `after`, else at the end. */
+    placeSlide(scene, before, after) {
+      const model = editor.model;
+      let parent = editor.modelStage(), anchor = editor.endOfSlidesMarker();
+      if (before) { parent = before.parentNode; anchor = before.nextSibling; }
+      else if (after) {
+        parent = after.parentNode;
+        anchor = after;   // (before its banner line and the white space around it)
+        const isBannerOrSpace = node => node && ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.data.trim()));
+        while (isBannerOrSpace(anchor.previousSibling)) anchor = anchor.previousSibling;
+      }
+      parent.insertBefore(model.createTextNode('\n\n  '), anchor);
+      parent.insertBefore(model.createComment(' ==================== SLIDE ' + scene.getAttribute('data-name') + ' ==================== '), anchor);
+      parent.insertBefore(model.createTextNode('\n  '), anchor);
+      parent.insertBefore(scene, anchor);
+    },
+    /** What a brought-back slide needs here: its pictures and animations from the version (when they are missing or
+        differ here), ids that are free here, and links only to slides that are here. */
+    bringAlong(scene, current) {
+      const other = this.comparing.other, thenAssets = this.comparing.assets;
+      const assets = editor.modelAssets(), definitions = editor.animations();
+      const block = other.getElementById('deckAnimations');
+      const thenAnimations = parseJsonOr(block && block.textContent, {}) || {};
+      let assetsChanged = false, animationsChanged = false;
+      [scene, ...scene.querySelectorAll('*')].forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => {
+        const path = node.getAttribute(attribute);
+        if (!path || !hasOwn(thenAssets, path) || assets[path] === thenAssets[path]) return;
+        const name = hasOwn(assets, path) ? addAsset(assets, thenAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
+        assets[name] = thenAssets[path];
+        node.setAttribute(attribute, name);
+        assetsChanged = true;
+      }));
+      [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => {
+        const name = node.getAttribute('data-animation');
+        if (!name || !hasOwn(thenAnimations, name)) return;
+        let target = name;
+        for (let n = 2; hasOwn(definitions, target) && JSON.stringify(definitions[target]) !== JSON.stringify(thenAnimations[name]); n++) target = name + '-' + n;
+        if (!hasOwn(definitions, target)) { definitions[target] = thenAnimations[name]; animationsChanged = true; }
+        node.setAttribute('data-animation', target);
+      });
+      scene.querySelectorAll('[id]').forEach(node => {
+        const taken = editor.model.getElementById(node.id);
+        if (taken && !(current && current.contains(taken))) node.removeAttribute('id');   // (ids stay unique)
+      });
+      const names = new Set(editor.modelScenes().map(slide => slide.getAttribute('data-name')).concat([scene.getAttribute('data-name')]));
+      [scene, ...scene.querySelectorAll('[data-goto], [data-until]')].forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
+        const target = node.getAttribute(attribute);
+        if (target !== null && target !== '' && !names.has(target)) node.removeAttribute(attribute);
+      }));
+      if (assetsChanged) writeAssetsOf(editor.model, assets);
+      if (animationsChanged) editor.saveAnimations(definitions);
+    },
   };
+
+  /** The editor's Rehearsals… (Slide menu): the Rehearsals view (section 10 rehearsals) in the editor's window, where
+      "Use my average times as the plan" writes each slide's planned time (one undo step). */
+  function openRehearsalsInEditor() {
+    const dialog = editor.openDialog(ui('rehearse.title'), { done: true });
+    const grid = dialog.querySelector('.editor-template-grid');
+    grid.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'rehearsal-view';
+    grid.appendChild(box);
+    rehearsals.renderView(box, true);
+  }
 
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
   function fileFingerprint() {
@@ -32185,6 +32899,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
+    ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorTour.start(true)],
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
