@@ -219,7 +219,7 @@ try {
       still = (await stateNow()) === before ? still + 1 : 0;
     }
     report.presentingOrder = seen;
-    const skipped = slides.filter(slide => !seen.includes(slide.name)).map(slide => slide.name);
+    const skipped = slides.filter(slide => !seen.includes(slide.name) && !slide.name.startsWith('template-')).map(slide => slide.name);   // (layouts are not part of the talk: --templates checks them one by one above)
     report.notShownWhenPresenting = skipped;
   }
   // the editor opens (E) without errors, and shows the slides
