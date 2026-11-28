@@ -9,6 +9,7 @@
 //
 //   node render_check.mjs <file.html> [outDir] [--slide NAME] [--templates] [--width 1600 --height 900]
 //   --templates: the slide templates (+ Slide layouts) are checked too, after the slides (?templates=1)
+//   --slide a,b: only those slides (names, comma-separated)   --fast: shorter waits, no walk with Next (quick check while working)
 //
 // Node 22+ (built-in WebSocket), Chrome or Edge installed (CHROME_PATH to choose). Nothing else, no npm packages.
 // Writes <outDir>/NN-name.png and <outDir>/report.json; prints a summary; exit code 1 when there are problems.
@@ -28,6 +29,9 @@ import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : fallback; };
 const onlySlide = flag('--slide', null);
+const onlySlides = onlySlide ? new Set(onlySlide.split(',')) : null;   // --slide a,b,c: only these
+const fast = args.includes('--fast'); if (fast) args.splice(args.indexOf('--fast'), 1);   // shorter waits; skips the walk with Next
+const wait = ms => sleep(fast ? Math.round(ms * .45) : ms);
 const withTemplates = args.includes('--templates'); if (withTemplates) args.splice(args.indexOf('--templates'), 1);
 const width = Number(flag('--width', 1600)), height = Number(flag('--height', 900));
 const [file, outArg] = args;
@@ -179,13 +183,13 @@ try {
     return { found: [...new Set(found)].slice(0, 12), words: (scene.innerText || '').split(/\\s+/).filter(Boolean).length };
   })()`;
   for (const [index, slide] of slides.entries()) {
-    if (onlySlide && slide.name !== onlySlide) continue;
+    if (onlySlides && !onlySlides.has(slide.name)) continue;
     const before = errors.length;
     await evaluate(`location.hash = ${JSON.stringify(slide.name)}; true`);
     const shown = await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(slide.name)}`, 5000);
-    await sleep(1600);
-    for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await sleep(900); }   // every click of the slide
-    await sleep(600);
+    await wait(1600);
+    for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await wait(900); }   // every click of the slide
+    await wait(600);
     const still = await evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`);
     const layout = await evaluate(LAYOUT).catch(e => ({ found: ['layout check failed: ' + e.message] }));
     const fileName = String(index + 1).padStart(2, '0') + '-' + slide.name + '.png';
@@ -199,7 +203,7 @@ try {
   }
   // presenting from the first slide with Next only: which slides the audience sees, in which order (skipped and backup
   // slides are passed over), and that the talk reaches its last slide
-  if (!onlySlide && slides.length) {
+  if (!onlySlide && !fast && slides.length) {
     await evaluate(`location.hash = ${JSON.stringify(slides[0].name)}; true`); await sleep(1200);
     // (some slides hold Next while they play, so a press that changes nothing is tried again after a pause; the walk
     //  ends when ten presses in a row change nothing, i.e. at the end of the talk, or after 3 minutes)
