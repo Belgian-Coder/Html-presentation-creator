@@ -116,7 +116,7 @@ The first time, a short **guided tour** shows the main parts, one at a time. Cli
 |---|---|
 | Left: slides list | Click a slide to edit it. Drag to reorder. **+ Slide**, **Duplicate**, **Delete**. **O** shows all slides large |
 | Middle: the slide | Click a text and type. Click anything else to select it |
-| Right: panel | Five tabs: **Element**, **Layers**, **Animations**, **Slide**, **All slides** |
+| Right: panel | Six tabs: **Element**, **Layers**, **Animations**, **Slide**, **All slides**, **Code** |
 
 The slides list and the panel hide at the edge. Point at their tab to open them. The pin button keeps one open.
 
@@ -128,11 +128,12 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 | Layers | Every element of the slide as a list. Hide or lock elements |
 | Animations | What appears or moves, in order |
 | Slide | Chapter title, planned time, transition, notes, background |
-| All slides | The theme, find and replace |
+| All slides | The theme, find and replace, Check my slides |
+| Code | The CSS of the selected element, of this slide and of the whole presentation, as text |
 
 ![Layers tab](editor-layers.png)
 
-**New presentation.** *File › New presentation* first asks: **Blank**, or a starter (**Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**). A starter is a short, ready talk of 8 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times.
+**New presentation.** *File › New presentation* first asks: **Blank**, or a starter (**Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**). A starter is a short, ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times.
 
 ![File › New presentation: Blank or a starter](editor-new-presentation.png)
 
@@ -142,11 +143,9 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![A layout playing live while the pointer rests on it](editor-layout-preview.png)
 
-**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. The canvas shows the texts as written; the slide thumbnail and **Present from this slide** show the effect itself.
+**Effect settings.** Select an effect, or something inside it, and the Element tab shows an **Effect** section with its own fields: the gauge's value, the wheel's names and number of spins, the heatmap's days, the poll's answers and votes, the timer's minutes, a bar race's table. Lists take one item per line. Effects do not play on the canvas: it shows their texts as written, with a faint outline and a small label (for example *Gauge · plays when presenting*). The slide thumbnail and **Present from this slide** show the effect itself.
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
-
-![+ Slide layouts](editor-add-slide.png)
 
 | Agenda | Chart |
 |---|---|
@@ -180,7 +179,7 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Themes.** In the **All slides** tab, *Theme* shows every theme as a small slide. A click uses it for all slides.
 
-**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back).
+**Check my slides.** In the **All slides** tab (or Ctrl+K, *Check my slides*), one click lists what to look at before you present: text that does not fit, text that is hard to read in this theme, pictures without a description, slides with too many words, example texts from a layout, and planned times longer than your *Talk length*. A line at the top counts them. Real problems come first; example texts come last, one row per slide. A slide without a title is shown quiet and counted apart. **Go to** shows the first one; **Fix** repairs all of that kind on the slide at once (Ctrl+Z takes it back) and says honestly when some still do not fit. **Remove** takes away a loose example line (an eyebrow, a note); an example text inside a card, list or table, and a slide's heading, is emptied instead, so the layout keeps its shape and the canvas shows *Type here* in it.
 
 ![Check my slides](editor-check.png)
 
@@ -188,11 +187,11 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. Until you save, a draft is kept in the browser.
 
-**Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them with a picture of the first slide: **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
+**Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them with a picture of the first slide, the time, the number of slides and what changed since the version before (*+2 slides*, *edited 3 slides (Agenda, Roadmap, …)*): **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
 
 ![Earlier versions](editor-versions.png)
 
-**Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes.
+**Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing; once the field's value is in, it undoes the editor's last change.
 
 **Find anything.** Press **Ctrl+K** and type a few letters of what you want, for example *new slide* or *border*. **?** shows all editor keys.
 
@@ -207,7 +206,7 @@ The editor does not open while the audience window is open. Close it first.
 ## 5. Pictures and video
 
 - **Replace an image:** select it and click **Replace the image…**. Or drag a file from Windows Explorer onto it.
-- **New image:** drag a picture file onto the slide. It becomes an image block. A pasted screenshot works too.
+- **New image:** drag a picture file onto the slide. It becomes an image block. A pasted screenshot works too. Anything pasted is selected, with its settings in the Element tab (Ctrl+Z: *Paste*).
 - **Video:** select it and click **Replace the video…**. It can play with the slide or on a click.
 - **Without the editor:** in the presenter view, drag an image file onto an image of the large slide. Or open the Texts drawer (T), tab **Images**, and click **Replace…**.
 

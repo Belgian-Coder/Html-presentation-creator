@@ -2740,7 +2740,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .reuse-tweak { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-accent); }   /* "Tweak as you go" */
 .reuse-note { margin: 0; font-size: 2rem; line-height: 1.35; color: var(--color-text-muted); max-width: 22em; }
 /* the two screenshots: the second lies over the lower right corner of the first, slightly turned */
-.reuse-shots { position: relative; padding: 0 70px 110px 0; }
+.reuse-shots { position: relative; padding: 0 70px 80px 0; }   /* (80px: the slide still fits with a two-line heading in a wide theme font, e.g. Launch) */
 .reuse-shots .reuse-shot-side { position: absolute; right: 0; bottom: 0; width: 42%; rotate: 2.5deg; box-shadow: 0 22px 46px rgb(0 0 0 / .45); }
 .one-day-label { font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; color: var(--color-text-muted); }
 .one-day { margin-top: 8px; font-family: var(--font-display); font-weight: 800; font-size: 12rem; line-height: .85; color: var(--color-accent); letter-spacing: -.04em; }
@@ -3286,10 +3286,17 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
 .editor-stage .is-sample-text { text-decoration: underline dotted color-mix(in srgb, var(--color-accent) 75%, transparent); text-decoration-thickness: .06em; text-underline-offset: .18em; }
 .editor-stage [contenteditable="true"]:empty { display: inline-block; min-width: 3em; min-height: 1em; background: color-mix(in srgb, var(--color-teal) 18%, transparent); }   /* an emptied text stays clickable */
+.editor-stage [contenteditable="true"][data-editor-empty]:empty::after { content: attr(data-editor-empty); position: static; display: inline; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; transform: none; opacity: .5; font-style: italic; font-weight: 400; color: var(--color-text); pointer-events: none; }   /* "Type here" (18 makeTextsEditable; never saved) */
 .editor-stage [contenteditable="true"]:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-teal) 60%, transparent); }
 .editor-stage [contenteditable="true"]:focus { box-shadow: 0 0 0 2px var(--color-teal); }
 .editor-stage .agenda-item, .editor-stage video { pointer-events: auto; }
 .editor-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+/* an effect on the canvas (18 drawEffectHints): a faint outline and a small label; the effect itself plays when presenting */
+.editor-fx-hint { position: absolute; box-sizing: border-box; border: calc(1.5px / var(--editor-scale, 1)) dashed color-mix(in srgb, var(--color-violet) 55%, transparent); border-radius: 8px; pointer-events: none; }
+.editor-fx-hint > span { position: absolute; left: 0; bottom: 100%; margin-bottom: calc(3px / var(--editor-scale, 1)); padding: calc(2px / var(--editor-scale, 1)) calc(7px / var(--editor-scale, 1)); border-radius: calc(5px / var(--editor-scale, 1)); white-space: nowrap;
+  font: 600 calc(11px / var(--editor-scale, 1)) / 1.3 var(--font-body); color: var(--color-text); background: color-mix(in srgb, var(--color-violet) 22%, var(--color-background)); opacity: .85; }
+.editor-fx-hint.is-low > span { bottom: auto; top: 0; margin: calc(3px / var(--editor-scale, 1)); }   /* (at the top of the slide: the label inside) */
+.editor-stage.is-playing-preview .editor-fx-hint { display: none; }
 .editor-selection { position: absolute; box-sizing: border-box; outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: 4px; }
 .editor-selection[hidden] { display: none; }
 /* selection handles (section 18): 8 to resize, a round one above to turn, a grip below to move; the same size on screen
@@ -3433,7 +3440,7 @@ h2 { font-size: 4.6rem; font-weight: 800; }
 .editor-dialog { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
 .editor-dialog-card { width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-presenter-background); border: 1px solid var(--color-line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; }
-.editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; }
+.editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; position: relative; z-index: 3; }   /* (above the + Slide tabs' cover shadow: Cancel is never cut) */
 .editor-template-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .editor-template-grid button { display: grid; gap: 6px; padding: 8px; white-space: normal; }
 /* Insert slides from another presentation (17 openImportDialog): the bar over the slides, a chosen slide ringed */
@@ -3952,8 +3959,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .icon-picker-tabs { display: flex; gap: 6px; }
 .editor-template-grid .icon-picker-tabs button { display: inline-block; padding: 6px 14px; }
 .icon-picker-tabs button[aria-selected="true"] { border-color: var(--color-accent); color: var(--color-accent); }
-.icon-pane { display: grid; gap: 8px; min-width: 0; }
-.icon-pane[hidden] { display: none; }
+.icon-pane { display: grid; gap: 8px; min-width: 0; grid-row: 2; grid-column: 1; align-content: start; }
+.icon-pane[hidden] { display: grid; visibility: hidden; }   /* (both tabs share one place: the window keeps its height when you switch) */
 .icon-picker-bar { display: flex; gap: 10px; align-items: center; }
 .icon-picker-bar input { flex: 1; min-width: 0; }
 .icon-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
@@ -6196,7 +6203,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-line": "#c9d6d8",
       "--color-text": "#0f2a31",
       "--color-text-muted": "#4f6b70",
-      "--color-accent": "#b86e00",
+      "--color-accent": "#a16000",
       "--color-teal": "#0f7f75",
       "--color-rose": "#c0453a",
       "--color-violet": "#5b4cc4",
@@ -6220,7 +6227,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-line": "#d6cbb8",
       "--color-text": "#1c1b19",
       "--color-text-muted": "#6b655c",
-      "--color-accent": "#c8412b",
+      "--color-accent": "#b33a26",
       "--color-teal": "#2f5d50",
       "--color-rose": "#9c3d54",
       "--color-violet": "#5a4f8c",
@@ -6271,8 +6278,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-surface": "#e5d8c7",
       "--color-line": "#cdbba5",
       "--color-text": "#2a211b",
-      "--color-text-muted": "#6e5f52",
-      "--color-accent": "#b4532a",
+      "--color-text-muted": "#6a5b4f",
+      "--color-accent": "#974623",
       "--color-teal": "#5e6b2f",
       "--color-rose": "#a63d40",
       "--color-violet": "#6a5a8e",
@@ -6325,7 +6332,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-text-muted": "#d4d7ff",
       "--color-accent": "#ffd23f",
       "--color-teal": "#6ef3d6",
-      "--color-rose": "#ff7aa8",
+      "--color-rose": "#ffa0c0",
       "--color-violet": "#c6b6ff",
       "--color-presenter-background": "#121a99",
       "--font-display": "\"Archivo\", \"Arial Black\", \"Segoe UI\", system-ui, sans-serif",
@@ -7020,6 +7027,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.versionsSlides": "{count} slides",
   "editor.versionsSlide": "1 slide",
   "editor.versionsOpened": "When you opened it",
+  "editor.versionsAdded": "+1 slide",
+  "editor.versionsAddedMany": "+{count} slides",
+  "editor.versionsRemoved": "−1 slide",
+  "editor.versionsRemovedMany": "−{count} slides",
+  "editor.versionsEdited": "edited {slides}",
+  "editor.versionsEditedMany": "edited {count} slides ({slides})",
+  "editor.versionsMoved": "slides in another order",
+  "editor.versionsSame": "no slide changed",
+  "editor.versionsOldest": "the oldest kept version",
   "editor.versionsRestore": "Restore",
   "editor.versionsDownload": "Download",
   "editor.versionsDownloaded": "Downloaded as {file} (in your Downloads folder).",
@@ -8329,6 +8345,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkFixColourAll": "Text colour for all {count}",
   "editor.checkFixRemoveAll": "Remove all {count}",
   "editor.checkFixedAll": "Fixed {count} on this slide. Ctrl+Z takes it back.",
+  "editor.checkShrinkLeft": "Shrank {count} texts, but {left} still do not fit at half their size: split the slide or make them shorter. Ctrl+Z takes it back.",
+  "editor.checkColourLeft": "Changed {count} colours, but {left} are still hard to read: pick another colour for them. Ctrl+Z takes it back.",
+  "editor.checkFixRemoveTooltip": "Removes the example text. A text in a card, list or table is emptied instead and keeps its place (Ctrl+Z takes it back)",
+  "editor.checkSampleRemoved": "Removed {count}. Ctrl+Z takes it back.",
+  "editor.checkSampleEmptied": "Emptied {count}: they keep their place, ready to type in. Ctrl+Z takes it back.",
+  "editor.checkSampleBoth": "Removed {removed} and emptied {emptied} (those keep their place, ready to type in). Ctrl+Z takes it back.",
   "editor.checkGroupFit": "{count} texts do not fit",
   "editor.checkGroupContrast": "{count} texts are hard to read in this theme",
   "editor.checkGroupAlt": "{count} images without a description (for screen readers)",
@@ -8341,6 +8363,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkSummaryNoProblems": "No problems",
   "editor.checkSummaryComment": "1 comment",
   "editor.checkSummaryComments": "{count} comments",
+  "editor.checkSummaryNoTitle": "1 slide without a title",
+  "editor.checkSummaryNoTitles": "{count} slides without a title",
   "editor.checkSummarySample": "1 slide with example texts",
   "editor.checkSummarySamples": "{count} slides with example texts",
   "editor.fitWarning": "Text does not fit",
@@ -8375,6 +8399,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.textScale_biggest": "Biggest (a large room)",
   "editor.textScaleNote": "Everything on the slides grows a little with it: the status bar warns when something no longer fits.",
   "editor.sampleTextTooltip": "Example text: click and type over it",
+  "editor.typeHere": "Type here",
+  "editor.fxHint": "{name} · plays when presenting",
   "editor.imageCircle": "◯ Make it a circle",
   "editor.tableHeader": "Header row stands out",
   "editor.sameTransitionAll": "Same transition on every slide",
@@ -19011,7 +19037,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const packed = await this.pack(html);
         const scenes = editor.model ? editor.modelScenes() : [];
         const now = Date.now();
-        const meta = { id: kind === 'opened' ? 'opened' : now, kind, at: now, slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip };
+        const meta = { id: kind === 'opened' ? 'opened' : now, kind, at: now, slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
+          marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
         const write = () => this.transact(database, 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
         try {
           await write();
@@ -19026,6 +19053,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } finally {
         if (database) database.close();
       }
+    },
+    /** A short fingerprint of a text (FNV-1a), to see which slides changed between two versions. */
+    hashOf(text) {
+      let hash = 2166136261;
+      for (let index = 0; index < text.length; index++) { hash ^= text.charCodeAt(index); hash = Math.imul(hash, 16777619); }
+      return (hash >>> 0).toString(36);
+    },
+    /** What changed from the version before (older) to this one: "+2 slides · edited Agenda, Roadmap"; '' when it
+        cannot be told (a version kept before these marks). */
+    changeText(meta, before) {
+      if (!meta.marks || !before || !before.marks) return '';
+      const old = new Map(before.marks.map(([name, , hash]) => [name, hash])), now = new Set(meta.marks.map(([name]) => name));
+      const added = meta.marks.filter(([name]) => !old.has(name)).length, removed = before.marks.filter(([name]) => !now.has(name)).length;
+      const edited = meta.marks.filter(([name, , hash]) => old.has(name) && old.get(name) !== hash);
+      const parts = [];
+      if (added) parts.push(ui(added === 1 ? 'editor.versionsAdded' : 'editor.versionsAddedMany', { count: added }));
+      if (removed) parts.push(ui(removed === 1 ? 'editor.versionsRemoved' : 'editor.versionsRemovedMany', { count: removed }));
+      if (edited.length) {
+        const names = edited.slice(0, 2).map(([name, title]) => title || name).join(', ') + (edited.length > 2 ? ', …' : '');
+        parts.push(ui(edited.length === 1 ? 'editor.versionsEdited' : 'editor.versionsEditedMany', { count: edited.length, slides: names }));
+      }
+      if (!parts.length && meta.marks.map(mark => mark[0]).join() !== before.marks.map(mark => mark[0]).join()) parts.push(ui('editor.versionsMoved'));
+      return parts.length ? parts.join(' · ') : ui('editor.versionsSame');
     },
     /** Removes the oldest saves so that at most (keepSaves - spare) stay. */
     async dropOldest(database, spare) {
@@ -19096,13 +19146,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = document.createElement('div');
       list.className = 'editor-versions';
       grid.appendChild(list);
-      entries.forEach(meta => {
+      entries.forEach((meta, number) => {
         const row = document.createElement('div');
         row.className = 'editor-version';
         row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
           '<button data-version="restore"></button><button data-version="download"></button>';
         row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
-        row.querySelector('.editor-version-text span').textContent = (meta.kind === 'opened' ? ui('editor.versionsOpened') + (meta.title ? ' · ' : '') : '') + (meta.title || '');
+        const change = this.changeText(meta, entries[number + 1]);   // (compared with the next older version)
+        row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (number === entries.length - 1 && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
         row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
         row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
@@ -20104,6 +20155,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }, 0);
       });
       element.addEventListener('pointerdown', () => { this.escapeAt = 0; this.byKeyboard = false; }, true);   // (a click ends "press Esc again")
+      // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
+      element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
+      ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
       element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
       // Image sliders (Brightness, Contrast, Colour): the picture follows while you drag (the change on letting go is kept)
       element.querySelector('.editor-panel-body').addEventListener('input', event => { if (event.target.matches('input[type="range"][data-tool-field^="adjust-"]')) runSafely('adjust', () => editorTools.previewAdjust(event.target)); });
@@ -20852,6 +20906,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
 
+    fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
+    /** True when Ctrl+Z / Ctrl+Y belong to the field that has the keyboard (its own typing), not to the editor's history:
+        a text field typed in and not yet applied, or a slide text being typed in. Anything else (a field whose change went
+        in, a list, a tick box, a slide text not typed in yet) undoes the editor's last change. */
+    fieldUndoesItself(active, typing) {
+      if (!typing || !active) return false;
+      if (active.isContentEditable) return !active.closest('.editor-stage') || !!editorCanvas.typingRecorded;
+      if (!active.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"]')) return false;
+      return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
+    },
     /* ---- Keys while the editor is open (section 9 sends every key here) ---- */
     onKeyDown(event) {
       this.byKeyboard = true;   // (renderPanel keeps the keyboard's place only for keyboard work)
@@ -20884,7 +20948,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.shiftKey) this.saveAs(); else this.save();
         return;
       }
-      if (withModifier && !typing && (key === 'z' || key === 'y')) {
+      if (withModifier && !event.altKey && (key === 'z' || key === 'y') && !this.fieldUndoesItself(active, typing)) {
         event.preventDefault();
         if (key === 'y' || event.shiftKey) this.redo(); else this.undo();
         return;
@@ -21413,7 +21477,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const onlyInline = Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]'));
         const path = this.pathOf(element).join('/');
         if (textNodes.length) hadText.add(path);
-        const emptied = !textNodes.length && (hadText.has(path) || element.matches('table.data-table :is(td, th)')) && Array.from(element.children).every(child => child.tagName === 'BR');   // (a table's cell: always)
+        // an emptied text stays editable: one that had text here, one Check my slides emptied (data-empty-text), a table's
+        // cell, or an empty heading, paragraph, point or caption; it shows "Type here" on the canvas
+        const emptied = !textNodes.length && (hadText.has(path) || element.matches('[data-empty-text], table.data-table :is(td, th), p, h1, h2, h3, h4, h5, h6, li, figcaption, blockquote')) && Array.from(element.children).every(child => child.tagName === 'BR');
+        if (emptied) element.setAttribute('data-editor-empty', ui('editor.typeHere'));
         // all of its text in one formatting tag (bold, underlined, …): the text itself is typed in, so its handles and Plain stay
         const formattedWhole = !textNodes.length && !INLINE_TAGS.has(element.tagName) && element.children.length === 1 && element.children[0].matches('b, strong, i, em, u, s, sup, sub, mark') && !element.children[0].hasAttribute('class') && element.textContent.trim() !== '';
         if ((textNodes.length && onlyInline) || emptied || (formattedWhole && onlyInline)) {
@@ -21442,6 +21509,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // canvas-only spans
       copy.querySelectorAll(':scope > .slide-footer').forEach(footer => footer.remove());   // the footer is written when the page opens
       copy.querySelectorAll('[contenteditable]').forEach(element => { element.removeAttribute('contenteditable'); element.removeAttribute('spellcheck'); });
+      copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));   // (canvas-only: "Type here")
+      copy.querySelectorAll('[data-empty-text]').forEach(element => { if (element.textContent.trim()) element.removeAttribute('data-empty-text'); });   // typed in: no longer an emptied text
       copy.querySelectorAll('.is-sample-text, [data-editor-sample]').forEach(element => { element.classList.remove('is-sample-text'); element.removeAttribute('data-editor-sample'); if (!element.getAttribute('class')) element.removeAttribute('class'); });   // (canvas-only marks)
       copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there
@@ -21782,6 +21851,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawSelection() {
       const outline = this.stageElement && this.stageElement.querySelector('.editor-selection');
       if (!outline) return;
+      runSafely('effect hints', () => this.drawEffectHints());
       if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
       // a turned element: the outline is its own box, turned the same way (the handles turn with it)
@@ -21811,6 +21881,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorTools.drawGroup();
       editorMotion.drawPath();   // its way over the slide (section 20b)
       editorCommands.placeBar();   // the bar above it (section 20c)
+    },
+    /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
+        that plays gets a faint outline and a small label ("Gauge · plays when presenting") in the overlay: aria-hidden,
+        no clicks, never saved (the overlay is not part of the slide). */
+    drawEffectHints() {
+      const overlay = this.stageElement.querySelector('.editor-overlay');
+      if (!overlay || !this.scene) return;
+      const found = effectsIn(this.scene).filter(([effect, element]) => (effect.build || effect.enter || effect.step) && element.getClientRects().length);
+      const hints = Array.from(overlay.querySelectorAll(':scope > .editor-fx-hint'));
+      while (hints.length > found.length) hints.pop().remove();
+      found.forEach(([effect, element], index) => {
+        let hint = hints[index];
+        if (!hint) {
+          hint = document.createElement('div');
+          hint.className = 'editor-fx-hint';
+          hint.setAttribute('aria-hidden', 'true');
+          hint.appendChild(document.createElement('span'));
+          overlay.insertBefore(hint, overlay.firstChild);   // (under the selection outline)
+          hints[index] = hint;
+        }
+        const name = effect.name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase());
+        const label = ui('editor.fxHint', { name });
+        if (hint.firstChild.textContent !== label) hint.firstChild.textContent = label;
+        const box = this.boxInStage(element);
+        Object.assign(hint.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+        hint.classList.toggle('is-low', box.top < 28 / this.scale);
+      });
     },
     /** An element's box in stage pixels (the canvas is scaled). */
     boxInStage(element) {
@@ -24804,14 +24901,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
         the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
     measureScenes(scenes) {
-      const assets = editor.modelAssets(), result = new Map();
+      const result = new Map(), todo = [];
+      // the cache: per model slide, its HTML when measured and what was found; all of it goes when the theme, the
+      // custom CSS or the deck's settings change (a redraw of the panel then measures only the slides that changed)
+      const environment = this.measureEnvironment();
+      if (!this.measureCache || this.measureCache.environment !== environment) this.measureCache = { environment, slides: new WeakMap() };
+      const cache = this.measureCache.slides;
+      scenes.forEach(scene => {
+        const html = scene.outerHTML, kept = cache.get(scene);
+        if (kept && kept.html === html && kept.found.every(([model]) => !model || scene.contains(model))) { if (kept.found.length) result.set(scene, kept.found); }
+        else todo.push([scene, html]);
+      });
+      if (!todo.length) return result;
+      const assets = editor.modelAssets();
       const box = document.createElement('div');
       box.className = 'editor-thumb still-slide';
       box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden;';
       box.innerHTML = '<div class="editor-thumb-stage"></div>';
       editor.element.appendChild(box);
       try {
-        scenes.forEach(scene => runSafely('slide check', () => {
+        todo.forEach(([scene, html]) => runSafely('slide check', () => {
           const copy = editorCanvas.stillCopyOf(scene, assets), found = [];
           box.firstChild.replaceChildren(copy);
           const twin = element => this.modelTwinOf(element, copy, scene);
@@ -24833,9 +24942,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
           });
           if (found.length) result.set(scene, found);
+          if (Array.from(copy.querySelectorAll('img')).every(image => image.complete)) cache.set(scene, { html, found });   // (a picture still loading: measured again next time)
         }));
       } finally { box.remove(); }
       return result;
+    },
+    /** What every slide's measurement depends on besides its own HTML: the theme's colours and fonts, the custom CSS,
+        the deck's settings and the interface language. */
+    measureEnvironment() {
+      const deckElement = editor.model.getElementById('deck'), custom = editor.model.getElementById('deckCustomCss');
+      return [document.documentElement.getAttribute('style'), document.documentElement.className, custom ? custom.textContent : '',
+        deckElement ? Array.from(deckElement.attributes).map(attribute => attribute.name + '=' + attribute.value).join(' ') : '', ui('editor.checkTextBox')].join('\n');
     },
     /** The model's element at the same place as an element of a slide's copy (null when the copy differs there). */
     modelTwinOf(element, copy, modelScene) {
@@ -24930,15 +25047,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { size: low, fits: true };
     },
     /** Shrink to fit (Element tab, Check my slides, Ctrl+K): the selected text smaller until it fits its box and the
-        slide, down to half its size; one undo step. */
-    shrinkToFit() {
+        slide, down to half its size; one undo step. Returns 'fits' (it did already), 'done', 'short' (even half does not
+        fit) or null (nothing to do); `quiet`: no message (Shrink all says it once for all). */
+    shrinkToFit(quiet) {
       const block = this.fitBlockOf(editorCanvas.selected);
-      if (!block || !this.textOf(block)) return;
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
-      if (editorLayers.refuses([block])) return;
+      if (!block || !this.textOf(block)) return null;
+      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return null; }
+      if (editorLayers.refuses([block])) return null;
       const scene = block.closest('section.scene');
       const fits = () => !this.misfitOf(block) && (editorCanvas.isFree(block) || !this.blockOffSlide(scene));
-      if (fits()) { showToast(ui('editor.shrinkFits')); return; }
+      if (fits()) { if (!quiet) showToast(ui('editor.shrinkFits')); return 'fits'; }
       const targets = this.sizeTargetsOf(block);
       const before = targets.map(element => ['style', 'data-text-size', 'data-fit-text'].map(name => [name, element.getAttribute(name)]));
       const best = this.largestFitting(targets, Math.max(...targets.map(element => parseFloat(textSizeOf(element)) || 100)), fits);
@@ -24947,7 +25065,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         editorCanvas.change(() => this.writeFitSize(targets, best.size));
       } finally { editor.nextLabel = null; }
-      showToast(best.fits ? ui('editor.shrinkDone', { size: best.size + '%' }) : ui('editor.shrinkNotEnough'));
+      if (!quiet) showToast(best.fits ? ui('editor.shrinkDone', { size: best.size + '%' }) : ui('editor.shrinkNotEnough'));
+      return best.fits ? 'done' : 'short';
     },
     /** Keep fitting that only shrinks (data-fit-text="shrink", new text boxes): the size chosen for it ("shrink 150%",
         else 100%), smaller when its text does not fit its box, down to half. True when its size changed. */
@@ -25098,12 +25217,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return pictures.some(([picture, rect]) => !element.contains(picture) && rect.width > 0 && rect.height > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
     },
     /** Use text colour (Check my slides): the selected text in the theme's text colour, or in its background colour when
-        that reads better on the box behind it (a light box in a dark theme). One undo step. */
-    fixContrast() {
+        that reads better on the box behind it (a light box in a dark theme). One undo step. True when it reads well
+        then; `quiet`: no message (Text colour for all says it once for all). */
+    fixContrast(quiet) {
       const element = editorCanvas.selected, scene = editorCanvas.scene;
-      if (!element || !scene) return;
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
-      if (editorLayers.refuses([element])) return;
+      if (!element || !scene) return false;
+      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return false; }
+      if (editorLayers.refuses([element])) return false;
       const before = element.style.color;
       const ratioWith = colour => { element.style.color = colour; const measured = this.contrastOf(element, scene); return measured ? measured.ratio : 21; };
       const withText = ratioWith('var(--color-text)'), withBackground = ratioWith('var(--color-background)');
@@ -25112,7 +25232,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const colour = withText < need && withBackground > withText ? 'var(--color-background)' : 'var(--color-text)';
       editor.nextLabel = ui('editor.checkFixColour');
       try { editorCanvas.change(() => { element.style.color = colour; }); } finally { editor.nextLabel = null; }
-      showToast(ui(colour === 'var(--color-text)' ? 'editor.contrastFixed' : 'editor.contrastFixedOther'));
+      if (!quiet) showToast(ui(colour === 'var(--color-text)' ? 'editor.contrastFixed' : 'editor.contrastFixedOther'));
+      const after = element.isConnected ? this.contrastOf(element, scene) : null;
+      return !after || after.ratio >= after.need;
     },
     /** The biggest list of a slide (Split slide for a slide with too many words), or null. */
     biggestListOf(scene) {
@@ -25147,7 +25269,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', title: '', note: 'editor.checkGroupNote', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', sample: 'editor.checkGroupSample' },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
@@ -25159,15 +25281,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return groups.map((group, order) => [group, order]).sort((a, b) => kinds.indexOf(a[0].kind) - kinds.indexOf(b[0].kind) || a[1] - b[1]).map(pair => pair[0]);
     },
-    /** The line at the top: "4 problems, 1 comment, 23 slides with example texts". */
+    /** The line at the top: "4 problems, 1 comment, 2 slides without a title, 23 slides with example texts" (a missing
+        title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
-      const problems = count(['time', 'fit', 'contrast', 'alt', 'words', 'link', 'title']), notes = count(['note']);
+      const problems = count(['time', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length;
       const part = (number, one, many) => ui(number === 1 ? one : many, { count: number });
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
+        untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
         samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
+    },
+    /** A row's Fix buttons as [fix, its findings], from all of the row's findings (not only the first). With several,
+        only fixes that work on all at once; Split slide only when one finding has it. */
+    groupFixes(group) {
+      const byFix = new Map();
+      group.items.forEach(item => (item[3] || []).forEach(fix => { if (!byFix.has(fix)) byFix.set(fix, []); byFix.get(fix).push(item); }));
+      return Array.from(byFix.entries()).filter(([fix, items]) => items.length === 1 || this.CHECK_FIXES_ALL[fix]);
     },
     /** A row's text: the finding's own text for one, else the count (example texts: the count and the first two texts). */
     checkGroupText(group) {
@@ -25183,16 +25314,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const groups = this.checkGroups(this.deckFindings());
       this.checkTargets = groups;
       const deckElement = editor.model.getElementById('deck');
-      const fixButton = (group, fix, index) => {
-        const label = group.items.length > 1 ? this.CHECK_FIXES_ALL[fix] : this.CHECK_FIXES[fix];
-        return '<button data-action="check-fix" data-fix="' + fix + '" data-index="' + index + '" title="' + escapeHtml(ui('editor.checkFixTooltip')) + '">' + escapeHtml(ui(label, { count: group.items.length })) + '</button>';
+      const fixButton = ([fix, items], index) => {
+        const label = items.length > 1 ? this.CHECK_FIXES_ALL[fix] : this.CHECK_FIXES[fix];
+        return '<button data-action="check-fix" data-fix="' + fix + '" data-index="' + index + '" title="' + escapeHtml(ui(fix === 'remove' ? 'editor.checkFixRemoveTooltip' : 'editor.checkFixTooltip')) + '">' + escapeHtml(ui(label, { count: items.length })) + '</button>';
       };
       const row = (group, index) => {
-        const fixes = group.items.length > 1 ? group.items[0][3].filter(fix => this.CHECK_FIXES_ALL[fix]) : group.items[0][3];
+        const fixes = this.groupFixes(group);
         const firstSample = group.kind === 'sample' && (index === 0 || groups[index - 1].kind !== 'sample');
         return (firstSample ? '<p class="editor-check-heading">' + escapeHtml(ui('editor.checkSamplesHeading')) + '</p>' : '') +
-          '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml(group.scene.getAttribute('data-title') || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + '</p>' +
-          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(fix => fixButton(group, fix, index)).join('') + '</div>' : '') + '</div>';
+          '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + '</p>' +
+          (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="editor.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
@@ -25215,8 +25346,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Go: that slide, the row's first element selected. */
     checkGo(index) {
       const group = this.checkTargets && this.checkTargets[index];
-      if (!group) return;
-      const [scene, element] = group.items[0];
+      if (group) this.goToFinding(group.items[0][0], group.items[0][1]);
+    },
+    /** A finding's slide shown and its element (a model element, or null) selected on the canvas. */
+    goToFinding(scene, element) {
       if (!scene || !scene.isConnected || (element && !element.isConnected)) { editor.renderPanel(); return; }
       const [target] = this.canvasTwinsOf(scene, element ? [element] : []);
       if (target) editorCanvas.selectElement(target);
@@ -25226,38 +25359,71 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     checkFix(index, fix) {
       const group = this.checkTargets && this.checkTargets[index];
       if (!group || !group.scene || !group.scene.isConnected) { editor.renderPanel(); return; }
-      if (fix === 'alt' || fix === 'split' || group.items.length === 1) {   // one finding (or Describe it: the first)
-        this.checkGo(index);
+      const entry = this.groupFixes(group).find(([name]) => name === fix);
+      const items = entry ? entry[1].filter(item => item[1] && item[1].isConnected) : [];
+      if (!items.length) { editor.renderPanel(); return; }
+      if (fix === 'alt' || fix === 'split' || items.length === 1) {   // one finding (or Describe it: the first)
+        this.goToFinding(group.scene, items[0][1]);
         if (!editorCanvas.selected) return;
         if (fix === 'alt') { editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }); return; }   // (the words are yours to write)
         if (fix === 'shrink') this.shrinkToFit();
         else if (fix === 'split') this.splitSlide();
         else if (fix === 'colour') this.fixContrast();
-        else if (fix === 'remove') editorCanvas.runAction('delete');
+        else if (fix === 'remove') { const done = this.removeSampleTexts([editorCanvas.selected], ui('editor.checkFixRemove')); if (done) showToast(this.sampleFixMessage(done)); }
       } else {
-        const elements = group.items.map(item => item[1]).filter(element => element && element.isConnected);
-        const targets = this.canvasTwinsOf(group.scene, elements).filter(Boolean);
+        const targets = this.canvasTwinsOf(group.scene, items.map(item => item[1])).filter(Boolean);
         if (!targets.length) { editor.renderPanel(); return; }
         if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
-        let done = false;
+        let message = '';
         editor.asOneStep(ui(this.CHECK_FIXES_ALL[fix], { count: targets.length }), () => {
           if (fix === 'remove') {
-            if (editorLayers.refusesRemoval(targets.filter(target => !target.matches('td, th')))) return;
-            editorCanvas.change(() => targets.forEach(target => { if (target.matches('td, th')) target.textContent = ''; else target.remove(); }), { rerender: true });   // (a table cell keeps its place)
-          } else {
-            targets.forEach(target => {   // (each fix changes the canvas in place, so the other targets stay where they are)
-              editorCanvas.selected = target;
-              if (fix === 'shrink') this.shrinkToFit();
-              else if (fix === 'colour') this.fixContrast();
-            });
+            const done = this.removeSampleTexts(targets);
+            if (done) message = this.sampleFixMessage(done);
+            return;
           }
-          done = true;
+          let left = 0;   // (texts the fix could not repair: said honestly, as the single Fix does)
+          targets.forEach(target => {   // (each fix changes the canvas in place, so the other targets stay where they are)
+            editorCanvas.selected = target;
+            const result = fix === 'shrink' ? this.shrinkToFit(true) : this.fixContrast(true);
+            if (result !== 'done' && result !== 'fits' && result !== true) left++;
+          });
+          message = !left ? ui('editor.checkFixedAll', { count: targets.length })
+            : ui(fix === 'shrink' ? 'editor.checkShrinkLeft' : 'editor.checkColourLeft', { count: targets.length, left });
         });
         editorCanvas.selectElement(null);
-        if (done) showToast(ui('editor.checkFixedAll', { count: targets.length }));
+        if (message) showToast(message);
       }
       editor.panelTab = 'deck';
       editor.renderPanel();
+    },
+    /** Example texts away (Check my slides' Remove): a whole part of the layout (a heading, a line, a free text box) is
+        removed; a text inside a structure (a card, a list, a table) is only emptied, so the layout keeps its shape and
+        the empty text stays on the canvas, ready to type in. One change; { removed, emptied }, or null when refused. */
+    removeSampleTexts(targets, label) {
+      const emptied = targets.filter(target => this.sampleKeepsPlace(target)), removed = targets.filter(target => !emptied.includes(target));
+      if (editorLayers.refusesRemoval(removed) || (emptied.length && editorLayers.refuses(emptied))) return null;
+      if (label) editor.nextLabel = label;
+      try {
+        editorCanvas.change(() => {
+          emptied.forEach(target => { target.textContent = ''; target.setAttribute('data-empty-text', ''); });   // (the mark keeps it editable after a save; typing in it takes the mark away)
+          removed.forEach(target => target.remove());
+        }, { rerender: true });
+      } finally { if (label) editor.nextLabel = null; }
+      return { removed: removed.length, emptied: emptied.length };
+    },
+    /** True for an example text that keeps its place when it goes: a table cell, the slide's heading or quote, or a text
+        inside a part of the layout (a card's title, a list's point); not an optional line (an eyebrow, a note) or a
+        freely placed box. */
+    sampleKeepsPlace(element) {
+      if (element.matches('td, th, h1, h2, blockquote')) return true;
+      if (editorCanvas.isFree(element)) return false;
+      const block = this.fitBlockOf(element);
+      return !!block && block !== element;
+    },
+    /** What Remove did, in words. */
+    sampleFixMessage(done) {
+      if (done.removed && done.emptied) return ui('editor.checkSampleBoth', { removed: done.removed, emptied: done.emptied });
+      return done.emptied ? ui('editor.checkSampleEmptied', { count: done.emptied }) : ui('editor.checkSampleRemoved', { count: done.removed });
     },
     /** ✂ Crop… (Image section, right-click, Ctrl+K "crop"): the whole picture in a window with a frame over the part that
         shows; drag the frame to move it, a corner to make it larger or smaller. The frame keeps the shape of the picture's
@@ -25897,7 +26063,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const probe = document.createElement('template');
       probe.innerHTML = item.html;
       if (Array.from(probe.content.children).some(block => !block.classList.contains('is-free')) && editorLayers.refusesInto(firstAnchor, false)) return;
-      editorCanvas.change(() => {
+      this.pasteChange(() => {
         const assets = editor.modelAssets();
         const missing = Object.keys(item.files || {}).filter(path => !hasOwn(assets, path));
         if (missing.length) { missing.forEach(path => { assets[path] = item.files[path]; }); writeAssetsOf(editor.model, assets); }
@@ -25919,12 +26085,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.moveOffOthers(blocks.filter(block => block.classList.contains('is-free')));   // never exactly on top of the original
         editorCanvas.selected = blocks[0] || null;
         this.group = blocks.length > 1 ? blocks : [];   // a pasted group stays selected together
-      }, { rerender: true });
+      });
+    },
+    /** A paste as one undo step named "Paste": what came in stays selected and the Element tab shows its settings. */
+    pasteChange(work) {
+      editor.nextLabel = ui('cmd.paste');
+      try {
+        editorCanvas.change(() => { work(); if (editorCanvas.selected && editor.panelTab !== 'code') editor.panelTab = 'element'; }, { rerender: true });
+      } finally { editor.nextLabel = null; }
     },
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block. */
     pasteImage(file) {
       if (editorCanvas.locked() || editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
-      editorCanvas.readFile(file, dataUrl => editorCanvas.change(() => {
+      editorCanvas.readFile(file, dataUrl => this.pasteChange(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-pasted');
         writeAssetsOf(editor.model, assets);
@@ -25938,7 +26111,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (anchor && anchor.parentElement === editorCanvas.scene) anchor = null;
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
-      }, { rerender: true }));
+      }));
     },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {
@@ -26027,7 +26200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const hostList = anchor && anchor.matches('li') && anchor.parentElement.matches('ul, ol') ? anchor.parentElement : null;
         if (hostList && !listed) anchor = hostList;   // a table goes after the list, not into it
         if (editorLayers.refusesInto(anchor, false)) return;   // a locked container: nothing is added
-        editorCanvas.change(() => {
+        this.pasteChange(() => {
           const order = editorCanvas.nextOrder();
           const template = document.createElement('template');
           const pointsOf = () => lines.map((line, n) => '<li class="reveal" style="--order:' + (order + n) + '">' + escapeHtml(line.replace(marker, '').trim().slice(0, 500)) + '</li>').join('');
@@ -26049,11 +26222,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             editorCanvas.selected = block;
           }
           this.group = [];
-        }, { rerender: true });
+        });
         showToast(ui(listed ? 'editor.pastedList' : 'editor.pastedTable'));
         return;
       }
-      editorCanvas.change(() => {
+      this.pasteChange(() => {
         const template = document.createElement('template');
         template.innerHTML = this.freeBlockHtml('textbox');
         const box = template.content.firstElementChild;
@@ -26064,7 +26237,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.fitPastedBox(box);
         this.moveOffOthers(box);
         editorCanvas.selected = box;
-      }, { rerender: true });
+      });
     },
     /** A pasted text box that would run off the slide: wider (up to the slide less its margins) and higher up, so all its
         text shows; a text too long even then gets a box as high as the slide allows and shrinks to fit it (down to half). */
