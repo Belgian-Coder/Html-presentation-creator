@@ -16523,12 +16523,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      takes no Space or Enter of its own, so a clicker goes on as before). */
   const focusReturn = {
     pressed: null,   // the control just pressed with the keyboard
+    pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
     /** Notes a pressed control, when the keyboard pressed it (a mouse click shows no focus ring). */
-    note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; },
+    note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; this.pressedAt = performance.now(); },
     /** The control to go back to later: the focused one (outside `inside`), else the one just noted. */
     take(inside) {
       const active = document.activeElement;
-      const target = active && active !== document.body && !(inside && inside.contains(active)) ? active : this.pressed;
+      const recent = performance.now() - this.pressedAt < 1000 ? this.pressed : null;   // (the press that opened it, not one from earlier)
+      const target = active && active !== document.body && !(inside && inside.contains(active)) ? active : recent;
       this.pressed = null;
       return target;
     },
