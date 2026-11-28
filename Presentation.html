@@ -3554,6 +3554,33 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
 .editor-template-grid button[hidden] { display: none; }
+/* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
+.layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }
+.layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
+.editor .editor-template-tabs button[data-tab][hidden] { display: none; }   /* (Favourites, Recent with no layouts: also on touch screens) */
+.layout-find-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.layout-find-row .layout-find { flex: 0 1 420px; min-width: 0; font-size: 1rem; padding: 8px 12px; border-radius: 999px; }
+.layout-find-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
+.layout-find-none { margin: 0; }
+.layout-find-none[hidden] { display: none; }
+.editor .layout-fav { position: absolute; top: 5px; right: 5px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
+  color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); opacity: 0; transition: opacity .15s; cursor: pointer; }
+.editor-template-grid button:is(:hover, :focus-visible) .layout-fav, .editor .layout-fav.is-on, .editor.is-touch .layout-fav { opacity: 1; }
+.editor .layout-fav.is-on { color: var(--color-accent-text, var(--color-accent)); border-color: currentColor; }
+.editor.is-touch .layout-fav { width: 36px; height: 36px; font-size: 1.15rem; }
+.outline-box { grid-column: 1 / -1; display: grid; gap: 12px; }
+.outline-intro { margin: 0; }
+.outline-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+.outline-text { min-height: min(52vh, 460px); resize: vertical; font: .95rem/1.5 var(--font-mono); padding: 10px 12px; box-sizing: border-box; width: 100%; }
+.outline-preview { min-width: 0; max-height: min(52vh, 460px); overflow-y: auto; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.outline-summary { margin: 0 0 6px; font-weight: 700; }
+.outline-list { margin: 0; padding-left: 1.6em; display: grid; gap: 3px; }
+.outline-list li { overflow-wrap: anywhere; }
+.outline-list b { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.outline-warn[hidden] { display: none; }
+.outline-actions { justify-content: flex-end; }
+.editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
+.editor.is-narrow .outline-text { min-height: 34vh; }
 /* + Slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
 .editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
 .editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
@@ -4831,7 +4858,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <template id="slideTemplates">
 
     <!-- TEMPLATE · title slide -->
-    <section class="scene" data-name="template-title" data-category="basics" data-title="Template: title slide" data-estimate="30">
+    <section class="scene" data-name="template-title" data-category="basics" data-keywords="start opening cover welcome intro" data-title="Template: title slide" data-estimate="30">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic · date</div>
         <h1 class="template-title reveal" style="--order:1">Big title of the talk</h1>
@@ -4841,7 +4868,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · section divider -->
-    <section class="scene" data-name="template-section" data-category="basics" data-title="Template: section divider" data-estimate="15">
+    <section class="scene" data-name="template-section" data-category="basics" data-keywords="chapter divider part new topic" data-title="Template: section divider" data-estimate="15">
       <div class="content">
         <div class="section-number reveal" style="--order:0">02</div>
         <h2 class="reveal" style="--order:1">Name of the next <span class="highlight">chapter</span></h2>
@@ -4849,7 +4876,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · title and bullet points (all on screen with the slide) -->
-    <section class="scene" data-name="template-title-bullets" data-category="basics" data-title="Template: title and bullet points" data-estimate="40">
+    <section class="scene" data-name="template-title-bullets" data-category="basics" data-keywords="list points bullets summary text" data-title="Template: title and bullet points" data-estimate="40">
       <div class="content">
         <h2 class="reveal" style="--order:0">Title of this slide</h2>
         <ul class="big-list reveal" style="--order:1">
@@ -4864,7 +4891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · bullet points, one per click (click-reveal helper) -->
-    <section class="scene" data-name="template-bullets" data-category="basics" data-title="Template: bullet points, one per click" data-estimate="40">
+    <section class="scene" data-name="template-bullets" data-category="basics" data-keywords="list points bullets one by one build" data-title="Template: bullet points, one per click" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Three points, <span class="highlight">one per click</span></h2>
@@ -4885,7 +4912,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · cards with icons (use cards cols-4 or cols-5 for more) -->
-    <section class="scene" data-name="template-cards" data-category="basics" data-title="Template: cards" data-estimate="40">
+    <section class="scene" data-name="template-cards" data-category="basics" data-keywords="three options points features benefits icons" data-title="Template: cards" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-cards">Three things to know</h2>
@@ -4898,7 +4925,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · numbers that count up (key-figure = amber and flashes) -->
-    <section class="scene" data-name="template-stats" data-category="numbers" data-title="Template: numbers" data-estimate="40">
+    <section class="scene" data-name="template-stats" data-category="numbers" data-keywords="numbers kpi figures metrics results data" data-title="Template: numbers" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-stats">The numbers</h2>
@@ -4913,7 +4940,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · image and text side by side
          Replace the placeholder with a div of class "image-frame" holding your image
          (put the file in the img folder; the README shows the exact code). -->
-    <section class="scene" data-name="template-image" data-category="media" data-title="Template: image and text" data-estimate="45">
+    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot story" data-title="Template: image and text" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Image with a story</h2>
@@ -4925,7 +4952,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · big quote or statement -->
-    <section class="scene" data-name="template-quote" data-category="text" data-title="Template: quote" data-estimate="20">
+    <section class="scene" data-name="template-quote" data-category="text" data-keywords="quote statement saying testimonial" data-title="Template: quote" data-estimate="20">
       <div class="content">
         <blockquote class="quote reveal" style="--order:0">One sentence the audience should remember.</blockquote>
         <div class="quote-source reveal" style="--order:2">Name, role</div>
@@ -4933,7 +4960,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · before and after -->
-    <section class="scene" data-name="template-compare" data-category="compare" data-title="Template: before and after" data-estimate="45">
+    <section class="scene" data-name="template-compare" data-category="compare" data-keywords="before after compare change difference" data-title="Template: before and after" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
@@ -4945,7 +4972,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · a question, its answer on a click (a quiz, a check for the class) -->
-    <section class="scene" data-name="template-question" data-category="audience" data-title="Template: question, answer on a click" data-estimate="40">
+    <section class="scene" data-name="template-question" data-category="audience" data-keywords="question answer quiz ask" data-title="Template: question, answer on a click" data-estimate="40">
       <div class="content statement">
         <div class="eyebrow reveal" style="--order:0">Question</div>
         <h2 class="reveal" style="--order:1">What do you think happens next?</h2>
@@ -4954,7 +4981,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · process in steps, one per click -->
-    <section class="scene" data-name="template-process" data-category="diagrams" data-title="Template: steps, one per click" data-estimate="45">
+    <section class="scene" data-name="template-process" data-category="diagrams" data-keywords="steps process how flow stages timeline" data-title="Template: steps, one per click" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">How it works</h2>
@@ -4972,7 +4999,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
          (data-until, or the same slide) comes back here, and the chapter gets a tick.
          data-morph: the chapter title glides from its button to the title of the chapter slide,
          which has the same data-morph name. data-transition="zoom": this slide zooms in. -->
-    <section class="scene" data-name="template-agenda" data-category="basics" data-title="Template: clickable agenda" data-estimate="30" data-transition="zoom">
+    <section class="scene" data-name="template-agenda" data-category="basics" data-keywords="agenda contents overview topics menu" data-title="Template: clickable agenda" data-estimate="30" data-transition="zoom">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Agenda · click a chapter</div>
         <h2 class="reveal" style="--order:1">What this talk <span class="highlight">covers</span></h2>
@@ -4988,7 +5015,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · click effects: data-reveal-effect next to data-reveal-step.
          grow, from-left, from-right, pop (springy), blur, flip: how the item appears;
          fade-out, highlight, strike, leave (disappears): the item is there from the start and its click changes it. -->
-    <section class="scene" data-name="template-effects" data-category="text" data-title="Template: click effects" data-estimate="40">
+    <section class="scene" data-name="template-effects" data-category="text" data-keywords="click highlight emphasis text" data-title="Template: click effects" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">One effect <span class="highlight">per click</span></h2>
@@ -5006,7 +5033,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · chart from a table. data-chart="bar" or "line"; data-unit is added after each value.
          Change the rows of the table (or the numbers in the Texts drawer); class="is-highlight" = amber. -->
-    <section class="scene" data-name="template-chart" data-category="numbers" data-title="Template: chart" data-estimate="40">
+    <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth" data-title="Template: chart" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-chart">A chart</h2>
@@ -5024,7 +5051,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · morph: the same data-morph name on two slides in a row makes that element glide
          from its place on the first slide to its place on the second (try Next, then Back). -->
-    <section class="scene" data-name="template-morph-a" data-category="special" data-title="Template: morph (before)" data-estimate="20">
+    <section class="scene" data-name="template-morph-a" data-category="special" data-keywords="morph glide animate move" data-title="Template: morph (before)" data-estimate="20">
       <div class="content">
         <h2 class="reveal" style="--order:0" data-morph="morph-title">Morph between slides</h2>
         <div class="morph-demo">
@@ -5033,7 +5060,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </div>
     </section>
-    <section class="scene" data-name="template-morph-b" data-category="special" data-title="Template: morph (after)" data-estimate="20" data-transition="fade">
+    <section class="scene" data-name="template-morph-b" data-category="special" data-keywords="morph glide animate move" data-title="Template: morph (after)" data-estimate="20" data-transition="fade">
       <div class="content">
         <h2 data-morph="morph-title">Morph between slides</h2>
         <div class="morph-demo is-after">
@@ -5046,7 +5073,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · video. Put a short .webm or .mp4 in img/ (it is embedded in the file, so keep it small).
          Without data-play-step it plays when the slide comes on; data-play-step="1" plays it on the first click.
          muted: no sound; remove it for sound (the audience window plays the sound, the presenter view stays quiet). -->
-    <section class="scene" data-name="template-video" data-category="media" data-title="Template: video" data-estimate="40">
+    <section class="scene" data-name="template-video" data-category="media" data-keywords="video movie clip film demo" data-title="Template: video" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">A short <span class="highlight">screen recording</span></h2>
@@ -5057,7 +5084,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · QR code. Put the link in data-qr (up to 213 characters); it is drawn offline.
          Change the link in the Texts drawer too ("QR code link"). -->
-    <section class="scene" data-name="template-qr" data-category="audience" data-title="Template: QR code" data-estimate="20">
+    <section class="scene" data-name="template-qr" data-category="audience" data-keywords="qr code link scan phone url" data-title="Template: QR code" data-estimate="20">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Scan for the <span class="highlight">slides</span></h2>
@@ -5070,7 +5097,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · break timer. data-minutes on the <time> is the length of the break (also in the Texts drawer).
          "Back at" shows the end time; the countdown runs in both windows. -->
-    <section class="scene" data-name="template-break" data-category="audience" data-title="Template: break" data-estimate="0" data-transition="fade">
+    <section class="scene" data-name="template-break" data-category="audience" data-keywords="break pause coffee lunch" data-title="Template: break" data-estimate="0" data-transition="fade">
       <div class="content">
         <div class="break-timer">
           <div class="eyebrow reveal" style="--order:0">Short break</div>
@@ -5082,7 +5109,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · backup slide: data-backup puts it after the end of the talk. Next never goes there;
          open it with the Slides drawer (G) or the chapter list, Back returns to where you were. -->
-    <section class="scene" data-name="template-backup" data-category="basics" data-title="Template: backup slide" data-estimate="0" data-backup>
+    <section class="scene" data-name="template-backup" data-category="basics" data-keywords="backup appendix spare extra" data-title="Template: backup slide" data-estimate="0" data-backup>
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Backup</div>
         <h2 class="reveal" style="--order:1">Details for <span class="highlight">questions</span></h2>
@@ -5100,7 +5127,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · odometer: type the number (with its commas), an optional prefix or suffix, and the label; the digits roll on click 1 -->
-    <section class="scene" data-name="template-odometer" data-category="numbers" data-title="Template: Odometer" data-estimate="40">
+    <section class="scene" data-name="template-odometer" data-category="numbers" data-keywords="big number counter stat wow" data-title="Template: Odometer" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The big number</div>
         <h2 class="reveal" style="--order:1">Visitors this year</h2>
@@ -5114,7 +5141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · donut chart: change the labels and numbers in the list (2 to 6 items); the ring and the total are made from them -->
-    <section class="scene" data-name="template-donut" data-category="numbers" data-title="Template: Donut chart" data-estimate="40">
+    <section class="scene" data-name="template-donut" data-category="numbers" data-keywords="donut pie share percent parts" data-title="Template: Donut chart" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Share of the total</div>
         <h2 class="reveal" style="--order:1">Where the budget goes</h2>
@@ -5132,7 +5159,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · bar chart race: edit the table (first row = the periods, one row per item); each click moves to the next period -->
-    <section class="scene" data-name="template-bar-race" data-category="numbers" data-title="Template: Bar chart race" data-estimate="50">
+    <section class="scene" data-name="template-bar-race" data-category="numbers" data-keywords="race bars ranking trend over time" data-title="Template: Bar chart race" data-estimate="50">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Over time</div>
         <h2 class="reveal" style="--order:1">Who leads, year by year</h2>
@@ -5151,7 +5178,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · waffle chart: change the number in front of "of 100" (0 to 100) and the label; the squares fill on click 1 -->
-    <section class="scene" data-name="template-waffle" data-category="numbers" data-title="Template: Waffle chart" data-estimate="40">
+    <section class="scene" data-name="template-waffle" data-category="numbers" data-keywords="waffle percent share parts" data-title="Template: Waffle chart" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Out of every 100</div>
         <h2 class="reveal" style="--order:1">How many people said yes</h2>
@@ -5165,7 +5192,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · gauge: change the number (0 to 100) and the label; the needle swings on click 1 -->
-    <section class="scene" data-name="template-gauge" data-category="numbers" data-title="Template: Gauge" data-estimate="40">
+    <section class="scene" data-name="template-gauge" data-category="numbers" data-keywords="gauge meter score progress target" data-title="Template: Gauge" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Where we stand</div>
         <h2 class="reveal" style="--order:1">Customer satisfaction</h2>
@@ -5179,7 +5206,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · line chart that draws itself: change each label and number; add data-callout="Words" to a point for a bubble -->
-    <section class="scene" data-name="template-line-draw" data-category="numbers" data-title="Template: line that draws itself" data-estimate="40">
+    <section class="scene" data-name="template-line-draw" data-category="numbers" data-keywords="line chart trend growth timeline" data-title="Template: line that draws itself" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Growth</div>
         <h2 class="reveal" style="--order:1">Users, <span class="highlight">month by month</span></h2>
@@ -5203,7 +5230,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · conversion funnel: change each stage name and number (4 or 5 stages); the percentages between stages are worked out for you -->
-    <section class="scene" data-name="template-funnel" data-category="numbers" data-title="Template: conversion funnel" data-estimate="40">
+    <section class="scene" data-name="template-funnel" data-category="numbers" data-keywords="funnel conversion sales pipeline" data-title="Template: conversion funnel" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Conversion</div>
         <h2 class="reveal" style="--order:1">From visitor to <span class="highlight">customer</span></h2>
@@ -5223,7 +5250,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · calendar heatmap: type one digit per day (0 none … 4 most), a week after week, 7 digits per week; the squares are drawn for you -->
-    <section class="scene" data-name="template-heatmap" data-category="numbers" data-title="Template: calendar heatmap" data-estimate="40">
+    <section class="scene" data-name="template-heatmap" data-category="numbers" data-keywords="heatmap calendar activity days" data-title="Template: calendar heatmap" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Activity</div>
         <h2 class="reveal" style="--order:1">Twenty weeks, <span class="highlight">getting busier</span></h2>
@@ -5237,7 +5264,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · world map with pins: each pin is a list item, one per click; --x and --y are its place on the map in per cent (0% 0% is the top left) -->
-    <section class="scene" data-name="template-map-pins" data-category="numbers" data-title="Template: map with pins" data-estimate="40">
+    <section class="scene" data-name="template-map-pins" data-category="numbers" data-keywords="map locations pins countries offices" data-title="Template: map with pins" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Where we are</div>
         <h2 class="reveal" style="--order:1">Six places, <span class="highlight">one team</span></h2>
@@ -5264,7 +5291,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · equation: plain tiles, the last one is the result; the + and = signs are added for you (3 or 4 tiles fit best) -->
-    <section class="scene" data-name="template-equation" data-category="numbers" data-title="Template: equation" data-estimate="40">
+    <section class="scene" data-name="template-equation" data-category="numbers" data-keywords="equation formula sum math" data-title="Template: equation" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The formula</div>
         <h2 class="reveal" style="--order:1">How good things <span class="highlight">come together</span></h2>
@@ -5282,7 +5309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · mind map: type the centre idea and one list item per branch (5 or 6 fit best); each Next click grows one branch (give the items data-reveal-step 1, 2, 3 …) -->
-    <section class="scene" data-name="template-mind-map" data-category="diagrams" data-title="Template: Mind map" data-estimate="40">
+    <section class="scene" data-name="template-mind-map" data-category="diagrams" data-keywords="mind map ideas brainstorm" data-title="Template: Mind map" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">One idea, many branches</h2>
@@ -5305,7 +5332,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · org chart: edit the nested list (max 3 levels); every box below the top one needs data-reveal-step: 1 for the second level, 2 for the third -->
-    <section class="scene" data-name="template-org-tree" data-category="diagrams" data-title="Template: Org chart" data-estimate="40">
+    <section class="scene" data-name="template-org-tree" data-category="diagrams" data-keywords="org chart team people hierarchy" data-title="Template: Org chart" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Structure</div>
         <h2 class="reveal" style="--order:1">Who does what</h2>
@@ -5335,7 +5362,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · Venn diagram: type the three circle labels and the centre label; click 1 slides the circles together, click 2 lights up the overlap -->
-    <section class="scene" data-name="template-venn" data-category="diagrams" data-title="Template: Venn diagram" data-estimate="40">
+    <section class="scene" data-name="template-venn" data-category="diagrams" data-keywords="venn overlap sets common" data-title="Template: Venn diagram" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Where they meet</div>
         <h2 class="reveal" style="--order:1">Three skills, one sweet spot</h2>
@@ -5354,7 +5381,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · cycle: type the centre text and one list item per step (4 to 6); each Next click sends the comet round to the next step (give the items data-reveal-step 1, 2, 3 …) -->
-    <section class="scene" data-name="template-cycle" data-category="diagrams" data-title="Template: Cycle" data-estimate="40">
+    <section class="scene" data-name="template-cycle" data-category="diagrams" data-keywords="cycle loop circle repeat" data-title="Template: Cycle" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Process</div>
         <h2 class="reveal" style="--order:1">A loop that never stops</h2>
@@ -5376,7 +5403,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · pyramid: list the layers from top to bottom (4 or 5); the bottom layer drops in first, so number data-reveal-step from the bottom up (the top layer has the highest number) -->
-    <section class="scene" data-name="template-pyramid" data-category="diagrams" data-title="Template: Pyramid" data-estimate="40">
+    <section class="scene" data-name="template-pyramid" data-category="diagrams" data-keywords="pyramid levels hierarchy priority" data-title="Template: Pyramid" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Levels</div>
         <h2 class="reveal" style="--order:1">Built layer by layer</h2>
@@ -5395,7 +5422,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
 <!-- TEMPLATE · iceberg: type the visible items in the first list and the hidden items in the second list; click 1 dives below the water -->
-    <section class="scene" data-name="template-iceberg" data-category="diagrams" data-title="Template: Iceberg" data-estimate="40">
+    <section class="scene" data-name="template-iceberg" data-category="diagrams" data-keywords="iceberg hidden below surface" data-title="Template: Iceberg" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">What you see is only <span class="highlight">the tip</span></h2>
@@ -5432,7 +5459,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
 <!-- TEMPLATE · matrix: type over the two axis names, the four quadrant names and the chips; each chip is one click and flies into its quadrant -->
-    <section class="scene" data-name="template-matrix" data-category="diagrams" data-title="Template: 2x2 matrix" data-estimate="40">
+    <section class="scene" data-name="template-matrix" data-category="diagrams" data-keywords="matrix 2x2 quadrant priority" data-title="Template: 2x2 matrix" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Prioritising</div>
         <h2 class="reveal" style="--order:1">Where does each idea <span class="highlight">land</span>?</h2>
@@ -5467,7 +5494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
 <!-- TEMPLATE · kanban: type the lane names and the cards; each card's data-path says where it ends up (todo, doing, done) and the clicks move the cards -->
-    <section class="scene" data-name="template-kanban" data-category="diagrams" data-title="Template: Kanban board" data-estimate="40">
+    <section class="scene" data-name="template-kanban" data-category="diagrams" data-keywords="kanban board tasks status" data-title="Template: Kanban board" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Workflow</div>
         <h2 class="reveal" style="--order:1">Work moves <span class="highlight">left to right</span></h2>
@@ -5491,7 +5518,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
 <!-- TEMPLATE · orbit: type the core idea and 4 to 6 items (a short title and a one-line description each); each click stops the orbit on the next item -->
-    <section class="scene" data-name="template-orbit" data-category="diagrams" data-title="Template: Orbit" data-estimate="40">
+    <section class="scene" data-name="template-orbit" data-category="diagrams" data-keywords="orbit ecosystem around centre" data-title="Template: Orbit" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The big picture</div>
         <h2 class="reveal" style="--order:1">Everything circles <span class="highlight">one idea</span></h2>
@@ -5513,7 +5540,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
 <!-- TEMPLATE · constellation: type over the name; to change the shape edit data-points (x,y pairs from 0 to 100 inside a square on the right, a ; starts a new line); click 1 connects the stars -->
-    <section class="scene" data-name="template-constellation" data-category="diagrams" data-title="Template: Constellation" data-estimate="40">
+    <section class="scene" data-name="template-constellation" data-category="diagrams" data-keywords="constellation network connections" data-title="Template: Constellation" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">A new idea</div>
         <h2 class="reveal" style="--order:1">Connect the dots, <span class="highlight">see the idea</span></h2>
@@ -5532,7 +5559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · kinetic text: change the sentence; put the word that should hit hardest in <span class="key"> -->
-    <section class="scene" data-name="template-kinetic" data-category="text" data-title="Template: Kinetic text" data-estimate="40">
+    <section class="scene" data-name="template-kinetic" data-category="text" data-keywords="kinetic words motion wow" data-title="Template: Kinetic text" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Words that <span class="highlight">hit</span></h2>
@@ -5545,7 +5572,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · decode headline: change the headline and the subtitle; the glyphs and the timing come from the script -->
-    <section class="scene" data-name="template-decode" data-category="text" data-title="Template: Decode headline" data-estimate="40">
+    <section class="scene" data-name="template-decode" data-category="text" data-keywords="decode scramble headline wow" data-title="Template: Decode headline" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Incoming</div>
         <h2 class="reveal" style="--order:1">A message <span class="highlight">appears</span></h2>
@@ -5561,7 +5588,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · split-flap board: change the text lines (2 or 3, up to 26 characters each); the board is built from them -->
-    <section class="scene" data-name="template-split-flap" data-category="text" data-title="Template: Split-flap board" data-estimate="40">
+    <section class="scene" data-name="template-split-flap" data-category="text" data-keywords="split flap board airport" data-title="Template: Split-flap board" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Departures</div>
         <h2 class="reveal" style="--order:1">Next stop: <span class="highlight">the point</span></h2>
@@ -5578,7 +5605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · marker phrases: change the sentence; each span class="mk" gets a highlighter sweep on its own click (data-reveal-step 1, 2, 3) -->
-    <section class="scene" data-name="template-marker" data-category="text" data-title="Template: Marker phrases" data-estimate="40">
+    <section class="scene" data-name="template-marker" data-category="text" data-keywords="marker highlight underline phrases" data-title="Template: Marker phrases" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Remember</div>
         <h2 class="reveal" style="--order:1">Three phrases, <span class="highlight">one per click</span></h2>
@@ -5591,7 +5618,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · swap word: change the start of the sentence, the old word (class fx-swap-old) and the new word (class fx-swap-new) -->
-    <section class="scene" data-name="template-swap-word" data-category="text" data-title="Template: Swap a word" data-estimate="40">
+    <section class="scene" data-name="template-swap-word" data-category="text" data-keywords="swap word rotate headline" data-title="Template: Swap a word" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Before and after</div>
         <h2 class="reveal" style="--order:1">One word <span class="highlight">changes</span></h2>
@@ -5604,7 +5631,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · gradient fill word: change the big word (short words fit best, up to about 9 letters) and the subtitle -->
-    <section class="scene" data-name="template-fill-text" data-category="text" data-title="Template: Gradient fill word" data-estimate="40">
+    <section class="scene" data-name="template-fill-text" data-category="text" data-keywords="gradient fill word headline" data-title="Template: Gradient fill word" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">One word</div>
         <h2 class="reveal" style="--order:1">Say it <span class="highlight">big</span></h2>
@@ -5620,7 +5647,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · word cloud: change the words; data-weight 1 to 5 sets the size (5 is the biggest) -->
-    <section class="scene" data-name="template-word-cloud" data-category="text" data-title="Template: Word cloud" data-estimate="40">
+    <section class="scene" data-name="template-word-cloud" data-category="text" data-keywords="word cloud tags themes" data-title="Template: Word cloud" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Themes</div>
         <h2 class="reveal" style="--order:1">What good talks <span class="highlight">share</span></h2>
@@ -5652,7 +5679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · terminal: change the lines; class "cmd" is a command (typed), class "out" is its output; each command has its own data-reveal-step -->
-    <section class="scene" data-name="template-terminal" data-category="text" data-title="Template: Terminal" data-estimate="40">
+    <section class="scene" data-name="template-terminal" data-category="text" data-keywords="terminal code command console" data-title="Template: Terminal" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Live demo</div>
         <h2 class="reveal" style="--order:1">Three commands, <span class="highlight">three clicks</span></h2>
@@ -5679,7 +5706,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · before/after slider: change the two labels and notes; click 1 sweeps the divider, the round handle can be dragged -->
-    <section class="scene" data-name="template-before-after" data-category="compare" data-title="Template: Before/after slider" data-estimate="40">
+    <section class="scene" data-name="template-before-after" data-category="compare" data-keywords="before after slider compare photo" data-title="Template: Before/after slider" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Compare</div>
         <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
@@ -5699,7 +5726,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · balance scale: one item per click drops onto its pan; data-weight (1 to 4) decides how far the beam tips -->
-    <section class="scene" data-name="template-balance" data-category="compare" data-title="Template: Balance scale" data-estimate="45">
+    <section class="scene" data-name="template-balance" data-category="compare" data-keywords="balance scale pros cons" data-title="Template: Balance scale" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Decision</div>
         <h2 class="reveal" style="--order:1">Worth the <span class="highlight">trade-off</span>?</h2>
@@ -5731,7 +5758,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · versus screen: edit the two names and their three points; click 1 slides the halves in and slams the VS -->
-    <section class="scene" data-name="template-versus" data-category="compare" data-title="Template: Versus" data-estimate="40">
+    <section class="scene" data-name="template-versus" data-category="compare" data-keywords="versus vs compare two" data-title="Template: Versus" data-estimate="40">
       <div class="content wide">
         <div class="eyebrow reveal" style="--order:0">Head to head</div>
         <h2 class="reveal" style="--order:1">Two ways, <span class="highlight">one choice</span></h2>
@@ -5750,7 +5777,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · three plans: the card with class plan-best and data-reveal-step="1" is the one that gets the lift on click 1 -->
-    <section class="scene" data-name="template-plans" data-category="compare" data-title="Template: Plans, one recommended" data-estimate="40">
+    <section class="scene" data-name="template-plans" data-category="compare" data-keywords="plans pricing compare three options" data-title="Template: Plans, one recommended" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Options</div>
         <h2 class="reveal" style="--order:1">Pick the <span class="highlight">right plan</span></h2>
@@ -5767,7 +5794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · ranking ladder: write the rows in FINAL order (best first); data-start is the starting place, data-reveal-step the click that puts a row in place -->
-    <section class="scene" data-name="template-ranking" data-category="compare" data-title="Template: Ranking ladder" data-estimate="50">
+    <section class="scene" data-name="template-ranking" data-category="compare" data-keywords="ranking ladder top list podium" data-title="Template: Ranking ladder" data-estimate="50">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Ranking</div>
         <h2 class="reveal" style="--order:1">Our <span class="highlight">top five</span></h2>
@@ -5786,7 +5813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · phone and laptop: change the title; for real screens swap each .fx-page for a tall <img class="fx-page" data-asset="img/x.png"> -->
-    <section class="scene" data-name="template-device" data-category="media" data-title="Template: Phone and laptop" data-estimate="40">
+    <section class="scene" data-name="template-device" data-category="media" data-keywords="phone laptop app mockup screen" data-title="Template: Phone and laptop" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Product</div>
         <h2 class="reveal" style="--order:1">Same page, <span class="highlight">every screen</span></h2>
@@ -5832,7 +5859,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · browser window: change the web address text; for a real page replace the blocks in .fx-site with <img data-asset="img/x.png" alt=""> -->
-    <section class="scene" data-name="template-browser" data-category="media" data-title="Template: Browser window" data-estimate="40">
+    <section class="scene" data-name="template-browser" data-category="media" data-keywords="browser website web page mockup" data-title="Template: Browser window" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Demo</div>
         <h2 class="reveal" style="--order:1">From address to <span class="highlight">page</span></h2>
@@ -5867,7 +5894,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · chat: one message per click; copy a message line (class "me" = right, "them" = left, next step number) to add one -->
-    <section class="scene" data-name="template-chat" data-category="media" data-title="Template: Chat conversation" data-estimate="40">
+    <section class="scene" data-name="template-chat" data-category="media" data-keywords="chat messages conversation" data-title="Template: Chat conversation" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Conversation</div>
         <h2 class="reveal" style="--order:1">A chat, <span class="highlight">message by message</span></h2>
@@ -5888,7 +5915,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · notifications: one per click; copy a .fx-note line (next step number) to add one; change icon letter, app, time, text -->
-    <section class="scene" data-name="template-notifications" data-category="media" data-title="Template: Notifications" data-estimate="40">
+    <section class="scene" data-name="template-notifications" data-category="media" data-keywords="notifications alerts phone" data-title="Template: Notifications" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Right now</div>
         <h2 class="reveal" style="--order:1">The day starts with <span class="highlight">a buzz</span></h2>
@@ -5907,7 +5934,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · code diff: one .fx-hunk per click; each line is a div with class ctx (unchanged), del (removed) or add (new); line numbers are automatic -->
-    <section class="scene" data-name="template-code-diff" data-category="media" data-title="Template: Code diff" data-estimate="45">
+    <section class="scene" data-name="template-code-diff" data-category="media" data-keywords="code diff changes developer" data-title="Template: Code diff" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Code change</div>
         <h2 class="reveal" style="--order:1">One change <span class="highlight">at a time</span></h2>
@@ -5946,7 +5973,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · photo pile: one photo per click; change the captions; a real picture replaces a .fx-pic div with <img class="fx-pic" data-asset="img/x.jpg" alt=""> -->
-    <section class="scene" data-name="template-photo-pile" data-category="media" data-title="Template: Photo pile" data-estimate="40">
+    <section class="scene" data-name="template-photo-pile" data-category="media" data-keywords="photos pictures gallery" data-title="Template: Photo pile" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Memories</div>
         <h2 class="reveal" style="--order:1">A pile of <span class="highlight">moments</span></h2>
@@ -5966,7 +5993,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · exercise countdown: change the number in the ring (minutes, 1 to 60) and the label under it -->
-    <section class="scene" data-name="template-timer" data-category="audience" data-title="Template: Exercise countdown" data-estimate="40">
+    <section class="scene" data-name="template-timer" data-category="audience" data-keywords="timer countdown exercise clock" data-title="Template: Exercise countdown" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Exercise</div>
         <h2 class="reveal" style="--order:1">Try it <span class="highlight">yourself</span></h2>
@@ -5989,7 +6016,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · spin the wheel: edit the names in the list (6 to 10); each click is one spin, add a spin by adding a marker line -->
-    <section class="scene" data-name="template-wheel" data-category="audience" data-title="Template: Spin the wheel" data-estimate="40">
+    <section class="scene" data-name="template-wheel" data-category="audience" data-keywords="wheel spin random game" data-title="Template: Spin the wheel" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Your turn</div>
         <h2 class="reveal" style="--order:1">Spin the <span class="highlight">wheel</span></h2>
@@ -6016,7 +6043,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · scratch card: type your answer in the card; one click scratches the foil away (you can also scratch it with the mouse) -->
-    <section class="scene" data-name="template-scratch" data-category="audience" data-title="Template: Scratch card" data-estimate="40">
+    <section class="scene" data-name="template-scratch" data-category="audience" data-keywords="scratch card reveal game" data-title="Template: Scratch card" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Guess first</div>
         <h2 class="reveal" style="--order:1">What is <span class="highlight">hidden</span> here?</h2>
@@ -6036,7 +6063,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · poll results: edit the question and answers; type the vote counts live (hover a row) or in the numbers -->
-    <section class="scene" data-name="template-poll" data-category="audience" data-title="Template: Poll results" data-estimate="40">
+    <section class="scene" data-name="template-poll" data-category="audience" data-keywords="poll vote results survey" data-title="Template: Poll results" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Live poll</div>
         <h2 class="reveal" style="--order:1">What do you use <span class="highlight">most</span>?</h2>
@@ -6055,7 +6082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · emoji reactions: change the emoji in data-emojis (separated by spaces); each click sends a shower of them -->
-    <section class="scene" data-name="template-emoji-rain" data-category="audience" data-title="Template: Emoji reactions" data-estimate="40">
+    <section class="scene" data-name="template-emoji-rain" data-category="audience" data-keywords="emoji reactions fun" data-title="Template: Emoji reactions" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Reactions</div>
         <h2 class="reveal" style="--order:1">Show some <span class="highlight">love</span></h2>
@@ -6076,7 +6103,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · self-ticking checklist: one item per click; add or remove list items freely (keep data-reveal-step 1, 2, 3 …) -->
-    <section class="scene" data-name="template-checklist" data-category="audience" data-title="Template: Checklist" data-estimate="40">
+    <section class="scene" data-name="template-checklist" data-category="audience" data-keywords="checklist tick done tasks" data-title="Template: Checklist" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Before launch</div>
         <h2 class="reveal" style="--order:1">Ready to <span class="highlight">go</span>?</h2>
@@ -6097,7 +6124,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · particle headline: change the two lines of text; the first forms on enter, the second after one click -->
-    <section class="scene" data-name="template-particles" data-category="special" data-title="Template: particle headline" data-estimate="40">
+    <section class="scene" data-name="template-particles" data-category="special" data-keywords="particles headline wow" data-title="Template: particle headline" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Watch closely</div>
         <h2 class="reveal" style="--order:1">Words made of <span class="highlight">particles</span></h2>
@@ -6111,7 +6138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · parallax scene: change the title and the subtitle (the subtitle appears on the first click) -->
-    <section class="scene" data-name="template-parallax" data-category="special" data-title="Template: parallax scene" data-estimate="40">
+    <section class="scene" data-name="template-parallax" data-category="special" data-keywords="parallax depth layers wow" data-title="Template: parallax scene" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Depth</div>
         <h2 class="reveal" style="--order:1">A scene with <span class="highlight">depth</span></h2>
@@ -6140,7 +6167,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · rotating cube: change the title and the line on each of the four faces; each click turns to the next face -->
-    <section class="scene" data-name="template-cube" data-category="special" data-title="Template: rotating cube" data-estimate="45">
+    <section class="scene" data-name="template-cube" data-category="special" data-keywords="cube rotate 3d wow" data-title="Template: rotating cube" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Four topics</div>
         <h2 class="reveal" style="--order:1">One cube, <span class="highlight">four faces</span></h2>
@@ -6163,7 +6190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · zoom into a detail: each numbered spot is a click item with data-zoom-in; move a spot with its left/top/width/height, edit its caption -->
-    <section class="scene" data-name="template-zoom-detail" data-category="special" data-title="Template: Zoom into a detail" data-estimate="50">
+    <section class="scene" data-name="template-zoom-detail" data-category="special" data-keywords="zoom detail magnify focus" data-title="Template: Zoom into a detail" data-estimate="50">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Look closer</div>
         <h2 class="reveal" style="--order:1">The dashboard, <span class="highlight">up close</span></h2>
@@ -6194,7 +6221,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · fireworks finale: change the big words; fireworks launch on enter and on each of the three clicks -->
-    <section class="scene" data-name="template-fireworks" data-category="special" data-title="Template: fireworks finale" data-estimate="40">
+    <section class="scene" data-name="template-fireworks" data-category="special" data-keywords="fireworks finale celebrate thanks wow" data-title="Template: fireworks finale" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The end</div>
         <h2 class="reveal" style="--order:1">Questions, ideas, <span class="highlight">feedback?</span></h2>
@@ -7009,6 +7036,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.category.audience": "Audience",
   "editor.category.special": "Special effects",
   "editor.category.mine": "My layouts",
+  "editor.category.favourites": "Favourites",
+  "editor.category.recent": "Recent",
+  "editor.layoutSearch": "Search: trend, compare, quote, team…",
+  "editor.layoutSearchLabel": "Find a layout",
+  "editor.layoutFound": "{count} found",
+  "editor.layoutNoneFound": "No layout fits. Try a task word: trend, compare, timeline, quote, numbers, team, poll, wow.",
+  "editor.layoutFavourite": "Favourite: keep it in the Favourites tab (key F)",
+  "cmd.outlineSlides": "Slides from an outline…",
+  "editor.outlineTitle": "Slides from an outline",
+  "editor.outlineIntro": "Paste or type an outline. # chapter · ## slide title · - point · > quote · a number and a label (42% fewer errors) · notes: what to say. Other lines become points.",
+  "editor.outlinePlaceholder": "# The problem\n## Why we are here\n- Customers wait too long\n- Support costs grow\n- Nobody owns the problem\nnotes: Start with the story of one customer.\n## Results\n42% fewer calls\n3x faster answers\n> Simple beats clever.\n> — A happy customer",
+  "editor.outlineEmpty": "Nothing to make yet: type or paste an outline on the left.",
+  "editor.outlineSummary": "{count} slide(s), about {minutes} min:",
+  "editor.outlineCapped": "Only the first {max} slides are made (the outline has {count}).",
+  "editor.outlineSkipped": "{count} line(s) left out (pictures, code marks, lines of only signs).",
+  "editor.outlineInsert": "Insert {count} slide(s)",
+  "editor.outlineInserted": "{count} slide(s) added after the selected one (Ctrl+Z takes them out again).",
+  "editor.outlinePoints": "{count} point(s)",
+  "editor.outlineNumbers": "{count} number(s)",
+  "editor.outlineNotes": "notes",
+  "editor.outlineUntitled": "(no title)",
+  "editor.outlineKind.chapter": "Chapter",
+  "editor.outlineKind.points": "Points",
+  "editor.outlineKind.cards": "Cards",
+  "editor.outlineKind.numbers": "Numbers",
+  "editor.outlineKind.quote": "Quote",
+  "editor.outlineKind.statement": "Statement",
+  "editor.historyOutline": "Slides from an outline",
   "fx.adjust": "Change the number",
   "fx.set.section": "Effect",
   "fx.set.tooFew": "Keep at least {min} lines here.",
@@ -20474,6 +20529,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scene.setAttribute('data-title', spec.title);
         scene.setAttribute('data-estimate', String(spec.secs));
         scene.removeAttribute('data-category');
+        scene.removeAttribute('data-keywords');
         scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
         scene.querySelectorAll('[data-goto^="template-"]').forEach(link => link.removeAttribute('data-goto'));
         scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => notes.remove());
@@ -20591,6 +20647,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scene.setAttribute('data-title', title.charAt(0).toUpperCase() + title.slice(1));
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
+      scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
       scene.classList.remove('is-active');
       // templates sit 2 spaces deeper in the file: the copy gets the indentation of a slide
       const walker = this.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
@@ -20966,10 +21023,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'export-slides-only': () => this.exportWithout({ editor: true, presenter: true }),
         'add-template': () => {
           const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
+          if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
           if (source && this.layoutChange) this.changeLayout(source);   // Change layout…: this slide in that layout
           else if (source) this.addSlide(source);
         },
         'change-layout': () => this.openTemplateDialog(true),
+        'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
         'replace-logo': () => editorCanvas.pickFile('image/*', file => editorCanvas.replaceLogo(file)),
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
@@ -21287,7 +21346,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         add(scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()));
         grid.lastChild.dataset.category = scene.getAttribute('data-category') || 'mine';
       });
+      layoutFinder.load();   // (Favourites and Recent: layoutFinder)
       this.addCategoryTabs(grid);
+      layoutFinder.setUp(grid);   // the search box and the stars
       scaleThumbnails(grid);
       layoutPreview.watch(grid, assets);
     },
@@ -21298,26 +21359,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tabs = document.createElement('div');
       tabs.className = 'editor-template-tabs';
       tabs.setAttribute('role', 'tablist');
-      ['all'].concat(used).forEach(category => {
+      ['all'].concat(layoutFinder.TABS, used).forEach(category => {   // (Favourites and Recent: layoutFinder)
         const tab = document.createElement('button');
         tab.type = 'button';
         tab.setAttribute('role', 'tab');
         tab.dataset.tab = category;
-        const count = category === 'all' ? buttons.length : buttons.filter(button => button.dataset.category === category).length;
+        const count = category === 'all' ? buttons.length : buttons.filter(button => layoutFinder.inTab(button, category)).length;
         tab.textContent = ui('editor.category.' + category) + ' ' + count;
+        tab.hidden = !count;   // (Favourites and Recent only when they have layouts)
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });
         tabs.appendChild(tab);
       });
       const show = category => {
-        if (category !== 'all' && !used.includes(category)) category = 'all';
+        if (category !== 'all' && !buttons.some(button => layoutFinder.inTab(button, category))) category = 'all';
         this.templateCategory = category;
         layoutPreview.stop();
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
-        buttons.forEach(button => { button.hidden = category !== 'all' && button.dataset.category !== category; });
+        buttons.forEach(button => { button.hidden = category !== 'all' && !layoutFinder.inTab(button, category); });
+        layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches
         grid.scrollTop = 0;   // (a tab starts at its top)
         scaleThumbnails(grid);
       };
       grid.prepend(tabs);
+      tabs.showTab = show;   // (layoutFinder shows a tab again after a search or a star)
       show(this.templateCategory || 'all');
       editorTouch.updateCues(tabs);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
     },
@@ -21958,6 +22022,482 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.box) this.box.classList.add('still-slide');
       this.button.classList.remove('is-previewing');
       this.button = this.box = this.holder = this.still = null;
+    },
+  };
+  /* ---- + Slide: find a layout (round 8A) ----
+     A search box over the category tabs filters the layouts at once by their name, their category and the short task
+     words in data-keywords on each template ("show a trend", "compare three options", "quote"). ☆ on a layout (or F on
+     it) makes it a favourite; the last six layouts used are Recent. Both lists live in this browser (localStorage),
+     never in the file. ↓ from the box goes to the layouts, arrows move between them, Enter adds the first match. */
+  const layoutFinder = {
+    TABS: ['favourites', 'recent'],
+    RECENT_MAX: 6,
+    STOP_WORDS: new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'my', 'our', 'your', 'i', 'we', 'want', 'need', 'show', 'make', 'some', 'about', 'this', 'that', 'slide', 'slides', 'layout', 'layouts', 'is', 'are', 'it']),
+    favourites: [], recent: [],
+    query: '', tabBeforeSearch: null,
+    /** A list kept in this browser ('favourites' or 'recent'): layout names ('' = the empty slide). */
+    read(kind) {
+      try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
+    },
+    write(kind, names) {
+      try { localStorage.setItem('presentation-editor.layout-' + kind, JSON.stringify(names)); } catch (e) { /* not remembered */ }
+    },
+    /** Reads both lists when + Slide opens; the search starts empty. */
+    load() {
+      this.favourites = this.read('favourites');
+      this.recent = this.read('recent');
+      this.query = '';
+      this.tabBeforeSearch = null;
+    },
+    /** A layout was used (+ Slide or Change layout): first in Recent. */
+    used(name) {
+      const names = this.read('recent').filter(other => other !== name);
+      names.unshift(name);
+      this.recent = names.slice(0, this.RECENT_MAX);
+      this.write('recent', this.recent);
+    },
+    /** True when the layout button belongs in the tab (a category, Favourites or Recent). */
+    inTab(button, tab) {
+      if (tab === 'favourites') return this.favourites.includes(button.dataset.template);
+      if (tab === 'recent') return this.recent.includes(button.dataset.template);
+      return button.dataset.category === tab;
+    },
+    /** The search box, the ☆ on every layout and the keys (after addCategoryTabs built the tabs). */
+    setUp(grid) {
+      const tabs = grid.querySelector('.editor-template-tabs');
+      if (!tabs) return;
+      const head = document.createElement('div');
+      head.className = 'layout-finder';
+      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><p class="editor-note layout-find-none" hidden></p>';
+      const input = head.querySelector('input');
+      input.placeholder = ui('editor.layoutSearch');
+      input.setAttribute('aria-label', ui('editor.layoutSearchLabel'));
+      head.querySelector('.layout-find-none').textContent = ui('editor.layoutNoneFound');
+      tabs.before(head);
+      head.appendChild(tabs);
+      grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
+        const box = button.querySelector('.editor-thumb');
+        if (box) box.insertAdjacentHTML('beforeend', '<i class="layout-fav" aria-hidden="true"></i>');
+        this.drawStar(button);
+      });
+      input.addEventListener('input', () => this.search(grid, input.value));
+      input.addEventListener('keydown', event => this.onSearchKey(event, grid, input));
+      // a tab clicked: the search ends (before the tab shows its layouts)
+      tabs.addEventListener('click', () => { if (this.query) { input.value = ''; this.query = ''; this.tabBeforeSearch = null; } }, true);
+      if (grid.layoutFinderWatched) return;
+      grid.layoutFinderWatched = true;   // (the window's grid is reused by other windows: these listen once and check)
+      grid.addEventListener('click', event => {
+        const star = event.target.closest && event.target.closest('.layout-fav');
+        const button = star && star.closest('button[data-action="add-template"]');
+        if (!button || !grid.contains(button)) return;
+        event.preventDefault();
+        event.stopPropagation();   // (the star never adds the layout)
+        this.toggle(grid, button);
+      }, true);
+      grid.addEventListener('keydown', event => this.onTileKey(event, grid));
+    },
+    /** The star of one layout: filled when it is a favourite. */
+    drawStar(button) {
+      const star = button.querySelector('.layout-fav');
+      if (!star) return;
+      const on = this.favourites.includes(button.dataset.template);
+      star.textContent = on ? '★' : '☆';
+      star.classList.toggle('is-on', on);
+      star.title = ui('editor.layoutFavourite');
+    },
+    /** ☆ / F: the layout becomes a favourite, or no longer is; the tabs follow. */
+    toggle(grid, button) {
+      const name = button.dataset.template;
+      this.favourites = this.read('favourites');
+      if (this.favourites.includes(name)) this.favourites = this.favourites.filter(other => other !== name);
+      else this.favourites.push(name);
+      this.write('favourites', this.favourites);
+      this.drawStar(button);
+      this.countTabs(grid);
+      if (editor.templateCategory === 'favourites') this.reshow(grid, 'favourites');
+    },
+    /** Favourites and Recent: their counts, shown only when they have layouts. */
+    countTabs(grid) {
+      const buttons = Array.from(grid.querySelectorAll('button[data-action="add-template"]'));
+      this.TABS.forEach(kind => {
+        const tab = grid.querySelector('.editor-template-tabs [data-tab="' + kind + '"]');
+        if (!tab) return;
+        const count = buttons.filter(button => this.inTab(button, kind)).length;
+        tab.textContent = ui('editor.category.' + kind) + ' ' + count;
+        tab.hidden = !count;
+      });
+    },
+    /** Shows a tab again through addCategoryTabs (its `show`). */
+    reshow(grid, tab) {
+      const tabs = grid.querySelector('.editor-template-tabs');
+      if (tabs && tabs.showTab) tabs.showTab(tab);
+    },
+    /** Typing in the box: all layouts are searched (the tab comes back when the box is emptied). */
+    search(grid, value) {
+      const query = value.trim();
+      if (query && this.tabBeforeSearch === null) this.tabBeforeSearch = editor.templateCategory || 'all';
+      this.query = query;
+      if (query) this.reshow(grid, 'all');
+      else { const back = this.tabBeforeSearch || 'all'; this.tabBeforeSearch = null; this.reshow(grid, back); }
+    },
+    /** The words of a text, simplified: small letters, no plural s ("charts" finds "chart"). */
+    wordsOf(text) {
+      return String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word));
+    },
+    /** True when a searched word fits a word of a layout: its start ("num" → "numbers"), or the same stem ("comparison" → "compare"). */
+    fits(word, other) {
+      if (other.startsWith(word)) return true;
+      if (word.length < 5 || other.length < 5) return false;
+      let same = 0;
+      while (same < word.length && word[same] === other[same]) same++;
+      return same >= 5 && same >= Math.min(word.length, other.length) - 2;
+    },
+    /** How well a layout fits the searched words: { matched: words found, points: name 3, task word 2, category 1 }. */
+    score(button, words) {
+      const scene = layoutPreview.scenes.get(button);
+      const label = button.querySelector(':scope > span');
+      const name = this.wordsOf((label ? label.textContent : '') + ' ' + (button.dataset.template || '').replace(/^template-/, ''));
+      const keywords = this.wordsOf(scene && scene.getAttribute('data-keywords'));
+      const category = this.wordsOf(button.dataset.category === 'mine' ? ui('editor.category.mine') : ui('editor.category.' + button.dataset.category) + ' ' + button.dataset.category);
+      let matched = 0, points = 0;
+      words.forEach(word => {
+        const value = name.some(other => this.fits(word, other)) ? 3 : keywords.some(other => this.fits(word, other)) ? 2 : category.some(other => this.fits(word, other)) ? 1 : 0;
+        if (value) { matched++; points += value; }
+      });
+      return { matched, points };
+    },
+    /** At the end of addCategoryTabs' show(tab): Recent in the order used; a search shows only the best matches, best first. */
+    filter(grid, buttons, tab) {
+      buttons.forEach(button => { button.style.order = ''; });
+      if (tab === 'recent') this.recent.forEach((name, index) => { const button = buttons.find(other => other.dataset.template === name); if (button) button.style.order = String(index + 1); });
+      const head = grid.querySelector('.layout-finder');
+      const count = head && head.querySelector('.layout-find-count'), none = head && head.querySelector('.layout-find-none');
+      const words = this.wordsOf(this.query).filter(word => !this.STOP_WORDS.has(word));
+      if (!this.query || !words.length) {
+        if (count) count.textContent = '';
+        if (none) none.hidden = true;
+        return;
+      }
+      const scores = buttons.map(button => this.score(button, words));
+      const best = Math.max(0, ...scores.map(score => score.matched));
+      let shown = 0;
+      buttons.forEach((button, index) => {
+        button.hidden = !best || scores[index].matched < best;   // (only the layouts that fit the most words)
+        if (!button.hidden) { shown++; button.style.order = String(100 - scores[index].points); }
+      });
+      if (count) count.textContent = ui('editor.layoutFound', { count: shown });
+      if (none) none.hidden = shown > 0;
+      scaleThumbnails(grid);
+    },
+    /** The layouts shown, in the order on screen (rows, then left to right). */
+    shownTiles(grid) {
+      return Array.from(grid.querySelectorAll('button[data-action="add-template"]:not([hidden])')).map(button => [button, button.getBoundingClientRect()])
+        .sort((a, b) => (Math.abs(a[1].top - b[1].top) > 4 ? a[1].top - b[1].top : a[1].left - b[1].left)).map(item => item[0]);
+    },
+    /** In the box: ↓ to the layouts, Enter adds the first one, Esc empties the box first. */
+    onSearchKey(event, grid, input) {
+      if (event.key === 'ArrowDown') {
+        const first = this.shownTiles(grid)[0];
+        if (first) { event.preventDefault(); first.focus(); }
+      } else if (event.key === 'Enter' && !event.isComposing) {
+        const first = this.shownTiles(grid)[0];
+        event.preventDefault();
+        if (first && input.value.trim()) first.click();
+      } else if (event.key === 'Escape' && input.value) {
+        event.preventDefault();
+        event.stopPropagation();   // (the window stays open)
+        input.value = '';
+        this.search(grid, '');
+      }
+    },
+    /** On a layout: arrows move (↑ from the top row: back to the box), Home/End, F makes it a favourite. */
+    onTileKey(event, grid) {
+      const button = event.target.closest && event.target.closest('button[data-action="add-template"]');
+      if (!button || !grid.querySelector('.layout-finder') || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.toLowerCase() === 'f' && !event.shiftKey) { event.preventDefault(); this.toggle(grid, button); return; }
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      const tiles = this.shownTiles(grid), index = tiles.indexOf(button);
+      if (index < 0) return;
+      event.preventDefault();
+      let next = null;
+      if (event.key === 'Home') next = tiles[0];
+      else if (event.key === 'End') next = tiles[tiles.length - 1];
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') next = tiles[index + (event.key === 'ArrowRight' ? 1 : -1)];
+      else {
+        // ↑ ↓: the layout in the row above or below that is nearest across
+        const box = button.getBoundingClientRect(), middle = box.left + box.width / 2, down = event.key === 'ArrowDown';
+        const rows = tiles.map(tile => [tile, tile.getBoundingClientRect()]).filter(item => (down ? item[1].top > box.top + 4 : item[1].top < box.top - 4));
+        if (rows.length) {
+          const rowTop = down ? Math.min(...rows.map(item => item[1].top)) : Math.max(...rows.map(item => item[1].top));
+          next = rows.filter(item => Math.abs(item[1].top - rowTop) <= 4).sort((a, b) => Math.abs(a[1].left + a[1].width / 2 - middle) - Math.abs(b[1].left + b[1].width / 2 - middle))[0][0];
+        } else if (!down) next = grid.querySelector('.layout-find');
+      }
+      if (next) { next.focus(); if (next.scrollIntoView) next.scrollIntoView({ block: 'nearest' }); }
+    },
+  };
+
+  /* ---- Slide › Slides from an outline… (round 8A) ----
+     People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
+     and a label ("42% fewer errors") a big number, "notes:" speaker notes; other lines are points. Each block becomes
+     a slide in a layout that fits it (a chapter divider, title and points, cards for 3-5 short points, numbers, a
+     quote); the window lists them as you type, and Insert puts them after the selected slide as ONE undo step, with
+     titles and planned times. At most MAX slides at once. */
+  const outlineSlides = {
+    MAX: 60,
+    SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40 },
+    text: '',   // what was typed (it comes back if the window is closed and opened again)
+    /** Opens the window: the outline on the left, the slides it makes on the right. */
+    open() {
+      const dialog = editor.openDialog(ui('editor.outlineTitle'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
+        '<textarea class="outline-text" spellcheck="true"></textarea>' +
+        '<div class="outline-preview"><p class="outline-summary" role="status"></p><ol class="outline-list"></ol><p class="editor-note is-warning outline-warn" hidden></p></div></div>' +
+        '<div class="editor-buttons outline-actions"><button type="button" class="is-primary outline-insert"></button></div></div>';
+      const box = grid.querySelector('.outline-box'), textarea = box.querySelector('textarea'), go = box.querySelector('.outline-insert');
+      box.querySelector('.outline-intro').textContent = ui('editor.outlineIntro');
+      textarea.placeholder = ui('editor.outlinePlaceholder');
+      textarea.setAttribute('aria-label', ui('editor.outlineTitle'));
+      textarea.value = this.text;
+      let result = null;
+      const update = () => {
+        this.text = textarea.value;
+        result = this.parse(textarea.value);
+        this.drawPreview(box, result);
+        go.textContent = ui('editor.outlineInsert', { count: result.slides.length });
+        go.disabled = !result.slides.length;
+      };
+      textarea.addEventListener('input', update);
+      textarea.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && result && result.slides.length) { event.preventDefault(); this.insert(result.slides); } });   // Ctrl+Enter: Insert
+      go.addEventListener('click', () => { if (result && result.slides.length) this.insert(result.slides); });
+      update();
+    },
+    /** Inline marks out (**bold**, `code`, [text](link)), spaces tidied: the words of a line. */
+    clean(text) {
+      return String(text || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|`)/g, '').replace(/(^|\s)[*_]([^*_\s][^*_]*)[*_](?=\s|$|[.,;:!?])/g, '$1$2').replace(/\s+/g, ' ').trim();
+    },
+    /** "42% fewer errors", "$1.2M saved", "3x faster": { text, prefix, value, suffix, label }; else null. */
+    numberOf(text) {
+      const found = /^([€$£¥]?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(%|[x×+]|[kKmMbB](?![a-zA-Z])|bn)?\s+(.+)$/.exec(text);
+      if (!found || !/\p{L}/u.test(found[4]) || found[4].length > 80) return null;
+      return { text, prefix: found[1], value: found[2], suffix: found[3] || '', label: found[4] };
+    },
+    /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
+    parse(text) {
+      const slides = [];
+      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0;
+      const pendingNotes = [];
+      const start = title => { open = { kind: '', title, chapter, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
+      String(text || '').split(/\r?\n/).forEach(raw => {
+        const line = raw.trim();
+        let found;
+        if (!line) { quote = null; return; }   // (an empty line ends a quote)
+        if ((found = /^notes?\s*:\s*(.*)$/i.exec(line))) {   // speaker notes: for the slide just made (none yet: the next one)
+          const note = this.clean(found[1]);
+          if (note) (last ? last.notes : pendingNotes).push(note);
+          return;
+        }
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { open = null; quote = null; return; }   // a rule: the next lines start a new slide
+        if (/^(```|~~~|<!--|-->|!\[)/.test(line) || !/[\p{L}\p{N}]/u.test(line)) { skipped++; return; }   // code fences, pictures, only signs
+        if ((found = /^#\s+(.*)$/.exec(line))) {
+          chapter = this.clean(found[1]);
+          chapters++;
+          last = { kind: 'chapter', title: chapter, chapter, number: chapters, points: [], numbers: [], notes: pendingNotes.splice(0) };
+          slides.push(last);
+          open = null; quote = null;
+          return;
+        }
+        if ((found = /^#{2,6}\s+(.*)$/.exec(line))) { start(this.clean(found[1])); return; }
+        if ((found = /^>\s?(.*)$/.exec(line))) {
+          const words = this.clean(found[1]);
+          if (!words) return;
+          const source = /^(?:—|–|-{1,2}|~)\s*(.+)$/.exec(words);
+          if (quote && source) { quote.source = source[1]; return; }
+          if (quote) { quote.quote += ' ' + words; return; }
+          // a quote takes the slide whose title came just before it; else it is a slide of its own
+          if (!(open && open.kind === '' && !open.points.length && !open.numbers.length)) start('');
+          open.kind = 'quote';
+          open.quote = words;
+          quote = open;
+          open = null;
+          return;
+        }
+        if (quote && (found = /^(?:—|–)\s*(.+)$/.exec(line))) { quote.source = this.clean(found[1]); return; }   // "— Name" under a quote: its source
+        quote = null;
+        const bullet = /^(?:[-*+•]|\d+[.)])\s+(.*)$/.exec(line);
+        const words = this.clean(bullet ? bullet[1] : line);
+        if (!words) { skipped++; return; }
+        const number = !bullet && this.numberOf(words);
+        if (!open) start('');   // points with no slide title before them: a slide of their own
+        if (number && !open.points.length) open.numbers.push(number);
+        else { open.points.push(...open.numbers.map(item => item.text), words); open.numbers = []; }   // (numbers among points are points)
+      });
+      slides.forEach(slide => this.decide(slide));
+      const total = slides.length;
+      return { slides: slides.slice(0, this.MAX), total, capped: total > this.MAX, skipped };
+    },
+    /** The layout of one slide, from what it holds (an untitled slide takes its first point, or the chapter, as title). */
+    decide(slide) {
+      if (slide.kind) return;
+      if (slide.numbers.length > 4) { slide.points.unshift(...slide.numbers.map(item => item.text)); slide.numbers = []; }
+      if (slide.numbers.length) { slide.kind = 'numbers'; return; }
+      if (!slide.title && slide.points.length) slide.title = slide.points.length >= 2 || !slide.chapter ? slide.points.shift() : slide.chapter;
+      if (!slide.points.length) slide.kind = 'statement';
+      else if (slide.points.length >= 3 && slide.points.length <= 5 && slide.points.every(point => point.length <= 60)) slide.kind = 'cards';
+      else slide.kind = 'points';
+    },
+    /** The slide's title (its name in the slide list): its title, else the start of its quote or its first number. */
+    titleOf(slide) {
+      const title = slide.title || (slide.kind === 'quote' ? slide.quote : slide.kind === 'numbers' ? slide.numbers[0].label : '') || ui('editor.outlineUntitled');
+      return title.length > 60 ? title.slice(0, 60).replace(/\s+\S*$/, '') + '…' : title;
+    },
+    /** The list on the right: "12 slides, about 7 min", one line a slide, and what was left out. */
+    drawPreview(box, result) {
+      const summary = box.querySelector('.outline-summary'), list = box.querySelector('.outline-list'), warn = box.querySelector('.outline-warn');
+      const seconds = result.slides.reduce((sum, slide) => sum + this.SECONDS[slide.kind], 0);
+      summary.textContent = result.slides.length ? ui('editor.outlineSummary', { count: result.slides.length, minutes: Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
+      list.innerHTML = '';
+      result.slides.forEach(slide => {
+        const item = document.createElement('li');
+        const extra = slide.kind === 'points' || slide.kind === 'cards' ? ui('editor.outlinePoints', { count: slide.points.length }) : slide.kind === 'numbers' ? ui('editor.outlineNumbers', { count: slide.numbers.length }) : '';
+        item.innerHTML = '<b></b> <span></span>';
+        item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
+        item.querySelector('span').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
+        list.appendChild(item);
+      });
+      const warnings = [];
+      if (result.capped) warnings.push(ui('editor.outlineCapped', { max: this.MAX, count: result.total }));
+      if (result.skipped) warnings.push(ui('editor.outlineSkipped', { count: result.skipped }));
+      warn.textContent = warnings.join(' ');
+      warn.hidden = !warnings.length;
+    },
+    /** One slide made from its layout (a copy of the template, texts filled in), ready for editor.insertSlide. */
+    build(slide) {
+      const LAYOUT = { chapter: 'template-section', statement: 'template-quote', quote: 'template-quote', numbers: 'template-stats', cards: 'template-cards', points: 'template-title-bullets' };
+      const templates = editor.templateScenes();
+      const template = templates.find(scene => scene.getAttribute('data-name') === LAYOUT[slide.kind]) || templates.find(scene => scene.getAttribute('data-name') === 'template-title-bullets');
+      const scene = (template || editor.blankSlide()).cloneNode(true);
+      const doc = scene.ownerDocument;
+      const one = selector => scene.querySelector(selector);
+      const setText = (element, text) => { if (element) element.textContent = text; };
+      const eyebrow = () => { const label = one('.eyebrow'); if (label && slide.chapter) label.textContent = slide.chapter; else if (label) label.remove(); };
+      // a list of copies of the first item (with the template's spacing between them)
+      const refill = (container, model, items, fill) => {
+        const space = model.previousSibling && model.previousSibling.nodeType === Node.TEXT_NODE ? model.previousSibling.nodeValue : '\n';
+        const end = container.lastChild && container.lastChild.nodeType === Node.TEXT_NODE ? container.lastChild.nodeValue : '';
+        const models = Array.from(container.children);
+        container.replaceChildren();
+        items.forEach((item, index) => {
+          container.appendChild(doc.createTextNode(space));
+          const copy = models[Math.min(index, models.length - 1)].cloneNode(true);
+          fill(copy, item, index, models);
+          container.appendChild(copy);
+        });
+        container.appendChild(doc.createTextNode(end));
+      };
+      const kind = template && template.getAttribute('data-name') === LAYOUT[slide.kind] ? slide.kind : 'points';
+      const heading = one('h1, h2');
+      if (kind === 'chapter') {
+        setText(one('.section-number'), String(slide.number).padStart(2, '0'));
+        setText(heading, slide.title);
+      } else if (kind === 'quote' || kind === 'statement') {
+        setText(one('blockquote'), kind === 'quote' ? slide.quote : slide.title);
+        const source = one('.quote-source');
+        if (source && kind === 'quote' && slide.source) source.textContent = slide.source; else if (source) source.remove();
+      } else if (kind === 'numbers') {
+        eyebrow();
+        if (slide.title) setText(heading, slide.title); else if (heading) heading.remove();
+        const stats = one('.stats'), model = stats && stats.querySelector('.stat');
+        if (stats && model) {
+          refill(stats, model, slide.numbers, (copy, number, index, models) => {
+            copy.className = index ? 'stat reveal' : models[0].className;   // (the first one, amber, is the key figure)
+            copy.setAttribute('style', '--order:' + (index + 2));
+            copy.innerHTML = models[0].innerHTML;
+            const value = copy.querySelector('.stat-value');
+            value.replaceChildren();
+            if (number.prefix) value.appendChild(doc.createTextNode(number.prefix));
+            const counter = doc.createElement('span');
+            counter.className = 'count-up';
+            counter.setAttribute('data-to', number.value.replace(/,/g, ''));
+            const decimals = (number.value.split('.')[1] || '').length;
+            if (decimals) counter.setAttribute('data-decimals', String(decimals));
+            if (number.value.includes(',')) counter.setAttribute('data-separator', ',');
+            counter.textContent = number.value;
+            value.appendChild(counter);
+            if (number.suffix) value.appendChild(doc.createTextNode(number.suffix));
+            setText(copy.querySelector('.stat-label'), number.label);
+          });
+          if (slide.numbers.length !== 3) stats.setAttribute('style', 'grid-template-columns: repeat(' + slide.numbers.length + ', minmax(0, 1fr))');
+        }
+      } else if (kind === 'cards') {
+        eyebrow();
+        setText(heading, slide.title);
+        const cards = one('.cards'), model = cards && cards.querySelector('.card');
+        if (cards && model) {
+          refill(cards, model, slide.points, (copy, point, index, models) => {
+            copy.innerHTML = models[index % models.length].innerHTML;   // (the icons take turns)
+            copy.setAttribute('style', '--order:' + (index + 2));
+            const split = /^(.{2,40}?)\s*(?::| — | – | - )\s*(.+)$/.exec(point);
+            setText(copy.querySelector('b'), split ? split[1] : point);
+            const line = copy.querySelector('span');
+            if (split) setText(line, split[2]); else if (line) line.remove();
+          });
+          cards.classList.remove('cols-4', 'cols-5');
+          if (slide.points.length > 3) cards.classList.add('cols-' + slide.points.length);
+        }
+      } else {
+        const label = one('.eyebrow');
+        if (label) label.remove();
+        if (heading) heading.textContent = slide.title;
+        let list = one('ul, ol');
+        if (!list && slide.points.length) {   // (an empty slide as layout: a list of its own)
+          list = doc.createElement('ul');
+          list.className = 'big-list reveal';
+          list.setAttribute('style', '--order:1');
+          list.innerHTML = '<li><span></span></li>';
+          (heading || scene).after(list);
+        }
+        if (list && list.querySelector('li')) {
+          if (slide.points.length) refill(list, list.querySelector('li'), slide.points, (copy, point) => { copy.replaceChildren(); const words = doc.createElement('span'); words.textContent = point; copy.appendChild(words); });
+          else list.remove();
+        }
+      }
+      scene.querySelectorAll('[data-morph]').forEach(element => element.removeAttribute('data-morph'));   // (no glide between the new slides)
+      scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { if (notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE) notes.previousSibling.remove(); notes.remove(); });
+      if (slide.notes.length) {
+        const notes = doc.createElement('aside');
+        notes.className = 'speaker-notes';
+        slide.notes.forEach(note => { const paragraph = doc.createElement('p'); paragraph.textContent = note; notes.appendChild(paragraph); });
+        scene.appendChild(doc.createTextNode('  '));
+        scene.appendChild(notes);
+        scene.appendChild(doc.createTextNode('\n    '));
+      }
+      const title = this.titleOf(slide);
+      let name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (name.length > 32) name = name.slice(0, 32).replace(/-[^-]*$/, '') || name.slice(0, 32);   // (a short name, cut at a word)
+      scene.setAttribute('data-name', name || 'slide');
+      scene.setAttribute('data-title', title);
+      scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind]));
+      return scene;
+    },
+    /** Insert: the slides after the selected one, as one undo step; the first one is selected. */
+    insert(slides) {
+      let first = null;
+      editor.closeDialog();
+      editor.nextLabel = ui('editor.historyOutline');
+      try {
+        editor.edit(() => {
+          let after = editor.selected;
+          slides.forEach(slide => runSafely('outline slide', () => {
+            const scene = editor.insertSlide(this.build(slide), after);
+            after = scene;
+            if (!first) first = scene;
+          }));
+        }, { render: false });
+      } finally { editor.nextLabel = null; }
+      this.text = '';
+      if (first) editor.select(first); else editor.renderAll();
+      showToast(ui('editor.outlineInserted', { count: slides.length }));
     },
   };
   /* ===========================================================================
@@ -30905,6 +31445,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['tab-animations', 'cmd.tabAnimations', '', () => { editor.panelTab = 'animations'; editor.renderPanel(); }], ['tab-layers', 'cmd.tabLayers', '', () => { editor.panelTab = 'layers'; editor.renderPanel(); }],
     ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', '', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
+    ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
@@ -31002,7 +31543,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'export-clean': 'share send email give copy publish read only final', 'insert-qr': 'barcode scan phone link', 'insert-agenda': 'contents toc outline chapters menu navigation',
     'morph-pair': 'morph glide smooth move between slides magic move', 'duplicate-glide': 'glide smooth move between slides magic move',
     'draw-path': 'move along line curve route travel fly path',
-    'add-slide': 'new slide page', 'duplicate-slide': 'copy slide', 'delete-slide': 'remove slide', 'slide-up': 'move slide earlier reorder', 'slide-down': 'move slide later reorder',
+    'add-slide': 'new slide page', 'outline-slides': 'outline markdown paste text bullets import many slides', 'duplicate-slide': 'copy slide', 'delete-slide': 'remove slide', 'slide-up': 'move slide earlier reorder', 'slide-down': 'move slide later reorder',
     'insert-image': 'picture photo logo screenshot', 'insert-video': 'movie film clip', 'insert-sound': 'audio music sound mp3 voice voiceover background music song', 'insert-list': 'bullet points bullets', 'insert-textbox': 'text box write type',
     'insert-chart': 'graph diagram bars', 'insert-table': 'grid rows columns', 'play': 'present presentation slideshow start show run',
     'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
