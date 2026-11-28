@@ -20,7 +20,7 @@
 // person's own Chrome/Edge already saved into the throw-away profile, so the check is not made (seedPasswordCheck).
 // Do not remove that, and do not start browsers for this file another way in a loop.
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir, homedir, platform } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -63,8 +63,42 @@ function seedPasswordCheck(profile, browser) {
   } catch { /* no saved answer */ }
 }
 
+// Test browsers left behind by runs that were force-stopped: each profile folder (deck-test-*, deck-render-*) holds
+// owner.pid, the test script that started it. A browser whose script is gone (or whose profile has no owner and is
+// older than 20 minutes) is closed and its folder removed. Windows only (elsewhere the process group kill suffices).
+function sweepStaleBrowsers() {
+  if (platform() !== 'win32') return;
+  let list = [];
+  try {
+    const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
+      "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe'\" | Where-Object { $_.CommandLine -match 'deck-(test|render)-' } | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress"],
+      { encoding: 'utf8', windowsHide: true, timeout: 20000 }).trim();
+    list = out ? [].concat(JSON.parse(out)) : [];
+  } catch { return; }
+  const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  const stale = new Map();   // profile folder -> process ids
+  for (const item of list) {
+    const found = /--user-data-dir="?([^"]*?deck-(?:test|render)-[A-Za-z0-9]+)/.exec(item.CommandLine || '');
+    if (!found) continue;
+    const dir = found[1];
+    let owner = 0, old = true;
+    try { owner = Number(readFileSync(join(dir, 'owner.pid'), 'utf8')); } catch { /* none */ }
+    try { old = Date.now() - statSync(dir).mtimeMs > 20 * 60000; } catch { /* folder gone */ }
+    if (owner ? alive(owner) : !old) continue;
+    if (!stale.has(dir)) stale.set(dir, []);
+    stale.get(dir).push(item.ProcessId);
+  }
+  for (const [dir, pids] of stale) {
+    for (const pid of pids) { try { execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); } catch { /* gone */ } }
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* still locked: next sweep */ }
+  }
+  if (stale.size) console.error(`Closed ${stale.size} test browser(s) left by earlier runs.`);
+}
+
 const browserPath = findBrowser();
+sweepStaleBrowsers();
 const profile = mkdtempSync(join(tmpdir(), 'deck-render-'));
+writeFileSync(join(profile, 'owner.pid'), String(process.pid));   // (sweepStaleBrowsers: whose browser this is)
 seedPasswordCheck(profile, browserPath);
 const child = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
   '--allow-file-access-from-files', `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore', detached: platform() !== 'win32' });
