@@ -68,7 +68,7 @@
    The deck fills the window. The stage is a fixed 1600 x 900 canvas, scaled
    with --stage-scale (set by the script) so it always fits.
    =========================================================================== */
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior-x: none; }   /* (a sideways swipe on a phone changes slides, never goes back a page) */
 body { background: var(--color-background); color: var(--color-text); font-family: var(--font-body); font-size: 16px; line-height: 1.45; overflow: clip; margin: 0; }
 .deck { position: relative; height: 100%; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
@@ -4070,7 +4070,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
    the screen; .is-narrow: two columns of layouts, the top bar in signs only. .has-keyboard: the editor above the keyboard. */
 .editor .editor-compact-button { display: none; }
 .editor-scrim { display: none; }
-.editor.is-touch { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.editor.is-touch { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }   /* (no page zoom with two fingers or a double-tap: the canvas zooms itself, js 20f) */
 .editor.is-touch :is(input, textarea, select, [contenteditable="true"]) { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .editor.is-touch :is(.editor-canvas, .editor-canvas-scroll) { touch-action: none; }   /* one finger selects, moves and draws a box; two fingers zoom and pan (js 20f) */
 .editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .anim-quick-group, .editor-text-styles, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move) button {
@@ -4207,6 +4207,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-more-file { display: grid; gap: 2px; padding: 8px 12px 10px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; }
 .editor .editor-more-file b { font-family: var(--font-mono); font-size: .9rem; overflow-wrap: anywhere; }
 .editor .editor-more-file span { font-size: .8rem; color: var(--color-text-muted); }
+/* ==== Tablets and phones, round 7 (js 20f): drawers that swipe shut, a field above the keyboard, small selections, touch sizes ==== */
+/* the drawers: a sideways swipe stays with the page (it closes the drawer, js 20f watchSwipe); up and down scroll */
+.editor.is-touch.is-compact .editor-dock { touch-action: pan-y; }
+/* the properties drawer of a phone lying down: the slide moves left of it and stays in view (js 20f docksChanged) */
+.editor.drawer-right-open .editor-canvas-scroll { right: var(--drawer-cover, 0px); }
+/* a field of the properties drawer typed in on a short screen (a phone lying down): the drawer fills the room above the
+   keyboard, its head and tabs step aside, the field and its name stay in view (js 20f showField) */
+.editor.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { top: 0; z-index: 85; }
+.editor.is-sheet.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { height: 100%; max-height: none; border-radius: 0; }
+.editor.right-unpinned.has-keyboard.is-field-focus .editor-panel :is(.editor-dock-head, .editor-tabs) { display: none; }
+/* a small element selected with a finger: only the bottom-right corner (outside it) and the move grip, so a drag on it moves it */
+.editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
+.editor.is-touch .editor-selection.is-small:not(.is-near-right):not(.is-near-bottom) .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
+.editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
+/* the slide list on a phone: a small picture with its title beside it */
+.editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
+.editor.is-touch.is-phone .editor-slide-list li { grid-template-columns: 22px 112px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 6px; }
+.editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-number, .editor-thumb) { grid-row: 1 / span 3; }
+.editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
+.editor.is-touch.is-phone .editor-slide-list .editor-slide-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; color: var(--color-text); }
+/* (and the slide buttons on one row that scrolls sideways, so the list keeps the room of a phone lying down) */
+.editor.is-touch.is-phone .editor-slide-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 8px; }
+.editor.is-touch.is-phone .editor-slide-actions button { flex: none; }
+.editor.is-touch.is-phone .editor-slide-actions.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.editor.is-touch.is-phone .editor-slide-actions.is-cut-left:not(.is-cut-right) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+/* the selection bar scrolls sideways: an arrow and a fade where more is hidden (js 20f updateCues) */
+.editor.is-compact .editor-quickbar.is-cut-right [data-action="bar-more"]::before { content: "›"; position: absolute; right: 100%; top: 0; bottom: 0; width: 28px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 700;
+  color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to right, transparent, var(--color-presenter-background) 65%); pointer-events: none; }
+.editor.is-compact .editor-quickbar.is-cut-left::before { content: "‹"; position: sticky; left: -4px; z-index: 1; flex: none; align-self: stretch; display: grid; place-items: center; width: 28px; margin: 0 -28px 0 -4px; font-size: 1.4rem; font-weight: 700;
+  color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to left, transparent, var(--color-presenter-background) 65%); pointer-events: none; }
+/* a finger: no keyboard shortcuts in the menus; targets of 44 px; no caption under 13 px; the Insert tiles in three columns on a phone */
+.editor.is-touch .editor-menu kbd { display: none; }
+.editor.is-touch :is(.editor-tour-foot, .editor-zoom) button { min-height: 44px; min-width: 44px; }
+.editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; vertical-align: middle; }
+.editor.is-touch :is(.editor-menu .insert-tile, .editor-badge, .editor-tips-toggle, .editor-check-heading, .tile-name, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
+.editor.is-touch .editor-menu .insert-tile { white-space: normal; }
+.editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
+.editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
+.editor.is-touch .editor-transition-compact > button { min-height: 44px; }
+.editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -6913,6 +6953,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.historyMoveSlide": "Move slide",
+  "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → ⋯ › Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap",
+  "cmd.tourWelcomeTouch": "A short tour of the main parts: ten steps, under a minute. Tap Next, or Skip the tour. ⋯ › Help › Take the tour brings it back.",
+  "cmd.tourSlidesTouch": "▤ Slides shows your slides: tap one to edit it. Hold a slide, then drag it to change the order.",
+  "cmd.tourCanvasTouch": "Tap anything to select it. Double-tap a text to type. Drag to move it, a corner to resize it. Two fingers zoom.",
+  "cmd.tourAnimateTouch": "Make things appear with the slide or on a click: the Animations tab under ⚙ Properties.",
+  "cmd.tourFindTouch": "⋯ › Find: type what you want in your own words: \"shadow\", \"new slide\", \"go to 5\".",
+  "cmd.tourPlayTouch": "Play the presentation from this slide, as the audience will see it.",
+  "cmd.tourSaveTouch": "Save keeps your work (on a phone or tablet it downloads the updated file). ↶ Undo takes back anything. That's it: have fun!",
   "fx.wheelSpinning": "Spinning…",
   "editor.transitionPick": "Transition",
   "editor.transitionSpeedPick": "Speed",
@@ -9488,6 +9537,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fromFile: null,         // the table in the file
     changed: null,          // texts changed in this browser (key -> text), read once and kept
     warnedKeys: new Set(),  // keys missing from the table, warned once each
+    adapt: null,            // null, or a function (key -> text) that words the texts for this device (set by the editor on a touch screen)
 
     /** The table in the file; a broken table gives a message instead of failing silently. */
     file() {
@@ -9543,7 +9593,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {
-    const text = interfaceTexts.template(key);
+    const text = interfaceTexts.adapt ? interfaceTexts.adapt(key) : interfaceTexts.template(key);   // (adapt: the wording for this device, e.g. a touch screen)
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (whole, name) => (hasOwn(values, name) ? String(values[name]) : whole));
   }
@@ -20686,6 +20736,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Moves a slide to before `target` (or to the end). Its banner comment goes along. */
     moveSlide(scene, target) {
       if (!scene || scene === target) return;
+      const named = !this.nextLabel;   // (the undo step says what it takes back; a button names its own)
+      if (named) this.nextLabel = ui('editor.historyMoveSlide');
       this.edit(() => {
         const banner = this.detachSlide(scene);
         const parent = this.modelStage();
@@ -20700,6 +20752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         parent.insertBefore(scene, anchor);
       }, { node: scene });
+      if (named) this.nextLabel = null;
     },
     moveSelectedBy(steps) {
       const list = this.modelScenes();
@@ -21312,6 +21365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
     renderPanel() {
+      if (this.keepPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       const body = this.element.querySelector('.editor-panel-body');
       if (this.panelTab === 'element' && !editorCanvas.selected) this.panelTab = 'slide';
       const focusBefore = this.focusSignature(body);
@@ -22652,6 +22706,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       outline.classList.toggle('can-free-resize', this.canFreeResize(this.selected));   // a picture in the layout: its corners size it (css/13)
       outline.classList.toggle('is-group', this.selected.hasAttribute('data-group'));   // a group: its members scale with it when it is resized   // a block in the layout: the move grip
       outline.classList.toggle('is-locked', editorLayers.isLocked(this.selected));   // no drag handles (section 20)
+      const onScreen = { width: box.width * this.scale, height: box.height * this.scale };
+      outline.classList.toggle('is-small', editorTouch.on && ((onScreen.width < 80 && onScreen.height < 80) || Math.min(onScreen.width, onScreen.height) < 32));   // (a finger: a small element keeps one corner and the grip, css/13)
       // near an edge of the slide the handles move inside, where they can be reached (the slide cuts off what is outside)
       const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
       outline.classList.toggle('is-near-top', box.top < handle * 3.2);
@@ -29344,6 +29400,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* (a grid in groups, as Canva's or PowerPoint's Insert: each kind with a small picture; a shape shows itself;
         what is placed freely says so on hover; kinds not in a group land in the last group, so none is ever missing) */
     openInsertMenu(button) {
+      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the menu)
       const groups = INSERT_GROUPS.map(([label, kinds]) => [label, kinds.filter(kind => INSERT_BLOCKS.includes(kind) || FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind))]);
       const listed = new Set(groups.flatMap(([, kinds]) => kinds));
       groups[groups.length - 1][1].push(...INSERT_BLOCKS.concat(FREE_TEXTS, Object.keys(SHAPES)).filter(kind => !listed.has(kind)));
@@ -31317,6 +31374,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     openMenu(id) {
       this.closeMenu();
+      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the menu)
       const entry = MENUS.find(menu => menu[0] === id);
       const button = editor.element.querySelector('.editor-menubar [data-menu-id="' + id + '"]');
       if (!entry || !button) return;
@@ -31982,6 +32040,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.style.left = left + 'px';
       bar.style.top = top + 'px';
       this.fadeBar();
+      editorTouch.updateCues(bar);   // (it scrolls sideways on a phone: an arrow where more is hidden)
     },
     /** The farther the pointer from the bar, the fainter it is; far away it lets clicks through (it never stays in the way). */
     fadeBar() {
@@ -33763,7 +33822,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
-  const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-textbar';
+  const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-textbar, .editor-quickbar, .editor-slide-actions';
   const editorTouch = {
     on: false,          // a finger is the main pointer (pointer: coarse)
     panning: false,     // ✋ Pan: one finger scrolls the slide
@@ -33776,6 +33835,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     autoZoomed: false,  // the canvas zoomed in on a text to type in it (back to the whole slide when typing ends)
     more: null,         // the open ⋯ menu
     holdMs: 500,        // a finger held this long: the menu (canvas) or the slide lifted to move (slide list)
+    liveMs: 500,        // a number typed in a panel field goes in after this pause (applyNumber)
+    live: null,         // the number field applied while typing: { input, value } (one undo step until it is left)
     doubleTapMs: 400,   // two taps within this time on one spot: a double-tap
 
     /** Once, when the editor is built: the gestures on the canvas, the drawers, the slide list, the keyboard. */
@@ -33823,6 +33884,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('is-narrow', width < 600);
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
+      interfaceTexts.adapt = this.on ? key => this.touchWording(key) : null;   // "Tap", "↶ Undo": no keyboard shortcuts or clicks in the texts
       this.drawers = { left: this.compact, right: this.compact && (this.sheet || width < 1100) };
       if (!this.on) { this.endPress(); this.setPanning(false); }
       this.labelSave();
@@ -33841,7 +33903,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.drawers[side]) { editorCommands.pin(side); return; }   // room to dock it: shown beside the slide or hidden
       const dock = editorCommands.dockOf(side);
       if (dock.classList.contains('is-open')) { this.closeDock(side); return; }
-      if (!this.sheet || side === 'left') this.closeDock(side === 'left' ? 'right' : 'left');   // one drawer at a time (the sheet stays under the slide list)
+      this.closeDock(side === 'left' ? 'right' : 'left');   // one drawer at a time
       editorCommands.openDock(side);
     },
     /** Closes a drawer (its field gives up the keyboard first, its change is kept). */
@@ -33857,8 +33919,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else editorCommands.pin(side);
     },
     closeDrawers() { ['left', 'right'].forEach(side => this.closeDock(side)); },
-    /** True when a tap on the slide keeps this drawer open: the sheet under an upright slide (you pick, it shows). */
-    keepsOpen(side) { return this.compact && this.sheet && side === 'right'; },
+    /** True when a tap on the slide keeps this drawer open: the sheet under an upright slide, or the properties beside the
+        slide of a phone lying down (you pick, it shows). */
+    keepsOpen(side) { return this.compact && side === 'right' && (this.sheet || this.on); },
     /** After a drawer opened or closed: the shade beside it, the slide above the sheet, the buttons' state. */
     docksChanged() {
       const element = editor.element;
@@ -33874,27 +33937,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - Math.min(height, box.height - 48))));
       }
       const changed = element.classList.contains('sheet-open') !== sheetOpen || element.style.getPropertyValue('--sheet-cover') !== cover + 'px';
+      // a phone lying down: the properties drawer lies beside the slide, which moves left of it (no shade over it)
+      const beside = this.on && this.compact && !this.sheet && open('right');
+      const besideCover = beside ? Math.round(editorCommands.dockOf('right').offsetWidth) + 'px' : '0px';
+      const besideChanged = element.classList.contains('drawer-right-open') !== beside || element.style.getPropertyValue('--drawer-cover') !== besideCover;
+      element.style.setProperty('--drawer-cover', besideCover);
+      element.classList.toggle('drawer-right-open', beside);
       element.style.setProperty('--sheet-cover', cover + 'px');
       element.classList.toggle('sheet-open', sheetOpen);
-      element.classList.toggle('has-drawer', this.compact && (open('left') || (!this.sheet && open('right'))));
+      element.classList.toggle('has-drawer', this.compact && (open('left') || (!this.sheet && !beside && open('right'))));
       const slides = element.querySelector('.editor-compact-slides'), panel = element.querySelector('.editor-compact-panel');
       if (slides) slides.setAttribute('aria-pressed', String(open('left') || !this.isFolded('left')));
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
-      if (changed && editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room above the sheet
+      if ((changed || besideChanged) && editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room above the sheet (or beside the drawer)
+      if (this.compact) this.updateCues();   // (the rows of a drawer that scroll sideways: their fades)
     },
-    /** A swipe towards its edge closes a drawer (the sheet: down, from its head). */
+    /** A swipe towards its edge closes a drawer (the sheet: down, from its head). Touch events: they keep coming when the
+        browser takes the finger over to scroll (pointer events stop with pointercancel); a cancel judges the last spot. */
     watchSwipe(dock) {
       let start = null;
-      dock.addEventListener('pointerdown', event => { start = event.pointerType === 'touch' && this.isFolded(dock.dataset.dock) ? { x: event.clientX, y: event.clientY, head: !!event.target.closest('.editor-dock-head') } : null; });
-      dock.addEventListener('pointercancel', () => { start = null; });
-      dock.addEventListener('pointerup', event => {
+      const judge = () => {
         if (!start) return;
-        const dx = event.clientX - start.x, dy = event.clientY - start.y, side = dock.dataset.dock;
+        const dx = start.lastX - start.x, dy = start.lastY - start.y, side = dock.dataset.dock;
         const sheet = this.sheet && side === 'right';
         const closes = sheet ? start.head && dy > 50 && dy > Math.abs(dx) : Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (side === 'left' ? dx < 0 : dx > 0);
         start = null;
         if (closes) this.closeDock(side);
+      };
+      dock.addEventListener('touchstart', event => {
+        const touch = event.touches.length === 1 && event.touches[0];
+        start = touch && this.isFolded(dock.dataset.dock) && !this.swipeStaysIn(event.target, dock) ? { x: touch.clientX, y: touch.clientY, lastX: touch.clientX, lastY: touch.clientY, head: !!event.target.closest('.editor-dock-head') } : null;
+      }, { passive: true });
+      dock.addEventListener('touchmove', event => {
+        if (!start) return;
+        if (event.touches.length > 1 || dock.querySelector('.is-lifted')) { start = null; return; }   // (two fingers, or a slide lifted to move)
+        start.lastX = event.touches[0].clientX; start.lastY = event.touches[0].clientY;
+      }, { passive: true });
+      dock.addEventListener('touchend', event => {
+        if (!start || event.touches.length) return;
+        const touch = event.changedTouches[0];
+        if (touch) { start.lastX = touch.clientX; start.lastY = touch.clientY; }
+        judge();
       });
+      dock.addEventListener('touchcancel', judge);
+    },
+    /** True when a finger on `target` works the control under it (a field, a slider, a row that scrolls sideways): no swipe. */
+    swipeStaysIn(target, dock) {
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return true;
+      for (let node = target; node && node !== dock; node = node.parentElement) {
+        if (node.scrollWidth > node.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(node).overflowX)) return true;
+      }
+      return false;
     },
 
     /* ---- ⋯: the menus and what does not fit in the compact top bar ---- */
@@ -34093,7 +34186,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     keepInView(centre) {
       const active = document.activeElement;
       if (!active || !editor.element.contains(active)) return;
-      if (active.closest('.editor-panel-body')) { active.scrollIntoView({ block: 'nearest' }); return; }
+      if (active.closest('.editor-panel-body')) { this.showField(active); return; }
       if (!active.isContentEditable || !editorCanvas.scene || !editorCanvas.scene.contains(active)) return;
       const area = editor.element.querySelector('.editor-canvas-scroll');
       const view = area.getBoundingClientRect(), box = active.getBoundingClientRect();
@@ -34147,6 +34240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const covered = window.innerHeight - view.height;
       const keyboard = this.on && covered > 120 && (view.scale || 1) < 1.05;   // (not a page zoomed with two fingers)
       element.classList.toggle('has-keyboard', keyboard);
+      element.classList.toggle('is-field-focus', keyboard && view.height < 480 && this.inPanelField());   // a short screen: the drawer fills the room above the keyboard (css/13)
       element.style.setProperty('--vv-top', keyboard ? Math.round(view.pageTop !== undefined ? view.pageTop : view.offsetTop) + 'px' : '');
       element.style.setProperty('--vv-height', keyboard ? Math.round(view.height) + 'px' : '');
       requestAnimationFrame(() => {
@@ -34155,6 +34249,62 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.docksChanged();
         this.keepInView(this.autoZoomed);
       });
+    },
+
+    /** True when the keyboard is in a field of the properties drawer (not docked beside the slide). */
+    inPanelField() {
+      const active = document.activeElement;
+      return !!(active && active.matches('input, textarea, select') && active.closest('.editor-panel-body') && this.isFolded('right'));
+    },
+    /** The panel field being typed in, with its name above it, inside the visible part of the panel (above the keyboard). */
+    showField(active) {
+      const body = active.closest('.editor-panel-body');
+      const row = active.closest('.editor-field, .editor-check, label') || active;
+      const view = body.getBoundingClientRect(), box = row.getBoundingClientRect(), field = active.getBoundingClientRect();
+      if (box.height > view.height - 8) { body.scrollTop += field.bottom - (view.bottom - 8); return; }   // (taller than the room: the field itself at the bottom)
+      if (box.top < view.top + 4) body.scrollTop -= view.top + 4 - box.top;
+      else if (box.bottom > view.bottom - 4) body.scrollTop += box.bottom - (view.bottom - 4);
+    },
+    /** The text of `key` worded for a finger: its touch version (key + "Touch") when there is one, no shortcuts in
+        brackets, and the swaps of "editor.touchWords" ("Ctrl+Z → ↶ Undo | Double-click → Double-tap | …"). */
+    touchWording(key) {
+      const variant = key + 'Touch';
+      let text = interfaceTexts.template(hasOwn(interfaceTexts.file(), variant) || interfaceTexts.isChanged(variant) ? variant : key);
+      text = text.replace(/\s*\((?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:)]| [a-z−+])[^()]*\)/g, '');
+      const rules = interfaceTexts.template('editor.touchWords');
+      if (this.wordRules !== rules) { this.wordRules = rules; this.wordSwaps = rules.split(' | ').map(rule => rule.split(' → ')).filter(pair => pair.length === 2 && pair[0]); }
+      this.wordSwaps.forEach(([from, to]) => { if (text.includes(from)) text = text.split(from).join(to); });
+      return text;
+    },
+    /** A number typed in a panel field: it goes in after a short pause, while the field keeps the keyboard. */
+    onNumberTyped(input) {
+      if (!this.on || !input.matches('input[type="number"]') || input.matches('[data-keyframe]')) return;
+      clearTimeout(this.liveTimer);
+      this.liveTimer = setTimeout(() => this.applyNumber(input), this.liveMs);
+    },
+    /** Puts the typed number in (the slide follows; the panel is drawn again only when the field is left). The first
+        one records the undo step; later ones and the final change join it: one step for the whole number. */
+    applyNumber(input) {
+      if (!input.isConnected || document.activeElement !== input || input.value === '' || !input.validity.valid) return;
+      const live = this.live && this.live.input === input ? this.live : null;
+      if (live && live.value === input.value) return;
+      editor.keepPanel = true;
+      if (live) editor.oneStep = { recorded: true };
+      try { editor.onPanelChange({ target: input, type: 'change' }); } finally { editor.keepPanel = false; if (live) editor.oneStep = null; }
+      this.live = { input, value: input.value };
+    },
+    /** The change event of a field applied while typing (it was left, or Enter): the last digits join the same undo step. */
+    onNumberChange(event) {
+      const live = this.live;
+      if (!live || live.input !== event.target) return;
+      clearTimeout(this.liveTimer);
+      event.stopPropagation();   // (the panel's own change handler does not apply it a second time)
+      this.live = null;
+      const body = editor.element.querySelector('.editor-panel-body');
+      if (live.value !== event.target.value) {
+        editor.oneStep = { recorded: true };
+        try { editor.onPanelChange({ target: event.target, type: 'change' }); } finally { editor.oneStep = null; }
+      } else if (!body.contains(document.activeElement) || document.activeElement === event.target) editor.renderPanel();   // (the fields that follow it; not under another field being typed in)
     },
 
     /* ---- ✓ Done, pan mode, Move to…, Download and the file name, scroll cues ---- */
@@ -34190,6 +34340,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a row that scrolls sideways (the layouts' categories, the text bar) fades at the side where more is hidden
       element.addEventListener('scroll', event => { if (event.target.matches && event.target.matches(SCROLL_CUE_ROWS)) this.updateCues(event.target); }, true);
       window.addEventListener('resize', () => { if (editor.isOpen()) this.updateCues(); });
+      // a number typed in a panel field goes in while typing (one undo step); a field of the drawer above the keyboard shows
+      const body = element.querySelector('.editor-panel-body');
+      body.addEventListener('input', event => this.onNumberTyped(event.target));
+      body.addEventListener('change', event => this.onNumberChange(event), true);
+      body.addEventListener('focusin', event => { if (this.live && this.live.input !== event.target) this.live = null; if (this.on) this.onViewport(); });
+      body.addEventListener('focusout', () => { if (this.on) setTimeout(() => this.onViewport(), 0); });
     },
     /** .is-cut-left / .is-cut-right on the rows that scroll sideways (all of them, or `row`): a fade where more is hidden. */
     updateCues(row) {
@@ -34266,6 +34422,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const clear = () => {
         if (!hold) return;
         clearTimeout(hold.timer);
+        clearInterval(hold.scroller);
         hold.item.classList.remove('is-lifted');
         list.querySelectorAll('.is-drop-before').forEach(item => item.classList.remove('is-drop-before'));
         hold = null;
@@ -34285,15 +34442,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       list.addEventListener('pointermove', event => {
         if (!hold) return;
         if (!hold.lifted) { if (Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10) clear(); return; }   // (a swipe: the list scrolls)
+        const box = list.getBoundingClientRect(), edge = 56;
+        hold.y = event.clientY;
+        // near an edge the list scrolls along, the faster the closer, while the finger stays there (a timer, not only on moves)
+        hold.speed = event.clientY < box.top + edge ? -Math.ceil((box.top + edge - event.clientY) / 4) : event.clientY > box.bottom - edge ? Math.ceil((event.clientY - box.bottom + edge) / 4) : 0;
+        if (hold.speed && !hold.scroller) {
+          const current = hold;
+          current.scroller = setInterval(() => {
+            if (hold !== current || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
+            list.scrollTop += current.speed;
+            markDrop(current);
+          }, 30);
+        }
+        markDrop(hold);
+      });
+      /** The slide the lifted one goes before, under the finger (marked with a line). */
+      const markDrop = current => {
         const box = list.getBoundingClientRect();
-        if (event.clientY < box.top + 40) list.scrollTop -= 12;   // near an edge: the list scrolls along
-        else if (event.clientY > box.bottom - 40) list.scrollTop += 12;
-        const over = document.elementFromPoint(box.left + box.width / 2, event.clientY);
+        const over = document.elementFromPoint(box.left + box.width / 2, clamp(current.y, box.top + 1, box.bottom - 1));
         const item = over && over.closest && over.closest('li[data-index]');
         list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
         if (item && list.contains(item)) item.classList.add('is-drop-before');
-        hold.before = item && list.contains(item) ? Number(item.dataset.index) : (event.clientY > box.top + 40 ? null : undefined);   // below the last: to the end
-      });
+        current.before = item && list.contains(item) ? Number(item.dataset.index) : (current.y > box.top + 40 ? null : undefined);   // below the last: to the end
+      };
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
       list.addEventListener('pointerup', () => {
         if (!hold) return;
