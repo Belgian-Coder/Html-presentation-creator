@@ -653,7 +653,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* (it fades towards the slide's own background, so it reads the same in a dark and a light theme; headings and eyebrows are
    never dimmed: the question stays at full contrast, only the other options fade) */
 .scene .is-dimmed.is-dimmed { transition: opacity .5s var(--ease-out), filter .5s var(--ease-out); }
-.scene.has-focus .is-dimmed { opacity: calc(.38 * var(--element-opacity, 1)) !important; filter: saturate(.6) var(--image-look, ) var(--element-shadow, ) !important; }
+.scene.has-focus .is-dimmed { opacity: calc(var(--focus-dim, .86) * var(--element-opacity, 1)) !important; filter: saturate(.6) var(--image-look, ) var(--element-shadow, ) !important; }
+/* the item on this click is marked by an outline and a faint accent tint (a border and a surface tint, not only brightness), so the others can stay readable (their text keeps 4.5:1 at the dim level above); a quiz marks its right answer itself */
+/* a list item's small line is already at .75: it keeps that strength instead of fading twice (together .65 fails 4.5:1 in some themes) */
+.scene.has-focus .is-dimmed .big-list li small, .scene.has-focus .big-list li.is-dimmed small { opacity: calc(.75 / var(--focus-dim, .86)); }
+.scene.has-focus .is-focus-now:not(.quiz-answers .is-focus-now) { outline: 3px solid color-mix(in srgb, var(--color-accent) 85%, transparent); outline-offset: 10px; border-radius: calc(14px * var(--radius-scale, 1)); box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--color-accent) 9%, transparent); transition: outline-color .4s var(--ease-out), box-shadow .4s var(--ease-out); }
 .still-slide .is-dimmed { filter: var(--image-look, ) var(--element-shadow, ) !important; }
 /* a quiz (.quiz-answers): after the reveal the other answers keep their full strength (no fading, so their words stay as readable
    in every theme) and the result is marked only on the right one: its ✓ Correct badge, an accent border and a surface tint
@@ -1886,7 +1890,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans .plan { display: grid; }
 /* the recommended plan is the click item, but it is always on screen: its card does the moving */
 .fx-plans .plan[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
-.fx-plans .plan-card { position: relative; display: grid; align-content: start; gap: 14px; padding: 30px 28px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); transition: transform .7s var(--ease-pop), opacity .5s var(--ease-out), filter .5s var(--ease-out), box-shadow .5s var(--ease-out), border-color .5s var(--ease-out); }
+.fx-plans .plan-card { position: relative; display: grid; align-content: start; gap: 14px; padding: 30px 28px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); transition: transform .7s var(--ease-pop), opacity .5s var(--ease-out), filter .5s var(--ease-out), box-shadow .5s var(--ease-out), border-color .5s var(--ease-out), color .5s var(--ease-out), background-color .5s var(--ease-out); }
 .fx-plans .plan-card > * { position: relative; }
 .fx-plans h3 { margin: 0; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1.1; }
 .fx-plans .plan-price { font-family: var(--font-display); font-size: 3.6rem; font-weight: 800; line-height: 1; }
@@ -1896,7 +1900,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans li::before { content: "✓ "; color: var(--color-teal); font-weight: 700; }
 /* end state: the best card lifted, scaled and glowing, the others dimmed */
 .fx-plans .plan-best .plan-card { z-index: 2; transform: translateY(-18px) scale(1.07); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); border-color: transparent; box-shadow: 0 22px 60px color-mix(in srgb, var(--color-accent) 35%, transparent); }
-.fx-plans .plan:not(.plan-best) .plan-card { opacity: .6; filter: saturate(.7); transform: scale(.97); }
+/* the other plans step back by size, a flatter surface and muted text (full strength, never faded: their words stay at 4.5:1); the chosen one has the accent border, ribbon and glow */
+.fx-plans .plan:not(.plan-best) .plan-card { color: var(--color-text-muted); background: color-mix(in srgb, var(--color-background) 55%, var(--color-surface)); filter: saturate(.8); transform: scale(.97); }
 .fx-plans .plan-best .plan-card::before { content: ""; position: absolute; inset: 0; padding: 3px; border-radius: inherit; pointer-events: none; background: conic-gradient(from var(--plan-angle), var(--color-accent), var(--color-teal), var(--color-violet), var(--color-accent));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
 .fx-plans .plan-ribbon { position: absolute; top: 0; left: 50%; translate: -50% -50%; padding: 6px 22px; border-radius: 999px; white-space: nowrap; background: var(--color-accent); color: var(--color-background); font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 4px 12px rgb(0 0 0 / .3); transition: translate .6s var(--ease-pop) .15s, opacity .3s var(--ease-out) .15s; }
@@ -1904,7 +1909,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card { transform: none; box-shadow: none; border-color: var(--color-line); background: var(--color-surface); }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card::before { opacity: 0; }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
-.fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { opacity: 1; filter: none; transform: none; }
+.fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
 .fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin 3.2s linear infinite; }
 .fx-plans.fx-live .plan-best.is-revealed .plan-card { animation: plan-glow 2.4s ease-in-out infinite alternate; }
@@ -2957,11 +2962,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   opacity: 0; transition: opacity var(--duration-fast) ease; pointer-events: none; }
 .live-captions.is-shown { opacity: 1; }
 /* captions of a video or sound (round 19A): a box at the bottom of the slide in the theme's own colours */
-.media-captions { position: absolute; left: 50%; bottom: 96px; z-index: 7; width: max-content; max-width: min(1400px, 90%); transform: translateX(-50%); padding: 14px 30px; border-radius: 14px; border: 1px solid var(--color-line);
+.media-captions { position: absolute; left: 50%; bottom: 96px; z-index: 7; width: max-content; max-width: var(--cap-w, min(1400px, 90%)); transform: translateX(-50%); padding: 14px 30px; border-radius: 14px; border: 1px solid var(--color-line);
   background: color-mix(in srgb, var(--color-background) 95%, transparent); color: var(--color-text); font-family: var(--font-body); font-size: 2.1rem; line-height: 1.35; text-align: center; text-wrap: balance;
   box-shadow: 0 10px 30px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) ease; }
 .media-captions.is-shown { opacity: 1; }
 .media-captions span { display: block; }
+/* where the box sits (round 22B): the script measures the media and sets --cap-left / --cap-top / --cap-w: below the media when it fits, else the top or the bottom of the slide; a long cue is set a little smaller */
+.media-captions[data-spot] { left: var(--cap-left); top: var(--cap-top); bottom: auto; }
+.media-captions[data-long] { font-size: 1.75rem; line-height: 1.3; padding: 12px 26px; }
 .controls button#btnCaptions[hidden] { display: none; }
 .controls button#btnCaptions { font: 700 .72rem/1 var(--font-mono); letter-spacing: .02em; }
 .controls button#btnCaptions[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
@@ -7520,6 +7528,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.captionsPlace": "Caption place",
+  "editor.captionsPlaceAuto": "Below the media when it fits",
+  "editor.captionsPlaceBelow": "Below the media",
+  "editor.captionsPlaceTop": "Top of the slide",
+  "editor.captionsPlaceBottom": "Bottom of the slide",
+  "editor.captionsPlaceNote": "Where the words show while presenting. Below the media keeps the picture clear; if there is no room below, they move to the top, then the bottom.",
+  "editor.captionsPreview": "Show a long caption on the slide",
+  "editor.captionsPreviewSample": "This is a long caption: it runs over two or three lines so you can see where the words will sit and whether they cover the picture or other parts of the slide.",
   "editor.stripToggle": "Strip",
   "editor.stripToggleTooltip": "Show or hide the row of slides and the bar of controls under the slide",
   "editor.filmstrip": "Slides (row)",
@@ -11962,12 +11978,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Emphasis effects (highlight, strike, underline, shake, pulse, jump, circled, glow, tick) are visible before their
      click and stay readable. data-cue-hidden remembers what was added ("inert", or "inert aria") so it is taken off
      again exactly, and never reaches a saved file or a still copy (cleanCopy, makeStillCopy). */
+  /** Click items whose layout keeps them on screen before their click (their own parts do the moving): the plan cards, the versus screen, the ranking rows, the zoom spots. They stay readable and reachable for everyone. */
+  const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot';
   const cueAccess = {
     observer: null,
     /** Whether the cue state of this click item hides it from the eye right now. */
     hides(element) {
       if (!element.hasAttribute('data-reveal-step')) return false;
-      if (!element.classList.contains('is-revealed')) return !element.matches(SHOWN_BEFORE_CLICK);   // not clicked yet: hidden, unless it is there before its click
+      if (!element.classList.contains('is-revealed')) return !element.matches(SHOWN_BEFORE_CLICK) && !element.matches(SHOWN_BY_LAYOUT);   // not clicked yet: hidden, unless it is there before its click
       return element.matches('[data-reveal-effect="leave"], [data-reveal-effect="fade-out"]');   // clicked: these two go away
     },
     /** Sets or clears the marks on one click item to match its cue state. */
@@ -12105,6 +12123,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     const keep = new Set();
+    scene.querySelectorAll('.is-focus-now').forEach(element => { if (!focused.includes(element)) element.classList.remove('is-focus-now'); });
+    focused.forEach(element => element.classList.add('is-focus-now'));   // (the marker of the item in the spotlight)
     focused.forEach(element => { for (let node = element; node && node !== scene; node = node.parentElement) keep.add(node); });
     scene.querySelectorAll('.is-dimmed').forEach(element => element.classList.remove('is-dimmed'));
     // the other options (beside a focused item) dim; further out, a picture stays too (the screenshot a walk-through points into)
@@ -12150,6 +12170,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clearTimeout(scene.focusTimer);
     scene.classList.remove('has-focus');
     scene.querySelectorAll('.is-dimmed').forEach(element => element.classList.remove('is-dimmed'));
+    scene.querySelectorAll('.is-focus-now').forEach(element => element.classList.remove('is-focus-now'));
   }
 
   function behaviourOf(scene) {
@@ -12640,6 +12661,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scene: null,              // the slide on screen
     timer: 0,                 // the interval that follows the video while the captions are shown
     shown: '',                // the words in the box now
+    placedKey: '',            // what the box was last placed for (its place, words and the media's box)
     cache: new Map(),         // data: URL -> its cues (a file is read once)
 
     /** At start-up: the choice of this browser. */
@@ -12775,6 +12797,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       this.display(words.join('\n'));
     },
+    /** Where the caption box goes, in the stage's own pixels (round 22B). `place` is the media's data-caption-place: "top" or "bottom"
+        of the slide, or "below" the media; none: below the media when it fits there, else the top, else the bottom of the slide, so
+        the words never cover the picture while there is room. `media` is the media's box { left, top, width, height } (null: no
+        picture to keep clear), `area` the slide's { width, height }, `measure(width)` the box { width, height } when it may be that wide.
+        Returns { mode, left (the middle), top, width (the widest it may be) }. */
+    spot(place, media, area, measure) {
+      const gap = 18, edge = 24, wide = Math.min(1400, area.width * .9), middle = area.width / 2;
+      const atTop = () => ({ mode: 'top', left: middle, top: 48, width: wide });
+      const atBottom = () => ({ mode: 'bottom', left: middle, top: Math.max(edge, area.height - 96 - measure(wide).height), width: wide });
+      if (place === 'top') return atTop();
+      if (place === 'bottom') return atBottom();
+      if (media && media.width > 0 && media.height > 0) {
+        const width = Math.min(wide, Math.max(media.width, 760)), size = measure(width), top = media.top + media.height + gap;
+        if (top + size.height <= area.height - edge) {
+          const half = Math.min(size.width, width) / 2;
+          return { mode: 'below', left: Math.min(Math.max(media.left + media.width / 2, edge + half), area.width - edge - half), top, width };
+        }
+        if (48 + measure(wide).height + gap <= media.top) return atTop();   // (no room below: above the picture, when it starts low enough)
+      }
+      return atBottom();
+    },
+    /** Gives a caption box the place `spot` says (the CSS reads --cap-left, --cap-top and --cap-w). */
+    setSpot(box, spot) {
+      box.setAttribute('data-spot', spot.mode);
+      box.style.setProperty('--cap-left', Math.round(spot.left) + 'px');
+      box.style.setProperty('--cap-top', Math.round(spot.top) + 'px');
+      box.style.setProperty('--cap-w', Math.round(spot.width) + 'px');
+    },
+    /** The video or sound whose words are in the box: the first one with a cue now (else the first one with captions). */
+    anchor() {
+      const list = this.captioned(this.scene);
+      return list.find(media => { const now = media.currentTime || 0; return this.cuesOf(media).some(cue => now >= cue.start && now < cue.end); }) || list[0] || null;
+    },
+    /** Puts the box where its media's caption place says (below the media, or the top or bottom of the slide). */
+    place() {
+      const box = this.box;
+      if (!box || !this.scene || !stage.offsetWidth) return;
+      const media = this.anchor(), frame = media && (media.closest('.video-frame, .sound-badge') || media);
+      const outer = stage.getBoundingClientRect(), scale = outer.width / stage.offsetWidth || 1;
+      let picture = null;
+      if (frame && frame.getClientRects().length) {
+        const rect = frame.getBoundingClientRect();
+        picture = { left: (rect.left - outer.left) / scale, top: (rect.top - outer.top) / scale, width: rect.width / scale, height: rect.height / scale };
+      }
+      const place = media ? media.getAttribute('data-caption-place') || '' : '';
+      const key = [place, box.getAttribute('data-long') || '', this.shown, picture ? [picture.left, picture.top, picture.width, picture.height].map(Math.round).join() : ''].join('|');
+      if (key === this.placedKey) return;   // (nothing moved since the last look)
+      this.placedKey = key;
+      const measure = width => { box.style.setProperty('--cap-w', Math.round(width) + 'px'); return { width: box.offsetWidth, height: box.offsetHeight }; };
+      this.setSpot(box, this.spot(place, picture, { width: stage.offsetWidth, height: stage.offsetHeight }, measure));
+    },
     /** Puts the words (plain text, lines apart) in the box of the stage. */
     display(text) {
       if (!this.box && !text) return;
@@ -12784,10 +12857,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.box.setAttribute('aria-live', 'polite');
         stage.appendChild(this.box);
       }
-      if (text === this.shown) return;
-      this.shown = text;
-      this.box.replaceChildren(...text.split('\n').filter(Boolean).map(line => { const part = document.createElement('span'); part.textContent = line; return part; }));
-      this.box.classList.toggle('is-shown', !!text);
+      if (text !== this.shown) {
+        this.shown = text;
+        this.box.replaceChildren(...text.split('\n').filter(Boolean).map(line => { const part = document.createElement('span'); part.textContent = line; return part; }));
+        this.box.toggleAttribute('data-long', text.length > 180);   // (a long cue is set smaller)
+        this.box.classList.toggle('is-shown', !!text);
+      }
+      if (text) runSafely('caption place', () => this.place());
     },
   };
 
@@ -28121,7 +28197,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<p class="editor-note">' + escapeHtml(count ? ui('editor.captionsHave', { count }) : ui('editor.captionsNone')) + '</p>' +
         '<div class="editor-buttons"><button data-action="captions"' + disabled + ' data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
         (track ? '<button data-action="captions-remove"' + disabled + ' data-ui="editor.captionsRemove"></button>' : '') + '</div>' +
+        (track ? this.placeHtml(media, disabled) : '') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.captionsNote')) + '</p>';
+    },
+    /** Caption place (round 22B): below the media (the default when it fits), the top or the bottom of the slide, kept as data-caption-place on the media; and the switch of the long-cue preview on the canvas. */
+    placeHtml(media, disabled) {
+      const current = media.getAttribute('data-caption-place') || '';
+      const option = (value, label) => '<option value="' + value + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>';
+      return editor.field('editor.captionsPlace', '<select data-element-field="captionPlace"' + disabled + '>' + option('', 'editor.captionsPlaceAuto') + option('below', 'editor.captionsPlaceBelow') + option('top', 'editor.captionsPlaceTop') + option('bottom', 'editor.captionsPlaceBottom') + '</select>', ui('editor.captionsPlaceNote')) +
+        '<label class="editor-check"><input type="checkbox" data-caption-preview' + (this.preview ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.captionsPreview')) + '</span></label>';
+    },
+    preview: true,   // a long caption is drawn on the canvas at the chosen place (never saved)
+    /** The preview switch was clicked. */
+    setPreview(on) { this.preview = !!on; editorCanvas.drawSelection(); },
+    /** The long-cue preview: a real caption box in the canvas overlay (not part of the slide) at the place the media's choice gives, with its longest cue (or a sample). */
+    drawPreview() {
+      const overlay = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-overlay');
+      if (!overlay) return;
+      overlay.querySelectorAll('.editor-caption-preview').forEach(old => old.remove());
+      const selected = editorCanvas.selected, media = this.mediaOf(selected);
+      if (!media || !this.preview || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) return;
+      const track = media.querySelector(':scope > track[data-asset]');
+      if (!track) return;
+      const cues = mediaCaptions.cuesOfTrack(track, editor.modelAssets()).map(cue => cue.text).filter(Boolean);
+      let words = cues.reduce((best, text) => text.length > best.length ? text : best, '');
+      if (words.length < 70) words = ui('editor.captionsPreviewSample');
+      words = words.replace(/\s+/g, ' ').slice(0, 300);
+      const box = document.createElement('div');
+      box.className = 'media-captions is-shown editor-caption-preview';
+      box.setAttribute('aria-hidden', 'true');
+      const line = document.createElement('span');
+      line.textContent = words;
+      box.appendChild(line);
+      box.toggleAttribute('data-long', words.length > 180);
+      overlay.appendChild(box);
+      const measure = width => { box.style.setProperty('--cap-w', Math.round(width) + 'px'); return { width: box.offsetWidth, height: box.offsetHeight }; };
+      mediaCaptions.setSpot(box, mediaCaptions.spot(media.getAttribute('data-caption-place') || '', editorCanvas.boxInStage(selected), { width: CONFIG.stage.width, height: CONFIG.stage.height }, measure));
     },
     /** Captions…: the file chooser, then the file is read and kept. */
     choose(media) {
@@ -29022,7 +29133,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.querySelectorAll('.is-sample-text, [data-editor-sample]').forEach(element => { element.classList.remove('is-sample-text'); element.removeAttribute('data-editor-sample'); if (!element.getAttribute('class')) element.removeAttribute('class'); });   // (canvas-only marks)
       copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there
-      copy.querySelectorAll('.is-editor-selected, .is-editor-dragged, .is-revealed, .is-previewing, .is-dimmed').forEach(element => element.classList.remove('is-editor-selected', 'is-editor-dragged', 'is-revealed', 'is-previewing', 'is-dimmed'));   // also a running ▶ Preview, Dim the rest
+      copy.querySelectorAll('.is-editor-selected, .is-editor-dragged, .is-revealed, .is-previewing, .is-dimmed, .is-focus-now').forEach(element => element.classList.remove('is-editor-selected', 'is-editor-dragged', 'is-revealed', 'is-previewing', 'is-dimmed', 'is-focus-now'));   // also a running ▶ Preview, Dim the rest
       copy.classList.remove('has-focus');
       copy.querySelectorAll('.chart-drawing').forEach(drawing => drawing.remove());
       copy.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // effects: what their script added (section 7)
@@ -29399,6 +29510,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const outline = this.stageElement && this.stageElement.querySelector('.editor-selection');
       if (!outline) return;
       runSafely('effect hints', () => this.drawEffectHints());
+      runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
       if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
       // a turned element: the outline is its own box, turned the same way (the handles turn with it)
@@ -30327,6 +30439,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (input.dataset.keyframe !== undefined || input.dataset.animField) { this.changeAnimation(input); return; }
       if (input.dataset.fxSetting) { editorEffects.apply(input); return; }   // a field of the Effect section
       if (input.dataset.tableField) { editorTables.onField(input); return; }   // a field of the Data table section (round 19B)
+      if (input.hasAttribute('data-caption-preview')) { editorCaptions.setPreview(input.checked); return; }   // the long-caption preview switch (round 22B)
       const field = input.dataset.elementField;
       if (!field) return;
       if (['free', '--x', '--y', '--w', '--h'].includes(field) && editorLayers.refuses([element])) { editor.renderPanel(); return; }
@@ -30350,6 +30463,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const numberElement = element.matches('.count-up') ? element : element.querySelector('.count-up');
       const changes = {
         alt: () => media.setAttribute('alt', value),
+        captionPlace: () => { if (['below', 'top', 'bottom'].includes(value)) media.setAttribute('data-caption-place', value); else media.removeAttribute('data-caption-place'); },   // where the captions sit (round 22B)
         playStep: () => { if (Number(value)) media.setAttribute('data-play-step', value); else media.removeAttribute('data-play-step'); },
         sound: () => { media.toggleAttribute('muted', !value); },
         loop: () => { media.toggleAttribute('loop', !!value); },   // a sound that starts again at its end (background music)
@@ -30443,7 +30557,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         };
       }
       if (changes[field] && ['--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { set(); editorTools.refit(element); }; }   // Keep fitting: the text fills its new size
-      if (changes[field]) this.change(changes[field], { rerender: ['chartRows', 'chartType', 'chartUnit', 'qr', 'appear', 'free', 'animation', 'animTrigger'].includes(field) });
+      if (changes[field]) this.change(changes[field], { rerender: ['chartRows', 'chartType', 'chartUnit', 'qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
       if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
     },
     setAppear(element, mode) {
