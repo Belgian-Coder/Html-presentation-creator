@@ -4280,7 +4280,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.has-drawer .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); }
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
-.editor.is-compact .editor-menu { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
 .editor.is-narrow .editor-menubar-menu.is-columns { column-count: 1; }
 .editor.is-compact .editor-more-menu button small { margin-left: auto; color: var(--color-text-muted); }
 /* the bar above the selection and the text bar: one row that scrolls sideways */
@@ -4358,6 +4358,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { top: 0; z-index: 85; }
 .editor.is-sheet.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { height: 100%; max-height: none; border-radius: 0; }
 .editor.right-unpinned.has-keyboard.is-field-focus .editor-panel :is(.editor-dock-head, .editor-tabs) { display: none; }
+/* the + Slide search with the keyboard up on a short screen: only the search box stays on top, so the results have room (js 20f onViewport) */
+.editor.has-keyboard.is-search-focus .layout-finder .editor-template-tabs { display: none; }
 /* a small element selected with a finger: only the bottom-right corner (outside it) and the move grip, so a drag on it moves it */
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
 .editor.is-touch .editor-selection.is-small:not(.is-near-right):not(.is-near-bottom) .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
@@ -22448,14 +22450,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
       // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
       window.addEventListener('beforeunload', event => {
+        runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
         if (this.draftPending) this.flushDraft();
         const writing = this.draftWrites > 0;
         if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
       });
       // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
       const draftNow = () => { if (this.draftPending) this.flushDraft(); };
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') draftNow(); });
-      window.addEventListener('pagehide', draftNow);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { runSafely('typing', () => { if (editorCanvas.typingRecorded) editorCanvas.writeBack(); }); draftNow(); } });   // (hidden: the typed words are written, typing goes on)
+      window.addEventListener('pagehide', () => { runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
     },
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -33481,7 +33484,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     openMenu(id) {
       this.closeMenu();
-      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the menu)
       const entry = MENUS.find(menu => menu[0] === id);
       const button = editor.element.querySelector('.editor-menubar [data-menu-id="' + id + '"]');
       if (!entry || !button) return;
@@ -33505,6 +33507,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.style.left = Math.min(place.left, window.innerWidth - box.offsetWidth - 8) + 'px';
       box.style.top = place.bottom + 2 + 'px';
       fitMenuOnScreen(box, true);   // (a long menu scrolls, under its button)
+      editorTouch.makeWayFor(box);   // (the slide drawer closes only when the menu lies over it)
       button.setAttribute('aria-expanded', 'true');
       button.classList.add('is-open');
       box.addEventListener('click', event => { const item = event.target.closest('[data-command]'); if (item) this.runFromMenu(item); });
@@ -33723,6 +33726,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!editor.element.classList.contains(side + '-unpinned')) return;   // shown beside the slide (pinned, and there is room)
       const dock = this.dockOf(side);
       if (dock) dock.classList.add('is-open');
+      const actions = side === 'left' && dock && dock.querySelector('.editor-slide-actions');
+      if (actions && actions.scrollLeft) { actions.scrollLeft = 0; editorTouch.updateCues(actions); }   // (the buttons under the slide list start at + Slide again, not where they were scrolled to)
       editorTouch.docksChanged();
     },
     closeDock(side) {
@@ -36026,6 +36031,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else editorCommands.pin(side);
     },
     closeDrawers() { ['left', 'right'].forEach(side => this.closeDock(side)); },
+    /** A menu (a sheet from the bottom, css/13) opened with the slide drawer open: where the screen has room it lies beside the
+        drawer and the drawer stays; where it would lie over the drawer (a phone) the drawer closes, as for the Insert menu. */
+    makeWayFor(box) {
+      if (!this.compact || !box || !this.isFolded('left')) return;
+      const dock = editorCommands.dockOf('left');
+      if (!dock || !dock.classList.contains('is-open')) return;
+      const drawerWidth = dock.offsetWidth;
+      if (window.innerWidth - drawerWidth >= 560) box.style.setProperty('--menu-left', drawerWidth + 'px');
+      else this.closeDock('left');
+    },
     /** True when a tap on the slide keeps this drawer open: the sheet under an upright slide, or the properties beside the
         slide of a phone lying down (you pick, it shows). */
     keepsOpen(side) { return this.compact && side === 'right' && (this.sheet || this.on); },
@@ -36117,6 +36132,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.style.left = Math.max(8, anchor.right - box.offsetWidth) + 'px';
       box.style.top = anchor.bottom + 2 + 'px';
       fitMenuOnScreen(box, true);
+      this.makeWayFor(box);   // (the slide drawer closes when this sheet lies over it, as for the Insert menu)
       box.addEventListener('click', event => {
         const item = event.target.closest('[data-more]');
         if (!item) return;
@@ -36348,6 +36364,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const keyboard = this.on && covered > 120 && (view.scale || 1) < 1.05;   // (not a page zoomed with two fingers)
       element.classList.toggle('has-keyboard', keyboard);
       element.classList.toggle('is-field-focus', keyboard && view.height < 480 && this.inPanelField());   // a short screen: the drawer fills the room above the keyboard (css/13)
+      element.classList.toggle('is-search-focus', keyboard && view.height < 480 && this.inLayoutSearch());   // a short screen: the + Slide search keeps only the search box, the category tabs step aside (css/13)
       element.style.setProperty('--vv-top', keyboard ? Math.round(view.pageTop !== undefined ? view.pageTop : view.offsetTop) + 'px' : '');
       element.style.setProperty('--vv-height', keyboard ? Math.round(view.height) + 'px' : '');
       requestAnimationFrame(() => {
@@ -36358,6 +36375,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** True when the keyboard is in the search box of the + Slide window. */
+    inLayoutSearch() {
+      const active = document.activeElement;
+      return !!(active && active.matches('.layout-find'));
+    },
     /** True when the keyboard is in a field of the properties drawer (not docked beside the slide). */
     inPanelField() {
       const active = document.activeElement;
@@ -36453,6 +36475,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       body.addEventListener('change', event => this.onNumberChange(event), true);
       body.addEventListener('focusin', event => { if (this.live && this.live.input !== event.target) this.live = null; if (this.on) this.onViewport(); });
       body.addEventListener('focusout', () => { if (this.on) setTimeout(() => this.onViewport(), 0); });
+      // the + Slide search box takes or gives back the keyboard: its category tabs step aside on a short screen (css/13)
+      element.addEventListener('focusin', event => { if (this.on && event.target.matches('.layout-find')) this.onViewport(); });
+      element.addEventListener('focusout', event => { if (this.on && event.target.matches('.layout-find')) setTimeout(() => this.onViewport(), 0); });
     },
     /** .is-cut-left / .is-cut-right on the rows that scroll sideways (all of them, or `row`): a fade where more is hidden. */
     updateCues(row) {
