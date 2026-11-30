@@ -21716,9 +21716,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     started: false,
     key: page => DECK_ID + '-deck.live.' + page,
     /** Says "this page is open" for the next while. */
-    beat() { try { localStorage.setItem(this.key(EDITOR_PAGE), String(Date.now() + (document.hidden ? 150000 : 3 * CONFIG.editor.liveBeatMs))); } catch (error) { /* no storage: every other page's draft counts as left over */ } },
+    beat() { if (this.gone) return; try { localStorage.setItem(this.key(EDITOR_PAGE), String(Date.now() + (document.hidden ? 150000 : 3 * CONFIG.editor.liveBeatMs))); } catch (error) { /* no storage: every other page's draft counts as left over */ } },
     /** This page is left: its draft is then a left-over one. */
-    leave() { try { localStorage.removeItem(this.key(EDITOR_PAGE)); } catch (error) { /* nothing */ } },
+    leave() { this.gone = true; try { localStorage.removeItem(this.key(EDITOR_PAGE)); } catch (error) { /* nothing */ } },   // (gone: a visibilitychange after pagehide must not mark the page live again)
     /** From the first draft on: a beat now, then every few seconds while the page is open (also checks the page's own draft is still there). */
     start() {
       if (this.started) return;
@@ -21726,7 +21726,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.beat();
       setInterval(() => { this.beat(); editor.keepOwnDraft(); }, CONFIG.editor.liveBeatMs);
       window.addEventListener('pagehide', () => this.leave());
-      window.addEventListener('pageshow', () => this.beat());
+      window.addEventListener('pageshow', () => { this.gone = false; this.beat(); });   // (back from the back-forward cache: live again)
       document.addEventListener('visibilitychange', () => { this.beat(); if (!document.hidden) editor.keepOwnDraft(); });
     },
     /** Is the page with this id open now? (This page: yes.) */
@@ -25723,13 +25723,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     text(element, spaced) {
       if (!element) return '';
       if (!spaced) return element.textContent.replace(/\s+/g, ' ').trim();
+      const label = (element.getAttribute('aria-label') || '').trim();
+      if (label) return label.replace(/\s+/g, ' ');   // (a heading read as one word, e.g. letters in spans: its label says it)
+      const single = node => node && node.nodeType === Node.ELEMENT_NODE && node.textContent.trim().length === 1;   // (one letter each: one word)
       const parts = [];
       // two elements side by side (the lines of a split heading) and a line break are word breaks, even with no space between them in the file
       const walk = node => {
         if (node.nodeType === Node.TEXT_NODE) parts.push(node.data);
         else if (node.nodeType === Node.ELEMENT_NODE) {
           const before = node.previousSibling;
-          if (node.localName === 'br' || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
+          if (node.localName === 'br' || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node)))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
           node.childNodes.forEach(walk);
         }
       };
