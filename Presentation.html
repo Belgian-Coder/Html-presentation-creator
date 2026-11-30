@@ -2956,6 +2956,15 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   background: rgba(0, 0, 0, .78); color: #fff; font-family: var(--font-body); font-size: 2.1rem; line-height: 1.3; text-align: center;
   opacity: 0; transition: opacity var(--duration-fast) ease; pointer-events: none; }
 .live-captions.is-shown { opacity: 1; }
+/* captions of a video or sound (round 19A): a box at the bottom of the slide in the theme's own colours */
+.media-captions { position: absolute; left: 50%; bottom: 96px; z-index: 7; width: max-content; max-width: min(1400px, 90%); transform: translateX(-50%); padding: 14px 30px; border-radius: 14px; border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-background) 95%, transparent); color: var(--color-text); font-family: var(--font-body); font-size: 2.1rem; line-height: 1.35; text-align: center; text-wrap: balance;
+  box-shadow: 0 10px 30px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) ease; }
+.media-captions.is-shown { opacity: 1; }
+.media-captions span { display: block; }
+.controls button#btnCaptions[hidden] { display: none; }
+.controls button#btnCaptions { font: 700 .72rem/1 var(--font-mono); letter-spacing: .02em; }
+.controls button#btnCaptions[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
    9. PRESENTER VIEW (press P)
@@ -4267,6 +4276,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-check-item.is-note { border-left-color: var(--color-violet); }
 .editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
+.editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet, round 19A) */
 .editor-check-item p { margin: 0 0 5px; font-size: .8rem; line-height: 1.35; }
 .editor-check-lines { margin: 0 0 6px; padding-left: 18px; font-size: .8rem; line-height: 1.35; }
 .editor .editor-check-item button { font-size: .75rem; padding: 3px 9px; }
@@ -6801,6 +6811,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <button id="btnNext" data-ui-aria-label="controls.next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="chapter-bar" id="chapterBar" role="tablist" data-ui-aria-label="controls.chapterBar"></div>
     <button class="slide-counter" id="slideCounter" aria-haspopup="dialog" aria-expanded="false" data-ui-title="controls.slideList">1 / 16</button>
+    <button id="btnCaptions" hidden aria-pressed="false" data-ui-aria-label="controls.captions" data-ui-title="controls.captions">CC</button>
     <button id="btnPen" aria-pressed="false" data-ui-aria-label="controls.pen" data-ui-title="controls.pen"><svg viewBox="0 0 24 24"><path d="M3 19c3-5 5 1 8-3s4-1 6-3 M14 9l4-4 2 2-4 4z M14 9l-1.5 3.5 3.5-1.5"/></svg></button>
     <button id="btnPresenter" data-ui-aria-label="controls.presenter" data-ui-title="controls.presenter"><svg viewBox="0 0 24 24"><path d="M3 4h12v9H3z M17 7h4v6h-4z M7 20h4 M9 13v7"/></svg></button>
     <button id="btnEditor" data-ui-aria-label="controls.editor" data-ui-title="controls.editor"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z M13 7l4 4"/></svg></button>
@@ -9420,6 +9431,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.playsSound": "plays the sound",
   "toast.soundBlocked": "The browser held back the sound: click once in this window, then show the slide again.",
   "cmd.importSlides": "Add slides from another presentation file (.html)…",
+  "cmd.captions": "Captions for the selected video or sound…",
+  "cmd.needsMedia": "for a video or sound",
+  "controls.captions": "Captions of the video or sound (C)",
+  "keys.mediaCaptions": "Captions of a video or sound (on a slide that has them; there C does not open the chapters)",
+  "editor.captionsSection": "Captions",
+  "editor.captionsButton": "Captions…",
+  "editor.captionsReplace": "Replace captions…",
+  "editor.captionsRemove": "Remove captions",
+  "editor.captionsHave": "{count} captions are in this file.",
+  "editor.captionsNone": "No captions yet.",
+  "editor.captionsNote": "Choose a WebVTT (.vtt) or SubRip (.srt) file. It is kept in this presentation, so it works offline. While presenting, press C or click CC to show the words; the reading version lists them as a transcript.",
+  "editor.captionsChoose": "Choose the file with the captions (.vtt or .srt).",
+  "editor.captionsEmpty": "No captions found in {file}. A caption file has lines like 00:01.000 --> 00:03.500, and the words below.",
+  "editor.captionsTooBig": "{file} is too big for captions (over 2 MB).",
+  "editor.captionsAdded": "{count} captions added.",
+  "editor.captionsRemoved": "Captions removed.",
+  "editor.captionsBusy": "The file is being saved. Choose the captions again in a moment.",
+  "editor.captionsLabel": "Captions",
+  "editor.historyCaptions": "Added captions",
+  "editor.historyCaptionsRemove": "Removed captions",
+  "editor.checkNoCaptionsVideo": "has a video without captions",
+  "editor.checkNoCaptionsSound": "has a sound without captions",
+  "editor.checkGroupCaptions": "has {count} videos or sounds without captions",
+  "editor.checkSummaryCaption": "1 video or sound without captions",
+  "editor.checkSummaryCaptions": "{count} videos or sounds without captions",
+  "editor.checkFixCaptions": "Add captions…",
+  "reading.transcript": "Transcript",
   "cmd.printCues": "Print a cue sheet…",
   "settings.printCues": "Print a cue sheet…",
   "settings.cueStart": "Start time",
@@ -10240,6 +10278,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       interfaceTexts: 'interfaceTexts',
       booth: 'booth',
       captions: 'captions',
+      mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
@@ -10651,6 +10690,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        caption                { text }  live captions (section 16)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
+       mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
   const sync = {
@@ -10775,6 +10815,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'media':   // a video or sound played, paused or moved in the presenter window
           mediaSync.apply(payload);
+          break;
+        case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
+          mediaCaptions.setOn(!!payload.on, true);
           break;
         case 'route':   // a talk version chosen in the other window
           talkRoutes.choose(payload.id || payload.name || '', true);
@@ -12314,6 +12357,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         resetVideo(video);
       }
     });
+    runSafely('captions', () => mediaCaptions.refresh(scene));   // (the CC button and the caption box follow the slide on screen, section 7)
   }
 
   function resetVideo(video) {
@@ -12354,6 +12398,172 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const playing = video.play();
         if (playing && playing.catch) playing.catch(() => { video.playRequested = false; });
       } else if (!payload.playing && !video.paused) video.pause();
+    },
+  };
+
+  /* ---- Captions of a video or sound (round 19A) ----
+     A video or sound can hold one <track kind="captions" data-asset="img/name.vtt"> (editor: Element tab › Captions…). The
+     WebVTT file is kept in the ASSETS block like a picture, so it is saved, copied and exported with the slide and needs
+     no network. The script reads the cues itself (parse) and shows them as plain text in a box of the stage, never the
+     browser's own caption display, so a sound has them too. Both windows show them, each following its own copy of the
+     video (the presenter's keeps the audience's in step, mediaSync). C, or the CC button of the controls bar, shows and
+     hides them on a slide that has captions; the choice is kept in this browser (and follows the other window). */
+  const mediaCaptions = {
+    MAX_CUES: 20000,          // more cues than this in one file are left out
+    MAX_CHARS: 600,           // the longest text of one cue
+    MAX_BYTES: 2097152,       // the biggest caption file the editor takes (2 MB)
+    on: false,                // shown on the slides that have captions
+    scene: null,              // the slide on screen
+    timer: 0,                 // the interval that follows the video while the captions are shown
+    shown: '',                // the words in the box now
+    cache: new Map(),         // data: URL -> its cues (a file is read once)
+
+    /** At start-up: the choice of this browser. */
+    start() { this.load(); },
+    /** Reads the saved choice (also when the other window changed it). */
+    load() {
+      this.on = storage.read(CONFIG.storageKeys.mediaCaptions) === true;
+      this.update();
+    },
+
+    /** "01:02:03.500", "02:03.5" or "00:00:02,500" in seconds; NaN for anything else. */
+    seconds(text) {
+      const found = /^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$/.exec(String(text).trim());
+      return found ? Number(found[1] || 0) * 3600 + Number(found[2]) * 60 + Number(found[3]) + Number(found[4].padEnd(3, '0')) / 1000 : NaN;
+    },
+    /** The words of a cue as plain text: tags (<b>, <v Name>, <00:01.000>, {\an8}) removed, the few entities read, lines kept. Never HTML. */
+    plain(raw) {
+      const entities = { amp: '&', lt: '<', gt: '>', nbsp: ' ', lrm: '', rlm: '', quot: '"', apos: "'" };
+      return String(raw).replace(/\{\\[^}]*\}/g, '').replace(/<\/?[a-z0-9][^<>]*>/gi, '')
+        .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos);/g, (all, name) => entities[name])
+        .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+        .split('\n').map(line => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n').slice(0, this.MAX_CHARS);
+    },
+    /** The text of a WebVTT or SubRip (.srt) file as [{ start, end, text }] in seconds, by start time. A block with no
+        usable times, an end that is not after the start, or no words is left out; headers, NOTE, STYLE and REGION blocks too. */
+    parse(source) {
+      const time = '((?:\\d+:)?\\d{1,2}:\\d{2}[.,]\\d{1,3})';
+      const arrow = new RegExp('^\\s*' + time + '\\s+-->\\s+' + time + '(?:\\s.*)?$');
+      const cues = [];
+      let block = [];
+      const finish = cue => {
+        if (!cue || cues.length >= this.MAX_CUES) return;
+        const start = this.seconds(cue.start), end = this.seconds(cue.end), text = this.plain(cue.lines.join('\n'));
+        if (Number.isFinite(start) && Number.isFinite(end) && end > start && text) cues.push({ start, end, text });
+      };
+      const flush = () => {
+        if (block.length && !/^(NOTE|STYLE|REGION)(\s|$)/.test(block[0])) {
+          let cue = null;
+          block.forEach(line => {
+            const found = arrow.exec(line);
+            if (found) {
+              if (cue && /^\d+$/.test((cue.lines[cue.lines.length - 1] || '').trim())) cue.lines.pop();   // (the number of the next SRT cue)
+              finish(cue);
+              cue = { start: found[1], end: found[2], lines: [] };
+            } else if (cue) cue.lines.push(line);
+          });
+          finish(cue);
+        }
+        block = [];
+      };
+      String(source).replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n').forEach(line => { if (line.trim() === '') flush(); else block.push(line); });
+      flush();
+      return cues.sort((a, b) => a.start - b.start);
+    },
+    /** "00:01:02.500" for a time in seconds. */
+    stamp(time) {
+      const total = Math.round(time * 1000), two = number => String(number).padStart(2, '0');
+      return two(Math.floor(total / 3600000)) + ':' + two(Math.floor(total / 60000) % 60) + ':' + two(Math.floor(total / 1000) % 60) + '.' + String(total % 1000).padStart(3, '0');
+    },
+    /** The cues as the text of a clean WebVTT file (plain words only: what is kept in the presentation). */
+    toVtt(cues) {
+      const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return 'WEBVTT\n\n' + cues.map(cue => this.stamp(cue.start) + ' --> ' + this.stamp(cue.end) + '\n' + escape(cue.text)).join('\n\n') + '\n';
+    },
+    /** A data: URL holding the text (UTF-8). */
+    dataUrlOf(text) {
+      const bytes = new TextEncoder().encode(text);
+      let binary = '';
+      for (let at = 0; at < bytes.length; at += 8192) binary += String.fromCharCode.apply(null, bytes.subarray(at, at + 8192));
+      return 'data:text/vtt;charset=utf-8;base64,' + btoa(binary);
+    },
+    /** The text inside a data: URL ('' when it is none). */
+    textOfUrl(url) {
+      const text = String(url || '');
+      const comma = text.indexOf(',');
+      if (!/^data:/i.test(text) || comma < 0) return '';
+      try {
+        if (/;base64$/i.test(text.slice(0, comma))) return new TextDecoder('utf-8').decode(Uint8Array.from(atob(text.slice(comma + 1)), char => char.charCodeAt(0)));
+        return decodeURIComponent(text.slice(comma + 1));
+      } catch (error) { return ''; }
+    },
+
+    /** The cues of a <track data-asset="…"> (its file is in `assets`, or already its src). */
+    cuesOfTrack(track, assets) {
+      const own = track.getAttribute('src') || '';
+      const url = /^data:/i.test(own) ? own : String(assetUrl(track.getAttribute('data-asset') || '', assets));
+      if (!/^data:/i.test(url)) return [];
+      if (!this.cache.has(url)) { if (this.cache.size > 40) this.cache.clear(); this.cache.set(url, this.parse(this.textOfUrl(url))); }
+      return this.cache.get(url);
+    },
+    /** The cues of a video or sound element (none without a track). */
+    cuesOf(media) {
+      const track = media.querySelector(':scope > track[data-asset]');
+      if (!track) return [];
+      if (media.captionTrack !== track) { media.captionTrack = track; media.captionCues = this.cuesOfTrack(track); }   // (read once per element)
+      return media.captionCues;
+    },
+    /** The videos and sounds of a slide that have captions. */
+    captioned(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)).filter(media => this.cuesOf(media).length) : []; },
+    /** True on a slide that has captions to show or hide. */
+    available() { return !!this.scene && this.captioned(this.scene).length > 0; },
+
+    toggle() { this.setOn(!this.on); },
+    /** Shows or hides the captions and remembers it (fromPeer: the other window said so). */
+    setOn(on, fromPeer) {
+      this.on = !!on;
+      storage.write(CONFIG.storageKeys.mediaCaptions, this.on);
+      if (!fromPeer) sendToPeer('mediacaptions', { on: this.on });
+      this.update();
+    },
+    /** A slide came on or took a click: this is the slide the captions follow now. */
+    refresh(scene) {
+      if (scene && scene.classList.contains('is-active') && !scene.classList.contains('is-leaving')) this.scene = scene;
+      else if (scene === this.scene) this.scene = null;
+      this.update();
+    },
+    /** The CC button, the box and the timer follow what the slide on screen has. */
+    update() {
+      const available = this.available(), button = byId('btnCaptions');
+      if (button) { button.hidden = !available; button.setAttribute('aria-pressed', String(this.on)); }
+      const run = this.on && available;
+      if (run && !this.timer) this.timer = setInterval(() => this.tick(), 120);
+      if (!run && this.timer) { clearInterval(this.timer); this.timer = 0; }
+      if (run) this.tick(); else this.display('');
+    },
+    /** The words to show at the place the videos and sounds of the slide are now. */
+    tick() {
+      if (!this.scene || !this.scene.isConnected) { this.update(); return; }
+      const words = [];
+      this.captioned(this.scene).forEach(media => {
+        const now = media.currentTime || 0;
+        this.cuesOf(media).forEach(cue => { if (now >= cue.start && now < cue.end && !words.includes(cue.text)) words.push(cue.text); });
+      });
+      this.display(words.join('\n'));
+    },
+    /** Puts the words (plain text, lines apart) in the box of the stage. */
+    display(text) {
+      if (!this.box && !text) return;
+      if (!this.box) {
+        this.box = document.createElement('div');
+        this.box.className = 'media-captions';
+        this.box.setAttribute('aria-live', 'polite');
+        stage.appendChild(this.box);
+      }
+      if (text === this.shown) return;
+      this.shown = text;
+      this.box.replaceChildren(...text.split('\n').filter(Boolean).map(line => { const part = document.createElement('span'); part.textContent = line; return part; }));
+      this.box.classList.toggle('is-shown', !!text);
     },
   };
 
@@ -18015,6 +18225,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onClick('btnFullscreen', toggleFullscreen);
     onClick('btnPresenter', openPresenterView);
     onClick('btnPen', () => ink.toggle('pen'));
+    onClick('btnCaptions', () => mediaCaptions.toggle());
     onClick('btnSettings', () => settingsPanel.open());
     onClick('btnEditor', () => { if (hasEditor()) editor.open(); });
     byId('slideCounter').addEventListener('click', event => slideJump.toggle(event.currentTarget));   // the list of all slides (below)
@@ -18102,6 +18313,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     highlighter: ['h', 'H'],             // draw with a highlighter
     wipeInk: ['x', 'X'],                 // the lines on this slide go
     chapters: ['c', 'C'],                // presenter view: keep the chapter list open
+    mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
     slideGrid: ['g', 'G'],               // presenter view: keep the Slides drawer (all slides as pictures) open
     texts: ['t', 'T'],                   // presenter view: keep the Texts drawer open
@@ -18358,6 +18570,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'pen')) ink.toggle('pen');
     else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
     else if (isKey(event, 'wipeInk')) ink.wipe();
+    else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
     else if (isKey(event, 'keyList') && presenter.panel) keysDrawer.toggle();
     else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
@@ -19883,7 +20096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
-    'slideGrid', 'texts', 'search', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion'];
+    'slideGrid', 'texts', 'search', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions'];
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
@@ -21453,6 +21666,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function handleStorageChange(event) {
     if (event.key) storage.forget(event.key);
     if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker (round 17B)
+    if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off (round 19A)
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
@@ -25481,13 +25695,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!result.node) return null;
         result.node.querySelectorAll('script').forEach(node => node.remove());
         [result.node, ...result.node.querySelectorAll('[data-asset], [data-asset-poster]')].forEach(node => {
-          if (!node.matches('img, video, audio, source')) { node.removeAttribute('data-asset'); node.removeAttribute('data-asset-poster'); }
+          if (!node.matches('img, video, audio, source, track')) { node.removeAttribute('data-asset'); node.removeAttribute('data-asset-poster'); }
         });
         return result.node;
       }).filter(Boolean);
       if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
       const assets = {};   // only files written in it (data: pictures, videos, sounds), never an address elsewhere
-      Object.entries(readAssetsOf(other)).forEach(([path, value]) => { if (typeof value === 'string' && /^data:(image|video|audio)\//i.test(value)) assets[path] = value; });
+      Object.entries(readAssetsOf(other)).forEach(([path, value]) => { if (typeof value === 'string' && /^data:(?:(?:image|video|audio)\/|text\/vtt[;,])/i.test(value)) assets[path] = value; });
       const animationsBlock = other.getElementById('deckAnimations');
       const animations = {};
       Object.entries(parseJsonOr(animationsBlock && animationsBlock.textContent, {}) || {}).forEach(([name, definition]) => {
@@ -27302,6 +27516,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'blockquote { margin: 1rem 0; padding: .25rem 1rem; border-left: 4px solid var(--line); }',
         'pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); padding: .75rem; border-radius: 4px; }',
         '.notes { margin: 1rem 0; padding: .25rem 1rem .5rem; border-left: 4px solid var(--line); background: var(--soft); }',
+        '.transcript { margin: .75rem 0 1.25rem; padding: .25rem 1rem .5rem; border-left: 4px solid var(--line); } .transcript p { margin: .3rem 0; } .time { display: inline-block; min-width: 3.2rem; color: var(--muted); font-variant-numeric: tabular-nums; }',
         '@media print { :root { --text: #000; --muted: #333; --back: #fff; --line: #999; --soft: #eee; --link: #000; }',
         '  body { max-width: none; padding: 0; font-size: 11pt; } nav { break-after: page; } h2 { border-top: 0; }',
         '  h2, h3, h4, caption { break-after: avoid; } figure, img, tr, .notes, blockquote { break-inside: avoid; } img { max-height: 10cm; width: auto; } a { text-decoration: none; } }',
@@ -27434,7 +27649,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tag === 'VIDEO' || tag === 'AUDIO') {
         context.gaps.add('media');
         const name = element.getAttribute('aria-label') || element.getAttribute('title') || String(element.getAttribute('data-asset') || '').split('/').pop() || '';
-        return '<p>' + escapeHtml(ui(tag === 'VIDEO' ? 'reading.video' : 'reading.sound', { name })) + '</p>\n';
+        return '<p>' + escapeHtml(ui(tag === 'VIDEO' ? 'reading.video' : 'reading.sound', { name })) + '</p>\n' + this.transcriptHtml(element, context);
       }
       if (element.matches('.qr-code')) {
         const link = element.getAttribute('data-qr') || '';
@@ -27443,6 +27658,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
       if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element, context) + '</blockquote>\n';
       return this.blockHtml(element, context);
+    },
+    /** The captions of a video or sound as a transcript under it: one line a cue, with its time (round 19A). */
+    transcriptHtml(media, context) {
+      const track = media.querySelector(':scope > track[data-asset]');
+      const cues = track ? mediaCaptions.cuesOfTrack(track, context.assets) : [];
+      if (!cues.length) return '';
+      const time = seconds => {
+        const whole = Math.floor(seconds), hours = Math.floor(whole / 3600), rest = String(whole % 60).padStart(2, '0');
+        return hours ? hours + ':' + String(Math.floor(whole / 60) % 60).padStart(2, '0') + ':' + rest : Math.floor(whole / 60) + ':' + rest;
+      };
+      return '<div class="transcript">\n<h4>' + escapeHtml(ui('reading.transcript')) + '</h4>\n' +
+        cues.map(cue => '<p><span class="time">' + time(cue.start) + '</span> ' + escapeHtml(cue.text).replace(/\n/g, '<br>') + '</p>').join('\n') + '\n</div>\n';
     },
     /** A container: its parts one after another, or (only words inside) one paragraph. */
     blockHtml(element, context) {
@@ -27618,6 +27845,74 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         words.sort((a, b) => b.weight - a.weight || a.index - b.index);
         return words.length ? '<p>' + escapeHtml(ui('reading.wordCloud', { name }) + ' ' + words.map(item => item.word).join(', ') + '.') + '</p>\n' : '';
       },
+    },
+  };
+
+  /* ---- Captions… (Element tab of a video or sound; round 19A) ----
+     A .vtt or .srt file chosen here is read by mediaCaptions.parse (tags stripped) and kept as a clean WebVTT file in the
+     ASSETS block (img/<slide>-<file>.vtt), named by a <track kind="captions" data-asset="…"> inside the video or sound.
+     Choosing again replaces it; Remove captions takes the track away (the file leaves the presentation when it is saved).
+     Each is one undo step. While presenting: C or CC (mediaCaptions, section 7); the reading version lists a transcript. */
+  const editorCaptions = {
+    /** The video or sound of a selected block (null when it is something else). */
+    mediaOf(element) {
+      const kind = element ? editorCanvas.kindOf(element) : '';
+      return kind === 'video' || kind === 'sound' ? (element.matches('video, audio') ? element : element.querySelector('video, audio')) : null;
+    },
+    /** The Captions part of the Element tab: what the media has, and the buttons. */
+    sectionHtml(media, disabled) {
+      const track = media.querySelector(':scope > track[data-asset]');
+      const count = track ? mediaCaptions.cuesOfTrack(track, editor.modelAssets()).length : 0;
+      return '<h4 data-ui="editor.captionsSection"></h4>' +
+        '<p class="editor-note">' + escapeHtml(count ? ui('editor.captionsHave', { count }) : ui('editor.captionsNone')) + '</p>' +
+        '<div class="editor-buttons"><button data-action="captions"' + disabled + ' data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
+        (track ? '<button data-action="captions-remove"' + disabled + ' data-ui="editor.captionsRemove"></button>' : '') + '</div>' +
+        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.captionsNote')) + '</p>';
+    },
+    /** Captions…: the file chooser, then the file is read and kept. */
+    choose(media) {
+      if (!media || editorCanvas.locked()) return;
+      showToast(ui('editor.captionsChoose'));
+      editorCanvas.pickFile('.vtt,.srt,text/vtt,application/x-subrip,text/plain', file => this.take(media, file));
+    },
+    /** The chosen file: read, checked for cues, then kept. */
+    take(media, file) {
+      if (file.size > mediaCaptions.MAX_BYTES) { showToast(ui('editor.captionsTooBig', { file: file.name })); return; }
+      file.text().then(text => {
+        const cues = mediaCaptions.parse(text);
+        if (!cues.length) { showToast(ui('editor.captionsEmpty', { file: file.name })); return; }
+        editor.whenModelFree().then(free => { if (free) this.apply(media, file.name, cues); else showToast(ui('editor.captionsBusy')); });
+      }).catch(() => showToast(ui('editor.captionsEmpty', { file: file.name })));
+    },
+    /** The cues become the media's captions (one undo step). */
+    apply(media, fileName, cues) {
+      if (!media.isConnected) return;
+      this.change(ui('editor.historyCaptions'), () => {
+        const assets = editor.modelAssets();
+        const dataUrl = mediaCaptions.dataUrlOf(mediaCaptions.toVtt(cues));
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + fileName.replace(/\.[^.]+$/, ''));
+        writeAssetsOf(editor.model, assets);
+        media.querySelectorAll(':scope > track').forEach(old => old.remove());
+        const track = document.createElement('track');
+        track.setAttribute('kind', 'captions');
+        track.setAttribute('srclang', (document.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase());
+        track.setAttribute('label', ui('editor.captionsLabel'));
+        track.setAttribute('data-asset', name);
+        track.setAttribute('src', dataUrl);
+        media.appendChild(track);
+      });
+      showToast(ui('editor.captionsAdded', { count: cues.length }));
+    },
+    /** Remove captions (one undo step). */
+    remove(media) {
+      if (!media || editorCanvas.locked() || !media.querySelector(':scope > track')) return;
+      this.change(ui('editor.historyCaptionsRemove'), () => media.querySelectorAll(':scope > track').forEach(old => old.remove()));
+      showToast(ui('editor.captionsRemoved'));
+    },
+    /** `work` on the canvas as one undo step named `label`; the slide is drawn again from the file. */
+    change(label, work) {
+      editor.nextLabel = label;
+      try { editorCanvas.change(work, { rerender: true }); } finally { editor.nextLabel = null; }
     },
   };
 
@@ -29450,14 +29745,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         html += '<h4 data-ui="editor.sectionVideo"></h4><div class="editor-buttons"><button data-action="replace-video" data-ui="editor.replaceVideo"></button></div>' +
           field('editor.videoPlays', '<select data-element-field="playStep">' + option('0', ui('editor.videoWithSlide'), String(playStepOf(video))) + [1, 2, 3, 4].map(n => option(String(n), ui('editor.onClick', { number: n }), String(playStepOf(video)))).join('') + '</select>') +
           '<label class="editor-check"><input type="checkbox" data-element-field="sound"' + (video.hasAttribute('muted') ? '' : ' checked') + '><span>' + escapeHtml(ui('editor.videoSound')) + '</span></label>' +
-          editorTools.frameFieldHtml(video, disabled);   // a browser window, a phone or a polaroid around it
+          editorTools.frameFieldHtml(video, disabled) +   // a browser window, a phone or a polaroid around it
+          editorCaptions.sectionHtml(video, disabled);   // Captions…
       } else if (kind === 'sound') {   // a sound (Insert › Sound): when it plays, again and again, its speaker shown or not
         const audio = element.querySelector('audio');
         html += '<h4 data-ui="editor.sectionSound"></h4><div class="editor-buttons"><button data-action="replace-sound"' + disabled + ' data-ui="editor.replaceSound"></button></div>' +
           field('editor.videoPlays', '<select data-element-field="playStep"' + disabled + '>' + option('0', ui('editor.videoWithSlide'), String(playStepOf(audio))) + [1, 2, 3, 4].map(n => option(String(n), ui('editor.onClick', { number: n }), String(playStepOf(audio)))).join('') + '</select>') +
           '<label class="editor-check"><input type="checkbox" data-element-field="loop"' + disabled + (audio.hasAttribute('loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.soundLoop')) + '</span></label>' +
           '<label class="editor-check"><input type="checkbox" data-element-field="soundHidden"' + disabled + (element.hasAttribute('data-badge-hidden') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.soundHidden')) + '</span></label>' +
-          '<p class="editor-note is-tip">' + escapeHtml(ui('editor.soundNote')) + '</p>';
+          '<p class="editor-note is-tip">' + escapeHtml(ui('editor.soundNote')) + '</p>' + editorCaptions.sectionHtml(audio, disabled);
       } else if (kind === 'number') {
         const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
         const inText = !number.closest('.stat-value, .progress, .progress-ring');   // a number counted in a text (Count up): it can stop again
@@ -29971,6 +30267,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'replace-image': () => this.pickFile('image/*', file => this.replaceMedia(element.matches('img') ? element : element.querySelector('img'), file)),
         'replace-video': () => this.pickFile('video/mp4,video/webm', file => this.replaceMedia(element.matches('video') ? element : element.querySelector('video'), file)),
         'replace-sound': () => this.pickFile('audio/*', file => this.replaceMedia(element.querySelector('audio'), file)),
+        captions: () => editorCaptions.choose(editorCaptions.mediaOf(element)),
+        'captions-remove': () => editorCaptions.remove(editorCaptions.mediaOf(element)),
         insert: () => this.insertBlock(editor.element.querySelector('[data-insert-kind]').value),
         bold: () => {
           // no words selected: the whole element bold (again: not bold), as Highlight does for its colour (v214)
@@ -32364,6 +32662,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
         scene.querySelectorAll('[data-editor-note]').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
+        scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
+          if (!(media.getAttribute('data-asset') || '').trim() || media.querySelector(':scope > track[data-asset]')) return;
+          findings.push([scene, media.closest('.video-frame, .sound-badge') || media, ui(media.matches('video') ? 'editor.checkNoCaptionsVideo' : 'editor.checkNoCaptionsSound'), ['captions'], 'captions']);
+        });
         scene.querySelectorAll('img').forEach(image => { const alt = (image.getAttribute('alt') || '').trim(); if ((!alt || alt === ui('editor.newImageAlt')) && !image.closest('.logo')) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkAlt'), ['alt'], 'alt']); });
         scene.querySelectorAll('*').forEach(element => {   // every text with nothing inside it but words
           if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
@@ -32374,11 +32676,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return findings;
     },
     CHECK_MAX_WORDS: 70,
-    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove' },
+    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions' },
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
@@ -32400,13 +32702,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
       const problems = count(['time', 'route', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
-      const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']);
+      const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']);
       const part = (number, one, many) => this.countText(number, one, many);
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
         empty ? part(empty, 'editor.checkEmptyOne', 'editor.checkGroupEmpty') : '',
         eye ? part(eye, 'editor.checkSummaryEye', 'editor.checkSummaryEyes') : '',
+        captionless ? part(captionless, 'editor.checkSummaryCaption', 'editor.checkSummaryCaptions') : '',
         samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
     },
     /** A row's Fix buttons as [fix, its findings], from all of the row's findings (not only the first). With several,
@@ -32486,6 +32789,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.goToFinding(group.scene, items[0][1]);
         if (!editorCanvas.selected) return;
         if (fix === 'alt') { editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }); return; }   // (the words are yours to write)
+        if (fix === 'captions') { editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)); return; }   // (the file is yours to choose)
         if (fix === 'shrink') this.shrinkToFit();
         else if (fix === 'split') this.splitSlide();
         else if (fix === 'colour') this.fixContrast();
@@ -37169,6 +37473,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['insert-footer', 'cmd.insertFooter', '', () => editorCommands.showFooter('text')],
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
+    ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],   // Element tab › Captions… (round 19A)
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],   // File › Save slides as pictures… (round 17B)   // File › Print a cue sheet… (round 17B)
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],   // File › Save a reading version… (round 12A)
@@ -37254,6 +37559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'tab-deck': 'theme colours colors all slides text size bigger larger classroom fonts', 'box-border': 'border edge outline frame line around padding space inside room box',
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
     'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
+    captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',
     'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',
   };
@@ -37936,6 +38242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (needs === 'free' && !editorCanvas.isFree(element)) return ui('cmd.needsFree');
       if (needs === 'text' && !(element.isContentEditable || element.querySelector('[contenteditable="true"]'))) return ui('cmd.needsText');
       if (needs === 'list' && !element.closest('.big-list')) return ui('cmd.needsList');
+      if (needs === 'media' && !editorCaptions.mediaOf(element)) return ui('cmd.needsMedia');
       if (needs === 'image' && !element.matches('img, .image-frame') && !element.querySelector(':scope > img')) return ui('cmd.needsImage');
       return '';
     },
@@ -41649,6 +41956,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
+    mediaCaptions.start();         // captions of videos and sounds: shown or not in this browser (round 19A)
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)
     if (sync.isAudience) setUpAudienceWindow();
