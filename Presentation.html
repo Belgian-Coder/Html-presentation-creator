@@ -3274,6 +3274,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .rehearsal-bar em { font-style: normal; text-align: right; }
 .rehearsal-clicks { font-size: .75rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .rehearsal-early { font-size: .78rem; color: var(--color-rose); }
+.rehearsal-measured { font: .72rem var(--font-mono); color: var(--color-text-muted); }
 .rehearsal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rehearsal-numbers { padding: 8px 12px; border-radius: 8px; background: var(--color-background); font-size: .85rem; }
 .rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: .8rem; }
@@ -6618,10 +6619,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <span class="estimate-total" id="estimateTotal"></span>
         </div>
       </section>
+      <!-- PRESENTER-ONLY-START -->
       <section>
         <h3 data-ui="rehearse.heading"></h3>
         <div class="rehearsal-view" id="rehearsalView"></div>
       </section>
+      <!-- PRESENTER-ONLY-END -->
       <section>
         <h3 data-ui="settings.exportHeading"></h3>
         <p class="settings-note" id="realizedNote"></p>
@@ -7200,6 +7203,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "rehearse.measuredOne": "measured {average} (1 run)",
+  "rehearse.measuredMany": "measured {average} on average ({runs} runs)",
+  "rehearse.proposed": "proposed plan {proposed}",
+  "rehearse.noProposal": "no proposal: each visit was under {seconds} s",
+  "rehearse.earlyClickAt": "You moved on before click {click} finished ({count} of the {runs} runs that reached it).",
+  "rehearse.planPreview": "The plan your rehearsals propose (visits under {seconds} s left out). Nothing changes until you press the button.",
+  "rehearse.planChange": "{slide}: {from} → {to}",
+  "rehearse.writePlan": "Use this plan for {count} slides",
   "editor.formPeek": "Show the slide's picture again",
   "versions.comparePicturesChanged": "A picture changed (same name, another picture).",
   "versions.compareAnimationsChanged": "An animation it uses changed.",
@@ -7712,11 +7723,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.kindRehearsal": "rehearsal",
   "rehearse.kindRun": "run",
   "rehearse.planLabel": "Plan",
-  "rehearse.summary": "plan {plan} · average {average}",
   "rehearse.summaryNoRuns": "plan {plan}",
   "rehearse.clicks": "Last run, per click: {times}",
   "rehearse.clickStart": "start",
-  "rehearse.earlyClick": "You moved on before a click finished ({count} of {runs} runs).",
   "rehearse.usePlan": "Use my average times as the plan",
   "rehearse.clear": "Delete the rehearsals",
   "rehearse.confirmClear": "Delete every kept rehearsal of this presentation in this browser?",
@@ -7724,7 +7733,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.planSame": "The plan already matches your average times.",
   "rehearse.historyPlan": "Plan from rehearsals",
   "rehearse.planWritten": "The planned time of {count} slides now follows your rehearsals. It is not saved yet: Undo takes it back.",
-  "rehearse.planNumbers": "Your average times. To make them the plan in the file, open the editor (E) and choose Rehearsals… in the Slide menu.",
+  "rehearse.planNumbers": "The plan your rehearsals propose (visits under {seconds} s left out). To make it the plan in the file, open the editor (E) and choose Rehearsals… in the Slide menu.",
   "rehearse.useHere": "Use them in this browser",
   "rehearse.usedHere": "The planned time of {count} slides changed in this browser.",
   "keys.search": "Find a slide privately (also Ctrl+F)",
@@ -17391,6 +17400,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const rehearsals = {
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
+    passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
     run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
     place: null,          // what is being timed now: { name, step, click, sinceMs, atNow (when the click came, performance.now) }
@@ -17542,20 +17552,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },
-    /** Average seconds per slide name over the runs that spent a second or more on it, rounded to 5 seconds. */
-    averages(runs) {
-      const times = {};
+    /** Per slide name what the runs measured: { count, meanMs } over every kept visit, and { planCount, planMs } over the
+        visits of passMs or more (a shorter one was passing through). */
+    measured(runs) {
+      const visits = {};
       runs.forEach(run => Object.keys(run.slides).forEach(name => {
-        const ms = Number(run.slides[name].ms);
-        if (ms >= 1000) (times[name] = times[name] || []).push(ms);
+        const ms = Number(run.slides[name].ms) || 0;
+        if (ms >= 500) (visits[name] = visits[name] || []).push(ms);
       }));
+      const mean = list => list.reduce((sum, ms) => sum + ms, 0) / list.length;
       const result = {};
-      Object.keys(times).forEach(name => {
-        const mean = times[name].reduce((sum, ms) => sum + ms, 0) / times[name].length;
-        result[name] = Math.max(5, Math.round(mean / 5000) * 5);
+      Object.keys(visits).forEach(name => {
+        const real = visits[name].filter(ms => ms >= this.passMs);
+        result[name] = { count: visits[name].length, meanMs: mean(visits[name]), planCount: real.length, planMs: real.length ? mean(real) : 0 };
       });
       return result;
     },
+    /** The proposed plan: per slide name the average of its real visits, rounded to 5 seconds (at least 5). */
+    averages(runs) {
+      const measured = this.measured(runs), result = {};
+      Object.keys(measured).forEach(name => { if (measured[name].planCount) result[name] = Math.max(5, Math.round(measured[name].planMs / 5000) * 5); });
+      return result;
+    },
+    /** A short time: "1.4 s" under ten seconds, else "1:06". */
+    shortTime(ms) { return ms < 10000 ? (ms / 1000).toFixed(1) + ' s' : formatMinutesSeconds(ms / 1000); },
     /** "Today 14:32" or "2026-11-20 16:40". */
     whenText(at) {
       const date = new Date(at), pad = number => String(number).padStart(2, '0');
@@ -17588,7 +17608,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const runList = add(box, 'ol', 'rehearsal-runs');
       runs.forEach(run => add(runList, 'li', '', ui('rehearse.runLine', { when: this.whenText(run.at), kind: ui(run.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'),
         slides: Object.keys(run.slides).length, time: formatMinutesSeconds((Number(run.totalMs) || 0) / 1000) })));
-      const averages = this.averages(runs);
+      const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
       const grid = add(box, 'div', 'rehearsal-slides');
@@ -17599,7 +17619,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         add(head, 'b', '', String(slide.number));
         add(head, 'span', '', slide.title).title = slide.title;
         const plan = formatMinutesSeconds(slide.planSeconds);
-        add(head, 'small', '', hasOwn(averages, slide.name) ? ui('rehearse.summary', { plan, average: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.summaryNoRuns', { plan }));
+        add(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
+        if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
+          const seen = measured[slide.name];
+          add(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +
+            (hasOwn(averages, slide.name) ? ui('rehearse.proposed', { proposed: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.noProposal', { seconds: this.passMs / 1000 })));
+        }
         const bar = (ms, classes, label) => {
           const row = add(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
           row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
@@ -17614,13 +17639,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         const last = timed.length ? timed[timed.length - 1].slide : null;
         if (last && Array.isArray(last.steps) && last.steps.length > 1) {
-          const clickTime = ms => (ms < 10000 ? (ms / 1000).toFixed(1) + ' s' : formatMinutesSeconds(ms / 1000));   // (a click is often a few seconds)
-          const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + clickTime(Number(ms) || 0)).join(' · ');
+          const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
           add(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times }));
         }
-        // one line per slide: in how many runs a click was left before it finished (the slide's entrance, click 0 of older runs, is not counted)
-        const early = timed.filter(({ slide: entry }) => Array.isArray(entry.early) && entry.early.some(click => click > 0)).length;
-        if (early) add(card, 'p', 'rehearsal-early', ui('rehearse.earlyClick', { count: early, runs: timed.length }));
+        // one line per slide: the click most often left before it finished, counted against the runs that reached that
+        // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)
+        let worst = null;
+        new Set(timed.flatMap(({ slide: entry }) => (Array.isArray(entry.early) ? entry.early : []).filter(click => click > 0))).forEach(click => {
+          const reached = timed.filter(({ slide: entry }) => Array.isArray(entry.steps) && entry.steps.length > click);
+          const count = reached.filter(({ slide: entry }) => Array.isArray(entry.early) && entry.early.includes(click)).length;
+          if (count && (!worst || count / reached.length > worst.count / worst.runs)) worst = { click, count, runs: reached.length };
+        });
+        if (worst) add(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
       });
       const actions = add(box, 'div', 'rehearsal-actions');
       const usePlan = add(actions, 'button', '', ui('rehearse.usePlan'));
@@ -17643,37 +17673,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const averages = this.averages(this.saved());
       const slides = this.slideList(inEditor).filter(slide => hasOwn(averages, slide.name));
       if (!slides.length) { showToast(ui('rehearse.noTimes')); return; }
-      if (inEditor && editorIsOpen()) {
-        const changing = editor.modelScenes().filter(scene => hasOwn(averages, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(averages[scene.getAttribute('data-name')]));
-        if (!changing.length) { showToast(ui('rehearse.planSame')); return; }
-        editor.nextLabel = ui('rehearse.historyPlan');
-        try {
-          editor.edit(() => changing.forEach(scene => {
-            scene.setAttribute('data-estimate', String(averages[scene.getAttribute('data-name')]));
-            editor.changedNodes.add(scene);
-          }));
-        } finally {
-          editor.nextLabel = null;
-        }
-        showToast(ui('rehearse.planWritten', { count: changing.length }));
-        this.renderView(box, true);
-        return;
-      }
-      const numbers = box.querySelector('.rehearsal-numbers');
-      numbers.innerHTML = '<p></p><ul></ul><button type="button" data-rehearsal="here"></button>';
-      numbers.querySelector('p').textContent = ui('rehearse.planNumbers');
-      slides.forEach(slide => {
+      const changes = slides.filter(slide => slide.planSeconds !== averages[slide.name]);
+      if (!changes.length) { showToast(ui('rehearse.planSame')); return; }
+      const inFile = inEditor && editorIsOpen();
+      const numbers = box.querySelector('.rehearsal-numbers');   // the proposed plan, old → new per slide, before anything changes
+      numbers.innerHTML = '<p></p><ul></ul><button type="button"></button>';
+      numbers.querySelector('p').textContent = ui(inFile ? 'rehearse.planPreview' : 'rehearse.planNumbers', { seconds: this.passMs / 1000 });
+      changes.forEach(slide => {
         const item = document.createElement('li');
-        item.textContent = slide.number + '. ' + slide.title + ' · ' + formatMinutesSeconds(averages[slide.name]);
+        item.textContent = ui('rehearse.planChange', { slide: slide.number + '. ' + slide.title, from: formatMinutesSeconds(slide.planSeconds), to: formatMinutesSeconds(averages[slide.name]) });
         numbers.querySelector('ul').appendChild(item);
       });
-      numbers.querySelector('button').textContent = ui('rehearse.useHere');
-      numbers.querySelector('button').addEventListener('click', () => {
-        showToast(ui('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
-        if (settingsPanel.isOpen()) settingsPanel.render();
-        updatePresenterView();
-      });
+      const button = numbers.querySelector('button');
+      button.dataset.rehearsal = inFile ? 'write' : 'here';
+      button.textContent = ui(inFile ? 'rehearse.writePlan' : 'rehearse.useHere', { count: changes.length });
+      button.addEventListener('click', () => (inFile ? this.writePlan(box, averages) : this.usePlanHere(averages)));
       numbers.hidden = false;
+      button.focus();
+    },
+    /** The proposed plan into the editor's slides (data-estimate), ONE undo step. */
+    writePlan(box, averages) {
+      if (!editorIsOpen()) return;
+      const changing = editor.modelScenes().filter(scene => hasOwn(averages, scene.getAttribute('data-name')) && scene.getAttribute('data-estimate') !== String(averages[scene.getAttribute('data-name')]));
+      if (!changing.length) { showToast(ui('rehearse.planSame')); return; }
+      editor.nextLabel = ui('rehearse.historyPlan');
+      try {
+        editor.edit(() => changing.forEach(scene => {
+          scene.setAttribute('data-estimate', String(averages[scene.getAttribute('data-name')]));
+          editor.changedNodes.add(scene);
+        }));
+      } finally {
+        editor.nextLabel = null;
+      }
+      showToast(ui('rehearse.planWritten', { count: changing.length }));
+      this.renderView(box, true);
+    },
+    /** The proposed plan as this browser's time plan (Settings), outside the editor. */
+    usePlanHere(averages) {
+      showToast(ui('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
+      if (settingsPanel.isOpen()) settingsPanel.render();
+      updatePresenterView();
     },
   };
   window.addEventListener('pagehide', () => rehearsals.onPresenterClose());   // (a run being recorded is kept when the page is left)
@@ -19694,7 +19733,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.querySelector('.projector-check-next').addEventListener('click', () => this.show(this.index + 1));
       element.querySelectorAll('[data-option]').forEach(input => {
         input.checked = this.options[input.dataset.option];
-        input.addEventListener('change', () => { this.options[input.dataset.option] = input.checked; this.applyOptions(); });
+        input.addEventListener('change', () => {   // (the score and the edge marks follow what the preview shows)
+          this.options[input.dataset.option] = input.checked;
+          this.applyOptions();
+          const copy = this.element.querySelector('.projector-check-stage > .scene');
+          if (copy) this.renderScore(copy);
+        });
       });
       window.addEventListener('resize', () => { if (this.isOpen()) this.fit(); });
     },
@@ -19732,18 +19776,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { contrast, brightness } = this.look;
       return [0, 1, 2].map(index => clamp(((colour[index] / 255 - 0.5) * contrast + 0.5) * brightness, 0, 1) * 255).concat(1);
     },
-    /** The texts of the copy that reach into the edge a projector may cut off (marked on the copy). */
+    /** The texts of the copy whose words reach into the edge a projector may cut off (marked on the copy). Measured on
+        the words themselves (their line boxes), not on the element: a wide box with a short text is no problem. */
     textsAtEdge(copy) {
+      copy.querySelectorAll('.is-at-projector-edge').forEach(element => element.classList.remove('is-at-projector-edge'));
+      if (!this.options.edges) return [];
       const box = copy.getBoundingClientRect();
       const marginX = box.width * this.edgePercent / 100, marginY = box.height * this.edgePercent / 100;
       const found = [];
+      const range = document.createRange();
       copy.querySelectorAll('*').forEach(element => {
         const left = element.closest('.speaker-notes, script, style, template, [aria-hidden="true"]');
         if ((left && left !== copy && copy.contains(left)) || found.some(outer => outer.contains(element))) return;   // (the copy itself is aria-hidden)
-        if (!Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim())) return;
-        const rect = element.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        if (rect.left < box.left + marginX || rect.right > box.right - marginX || rect.top < box.top + marginY || rect.bottom > box.bottom - marginY) found.push(element);
+        const words = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
+        if (!words.length) return;
+        const style = getComputedStyle(element);
+        if (style.visibility === 'hidden' || Number(style.opacity) === 0) return;
+        const atEdge = words.some(node => {
+          range.selectNodeContents(node);
+          return Array.from(range.getClientRects()).some(rect => rect.width > 0.5 && rect.height > 0.5 &&
+            (rect.left < box.left + marginX || rect.right > box.right - marginX || rect.top < box.top + marginY || rect.bottom > box.bottom - marginY));
+        });
+        if (atEdge) found.push(element);
       });
       found.forEach(element => element.classList.add('is-at-projector-edge'));
       return found;
@@ -19751,7 +19805,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Readability 0-100 from Check my slides' measures of each text (size, and contrast on the projector), and why. */
     scoreOf(copy) {
       if (!hasEditor()) return null;
-      const adjust = colour => this.projected(colour);
+      const adjust = colour => this.options.washed ? this.projected(colour) : colour;   // (washed out off: the colours as they are)
       const texts = runSafely('projector check', () => editorTools.readingOfSlide(copy.dataset.name, adjust) || editorTools.readingOf(copy, adjust), []);
       if (!texts.length) return null;
       let total = 0, weight = 0, smallest = Infinity, lowest = Infinity;
