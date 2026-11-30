@@ -68,6 +68,7 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
   The slide always holds the numbers itself (the HTML is the end state, the running page never reads the table); the editor
   (All slides › Data tables…, Element tab › Data table) writes them again when the table changes. By hand, change the table
   and the numbers on the slides together. `deck.py validate` checks every reference.
+- **Review copy:** File › Save a copy for review… writes a copy with `data-review` (and `data-review-of`, the deck id it came from) on `#deck`. The page's `reviewMode` (JS section 22b, outside the editor marks) shows a comment bar in it; the reviewer's file is `{"type": "deck-review-comments", "comments": [...]}`. The editor's Import review comments… writes each comment as a `data-editor-note` ("[Name] text") and remembers its id in `data-review-ids` (so a second import adds nothing); both marks stay out of copies without the editor.
 - **Reusable blocks:** `deckBlocks` holds `{"blocks": [{"name": "Logo corner", "html": "<div … data-block=\"Logo corner\">…</div>", "own": {"--x": "40px"}}]}`
   (the master HTML of an element). Its uses on the slides carry `data-block="Logo corner"`; each keeps its own `--x`, `--y`,
   `--order`, `id`, `data-morph`, `data-reveal-effect`, `data-reveal-step`, the `reveal` class and layer marks, everything else is shared (a master may carry the element's rules as `<style data-carried-css>`; a picture used only by a master counts as used). The editor's Update all rewrites the uses from the

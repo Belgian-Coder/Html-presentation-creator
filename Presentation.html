@@ -2963,6 +2963,31 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-accent); color: var(--color-text); padding: 10px 16px; border-radius: 10px; font-size: 1rem; }
 
 
+/* ==== Review copy (js 22b reviewMode; round 23B): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */
+.review-bar { position: absolute; top: 10px; right: 10px; justify-content: flex-end; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 5px 8px; border: 1px solid var(--color-line); border-radius: 10px; background: color-mix(in srgb, var(--color-surface) 94%, transparent); color: var(--color-text); font: .82rem/1.2 var(--font-body); user-select: none; }
+.review-badge { font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
+.review-bar button, .review-panel button { font: inherit; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); cursor: pointer; }
+.review-bar button:hover, .review-panel button:hover { border-color: var(--color-accent); }
+.review-bar button:focus-visible, .review-panel button:focus-visible, .review-pin:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.review-bar button[aria-expanded="true"] { border-color: var(--color-accent); }
+.review-panel { position: absolute; top: 56px; right: 10px; z-index: 46; width: min(340px, calc(100% - 20px)); max-height: calc(100% - 130px); overflow: auto; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-accent); border-radius: 12px; background: var(--color-surface); color: var(--color-text); font: .9rem/1.35 var(--font-body); box-shadow: 0 10px 30px rgb(0 0 0 / .3); user-select: text; -webkit-user-select: text; }
+.review-panel[hidden] { display: none; }
+.review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-panel label { display: grid; gap: 3px; font-weight: 600; }
+.review-panel input, .review-panel textarea { font: inherit; font-weight: 400; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); min-width: 0; resize: vertical; }
+.review-panel p { margin: 0; }
+.review-hint { color: var(--color-text-muted); font-size: .82rem; }
+.review-panel h4 { margin: 4px 0 0; font-size: .85rem; color: var(--color-text-muted); }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.review-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.review-list li b { min-width: 1.6em; text-align: center; border-radius: 999px; background: var(--color-text); color: var(--color-background); padding: 0 4px; }
+.review-list li span { overflow-wrap: anywhere; }
+.review-list li small { grid-column: 2; color: var(--color-text-muted); }
+.review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 2px 8px rgb(0 0 0 / .4); }
+.review-pin.is-new { background: var(--color-accent); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }
+@media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
+
 /* booth mode: no controls and no mouse cursor while the deck plays by itself */
 .deck.is-booth .controls { opacity: 0 !important; pointer-events: none !important; }
 .deck.is-booth:not(.is-presenter) { cursor: none; }   /* the presenter view keeps its pointer, to stop it */
@@ -7542,6 +7567,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "review.badge": "Review copy",
+  "review.open": "Comments ({count})",
+  "review.openTooltip": "Add a comment on this slide, or see the comments you wrote",
+  "review.download": "Download my comments",
+  "review.downloadTooltip": "Saves your comments as a small file to send back to the author",
+  "review.panelTitle": "Slide {number}: your comments",
+  "review.nameLabel": "Your name",
+  "review.nameHint": "Asked once. It goes with each comment you write.",
+  "review.nameOk": "Continue",
+  "review.reviewer": "You are {name}.",
+  "review.changeName": "Change name",
+  "review.commentLabel": "Your comment",
+  "review.commentPlaceholder": "e.g. Is this number right?",
+  "review.pinHint": "Click the slide to pin the comment to a spot. Without a click it is for the whole slide.",
+  "review.pinSet": "Pinned to the spot you clicked. Click again to move it.",
+  "review.add": "Add comment",
+  "review.close": "Close",
+  "review.delete": "Delete",
+  "review.thisSlide": "On this slide",
+  "review.none": "No comments on this slide yet.",
+  "review.wholeSlide": "whole slide",
+  "review.pinLabel": "Comment {number}: {text}",
+  "review.added": "Comment added.",
+  "review.noName": "Type your name first.",
+  "review.empty": "Type a comment first.",
+  "review.downloaded": "Saved {file}. Send it back to the author.",
+  "review.nothing": "You have no comments to download yet.",
+  "cmd.reviewCopy": "Save a copy for review…",
+  "cmd.reviewImport": "Import review comments…",
+  "editor.reviewHistory": "Import review comments",
+  "editor.reviewUnreadable": "This is not a file of review comments.",
+  "editor.reviewOtherDeck": "These comments were written on a review copy of \"{title}\", which looks like another presentation. Add them anyway?",
+  "editor.reviewAnonymous": "Reviewer",
+  "editor.reviewNothingNew": "Nothing new: these comments were added before, or their slides are gone.",
+  "editor.reviewImported": "Added {count} from {name}.",
+  "editor.reviewSkipped": "{count} skipped (added before, or the slide is gone).",
   "editor.chartBarsH": "Horizontal bars",
   "editor.chartLabelsTight": "Some labels are long for this many columns, so they are set smaller or shortened. Horizontal bars give each label room.",
   "editor.captionsPlace": "Caption place",
@@ -25012,7 +25073,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The model as an HTML file: themes, spotlight and interface texts of this browser written in,
         numbered slide banners, unused assets dropped. */
     serialize(options) {
-      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope } = options || {};
+      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope, review } = options || {};
       const asNewFile = newFile || previewCopy;
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
@@ -25040,6 +25101,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
       } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       if (asNewFile || withoutEditor || withoutPresenter) giveNewDeckId(copy);
+      if (review) { copy.getElementById('deck').setAttribute('data-review', ''); copy.getElementById('deck').setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review: round 23B)
       // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY,
       // PRESENTER-ONLY; build.py --without does the same), the editor's texts and slide templates too
       if (withoutEditor) {
@@ -25049,6 +25111,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (table) texts.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !/^(editor\.|cmd\.|fx\.set\.|fx\.hint\.)/.test(key))), null, 2) + '\n';
       }
       if (withoutEditor) copy.querySelectorAll('[data-editor-note]').forEach(element => element.removeAttribute('data-editor-note'));
+      if (withoutEditor) copy.querySelectorAll('[data-review-ids]').forEach(element => element.removeAttribute('data-review-ids'));   // (the comments imported from reviewers)
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
       if (withoutEditor) copy.getElementById('deck').removeAttribute('data-editor-guides');   // (so do its guides)
       if (withoutPresenter) copy.getElementById('deck').setAttribute('data-no-presenter', '');
@@ -29048,6 +29111,69 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('media.replaced', { name, count: places }));
     },
   };
+  /* ---- Review copies (round 23B; the reviewer's side is reviewMode, section 22b) ----
+     Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review
+     comments…: the .json a reviewer downloaded. Each comment becomes an editor note (data-editor-note, the "Comment" field
+     of the Element tab) on the element it names, or on the slide's first heading when that element is gone, written
+     "[Name] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
+     so the same file imported again adds nothing twice. One undo step. */
+  const editorReview = {
+    /** Save a copy for review…: asks where to put the file, like the other copies to share. */
+    async exportCopy() {
+      editorCanvas.finishTyping();
+      const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
+      await editor.writeNewFile(name, editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, review: true }));
+    },
+    importFile() {
+      editorCanvas.finishTyping();
+      editorCanvas.pickFile('.json,application/json', file => file.text().then(text => this.importText(text)).catch(() => showToast(ui('editor.reviewUnreadable'))));
+    },
+    /** A short code of a text (for a comment that came without an id). */
+    codeOf(text) {
+      let code = 5381;
+      for (let at = 0; at < text.length; at++) code = ((code * 33) ^ text.charCodeAt(at)) >>> 0;
+      return code.toString(36);
+    },
+    /** The element a comment is written on in the editor's slide: the one it names, else the first heading, else the first element. */
+    placeFor(scene, comment) {
+      return reviewMode.findElement(scene, comment.target) || scene.querySelector('h1, h2, h3') || Array.from(scene.children).find(child => !/^(aside|style|script)$/i.test(child.localName)) || scene;
+    },
+    /** The comments of a downloaded file are added as editor notes. Returns { added, skipped, name } (null: not a review file). */
+    importText(text) {
+      const data = parseJsonOr(text, null);
+      if (!data || data.type !== 'deck-review-comments' || !Array.isArray(data.comments)) { showToast(ui('editor.reviewUnreadable')); return null; }
+      if (data.deck && data.deck !== DECK_ID.replace(/-copy-[a-z0-9]+$/, '') && !askToConfirm(ui('editor.reviewOtherDeck', { title: String(data.title || '').slice(0, 80) }))) return null;
+      const name = String(data.reviewer || '').replace(/\s+/g, ' ').trim().slice(0, 40) || ui('editor.reviewAnonymous');
+      const byName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
+      const seen = new Set();
+      editor.model.querySelectorAll('[data-review-ids]').forEach(element => element.getAttribute('data-review-ids').split(' ').forEach(id => seen.add(id)));
+      const fresh = [];
+      data.comments.slice(0, 500).forEach(comment => {
+        const text = comment && typeof comment.text === 'string' ? comment.text.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+        const scene = comment ? byName.get(comment.slide) : null;
+        if (!text || !scene) return;
+        const id = /^[\w-]{1,60}$/.test(String(comment.id)) ? String(comment.id) : 'h' + this.codeOf(name + '|' + comment.slide + '|' + text);
+        if (seen.has(id)) return;
+        seen.add(id);
+        fresh.push({ id, scene, comment, text });
+      });
+      const skipped = data.comments.length - fresh.length;
+      if (!fresh.length) { showToast(ui('editor.reviewNothingNew')); return { added: 0, skipped, name }; }
+      editor.nextLabel = ui('editor.reviewHistory');
+      try {
+        editor.edit(() => fresh.forEach(({ id, scene, comment, text }) => {
+          const element = this.placeFor(scene, comment);
+          const note = (element.getAttribute('data-editor-note') || '').trim();
+          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + '] ' + text);
+          element.setAttribute('data-review-ids', ((element.getAttribute('data-review-ids') || '') + ' ' + id).trim());
+          editor.changedNodes.add(scene);
+        }));
+      } finally { editor.nextLabel = null; }
+      showToast([ui('editor.reviewImported', { count: fresh.length, name }), skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
+      return { added: fresh.length, skipped, name };
+    },
+  };
+
   /* ---- A file chosen while a Save runs ----
      A picture or video that finishes loading while a Save writes is not lost when that Save reloads the page: it is kept in
      this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
@@ -39416,6 +39542,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],   // File › Save a copy for review… (round 23B)
+    ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],   // File › Import review comments… (round 23B)
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorTour.start(true)],
@@ -43950,6 +44078,195 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ===========================================================================
+     22b. REVIEW COPY (round 23B)
+     File › Save a copy for review makes a copy that presents as usual (no editor, no presenter view, no speaker notes,
+     no data tables) and carries data-review on #deck (data-review-of: the id of the presentation it came from). It adds a
+     small bar: Comments (a window to write a short comment on the slide, with a click on the slide to pin it to a spot)
+     and Download my comments (a small .json file). The reviewer's name is asked once. The comments stay in this
+     browser (localStorage, per copy) until they are downloaded. The editor's Import review comments… reads the file.
+     A comment names its place by the words of the element (tag, first words, which one of those): the editor finds it
+     again in its own file, whatever the page did to it while it played.
+     =========================================================================== */
+  const reviewMode = {
+    comments: [],        // this reviewer's comments: { id, slide, title, x, y, target, text, at } (x, y: percent of the slide, or null)
+    reviewer: '',        // the name, asked once
+    placing: null,       // the spot just clicked while the window is open: { x, y, target }
+    draft: '',           // the comment being typed (kept when the window is drawn again)
+    bar: null, panel: null, pins: null,
+
+    isOn() { return deck.hasAttribute('data-review'); },
+    storageKey(part) { return DECK_ID + '-review.' + part; },
+    /** The words that name an element: its picture's name or alt text, else its text, in one line of up to 60 characters. */
+    textOf(element) { return String(element.getAttribute('data-asset') || element.getAttribute('alt') || element.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
+    /** The elements of a slide that a place can name: one tag and one text, without the parts the page adds while it plays. */
+    candidates(scene, tag, text) { return Array.from(scene.querySelectorAll(tag)).filter(element => !element.closest('[data-fx-runtime], .review-pins') && this.textOf(element) === text); },
+    /** { tag, text, nth } for the element under a click (the nearest one with words or a picture name), or null. */
+    describe(scene, start) {
+      let element = start && start.nodeType === 1 ? start : null;
+      const runtime = element && element.closest('[data-fx-runtime]');
+      if (runtime && runtime.parentElement) element = runtime.parentElement;
+      while (element && element !== scene && !this.textOf(element)) element = element.parentElement;
+      if (!element || element === scene || !scene.contains(element)) return null;
+      const tag = element.localName, text = this.textOf(element);
+      return { tag, text, nth: Math.max(0, this.candidates(scene, tag, text).indexOf(element)) };
+    },
+    /** The element a place names in `scene` (this page's or the editor's file), or null. */
+    findElement(scene, target) {
+      if (!target || typeof target.tag !== 'string' || typeof target.text !== 'string' || !/^[a-z][a-z0-9-]*$/i.test(target.tag)) return null;
+      const found = this.candidates(scene, target.tag, target.text);
+      return found[Math.min(Math.max(0, Number(target.nth) || 0), found.length - 1)] || null;
+    },
+
+    /** Starts the review bar in a review copy (and nothing else in other files). */
+    start() {
+      if (!this.isOn() || sync.isAudience) return;
+      const saved = storage.read(this.storageKey('comments'));
+      this.comments = (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && typeof item.slide === 'string');
+      const name = storage.read(this.storageKey('name'));
+      this.reviewer = typeof name === 'string' ? name : '';
+      this.bar = document.createElement('div');
+      this.bar.className = 'review-bar';
+      this.bar.setAttribute('role', 'toolbar');
+      this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
+      this.bar.querySelector('.review-badge').textContent = ui('review.badge');
+      const download = this.bar.querySelector('.review-download');
+      download.textContent = ui('review.download');
+      download.title = ui('review.downloadTooltip');
+      download.addEventListener('click', () => this.download());
+      this.bar.querySelector('.review-open').addEventListener('click', () => this.toggle());
+      this.panel = document.createElement('div');
+      this.panel.className = 'review-panel';
+      this.panel.id = 'reviewPanel';
+      this.panel.setAttribute('role', 'dialog');
+      this.panel.hidden = true;
+      this.panel.addEventListener('click', event => this.onPanelClick(event));
+      this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
+      this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
+      this.pins = document.createElement('div');
+      this.pins.className = 'review-pins';
+      this.pins.addEventListener('click', event => { if (event.target.closest('.review-pin')) this.show(); });
+      deck.append(this.bar, this.panel);
+      stage.appendChild(this.pins);
+      stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
+      new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
+      this.refresh();
+    },
+    slideName() { const scene = currentScene(); return scene ? scene.dataset.name : ''; },
+    onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
+    isOpen() { return !!this.panel && !this.panel.hidden; },
+    toggle() { if (this.isOpen()) this.hide(); else this.show(); },
+    show() {
+      this.panel.hidden = false;
+      this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
+      this.refresh();
+      const field = this.panel.querySelector('textarea, input');
+      if (field) field.focus();
+    },
+    hide() {
+      this.panel.hidden = true;
+      this.placing = null;
+      this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'false');
+      this.refresh();
+      deck.focus();
+    },
+    slideChanged() { this.placing = null; this.refresh(); },
+    /** A click on the slide while the window is open: the spot (percent of the slide) and the element there. */
+    onStagePointer(event) {
+      if (!this.isOpen() || !this.reviewer || event.target.closest('.review-pin')) return;
+      const box = stage.getBoundingClientRect(), scene = currentScene();
+      if (!scene || !box.width || !box.height) return;
+      const x = Math.round((event.clientX - box.left) / box.width * 1000) / 10, y = Math.round((event.clientY - box.top) / box.height * 1000) / 10;
+      if (x < 0 || x > 100 || y < 0 || y > 100) return;
+      this.placing = { x, y, target: this.describe(scene, event.target) };
+      this.refresh();
+    },
+    onPanelKey(event) {
+      event.stopPropagation();
+      if (event.key === 'Escape') { event.preventDefault(); this.hide(); return; }
+      if (event.key === 'Enter' && event.target.matches('.review-name-field')) { event.preventDefault(); this.setName(event.target.value); }
+      if (event.key === 'Enter' && event.ctrlKey && event.target.matches('textarea')) { event.preventDefault(); this.add(); }
+    },
+    onPanelClick(event) {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.classList.contains('review-close')) this.hide();
+      else if (button.classList.contains('review-name-ok')) this.setName(this.panel.querySelector('.review-name-field').value);
+      else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
+      else if (button.classList.contains('review-add')) this.add();
+      else if (button.dataset.remove) this.remove(button.dataset.remove);
+    },
+    setName(value) {
+      const name = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!name) { showToast(ui('review.noName')); return; }
+      this.reviewer = name;
+      storage.write(this.storageKey('name'), name);
+      this.refresh();
+      const field = this.panel.querySelector('textarea');
+      if (field) field.focus();
+    },
+    /** A new comment on this slide (pinned where the slide was clicked, if it was). */
+    add() {
+      const text = this.draft.replace(/\s+/g, ' ').trim().slice(0, 300), scene = currentScene();
+      if (!this.reviewer) { showToast(ui('review.noName')); return; }
+      if (!text || !scene) { showToast(ui('review.empty')); return; }
+      const place = this.placing;
+      this.comments.push({ id: this.newId(), slide: scene.dataset.name, title: scene.getAttribute('data-title') || scene.dataset.name, x: place ? place.x : null, y: place ? place.y : null, target: place ? place.target : null, text, at: new Date().toISOString() });
+      this.placing = null;
+      this.draft = '';
+      this.save();
+      this.refresh();
+      showToast(ui('review.added'));
+      const field = this.panel.querySelector('textarea');
+      if (field) field.focus();
+    },
+    remove(id) {
+      this.comments = this.comments.filter(item => item.id !== id);
+      this.save();
+      this.refresh();
+    },
+    /** An id no other comment has (it tells a comment apart when the same file is imported twice). */
+    newId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
+    save() { storage.write(this.storageKey('comments'), this.comments); },
+    /** Draws the count, the pins of this slide and (when open) the window. */
+    refresh() {
+      if (!this.bar) return;
+      const here = this.onThisSlide();
+      this.bar.querySelector('.review-open').textContent = ui('review.open', { count: this.comments.length });
+      this.bar.querySelector('.review-open').title = ui('review.openTooltip');
+      this.pins.innerHTML = here.map((item, at) => item.x === null || item.x === undefined ? '' :
+        '<button type="button" class="review-pin" style="left:' + Number(item.x) + '%;top:' + Number(item.y) + '%" aria-label="' + escapeHtml(ui('review.pinLabel', { number: at + 1, text: item.text })) + '" title="' + escapeHtml(item.text) + '">' + (at + 1) + '</button>').join('') +
+        (this.placing ? '<span class="review-pin is-new" style="left:' + this.placing.x + '%;top:' + this.placing.y + '%" aria-hidden="true">+</span>' : '');
+      if (this.isOpen()) this.drawPanel(here);
+    },
+    drawPanel(here) {
+      const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
+      this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
+      const form = this.reviewer ?
+        '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' +
+        '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
+        '<p class="review-hint">' + escapeHtml(ui(this.placing ? 'review.pinSet' : 'review.pinHint')) + '</p>' +
+        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button></div>' :
+        '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
+        '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';
+      this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
+        '<h4>' + escapeHtml(ui('review.thisSlide')) + '</h4>' +
+        (here.length ? '<ul class="review-list">' + here.map((item, at) => '<li><b>' + (at + 1) + '</b><span>' + escapeHtml(item.text) + '</span><button type="button" data-remove="' + escapeHtml(item.id) + '">' + escapeHtml(ui('review.delete')) + '</button>' +
+          (item.x === null || item.x === undefined ? '<small>' + escapeHtml(ui('review.wholeSlide')) + '</small>' : '') + '</li>').join('') + '</ul>' : '<p class="review-hint">' + escapeHtml(ui('review.none')) + '</p>');
+      const field = this.panel.querySelector('textarea');
+      if (field) field.value = this.draft;
+    },
+    /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments }. */
+    download() {
+      if (!this.comments.length) { showToast(ui('review.nothing')); return; }
+      const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+      const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
+      const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
+      downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
+      showToast(ui('review.downloaded', { file: fileName }));
+    },
+  };
+
+  /* ===========================================================================
      23. START-UP
      =========================================================================== */
   function init() {
@@ -44010,6 +44327,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (keptPlace && keptPlace.presenter) presenterView.restore();   // (the presenter view that was open; its audience window finds it again by itself)
     if (keptPlace && keptPlace.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
     boothMode.setUp();             // ?booth=20 starts it at once
+    reviewMode.start();            // a review copy: the comment bar (round 23B)
     reopenEditorAfterSave();
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
