@@ -25,6 +25,7 @@ On `<section class="scene" ...>`. `deck.py set-slide` writes them.
 | Darken image | `style="--background-dim: 0.40"` | 0-0.90 |
 | Slide pace | `style="--reveal-stagger: 70ms"` | 0-2000 ms (calm 240, brisk 70, at once 0). Absent = deck value. |
 | Script steps, end state | `data-steps="3"`, `data-end-state` | Extra Next clicks for slide JS; Back shows `.is-finished` at once. Not set by the editor UI. |
+| Narration | `data-narration="img/narration-intro.webm"`, `data-narration-length="12.4"`, `data-narration-steps="1.2,4.8"`, `data-narration-captions="img/narration-intro-captions.vtt"` | A recorded voice: a sound (and a WebVTT file) in the assets block. Steps: seconds at which click 1, 2, … appear. Play narrated and File › Save a narrated copy (`data-narrated` on `#deck`) play it; `validate` checks the names. |
 
 Gradient presets: Warm `radial-gradient(ellipse at 15% 10%, color-mix(in srgb, var(--color-accent) 26%, transparent), transparent 60%)`;
 Teal the same at `85% 90%` with `--color-teal 24%`; Vignette `radial-gradient(ellipse at center, transparent 45%, rgb(0 0 0 / .55))`;

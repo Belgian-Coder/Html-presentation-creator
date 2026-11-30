@@ -225,7 +225,7 @@ class Deck:
         uses = {}
         for node in self.nodes:
             for name, value in node.attrs.items():
-                if name == 'data-asset' or name.startswith('data-asset-'):
+                if name == 'data-asset' or name.startswith('data-asset-') or name in ('data-narration', 'data-narration-captions'):   # (a slide's narration sound and its captions)
                     if value:
                         slide = None if node.in_template else self.slide_of(node)
                         uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
@@ -437,6 +437,7 @@ def validate(deck):
     if not slides:
         errors.append('no slides in #stage')
     names = [s.get('data-name') for s in slides]
+    narration_assets = deck.assets()   # (the sounds and captions the slides' narration names)
     for index, slide in enumerate(slides, 1):
         name = slide.get('data-name')
         where = 'slide %d (%s)' % (index, name or 'no name')
@@ -456,6 +457,31 @@ def validate(deck):
                         raise ValueError
                 except ValueError:
                     errors.append(where + ': %s="%s" is not a number' % (attribute, value))
+        # the narration of a slide (round 24B): a sound in the assets block, its length, the times of its click steps, its captions
+        narration = slide.get('data-narration')
+        for attribute in ('data-narration-length', 'data-narration-steps', 'data-narration-captions'):
+            if slide.get(attribute) is not None and not narration:
+                warnings.append(where + ': %s without data-narration has no effect' % attribute)
+        if narration and narration in narration_assets and not str(narration_assets[narration]).startswith('data:audio/'):
+            errors.append(where + ': data-narration="%s" is not a sound (audio) in the assets block' % narration)
+        captions = slide.get('data-narration-captions')
+        if captions and captions in narration_assets and not str(narration_assets[captions]).startswith('data:text/vtt'):
+            errors.append(where + ': data-narration-captions="%s" is not a WebVTT file in the assets block' % captions)
+        length = slide.get('data-narration-length')
+        if length not in (None, ''):
+            try:
+                if float(length) <= 0:
+                    raise ValueError
+            except ValueError:
+                errors.append(where + ': data-narration-length="%s" is not a number of seconds above 0' % length)
+        times = slide.get('data-narration-steps')
+        if times not in (None, ''):
+            try:
+                numbers = [float(part) for part in times.split(',')]
+                if any(number < 0 for number in numbers) or numbers != sorted(numbers):
+                    raise ValueError
+            except ValueError:
+                errors.append(where + ': data-narration-steps="%s" must be seconds, smallest first, like "1.2,4.8"' % times)
         if slide.end == len(deck.text) and not deck.text[slide.start:].rstrip().endswith('</section>'):
             errors.append(where + ': the <section> is never closed')
         for node in walk(slide):
