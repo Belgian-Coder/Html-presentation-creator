@@ -3736,6 +3736,30 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .outline-actions { justify-content: flex-end; }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
 .editor.is-narrow .outline-text { min-height: 34vh; }
+/* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory; round 12A) ==== */
+.reading-box, .media-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.reading-box .editor-note, .media-box .editor-note { margin: 0; }
+.media-summary { margin: 0; display: grid; gap: 2px; }
+.media-summary span { color: var(--color-text-muted); font-size: .9rem; }
+.media-actions:empty { display: none; }
+.media-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.media-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.media-thumb { flex: 0 0 72px; width: 72px; height: 48px; display: grid; place-items: center; border-radius: 6px; background: var(--color-surface); overflow: hidden; }
+.media-thumb canvas { width: 72px; height: 48px; display: block; }
+.media-thumb canvas.is-broken { visibility: hidden; }
+.media-icon { font-size: 1.2rem; color: var(--color-text-muted); }
+.media-text { flex: 1 1 220px; display: grid; gap: 3px; min-width: 0; }
+.media-name { font: .85rem var(--font-mono); overflow-wrap: anywhere; }
+.media-meta { font-size: .85rem; color: var(--color-text-muted); }
+.media-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .85rem; }
+.media-place { color: var(--color-text-muted); }
+.media-flag { font-size: .8rem; justify-self: start; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.media-flag.is-unused { color: var(--color-rose); }
+.media-flag.is-same { color: var(--color-accent-text, var(--color-accent)); }
+.editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
+.editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: .8rem; overflow-wrap: anywhere; }
+.editor-template-grid .media-row .media-replace { margin-left: auto; }
+.editor.is-touch .editor-template-grid .media-box button { min-height: 44px; }
 /* + Slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
 .editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
 .editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
@@ -9104,6 +9128,77 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.playsSound": "plays the sound",
   "toast.soundBlocked": "The browser held back the sound: click once in this window, then show the slide again.",
   "cmd.importSlides": "Add slides from another presentation file (.html)…",
+  "cmd.readingVersion": "Save a reading version…",
+  "cmd.mediaInventory": "Pictures and media…",
+  "reading.title": "Save a reading version",
+  "reading.intro": "A plain copy of the slides to read, for screen readers and for print: headings, texts, lists and tables in reading order, each picture with its description, the numbers behind the charts as tables. No animations, no scripts. Your browser saves it as a separate file, ending in -reading.html.",
+  "reading.withNotes": "Include the speaker notes",
+  "reading.save": "Save the reading version",
+  "reading.saving": "Preparing the reading version…",
+  "reading.saved": "Saved {file}. Open it in any browser, or print it.",
+  "reading.contents": "Contents",
+  "reading.slide": "Slide {number}",
+  "reading.slideCount": "{count} slides",
+  "reading.backups": "Backup slides",
+  "reading.made": "Reading version, made on {date}. {count} slides.",
+  "reading.notes": "Speaker notes",
+  "reading.noDescription": "No description",
+  "reading.pictureMissing": "Picture (not included): {description}",
+  "reading.video": "Video: {name}",
+  "reading.sound": "Sound: {name}",
+  "reading.qr": "QR code to",
+  "reading.effectLabel": "{name}:",
+  "reading.effectWith": "{name} with:",
+  "reading.wordCloud": "{name}, biggest words first:",
+  "reading.barRace": "Bar chart race: one column per period, the last one is where it ends.",
+  "reading.poll": "Poll",
+  "reading.heatmap": "{name}: one row per week, from 0 (nothing) to 4 (the most)",
+  "reading.highlighted": "highlighted",
+  "reading.colItem": "Item",
+  "reading.colValue": "Value",
+  "reading.colShare": "Share",
+  "reading.colNote": "Note",
+  "reading.colStage": "Stage",
+  "reading.colOfFirst": "Of the first stage",
+  "reading.colAnswer": "Answer",
+  "reading.colVotes": "Votes",
+  "reading.colRank": "Rank",
+  "reading.colWeek": "Week",
+  "reading.week": "Week {number}",
+  "reading.day": "Day {number}",
+  "media.title": "Pictures and media",
+  "media.section": "Pictures and media",
+  "media.panelNote": "{count} files in this presentation · {size}",
+  "media.total": "File size when saved: {size}",
+  "media.parts": "Pictures, videos and sounds: {size} in {count} files · Fonts: {fonts} (used by the themes)",
+  "media.intro": "Biggest first. Click a slide to go to it with the file selected.",
+  "media.none": "This presentation has no pictures, videos or sounds of its own yet.",
+  "media.kind_image": "Picture",
+  "media.kind_video": "Video",
+  "media.kind_audio": "Sound",
+  "media.kind_other": "File",
+  "media.usedOn": "Used on:",
+  "media.goTo": "Go to slide {number} and select it",
+  "media.logo": "Logo (every slide)",
+  "media.layouts": "Layouts of + Slide",
+  "media.elsewhere": "Elsewhere in the file",
+  "media.unused": "Not used: Save leaves it out",
+  "media.sameAs": "Same data as {name}",
+  "media.fonts": "Fonts",
+  "media.fontsMeta": "{count} font families · {size}",
+  "media.merge": "Merge duplicates ({count})",
+  "media.mergeTooltip": "Files with the same data under another name: their slides use one file, the copies go",
+  "media.remove": "Remove unused ({count})",
+  "media.removeTooltip": "Removes the files no slide uses (Save would leave them out too)",
+  "media.replace": "Replace everywhere…",
+  "media.replaceTooltip": "Choose a new file: every slide that uses this one shows the new one (one undo step)",
+  "media.wrongKind": "Choose a file of the same kind ({kind}).",
+  "media.merged": "{count} duplicate files merged. Undo with Ctrl+Z.",
+  "media.removed": "{count} unused files removed. Undo with Ctrl+Z.",
+  "media.replaced": "{name} replaced in {count} places. Undo with Ctrl+Z.",
+  "media.historyMerge": "Merge duplicate files",
+  "media.historyRemove": "Remove unused files",
+  "media.historyReplace": "Replace a file everywhere",
   "editor.chooseStarter": "New presentation: start blank or from a starter",
   "editor.starterBlank": "Blank",
   "editor.starterBlankInfo": "One title slide",
@@ -23638,6 +23733,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
         this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
         editorLayers.logoPanelHtml() +
+        mediaInventory.panelHtml() +   // Pictures and media… (round 12A)
         editorTools.findReplaceHtml() +
         editorTools.checkHtml() +   // ✓ Check the presentation
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.deckNote', { id: deckElement.getAttribute('data-deck-id') || '' })) + '</p>';
@@ -24574,6 +24670,593 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.text = '';
       if (first) editor.select(first); else editor.renderAll();
       showToast(ui('editor.outlineInserted', { count: slides.length }));
+    },
+  };
+  /* ---- File › Save a reading version… (round 12A) ----
+     A separate, linear HTML file made from the work as it is now: the title, a table of contents of the chapters (slides
+     in a row with the same data-title), then every slide as a section (h1 the presentation, h2 a chapter, h3 a slide, h4
+     the headings on it), its texts in reading order, lists as lists, tables with headers, pictures scaled down with their
+     description ("No description" where there is none), charts and data effects as tables made from their own numbers,
+     other effects named in words ("Wheel with: …"), the speaker notes when asked. No scripts; light and dark follow the
+     reader's system; a print style. Skipped slides are left out; backup slides come last. */
+  const readingVersion = {
+    PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
+    BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
+    FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),
+    // effects that only move or decorate their words: their words are read, no name in front
+    QUIET: new Set(['kinetic', 'decode', 'split-flap', 'particles', 'parallax', 'fireworks', 'emoji-rain', 'scratch']),
+    withNotes: false,
+
+    /** Opens the window: what it is, Include the speaker notes, Save. */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('reading.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
+        '<label class="editor-check"><input type="checkbox" class="reading-notes"><span></span></label>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary reading-save"></button></div></div>';
+      const box = grid.querySelector('.reading-box'), notes = box.querySelector('.reading-notes'), go = box.querySelector('.reading-save');
+      box.querySelector('.editor-note').textContent = ui('reading.intro');
+      box.querySelector('.editor-check span').textContent = ui('reading.withNotes');
+      notes.checked = this.withNotes;
+      go.textContent = ui('reading.save');
+      go.addEventListener('click', () => {
+        this.withNotes = notes.checked;
+        go.disabled = true;
+        go.textContent = ui('reading.saving');
+        this.build({ notes: notes.checked }).then(html => {
+          const fileName = currentFileName().replace(/\.html?$/i, '') + '-reading.html';
+          downloadFile(fileName, html, 'text/html;charset=utf-8');
+          editor.closeDialog();
+          showToast(ui('reading.saved', { file: fileName }));
+        }).catch(error => {
+          go.disabled = false;
+          go.textContent = ui('reading.save');
+          showToast(ui('editor.saveFailed', { error: error && error.message ? error.message : String(error) }));
+        });
+      });
+    },
+
+    /** The reading version as the text of an HTML file (options.notes: with the speaker notes). */
+    async build(options) {
+      const model = editor.model;
+      const assets = editor.modelAssets();
+      const included = editor.modelScenes().filter(scene => !scene.hasAttribute('data-skip'));
+      const ordered = included.filter(scene => !scene.hasAttribute('data-backup')).concat(included.filter(scene => scene.hasAttribute('data-backup')));
+      const anchors = new Map(ordered.map((scene, index) => [scene.getAttribute('data-name'), 'slide-' + (index + 1)]));
+      // the pictures first (scaled down once each), so the rest is written in one go
+      const pictures = new Map();
+      for (const scene of ordered) {
+        for (const image of scene.querySelectorAll('img')) {
+          const url = this.pictureUrl(image, assets);
+          if (url && !pictures.has(url)) pictures.set(url, await this.shrinkPicture(url));
+        }
+      }
+      const context = { assets, pictures, anchors, notes: !!(options && options.notes) };
+      // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
+      const chapters = [];
+      ordered.forEach((scene, index) => {
+        const backup = scene.hasAttribute('data-backup');
+        const title = backup ? ui('reading.backups') : (scene.getAttribute('data-title') || scene.getAttribute('data-name') || ui('reading.slide', { number: index + 1 }));
+        const last = chapters[chapters.length - 1];
+        if (last && last.title === title && last.backup === backup) last.slides.push([scene, index]);
+        else chapters.push({ title, backup, slides: [[scene, index]] });
+      });
+      const deckTitle = (model.title || '').trim() || currentFileName().replace(/\.html?$/i, '');
+      const lang = model.documentElement.getAttribute('lang') || document.documentElement.getAttribute('lang') || 'en';
+      const contents = chapters.map((chapter, number) => '<li><a href="#chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</a>' +
+        (chapter.slides.length > 1 ? ' <span class="count">(' + escapeHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');
+      const body = chapters.map((chapter, number) => '<section class="chapter" aria-labelledby="chapter-' + (number + 1) + '">\n<h2 id="chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</h2>\n' +
+        chapter.slides.map(([scene, index]) => this.slideHtml(scene, index, context)).join('\n') + '\n</section>').join('\n');
+      const made = ui('reading.made', { date: new Date().toLocaleDateString(lang), count: ordered.length });
+      return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+        '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(deckTitle) + '</title>\n<style>\n' + this.css() + '\n</style>\n</head>\n<body>\n' +
+        '<header>\n<h1>' + escapeHtml(deckTitle) + '</h1>\n<p class="meta">' + escapeHtml(made) + '</p>\n</header>\n' +
+        '<nav aria-labelledby="contents">\n<h2 id="contents">' + escapeHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents + '\n</ol>\n</nav>\n' +
+        '<main>\n' + body + '\n</main>\n</body>\n</html>\n';
+    },
+
+    /** The style of the reading version: plain and readable, light or dark as the system is, and for paper. */
+    css() {
+      return [
+        ':root { color-scheme: light dark; --text: #1c1c21; --muted: #55555f; --back: #ffffff; --line: #cfd0d8; --soft: #f2f3f6; --link: #0b57d0; }',
+        '@media (prefers-color-scheme: dark) { :root { --text: #ececf1; --muted: #b4b4c0; --back: #16161b; --line: #43434e; --soft: #22222a; --link: #8ab4f8; } }',
+        'body { margin: 0 auto; max-width: 46rem; padding: 2rem 1.25rem 4rem; font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); background: var(--back); }',
+        'h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }',
+        'h2 { font-size: 1.5rem; line-height: 1.25; margin: 2.5rem 0 .75rem; padding-top: 1rem; border-top: 2px solid var(--line); }',
+        'h3 { font-size: 1.2rem; line-height: 1.3; margin: 2rem 0 .5rem; }',
+        'h4 { font-size: 1.05rem; margin: 1.25rem 0 .35rem; }',
+        'a { color: var(--link); } a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }',
+        '.meta, .count, .effect, figcaption { color: var(--muted); }',
+        '.effect { font-style: italic; margin-bottom: .25rem; }',
+        'img { display: block; max-width: 100%; height: auto; border-radius: 4px; }',
+        'figure { margin: 1rem 0; } figcaption { font-size: .95rem; margin-top: .3rem; }',
+        '.no-description { font-style: italic; }',
+        'table { border-collapse: collapse; width: 100%; margin: .75rem 0 1.25rem; font-variant-numeric: tabular-nums; }',
+        'caption { text-align: left; font-weight: 600; padding-bottom: .35rem; }',
+        'th, td { border: 1px solid var(--line); padding: .35rem .6rem; text-align: left; vertical-align: top; }',
+        'thead th { background: var(--soft); }',
+        'blockquote { margin: 1rem 0; padding: .25rem 1rem; border-left: 4px solid var(--line); }',
+        'pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); padding: .75rem; border-radius: 4px; }',
+        '.notes { margin: 1rem 0; padding: .25rem 1rem .5rem; border-left: 4px solid var(--line); background: var(--soft); }',
+        '@media print { :root { --text: #000; --muted: #333; --back: #fff; --line: #999; --soft: #eee; --link: #000; }',
+        '  body { max-width: none; padding: 0; font-size: 11pt; } nav { break-after: page; } h2 { border-top: 0; }',
+        '  h2, h3, h4, caption { break-after: avoid; } figure, img, tr, .notes, blockquote { break-inside: avoid; } img { max-height: 10cm; width: auto; } a { text-decoration: none; } }',
+      ].join('\n');
+    },
+
+    /** One slide: its heading (h3), its texts in reading order, its speaker notes when asked. */
+    slideHtml(scene, index, context) {
+      const title = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(heading => !heading.closest(this.SKIP) && this.text(heading));
+      const heading = title ? this.text(title) : (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
+      context.title = title || null;
+      const content = Array.from(scene.childNodes).map(node => this.nodeHtml(node, context)).join('');
+      let notes = '';
+      const aside = scene.querySelector(':scope > .speaker-notes');
+      if (context.notes && aside) {
+        const lines = Array.from(aside.querySelectorAll('p, li')).map(line => this.inlineHtml(line)).filter(Boolean);
+        if (!lines.length && this.text(aside)) lines.push(escapeHtml(this.text(aside)));
+        if (lines.length) notes = '<div class="notes">\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
+      }
+      return '<section class="slide" aria-labelledby="' + context.anchors.get(scene.getAttribute('data-name')) + '">\n<h3 id="' + context.anchors.get(scene.getAttribute('data-name')) + '">' +
+        escapeHtml((index + 1) + '. ' + heading) + '</h3>\n' + content + notes + '</section>';
+    },
+
+    /** The words of an element, spaces tidied. */
+    text(element) { return element ? element.textContent.replace(/\s+/g, ' ').trim() : ''; },
+
+    /** The HTML for a node in reading order (a block, or loose text as a paragraph). */
+    nodeHtml(node, context) {
+      if (node.nodeType === Node.TEXT_NODE) return node.data.trim() ? '<p>' + escapeHtml(node.data.replace(/\s+/g, ' ').trim()) + '</p>\n' : '';
+      if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP)) return '';
+      return this.elementHtml(node, context);
+    },
+    childrenHtml(element, context) { return Array.from(element.childNodes).map(node => this.nodeHtml(node, context)).join(''); },
+    hasBlocks(element) { return !!element.querySelector(this.BLOCKS); },
+
+    elementHtml(element, context) {
+      const tag = element.tagName;
+      if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
+      if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
+      const effect = effects.find(candidate => element.matches(candidate.selector));
+      if (effect) {
+        const reader = this.EFFECT_READERS[effect.name];
+        const made = reader ? reader.call(this, element, effectTitle(effect), context) : '';
+        if (made) return made;
+        if (!this.QUIET.has(effect.name)) return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: effectTitle(effect) })) + '</p>\n' + this.blockHtml(element, context);
+      }
+      if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
+      if (tag === 'svg') return '';
+      if (/^H[1-6]$/.test(tag)) return element === context.title || !this.text(element) ? '' : '<h4>' + this.inlineHtml(element) + '</h4>\n';
+      if (tag === 'UL' || tag === 'OL') {
+        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !item.matches(this.SKIP)).map(item => this.hasBlocks(item) ? this.childrenHtml(item, context) : this.inlineHtml(item)).filter(Boolean);
+        const kind = tag === 'OL' ? 'ol' : 'ul';
+        return items.length ? '<' + kind + '>\n' + items.map(item => '<li>' + item + '</li>').join('\n') + '\n</' + kind + '>\n' : '';
+      }
+      if (tag === 'TABLE') return this.tableHtml(element);
+      if (tag === 'IMG') return this.pictureHtml(element, context);
+      if (tag === 'VIDEO' || tag === 'AUDIO') {
+        const name = element.getAttribute('aria-label') || element.getAttribute('title') || String(element.getAttribute('data-asset') || '').split('/').pop() || '';
+        return '<p>' + escapeHtml(ui(tag === 'VIDEO' ? 'reading.video' : 'reading.sound', { name })) + '</p>\n';
+      }
+      if (element.matches('.qr-code')) {
+        const link = element.getAttribute('data-qr') || '';
+        return link ? '<p>' + escapeHtml(ui('reading.qr')) + ' ' + this.linkHtml(link, escapeHtml(link)) + '</p>\n' : '';
+      }
+      if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
+      if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element, context) + '</blockquote>\n';
+      return this.blockHtml(element, context);
+    },
+    /** A container: its parts one after another, or (only words inside) one paragraph. */
+    blockHtml(element, context) {
+      if (this.hasBlocks(element)) return this.childrenHtml(element, context);
+      const inner = this.inlineHtml(element);
+      if (!inner) return '';
+      const target = element.getAttribute('data-goto');
+      return '<p>' + (target && context.anchors.has(target) ? '<a href="#' + context.anchors.get(target) + '">' + inner + '</a>' : inner) + '</p>\n';
+    },
+    /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
+    inlineHtml(element) {
+      let html = '', afterElement = false, afterTag = '';
+      element.childNodes.forEach(node => {
+        if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
+        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || node.tagName === 'svg') return;
+        if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
+        const inner = this.inlineHtml(node);
+        if (!inner) return;
+        if (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName))) html += ' ';
+        const tag = node.tagName.toLowerCase();
+        if (this.FORMATS.has(node.tagName)) html += '<' + tag + '>' + inner + '</' + tag + '>';
+        else if (tag === 'a' && node.getAttribute('href')) html += this.linkHtml(node.getAttribute('href'), inner);
+        else html += inner;
+        afterElement = true;
+        afterTag = node.tagName;
+      });
+      return html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
+    },
+    /** A link to the web or an e-mail address (other addresses: only the words). */
+    linkHtml(href, inner) {
+      return /^(https?:|mailto:)/i.test(href.trim()) ? '<a href="' + escapeHtml(href.trim()) + '">' + inner + '</a>' : inner;
+    },
+
+    /* ---- Pictures ---- */
+    pictureUrl(image, assets) {
+      const path = image.getAttribute('data-asset');
+      return path ? String(assetUrl(path, assets)) : (image.getAttribute('src') || '');
+    },
+    /** A picture as a smaller data: URL (its longest side PICTURE_MAX); a small or vector picture as it is; null when it cannot be read. */
+    async shrinkPicture(url) {
+      if (!/^data:image\//i.test(url)) return null;   // (a picture elsewhere on the web or the disk: not in an offline file)
+      if (/^data:image\/svg/i.test(url) && url.length < 150000) return url;
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const width = image.naturalWidth || 800, height = image.naturalHeight || 600;
+        const scale = Math.min(1, this.PICTURE_MAX / Math.max(width, height));
+        if (scale === 1 && url.length < 250000) return url;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        let small = canvas.toDataURL('image/webp', .82);
+        if (!/^data:image\/webp/.test(small)) small = canvas.toDataURL('image/png');   // (a browser without WebP: PNG keeps see-through parts)
+        return small.length < url.length ? small : url;
+      } catch (error) {
+        return null;
+      }
+    },
+    pictureHtml(image, context) {
+      const small = context.pictures.get(this.pictureUrl(image, context.assets));
+      const alt = (image.getAttribute('alt') || '').replace(/\s+/g, ' ').trim();
+      if (!small) return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n';
+      return '<figure><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '">' + (alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
+    },
+
+    /* ---- Tables ---- */
+    /** A table as it is, with headers: a first row without any header cell becomes the header row. */
+    tableHtml(table, caption) {
+      const rows = Array.from(table.rows).filter(row => !row.matches(this.SKIP) && row.cells.length);
+      if (!rows.length) return '';
+      const hasHeaders = rows.some(row => Array.from(row.cells).some(cell => cell.tagName === 'TH'));
+      const headRow = rows[0];
+      const headIsHeader = Array.from(headRow.cells).every(cell => cell.tagName === 'TH') || !hasHeaders;
+      const cell = (node, header, scope) => '<' + (header ? 'th scope="' + scope + '"' : 'td') + (node.colSpan > 1 ? ' colspan="' + node.colSpan + '"' : '') + '>' + this.inlineHtml(node) + '</' + (header ? 'th' : 'td') + '>';
+      const head = headIsHeader ? '<thead>\n<tr>' + Array.from(headRow.cells).map(node => cell(node, true, 'col')).join('') + '</tr>\n</thead>\n' : '';
+      const bodyRows = (headIsHeader ? rows.slice(1) : rows).map(row => '<tr>' + Array.from(row.cells).map(node => cell(node, node.tagName === 'TH', 'row')).join('') + '</tr>');
+      const tableCaption = caption || this.text(table.querySelector('caption'));
+      return '<table>' + (tableCaption ? '<caption>' + escapeHtml(tableCaption) + '</caption>' : '') + '\n' + head + (bodyRows.length ? '<tbody>\n' + bodyRows.join('\n') + '\n</tbody>\n' : '') + '</table>\n';
+    },
+    /** A table from rows of plain values: columns (the header), rows ([first cell (a row header), other cells]). */
+    dataTableHtml(caption, columns, rows) {
+      if (!rows.length) return '';
+      return '<table><caption>' + escapeHtml(caption) + '</caption>\n<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n<tbody>\n' +
+        rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(value) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table>\n';
+    },
+    /** "42 %" of the total, one decimal at most. */
+    shareText(value, total) { return total ? (Math.round(value / total * 1000) / 10) + '%' : ''; },
+    /** A chart (figure.chart): its rows as a table, under the kind of chart. */
+    chartHtml(figure) {
+      const rows = chartRowsOf(figure);
+      const unit = figure.getAttribute('data-unit') || '';
+      const kind = figure.getAttribute('data-chart') || 'bar';
+      const kindName = ui(kind === 'line' ? 'editor.chartLine' : kind === 'pie' ? 'editor.chartPie' : 'editor.chartBar');
+      const caption = this.text(figure.querySelector('figcaption')) || kindName;
+      const total = rows.reduce((sum, row) => sum + row.value, 0);
+      const columns = [ui('reading.colItem'), ui('reading.colValue') + (unit ? ' (' + unit + ')' : '')].concat(kind === 'pie' ? [ui('reading.colShare')] : []);
+      return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.valueText].concat(kind === 'pie' ? [this.shareText(row.value, total)] : [])));
+    },
+    /** Poll bars: answer, votes and share. */
+    pollHtml(element, polls) {
+      const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
+      const total = rows.reduce((sum, row) => sum + chartNumber(row[1]), 0);
+      return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')], rows.map(row => row.concat([this.shareText(chartNumber(row[1]), total)])));
+    },
+    /** One number with its label (waffle, gauge, odometer): a table of one row. */
+    oneValueHtml(name, label, value) {
+      if (!value) return '';
+      return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colValue')], [[label || name, value]]);
+    },
+
+    /** Data effects as tables and effects that need a sentence, by effect name (the authored HTML is the end state). */
+    EFFECT_READERS: {
+      donut(element, name) {
+        const rows = Array.from(element.querySelectorAll('.fx-donut-data li')).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
+        const total = rows.reduce((sum, row) => sum + chartNumber(row[1]), 0);
+        return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.map(row => row.concat([this.shareText(chartNumber(row[1]), total)])));
+      },
+      'bar-race'(element, name) {
+        const table = element.querySelector('table');
+        return table ? '<p class="effect">' + escapeHtml(ui('reading.barRace')) + '</p>\n' + this.tableHtml(table, name) : '';
+      },
+      waffle(element, name) { return this.oneValueHtml(name, this.text(element.querySelector('.fx-waffle-label')), this.text(element.querySelector('.fx-waffle-big'))); },
+      gauge(element, name) { return this.oneValueHtml(name, this.text(element.querySelector('.fx-gauge-label')), this.text(element.querySelector('.fx-gauge-value'))); },
+      odometer(element, name) { return this.oneValueHtml(name, this.text(element.querySelector('.fx-odometer-label')), this.text(element.querySelector('.fx-odometer-number'))); },
+      'line-draw'(element, name) {
+        const rows = Array.from(element.querySelectorAll('li')).map(item => [this.text(item.querySelector('span')), this.text(item.querySelector('b')), item.getAttribute('data-callout') || '']);
+        return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colNote')], rows);
+      },
+      funnel(element, name) {
+        const rows = Array.from(element.querySelectorAll('li')).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
+        const first = rows.length ? chartNumber(rows[0][1]) : 0;
+        return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfFirst')], rows.map(row => row.concat([this.shareText(chartNumber(row[1]), first)])));
+      },
+      heatmap(element, name) {
+        const levels = String(element.getAttribute('data-levels') || '').replace(/[^0-9]/g, '');
+        if (!levels) return '';
+        const rows = [];
+        for (let start = 0; start < levels.length; start += 7) rows.push([ui('reading.week', { number: rows.length + 1 })].concat(levels.slice(start, start + 7).split('')));
+        const columns = [ui('reading.colWeek')].concat([1, 2, 3, 4, 5, 6, 7].map(number => ui('reading.day', { number })));
+        return this.dataTableHtml(ui('reading.heatmap', { name }), columns, rows.map(row => row.concat(new Array(8 - row.length).fill(''))));
+      },
+      poll(element) { return element.closest('.fx-poll-list') ? '' : this.pollHtml(element, [element]); },
+      ranking(element, name) {
+        const rows = Array.from(element.querySelectorAll('.rank-row')).map((row, index) => [String(index + 1), this.text(row.querySelector('.rank-name')), this.text(row.querySelector('.rank-note'))]);
+        return this.dataTableHtml(name, [ui('reading.colRank'), ui('reading.colItem'), ui('reading.colNote')], rows);
+      },
+      wheel(element, name) {
+        const names = Array.from(element.querySelectorAll('.wheel-names li')).map(item => this.text(item)).filter(Boolean);
+        return names.length ? '<p>' + escapeHtml(ui('reading.effectWith', { name }) + ' ' + names.join(', ') + '.') + '</p>\n' : '';
+      },
+      'word-cloud'(element, name) {
+        const words = Array.from(element.querySelectorAll('li')).map((item, index) => ({ word: this.text(item), weight: Number(item.getAttribute('data-weight')) || 1, index })).filter(item => item.word);
+        words.sort((a, b) => b.weight - a.weight || a.index - b.index);
+        return words.length ? '<p>' + escapeHtml(ui('reading.wordCloud', { name }) + ' ' + words.map(item => item.word).join(', ') + '.') + '</p>\n' : '';
+      },
+    },
+  };
+
+  /* ---- Pictures and media… (File menu, and All slides › Pictures and media; round 12A) ----
+     Every file kept in the ASSETS block (pictures, videos, sounds) with its size in the file, its kind and the slides
+     that use it (a click goes there and selects it), biggest first, the fonts as one line; files with the same data
+     under two names (Merge duplicates) and files nothing uses (Remove unused; Save drops them too). Replace everywhere…
+     swaps a file for a new one on every slide that uses it. Each of these is one undo step. Pictures show as small
+     thumbnails made only when their row scrolls into view (the files can be large). */
+  const mediaInventory = {
+    ATTRIBUTES: ['data-asset', 'data-asset-poster', 'data-asset-background'],
+    grid: null,        // the window's content while it is open
+    observer: null,    // draws the thumbnails that come into view
+
+    /** "34 KB" (a file), "4.2 MB" (the whole file). */
+    kilobytes(size) { return Math.max(1, Math.round(size / 1024)).toLocaleString() + ' KB'; },
+    megabytes(size) { return size >= 1048576 ? (Math.round(size / 104857.6) / 10).toLocaleString() + ' MB' : this.kilobytes(size); },
+    /** 'image', 'video', 'audio' or 'other', and the format ("PNG"), from a data: URL. */
+    kindOf(dataUrl) {
+      const type = (/^data:([a-z]+)\/([a-z0-9.+-]+)/i.exec(String(dataUrl)) || []);
+      const kind = ['image', 'video', 'audio'].includes((type[1] || '').toLowerCase()) ? type[1].toLowerCase() : 'other';
+      return { kind, format: (type[2] || '').replace(/^svg\+xml$/i, 'svg').replace(/^x-/i, '').replace(/^mpeg$/i, kind === 'audio' ? 'mp3' : 'mpeg').toUpperCase() };
+    },
+    /** The panel lines in All slides: how many files, their size, the button. */
+    panelHtml() {
+      const block = editor.model.getElementById('deckAssets');
+      const text = block ? block.textContent : '';
+      const count = (text.match(/"data:/g) || []).length;
+      return '<h4 data-ui="media.section"></h4><p class="editor-note">' + escapeHtml(ui('media.panelNote', { count, size: this.megabytes(text.length) })) + '</p>' +
+        '<div class="editor-buttons"><button data-action="media-inventory" data-ui="cmd.mediaInventory"></button></div>';
+    },
+
+    /** Who uses which file: { assets, uses: name -> { slides: [scene index …], logo, elsewhere, templates }, groups (same data) }. */
+    scan() {
+      const assets = editor.modelAssets();
+      const stageElement = editor.modelStage();
+      const scenesNow = editor.modelScenes();
+      const uses = new Map(Object.keys(assets).map(name => [name, { slides: [], logo: false, elsewhere: false, templates: false }]));
+      const useOf = name => { if (!uses.has(name)) uses.set(name, { slides: [], logo: false, elsewhere: false, templates: false, missing: true }); return uses.get(name); };
+      const selector = this.ATTRIBUTES.map(name => '[' + name + ']').join(', ');
+      const namesOf = element => this.ATTRIBUTES.map(attribute => element.getAttribute(attribute)).filter(Boolean);
+      editor.model.querySelectorAll(selector).forEach(element => namesOf(element).forEach(name => {
+        const use = useOf(name);
+        const scene = stageElement.contains(element) ? element.closest('section.scene') : null;
+        if (scene) { const index = scenesNow.indexOf(scene); if (index >= 0 && !use.slides.includes(index)) use.slides.push(index); }
+        else if (stageElement.contains(element) && element.closest('.logo')) use.logo = true;
+        else use.elsewhere = true;
+      }));
+      editor.model.querySelectorAll('template').forEach(template => template.content.querySelectorAll(selector).forEach(element => namesOf(element).forEach(name => { useOf(name).templates = true; })));
+      // the same data under two or more names
+      const byData = new Map();
+      Object.keys(assets).forEach(name => { const list = byData.get(assets[name]) || []; list.push(name); byData.set(assets[name], list); });
+      const groups = Array.from(byData.values()).filter(list => list.length > 1);
+      return { assets, uses, groups };
+    },
+    isUnused(use) { return !use.slides.length && !use.logo && !use.elsewhere && !use.templates; },
+    /** The copies a merge changes, as [name, the name it keeps]: a copy on the slides, or one nothing else needs. */
+    mergeable(groups, uses) {
+      const pairs = [];
+      groups.forEach(group => {
+        const keeper = this.keeperOf(group, uses);
+        group.forEach(name => {
+          const use = uses.get(name);
+          if (name !== keeper && (use.slides.length || use.logo || (!use.templates && !use.elsewhere))) pairs.push([name, keeper]);
+        });
+      });
+      return pairs;
+    },
+    /** The name a group of same files keeps: the one used most on the slides (then the first). */
+    keeperOf(group, uses) {
+      return group.slice().sort((a, b) => (uses.get(b).slides.length + (uses.get(b).logo ? 1 : 0)) - (uses.get(a).slides.length + (uses.get(a).logo ? 1 : 0)) || group.indexOf(a) - group.indexOf(b))[0];
+    },
+
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('media.title'), { done: true });
+      this.grid = dialog.querySelector('.editor-template-grid');
+      this.render();
+    },
+    isShown() { return !!this.grid && this.grid.isConnected && !!this.grid.querySelector('.media-box') && !this.grid.closest('.editor-dialog').hidden; },
+
+    /** Draws the window: the sizes, the two buttons, a row per file (biggest first) and the fonts. */
+    render() {
+      if (this.observer) this.observer.disconnect();
+      const { assets, uses, groups } = this.scan();
+      const scenesNow = editor.modelScenes();
+      const fontsBlock = editor.model.getElementById('deckFonts');
+      const fontsText = fontsBlock ? fontsBlock.textContent : '';
+      const fontFamilies = new Set((fontsText.match(/font-family:\s*['"]?[^;'"]+/g) || []).map(found => found.replace(/font-family:\s*['"]?/, '')));
+      const sameAs = new Map();
+      groups.forEach(group => { const keeper = this.keeperOf(group, uses); group.forEach(name => { if (name !== keeper) sameAs.set(name, keeper); }); });
+      const unused = Object.keys(assets).filter(name => this.isUnused(uses.get(name)));
+      const merges = this.mergeable(groups, uses);
+      const mediaSize = Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0);
+      const rows = Object.keys(assets).map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
+      const rowHtml = ({ name, size }) => {
+        const { kind, format } = this.kindOf(assets[name]);
+        const use = uses.get(name);
+        const icon = kind === 'video' ? '▶' : kind === 'audio' ? '♪' : kind === 'image' ? '' : '•';
+        const slides = use.slides.map(index => '<button type="button" class="media-go" data-go="' + index + '" title="' + escapeHtml(ui('media.goTo', { number: index + 1 })) + '">' +
+          escapeHtml((index + 1) + '. ' + (scenesNow[index].getAttribute('data-title') || scenesNow[index].getAttribute('data-name'))) + '</button>').join('');
+        const where = [slides, use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
+          use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
+        return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
+          '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="144" height="96"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
+          '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
+          '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
+          (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
+          (this.isUnused(use) ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
+          (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
+          (use.slides.length || use.logo ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
+      };
+      const fontsRow = fontsText.length ? { name: '', size: fontsText.length, fonts: true } : null;
+      const list = rows.concat(fontsRow ? [fontsRow] : []).sort((a, b) => b.size - a.size).map(row => row.fonts ?
+        '<li class="media-row is-fonts"><span class="media-thumb" aria-hidden="true"><span class="media-icon">Aa</span></span><div class="media-text"><b class="media-name">' + escapeHtml(ui('media.fonts')) + '</b>' +
+        '<span class="media-meta">' + escapeHtml(ui('media.fontsMeta', { count: fontFamilies.size, size: this.kilobytes(row.size) })) + '</span></div></li>' : rowHtml(row)).join('');
+      this.grid.innerHTML = '<div class="media-box">' +
+        '<p class="media-summary"><b class="media-total">' + escapeHtml(ui('media.total', { size: '…' })) + '</b><span>' + escapeHtml(ui('media.parts', { size: this.megabytes(mediaSize), count: rows.length, fonts: this.megabytes(fontsText.length) })) + '</span></p>' +
+        '<div class="editor-buttons media-actions">' +
+        (merges.length ? '<button type="button" class="media-merge" title="' + escapeHtml(ui('media.mergeTooltip')) + '">' + escapeHtml(ui('media.merge', { count: merges.length })) + '</button>' : '') +
+        (unused.length ? '<button type="button" class="media-remove" title="' + escapeHtml(ui('media.removeTooltip')) + '">' + escapeHtml(ui('media.remove', { count: unused.length })) + '</button>' : '') + '</div>' +
+        (rows.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : '<p class="editor-note">' + escapeHtml(ui('media.none')) + '</p>') +
+        '<ul class="media-list">' + list + '</ul></div>';
+      const box = this.grid.querySelector('.media-box');
+      box.addEventListener('click', event => this.onClick(event));
+      // the size of the file as Save writes it (unused files left out), worked out just after the window shows
+      setTimeout(() => {
+        if (!box.isConnected) return;
+        const total = runSafely('file size', () => new Blob([editor.serialize()]).size, 0);
+        const label = box.querySelector('.media-total');
+        if (label && total) label.textContent = ui('media.total', { size: this.megabytes(total) });
+      }, 30);
+      // thumbnails: only for the rows on screen, one small picture each
+      const canvases = Array.from(box.querySelectorAll('.media-thumb canvas'));
+      if (typeof IntersectionObserver === 'function') {
+        this.observer = new IntersectionObserver(entries => entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          this.observer.unobserve(entry.target);
+          const row = entry.target.closest('.media-row');
+          this.drawThumbnail(entry.target, assets[row.dataset.name]);
+        }));
+        canvases.forEach(canvas => this.observer.observe(canvas));
+      }
+    },
+    /** A small picture of a picture file on its row's canvas (drawn at a reduced size where the browser can). */
+    async drawThumbnail(canvas, dataUrl) {
+      try {
+        let picture = null;
+        try { picture = await createImageBitmap(await (await fetch(dataUrl)).blob(), { resizeWidth: canvas.width * 2, resizeQuality: 'medium' }); } catch (error) { picture = null; }
+        if (!picture) { picture = new Image(); picture.src = dataUrl; await picture.decode(); }
+        const width = picture.width || 300, height = picture.height || 150;
+        const scale = Math.min(canvas.width / width, canvas.height / height);
+        const context = canvas.getContext('2d');
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(picture, (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2, width * scale, height * scale);
+        if (picture.close) picture.close();
+      } catch (error) { canvas.classList.add('is-broken'); }
+    },
+
+    onClick(event) {
+      const go = event.target.closest('.media-go');
+      const row = event.target.closest('.media-row');
+      if (go) this.goTo(Number(go.dataset.go), row.dataset.name);
+      else if (event.target.closest('.media-replace')) this.pickReplacement(row.dataset.name);
+      else if (event.target.closest('.media-merge')) this.mergeDuplicates();
+      else if (event.target.closest('.media-remove')) this.removeUnused();
+    },
+    /** A slide that uses the file: the window closes, the slide opens with the element that shows it selected. */
+    goTo(index, name) {
+      const scene = editor.modelScenes()[index];
+      if (!scene) return;
+      editor.closeDialog();
+      editor.select(scene);
+      const canvasScene = editorCanvas.scene;
+      if (!canvasScene) return;
+      const target = [canvasScene].concat(Array.from(canvasScene.querySelectorAll('*'))).find(element => this.ATTRIBUTES.some(attribute => element.getAttribute(attribute) === name));
+      if (target && target !== canvasScene) { editorCanvas.selectElement(target); editor.panelTab = 'element'; editor.renderPanel(); }
+    },
+    /** Every element on the slides and the logo that names `from` names `to` instead; returns how many. */
+    repoint(from, to) {
+      let count = 0;
+      const stageElement = editor.modelStage();
+      stageElement.querySelectorAll(this.ATTRIBUTES.map(name => '[' + name + ']').join(', ')).forEach(element => this.ATTRIBUTES.forEach(attribute => {
+        if (element.getAttribute(attribute) !== from) return;
+        element.setAttribute(attribute, to);
+        if (attribute === 'data-asset') element.removeAttribute('src');   // (the canvas and the page put the file in from the name)
+        if (attribute === 'data-asset-poster') element.removeAttribute('poster');
+        let top = element;
+        while (top.parentElement && top.parentElement !== stageElement) top = top.parentElement;
+        editor.changedNodes.add(top);   // (the undo step reads this slide again)
+        count++;
+      }));
+      return count;
+    },
+    /** Runs `work` as one undo step named `label`, then draws the window again. */
+    change(label, work) {
+      let result;
+      editor.nextLabel = label;
+      try { editor.edit(() => { result = work(); }); } finally { editor.nextLabel = null; }
+      if (this.isShown()) this.render();
+      return result;
+    },
+    mergeDuplicates() {
+      const merged = this.change(ui('media.historyMerge'), () => {
+        const { assets, uses, groups } = this.scan();
+        const pairs = this.mergeable(groups, uses);
+        pairs.forEach(([name, keeper]) => {
+          this.repoint(name, keeper);
+          if (!uses.get(name).templates && !uses.get(name).elsewhere) delete assets[name];   // (a layout of + Slide still names it: it stays for that)
+        });
+        writeAssetsOf(editor.model, assets);
+        return pairs.length;
+      });
+      showToast(ui('media.merged', { count: merged }));
+    },
+    removeUnused() {
+      const removed = this.change(ui('media.historyRemove'), () => {
+        const { assets, uses } = this.scan();
+        const names = Object.keys(assets).filter(name => this.isUnused(uses.get(name)));
+        names.forEach(name => { delete assets[name]; });
+        writeAssetsOf(editor.model, assets);
+        return names.length;
+      });
+      showToast(ui('media.removed', { count: removed }));
+    },
+    /** Replace everywhere…: a file of the same kind is chosen; every place that uses this file shows it (one undo step). */
+    pickReplacement(name) {
+      const { kind } = this.kindOf(editor.modelAssets()[name]);
+      const accept = kind === 'other' ? '' : kind + '/*';
+      editorCanvas.pickFile(accept, file => {
+        if (accept && !String(file.type).startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
+        editorCanvas.readFile(file, dataUrl => this.replaceEverywhere(name, dataUrl));
+      });
+    },
+    replaceEverywhere(name, dataUrl) {
+      const places = this.change(ui('media.historyReplace'), () => {
+        const { assets, uses } = this.scan();
+        const use = uses.get(name);
+        const extensionOf = text => ((/^data:[a-z]+\/([a-z0-9.+-]+)/i.exec(text) || [])[1] || '').toLowerCase();
+        let count = use.slides.length + (use.logo ? 1 : 0);
+        if (!use.templates && !use.elsewhere && extensionOf(assets[name]) === extensionOf(dataUrl)) {
+          assets[name] = dataUrl;   // the same name, the new data: every use shows it
+          this.repoint(name, name);   // (no new name: only the stale copies of the old file go from the slides)
+        } else {
+          const newName = addAsset(assets, dataUrl, name.replace(/^img\//, '').replace(/\.[^.]+$/, '') + '-new');
+          count = this.repoint(name, newName);
+          if (!use.templates && !use.elsewhere) delete assets[name];
+        }
+        writeAssetsOf(editor.model, assets);
+        return count;
+      });
+      showToast(ui('media.replaced', { name, count: places }));
     },
   };
   /* ===========================================================================
@@ -33705,6 +34388,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['insert-footer', 'cmd.insertFooter', '', () => editorCommands.showFooter('text')],
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
+    ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],   // File › Save a reading version… (round 12A)
+    ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],   // File › Pictures and media… (round 12A)
     ['reset-layout', 'cmd.resetLayout', '', () => editorCanvas.resetLayout()],
     ['pen-help', 'cmd.penHelp', '', () => showToast(ui('editor.penHelp'))],
     ['check-spelling', 'cmd.checkSpelling', 'F7', () => editorCommands.startSpelling()],
@@ -33786,6 +34471,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'tab-deck': 'theme colours colors all slides text size bigger larger classroom fonts', 'box-border': 'border edge outline frame line around padding space inside room box',
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
     'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
+    'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',
+    'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',
   };
   /** Settings of other kinds of element, so "find an action" finds them when such an element is not selected: [the kind
       (interface text), where it is on the slide (selector), its settings: [label, attribute, value, press (a button)]].
@@ -34827,6 +35514,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The bar's own buttons (Animate, ⋯, text size) and the docks' 📌. True when handled. */
     runAction(action, button) {
       if (editorTouch.runAction(action, button)) return true;   // the compact top bar, ✎ Edit text (20f)
+      if (action === 'media-inventory') { mediaInventory.open(); return true; }   // All slides › Pictures and media… (round 12A)
       if (action === 'pin-left' || action === 'pin-right') { this.pin(action.slice(4)); return true; }   // 📌 on a dock
       if (action === 'toggle-tips') { this.showTips(!this.tipsShown()); showToast(ui(this.tipsShown() ? 'editor.tipsOn' : 'editor.tipsOff')); return true; }
       if (action === 'text-italic') { editorCanvas.formatSelection('i'); this.hideTextBar(); return true; }
