@@ -17,7 +17,7 @@ Read:
                                attributes and slide titles: [attr] rows), with its slide and place
   templates                    the ready-made slide layouts in the file
   assets [--json]              the embedded images/videos/sounds: name, type, size, used where
-  block NAME                   a data block: themes, animations, text-styles, ui-texts, custom-css, custom-js
+  block NAME                   a data block: themes, animations, text-styles, tables, blocks, ui-texts, custom-css, custom-js
   validate [--json]            checks the file; exit code 1 when there are errors
 Change (in place, <file>.bak kept; --out OTHER.html writes elsewhere; --dry-run shows what would change):
   set-slide NAME attr=value ... [--remove attr ...]   slide settings (data-title, data-estimate, data-skip, ...)
@@ -52,7 +52,7 @@ VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'met
 BLOCKS = {   # short name -> (selector attribute, id, kind)
     'themes': ('deckThemes', 'json'), 'animations': ('deckAnimations', 'json'), 'text-styles': ('deckTextStyles', 'json'),
     'ui-texts': ('deckUiTexts', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
-    'custom-js': ('deckCustomJs', 'text'),
+    'custom-js': ('deckCustomJs', 'text'), 'tables': ('deckTables', 'json'), 'blocks': ('deckBlocks', 'json'),
 }
 SCRIPTED = {'timeline', 'mindset', 'flow', 'docs', 'product', 'reuse'}   # slides run by their own code (js section 6): layout fixed
 NAME_RE = re.compile(r'^[^\W_](?:[^\W_]|-)*$')   # letters and digits of any alphabet, dashes (and lower case: see valid_name)
@@ -355,6 +355,63 @@ def parse_section(fragment):
 
 
 # ---------------------------------------------------------------------------------------------- validation
+def data_block(deck, element_id):
+    """The JSON object of a data block, or None when the block is missing or damaged (validate reports a damaged one)."""
+    node = next((n for n in deck.nodes if n.get('id') == element_id and n.tag == 'script' and not n.in_template), None)
+    if not node:
+        return None
+    try:
+        value = json.loads(deck.inner(node).strip() or '{}')
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def data_tables(deck, errors):
+    """{name: {'columns', 'rows'}} of the deckTables block ({"tables": [{"name", "columns", "rows"}]}); problems go to `errors`."""
+    value = data_block(deck, 'deckTables')
+    tables = {}
+    if value is None:
+        return tables
+    listed = value.get('tables', [])
+    if not isinstance(listed, list):
+        errors.append('tables block: "tables" must be a list of {"name", "columns", "rows"}')
+        return tables
+    for entry in listed:
+        if not (isinstance(entry, dict) and isinstance(entry.get('name'), str) and isinstance(entry.get('columns'), list) and isinstance(entry.get('rows'), list)
+                and all(isinstance(c, str) for c in entry['columns']) and all(isinstance(r, list) for r in entry['rows'])):
+            errors.append('tables block: every table needs "name" (text), "columns" (a list of texts) and "rows" (a list of lists)')
+            continue
+        if entry['name'] in tables:
+            errors.append('tables block: two tables are called "%s"' % entry['name'])
+        if len(set(entry['columns'])) != len(entry['columns']):
+            errors.append('tables block: the table "%s" has two columns with the same name' % entry['name'])
+        if any(len(r) > len(entry['columns']) for r in entry['rows']):
+            errors.append('tables block: a row of the table "%s" has more cells than the table has columns' % entry['name'])
+        tables[entry['name']] = {'columns': entry['columns'], 'rows': entry['rows']}
+    return tables
+
+
+def reusable_blocks(deck, errors):
+    """The names in the deckBlocks block ({"blocks": [{"name", "html", "own"}]}); problems go to `errors`."""
+    value = data_block(deck, 'deckBlocks')
+    names = []
+    if value is None:
+        return names
+    listed = value.get('blocks', [])
+    if not isinstance(listed, list):
+        errors.append('blocks block: "blocks" must be a list of {"name", "html"}')
+        return names
+    for entry in listed:
+        if not (isinstance(entry, dict) and isinstance(entry.get('name'), str) and isinstance(entry.get('html'), str)):
+            errors.append('blocks block: every block needs "name" and "html" (text)')
+            continue
+        if entry['name'] in names:
+            errors.append('blocks block: two blocks are called "%s"' % entry['name'])
+        names.append(entry['name'])
+    return names
+
+
 def validate(deck):
     errors, warnings = [], []
     if not deck.stage:
@@ -470,7 +527,7 @@ def validate(deck):
     for short, (element_id, kind) in BLOCKS.items():
         node = next((n for n in deck.nodes if n.get('id') == element_id and n.tag in ('script', 'style') and not n.in_template), None)
         if not node:
-            (warnings if short in ('custom-css', 'custom-js', 'text-styles') else errors).append('no %s block (id="%s")' % (short, element_id))
+            (warnings if short in ('custom-css', 'custom-js', 'text-styles', 'tables', 'blocks') else errors).append('no %s block (id="%s")' % (short, element_id))
             continue
         if kind == 'json':
             try:
@@ -485,6 +542,33 @@ def validate(deck):
                 errors.append('%s block: not valid JSON (%s)' % (short, error))
         if '</script' in deck.inner(node).lower() and node.tag == 'script':
             errors.append('%s block: contains "</script", which ends the block early' % short)
+    # data tables and reusable blocks: the blocks are well formed and what the slides name is there
+    tables, block_names = data_tables(deck, errors), reusable_blocks(deck, errors)
+    for node in deck.nodes:
+        if node.in_template:
+            continue
+        slide = deck.slide_of(node)
+        where = 'slide ' + ((slide.get('data-name') if slide else None) or 'deck')
+        table_name = node.get('data-from-table')
+        if table_name:
+            table = tables.get(table_name)
+            columns = [c.strip() for c in (node.get('data-from-column') or '').split('|') if c.strip()]
+            if tables is not None and table is None:
+                errors.append('%s: data-from-table="%s" names no data table (the deckTables block has: %s)' % (where, table_name, ', '.join(tables) or 'none'))
+            elif table is not None:
+                for column in columns:
+                    if column not in table['columns'][1:]:
+                        errors.append('%s: data-from-column="%s" is not a column of the data table "%s"' % (where, column, table_name))
+                row = node.get('data-from-row')
+                if row and row not in [r[0] for r in table['rows'] if r]:
+                    errors.append('%s: data-from-row="%s" is not a row of the data table "%s"' % (where, row, table_name))
+                if not columns and 'fx-bar-race' not in node.classes():
+                    warnings.append('%s: data-from-table="%s" without data-from-column: the numbers are not taken from the table' % (where, table_name))
+        elif node.get('data-from-column') is not None or node.get('data-from-row') is not None:
+            warnings.append('%s: data-from-column / data-from-row without data-from-table has no effect' % where)
+        block_name = node.get('data-block')
+        if block_name and block_name not in block_names:
+            errors.append('%s: data-block="%s" names no reusable block (the deckBlocks block has: %s)' % (where, block_name, ', '.join(block_names) or 'none'))
     # assets
     assets = deck.assets()
     for name, value in assets.items():
@@ -620,6 +704,11 @@ def main(argv):
         for short in ('animations', 'text-styles'):
             try:
                 print('%s: %s' % (short, ', '.join(deck.block_json(short)) or '(none)'))
+            except SystemExit:
+                pass
+        for short, key in (('tables', 'tables'), ('blocks', 'blocks')):   # data tables and reusable blocks: {"tables": [...]}, {"blocks": [...]}
+            try:
+                print('%s: %s' % (short, ', '.join(str(entry.get('name')) for entry in deck.block_json(short).get(key, []) if isinstance(entry, dict)) or '(none)'))
             except SystemExit:
                 pass
         for short in ('custom-css', 'custom-js'):
