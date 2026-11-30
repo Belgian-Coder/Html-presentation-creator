@@ -2898,6 +2898,23 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 .slide-counter { font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
 
+/* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
+   is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
+.deck.is-idle:not(.is-booth) .controls:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+.controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
+.controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
+.slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 12;
+  width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); overflow: auto; box-sizing: border-box; padding: 6px;
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.slide-jump ol { list-style: none; margin: 0; padding: 0; }
+.slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; cursor: pointer;
+  color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.3; }
+.slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); text-align: right; }
+.slide-jump button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.slide-jump button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
+.slide-jump button[aria-current] b { color: inherit; }
+
 /* black screen (B or .) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
 
@@ -2919,6 +2936,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
+.audience-waiting { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 21; color: #9a9a9a; font-family: var(--font-body); font-size: .95rem; pointer-events: none; }   /* audience window, black while it waits for the presenter's snapshot */
 .fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-accent); color: var(--color-text); padding: 10px 16px; border-radius: 10px; font-size: 1rem; }
 
 
@@ -3929,6 +3947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .layer-filter { width: 100%; box-sizing: border-box; }
 .layer-row[hidden] { display: none; }
 /* Overview (O): every slide large; drag one to move it */
+.editor.is-saving, .editor.is-saving * { cursor: progress !important; }   /* a save runs: the work waits (editor.blockEdits) */
 .editor-template-grid.is-overview { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .editor-template-grid.is-overview button { text-align: left; -webkit-user-drag: element; }   /* Chrome drags a button only with this */
 .editor-template-grid.is-overview button.is-drop-after { box-shadow: 4px 0 0 var(--color-teal); }
@@ -6566,7 +6585,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <button id="btnPrevious" data-ui-aria-label="controls.previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="btnNext" data-ui-aria-label="controls.next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="chapter-bar" id="chapterBar" role="tablist" data-ui-aria-label="controls.chapterBar"></div>
-    <span class="slide-counter" id="slideCounter">1 / 16</span>
+    <button class="slide-counter" id="slideCounter" aria-haspopup="dialog" aria-expanded="false" data-ui-title="controls.slideList">1 / 16</button>
     <button id="btnPen" aria-pressed="false" data-ui-aria-label="controls.pen" data-ui-title="controls.pen"><svg viewBox="0 0 24 24"><path d="M3 19c3-5 5 1 8-3s4-1 6-3 M14 9l4-4 2 2-4 4z M14 9l-1.5 3.5 3.5-1.5"/></svg></button>
     <button id="btnPresenter" data-ui-aria-label="controls.presenter" data-ui-title="controls.presenter"><svg viewBox="0 0 24 24"><path d="M3 4h12v9H3z M17 7h4v6h-4z M7 20h4 M9 13v7"/></svg></button>
     <button id="btnEditor" data-ui-aria-label="controls.editor" data-ui-title="controls.editor"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z M13 7l4 4"/></svg></button>
@@ -7645,6 +7664,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "editor.statusSaving": "Saving…",
+  "editor.restoreDraftOther": "There is more unsaved work of this file, from another tab or an earlier visit ({time}). Continue with that one instead? (Cancel keeps it for later.)",
+  "editor.pickedOtherContent": "{file} holds another version or another presentation, not the one open here. Replace it with your work?",
+  "editor.savedCopyNewPlace": "Saved a separate copy as {file} in the folder you chose. This file is not changed yet: Save again and choose this file to save into it.",
+  "controls.slideList": "All slides: pick one to go there",
+  "audience.waiting": "Waiting for the presenter window… (B shows the slides here)",
   "cmd.rehearsals": "Rehearsals…",
   "versions.compare": "Compare with now",
   "versions.compareTooltip": "Lists this version's slides next to the slides you have now: added, removed, changed, moved",
@@ -9629,7 +9654,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
     },
-    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000 },
+    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, helloAgainMs: 2000 },
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
       spotlightSizePercent: 20,                       // start radius of the circle, % of the slide height (Settings can change it)
       minSpotlightSizePercent: 8, maxSpotlightSizePercent: 50,   // also the limits for the mouse wheel and + / −
@@ -10099,7 +10124,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     if (message.type === 'ping') {   // the audience window answers where it is
-      if (sync.isAudience) sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, isFullscreen: isFullscreenWindow() });
+      if (sync.isAudience) sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow() });
       return;
     }
     if (message.type === 'pong') {
@@ -10121,7 +10146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             state.currentIndex = -1;
           }
           agenda.returnTo = payload.agendaReturn || null;   // both windows know the way back to an agenda
-          goToSlide(payload.slideIndex, payload.showEndState);
+          goToSlide(payload.slideIndex, payload.showEndState, payload.restore || undefined);
           break;
         case 'step':
           if (scene.dataset.name === payload.slideName) {
@@ -10193,6 +10218,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       black screen it started with stays only while the presenter's screen is black. */
   function applySnapshot(payload) {
     sync.snapshotApplied = true;
+    showAudienceWaiting(false);
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
     agenda.returnTo = payload.agendaReturn || null;
@@ -10982,7 +11008,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showStep(scene, step) {
       const changed = new Set();
       // confetti only for one click forward (not for a jump: Resync, a step message that skips several, Back)
-      const oneForward = step === (this.lastStep.get(scene) ?? 0) + 1 && !this.quiet;
+      const oneForward = step === (this.lastStep.get(scene) ?? 0) + 1 && !this.quiet && !this.restoring;
       this.lastStep.set(scene, step);
       const newlyShown = new Set();   // the click items this step brings on (their 🎉, below)
       scene.querySelectorAll('[data-reveal-step]').forEach(element => {
@@ -10992,7 +11018,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (now && !was) newlyShown.add(element);
         // its count-ups: count on the click, back to their start on Back (section 5)
         // (coming back to the slide: its end, not a count)
-        if (was !== now && !element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => (now ? animateCountUps(element, !!this.showingEnd, true) : animateCountUps(element, false)));
+        if (was !== now && !element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => (now ? animateCountUps(element, !!(this.showingEnd || this.restoring), true) : animateCountUps(element, false)));
       });
       // 🎉 on its click (not when it is reached with Back, a Resync or a jump)
       if (oneForward && !this.showingEnd) runSafely('confetti', () => celebrateOnStep(scene, newlyShown));
@@ -11542,6 +11568,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the presenter view stays quiet while an audience window plays the sound
       video.muted = video.defaultMuted || !!(presenter.panel && peerWindow());
       const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video);
+      const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
+      video.resumeAt = null;
+      if (resume && shouldPlay) {
+        try { video.currentTime = resume.time; } catch (e) { /* not loaded yet: from the start */ }
+        video.playRequested = true;   // (started before: a pause made then stays, the next click does not start it again)
+        if (!resume.playing) { video.pause(); return; }
+        video.playRequested = false;
+      }
       if (shouldPlay && video.paused && !video.ended && !video.playRequested) {
         video.playRequested = true;
         // a video plays also with "less motion": the presenter chose to show it, it is content, not decoration
@@ -13802,6 +13836,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.classList.remove('is-decoded');
       decodeDraw(el, 0, 0);
     },
+    /** Still resolving while its timer runs (render_check waits for the real text: deckSettled). */
+    settled(el) { return !el._fx || !el._fx.timers.length; },
   });
 
   /* ---- fx-split-flap: a departure board; each letter flips through the alphabet and lands on the message ---- */
@@ -16315,6 +16351,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.effectsEntered.add(scene);
       runEffects(scene, 'enter', scene, effectInfo(showEndState));
     },
+    /** Back to a cue left earlier: each video or sound of the slide goes on from its place ({ time, playing }, in order). */
+    resumeMedia(scene, media) {
+      if (!Array.isArray(media)) return;
+      scene.querySelectorAll(MEDIA_PLAYED).forEach((video, index) => {
+        const place = media[index];
+        video.resumeAt = place && Number.isFinite(place.time) ? { time: Math.max(0, place.time), playing: !!place.playing } : null;
+      });
+    },
+    /** Where each video or sound of the slide is now ({ time, playing }, in order), to come back to it. */
+    mediaPlaces(scene) {
+      return Array.from(scene.querySelectorAll(MEDIA_PLAYED)).map(video => ({ time: video.currentTime || 0, playing: !video.paused && !video.ended }));
+    },
     /** The slide starts to fade out. */
     leave(scene) {
       scene.querySelectorAll(MEDIA_PLAYED).forEach(resetVideo);
@@ -16354,12 +16402,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A slide facing you on the cube (css/04 .stage[data-transition="cube"] .scene.is-active): where a leaving cube slide starts. */
   const CUBE_FACING = 'translateZ(-800px) rotateY(0deg) translateZ(800px)';
 
-  /** Shows slide `index`. showEndState: the slide was reached with Back, show its end. */
-  function goToSlide(index, showEndState) {
+  /** Shows slide `index`. showEndState: the slide was reached with Back, show its end. restore: { step, media } comes
+      back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
+  function goToSlide(index, showEndState, restore) {
     index = clamp(index, 0, scenes.length - 1);
     if (index === state.currentIndex) return;
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
-    sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo });
+    sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
     pointerTools.endZoom();                                  // both windows do this themselves (no message)
     paceTracker.onSlideChange(state.currentIndex, index);   // book the time spent on the slide we leave
     presenterTimer.onSlideChange(index);
@@ -16401,7 +16450,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     slideCounter.textContent = slideCounterText(index);
     updateUrlHash(scene);
     if (showEndState) state.step = stepsOf(scene);
-    enterScene(scene, showEndState);
+    else if (restore) state.step = clamp(Math.round(Number(restore.step) || 0), 0, stepsOf(scene));
+    if (restore) slideComponents.resumeMedia(scene, restore.media);   // (its videos go on from where they were, below)
+    enterScene(scene, showEndState, !!restore);
     selfRunning.schedule();   // a slide that moves on by itself (below)
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
@@ -16414,21 +16465,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return (index + 1) + ' / ' + mainSlideCount;
   }
 
-  function enterScene(scene, showEndState) {
-    animateCountUps(scene, showEndState);
-    runSafely('confetti', () => celebrateWithSlide(scene, showEndState));   // 🎉 for what comes in with the slide (section 6)
+  /** The slide comes on. restoring: back to a cue seen before (Q&A): its click shows as it was, without confetti, counting
+      or sounds again; the slide's own hooks get one enter and one step (as after Back). */
+  function enterScene(scene, showEndState, restoring) {
+    const seenBefore = !!showEndState || !!restoring;
+    animateCountUps(scene, seenBefore);
+    runSafely('confetti', () => celebrateWithSlide(scene, seenBefore));   // 🎉 for what comes in with the slide (section 6)
     revealStepsBehaviour.showingEnd = !!showEndState;   // (its click items' numbers show their end too, section 6)
+    revealStepsBehaviour.restoring = !!restoring;
     if (showEndState && scene.hasAttribute('data-end-state')) scene.classList.add('is-finished', 'is-returning');
     const behaviour = behaviourOf(scene);
     if (behaviour.enter) {
       // a slide whose script failed to start skips its own clicks from now on, so Next simply moves on
       const result = runSafely(slideLabel(scene, 'enter'), () => { behaviour.enter(scene, showEndState); return 'ok'; }, 'failed');
       if (result === 'failed') brokenScenes.add(scene);
+      if (restoring && !showEndState && state.step > 0 && behaviour.showStep && result !== 'failed') runSafely(slideLabel(scene, 'step'), () => behaviour.showStep(scene, Math.min(state.step, ownStepsOf(scene))));
       showRevealSteps(scene, state.step);
     } else {
       showStepOf(scene, state.step);   // step 0, or the last step after Back
     }
     revealStepsBehaviour.showingEnd = false;
+    revealStepsBehaviour.restoring = false;
     runSafely('slide components', () => slideComponents.enter(scene, showEndState));   // break timers, agenda marks, effects (section 7)
     customCode.enter(scene);   // your own scripts (section 16b; they catch their own errors)
     if (state.step > 0 && currentScene() === scene) customCode.step(scene, state.step);   // reached with Back: at its last click
@@ -16622,6 +16679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tip = document.createElement('span');
       const number = document.createElement('b');
       button.setAttribute('role', 'tab');
+      button.tabIndex = -1;   // one Tab stop for the whole bar (the current slide's segment); the arrow keys move along it
       tip.className = 'chapter-tip';
       number.textContent = index + 1;
       tip.append(number, document.createElement('span'));
@@ -16632,7 +16690,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     paceMarker.className = 'pace-marker';
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
+    chapterBar.addEventListener('keydown', onChapterBarKey);
     updateChapterBarTitles();
+  }
+
+  /** The keyboard on the chapter bar: arrows, Home and End move along the segments (Enter or Space goes there).
+      PageDown / PageUp (a remote) still change the slide. */
+  function onChapterBarKey(event) {
+    const buttons = chapterBarButtons();
+    const at = buttons.indexOf(document.activeElement);
+    if (at < 0 || event.ctrlKey || event.altKey || event.metaKey) return;
+    const target = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();   // (not Next or Back: the keys belong to the bar while it has the keyboard)
+    focusChapterSegment(buttons, clamp(target, 0, buttons.length - 1));
+  }
+  /** Makes segment `index` the bar's one Tab stop and gives it the keyboard. */
+  function focusChapterSegment(buttons, index) {
+    buttons.forEach((button, number) => { button.tabIndex = number === index ? 0 : -1; });
+    buttons[index].focus();
   }
 
   /** The chapter titles in the bar (again after a title was changed in the Texts drawer). */
@@ -16649,6 +16726,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.classList.toggle('is-past', index < state.currentIndex);
       button.setAttribute('aria-selected', index === state.currentIndex ? 'true' : 'false');
     });
+    // the Tab stop follows the slide (a backup slide has no segment: the last one), unless the keyboard is on the bar
+    const buttons = chapterBarButtons();
+    if (buttons.length && !chapterBar.contains(document.activeElement)) {
+      const stop = Math.min(Math.max(state.currentIndex, 0), buttons.length - 1);
+      buttons.forEach((button, index) => { button.tabIndex = index === stop ? 0 : -1; });
+    }
   }
 
   /* ---- Auto-hide: the bar and the mouse cursor disappear when not used ---- */
@@ -17049,7 +17132,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onClick('btnPen', () => ink.toggle('pen'));
     onClick('btnSettings', () => settingsPanel.open());
     onClick('btnEditor', () => { if (hasEditor()) editor.open(); });
+    byId('slideCounter').addEventListener('click', event => slideJump.toggle(event.currentTarget));   // the list of all slides (below)
   }
+
+  /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
+     arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
+  const slideJump = {
+    element: null,
+    opener: null,
+    isOpen() { return !!this.element && !this.element.hidden; },
+    toggle(opener) { if (this.isOpen()) this.close(); else this.open(opener); },
+    /** Builds the list again (titles may have changed) and puts the keyboard on the slide on screen. */
+    open(opener) {
+      this.opener = opener;
+      this.byKeyboard = !!opener && opener.matches(':focus-visible');   // (closing gives the keyboard back to it then)
+      if (!this.element) {
+        this.element = document.createElement('div');
+        this.element.className = 'slide-jump';
+        this.element.setAttribute('role', 'dialog');
+        this.element.addEventListener('keydown', event => this.onKey(event));
+        this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
+        deck.appendChild(this.element);
+      }
+      this.element.setAttribute('aria-label', ui('controls.slideList'));
+      const list = document.createElement('ol');
+      scenes.forEach((scene, index) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.innerHTML = '<b></b><span></span>';
+        button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
+        button.querySelector('span').textContent = titleOf(scene);
+        if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
+        button.addEventListener('click', () => { this.close(); goToSlide(index); });
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+      this.element.replaceChildren(list);
+      this.element.hidden = false;
+      if (opener) opener.setAttribute('aria-expanded', 'true');
+      const current = list.querySelector('[aria-current]') || list.querySelector('button');
+      if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+    },
+    /** Closes the list; the keyboard goes back to the counter (not when it already went elsewhere). */
+    close(focusMoved) {
+      if (!this.isOpen()) return;
+      this.element.hidden = true;
+      if (this.opener) this.opener.setAttribute('aria-expanded', 'false');
+      if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
+      else if (!focusMoved) focusReturn.restore(null);
+    },
+    /** Up, Down, Home, End move along the list; Enter or Space go; Esc and Tab close. The slides' keys wait meanwhile. */
+    onKey(event) {
+      const buttons = Array.from(this.element.querySelectorAll('button'));
+      const at = buttons.indexOf(document.activeElement);
+      const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
+      if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
+      if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); this.close(); }
+      else if (target !== undefined && buttons.length) { event.preventDefault(); buttons[clamp(target, 0, buttons.length - 1)].focus(); }
+      else if (event.key !== 'Enter' && event.key !== ' ') return;   // (Enter and Space press the button)
+      event.stopPropagation();
+    },
+  };
 
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */
@@ -18650,7 +18794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const index = this.previewIndex;
       if (index < 0) return;
       if (index !== state.currentIndex) {
-        if (!this.returnTo) this.returnTo = { index: state.currentIndex, step: state.step };
+        if (!this.returnTo) this.returnTo = { index: state.currentIndex, step: state.step, media: slideComponents.mediaPlaces(currentScene()) };   // (the live cue)
         goToSlide(index, !!finished);
       }
       this.closeAll();
@@ -18664,7 +18808,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.closeAll();
       const scene = scenes[spot.index];
       const atEnd = spot.step > 0 && spot.step >= stepsOf(scene);
-      if (spot.index !== state.currentIndex) goToSlide(spot.index, atEnd);
+      // another slide: it comes back at that click, its videos where they were, nothing played again (both windows)
+      if (spot.index !== state.currentIndex) goToSlide(spot.index, atEnd, { step: spot.step, media: spot.media || null });
       if (state.step !== spot.step) {
         state.step = spot.step;
         revealStepsBehaviour.quiet = true;   // (nobody clicked: no confetti, no sound again)
@@ -18762,7 +18907,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onAnswer(payload) {
       this.lastAnswerAt = performance.now();
       this.answer = payload;
-      this.otherSlideCount = payload.slideIndex === state.currentIndex ? 0 : this.otherSlideCount + 1;
+      // the same slide, click and black screen as here (an older audience window sends no click or black screen)
+      const same = payload.slideIndex === state.currentIndex && (typeof payload.step !== 'number' || payload.step === state.step) &&
+        (typeof payload.blank !== 'boolean' || payload.blank === isBlank()) && !payload.waiting;
+      this.otherSlideCount = same ? 0 : this.otherSlideCount + 1;
+      // out of step for a few answers in a row (a message lost, a slow reload): put right at once, this slide not restarted
+      if (this.otherSlideCount && this.otherSlideCount % CONFIG.checks.outOfSyncAfterAnswers === 0) this.resync(payload);
+    },
+    /** Brings the audience window back in step: still waiting for its snapshot (its hello was lost): the snapshot;
+        another slide or click: that slide and click, quietly; another black screen: this one. */
+    resync(payload) {
+      if (payload.waiting) { sendSnapshot(); return; }
+      if (payload.slideIndex !== state.currentIndex) resyncAudienceWindow();
+      else if (typeof payload.step === 'number' && payload.step !== state.step) sendToPeer('step', { slideName: currentScene().dataset.name, step: state.step, quiet: true });
+      if (typeof payload.blank === 'boolean' && payload.blank !== isBlank()) sendToPeer('blank', { on: isBlank() });
     },
     /** 'closed', 'connecting', 'not-responding', 'other-slide' or 'connected'. */
     status() {
@@ -20875,18 +21033,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const editorDrafts = editorStore('drafts');
   const editorFiles = editorStore('files');
 
-  /* ---- Drafts: one per version of the file (deck id + the file's fingerprint), so another copy of the file with the
-     same deck id keeps its own draft instead of replacing this one. (Older editors kept one draft per deck id, under
-     'draft': it is taken over once, when it belongs to this version.) ---- */
-  function draftKey() { return 'draft-' + fileFingerprint(); }
-  /** This file version's draft, or null. */
-  async function readDraft() {
-    const draft = await editorDrafts.get(draftKey());
-    if (draft && typeof draft.html === 'string') return draft;
-    const shared = await editorDrafts.get('draft');
-    if (!shared || typeof shared.html !== 'string' || shared.base !== fileFingerprint()) return null;
-    if (await editorDrafts.set(draftKey(), shared) !== undefined) await editorDrafts.remove('draft');   // (moved to its own key)
-    return shared;
+  /* ---- Drafts: one per version of the file (deck id + the file's fingerprint) AND per page (tab): another copy of the
+     file with the same deck id, or a second tab on the same file, keeps its own draft instead of replacing this one.
+     When the editor opens, every draft of this version is offered, newest first (loadModel). (Older editors kept
+     'draft-<fingerprint>', or one 'draft' per deck id: offered the same way, the shared one only for this version.) ---- */
+  const EDITOR_PAGE = Math.random().toString(36).slice(2, 10);   // this page load (after a reload its draft is another page's: offered)
+  function draftKey() { return 'draft-' + fileFingerprint() + '~' + EDITOR_PAGE; }
+  /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
+  async function readDrafts() {
+    const own = 'draft-' + fileFingerprint();
+    const found = [];
+    for (const key of (await editorDrafts.keys()) || []) {
+      if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
+      const draft = await editorDrafts.get(key);
+      if (!draft || typeof draft.html !== 'string') continue;
+      if (key === 'draft' && draft.base !== fileFingerprint()) continue;   // (the old shared draft: only when it is of this version)
+      found.push({ key, draft });
+    }
+    return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
   }
   /** Removes drafts of other file versions (and the old shared 'draft' key) older than CONFIG.editor.draftKeepDays. */
   async function pruneDrafts() {
@@ -20952,15 +21116,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!meta.gzip) return blob.text();
       return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
     },
-    /** Keeps `html` (the file as saved, or as opened) as a version. Never throws; true when it is kept. */
-    async keep(html, kind) {
+    /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
+    async keep(html, kind, savedAt) {
       let database = null;
       try {
         database = await this.openDatabase();
         const packed = await this.pack(html);
         const scenes = editor.model ? editor.modelScenes() : [];
         const now = Date.now();
-        const meta = { id: kind === 'opened' ? 'opened' : now, kind, at: now, slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
+        // its place in the file's line of saves (ofThisFile): a save is the file it wrote (its stamp), made from this one
+        const line = kind === 'save' && savedAt ? { self: savedAt, parent: fileLineage() } : { self: fileLineage(), parent: null };
+        const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
         const write = () => this.transact(database, 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
         try {
@@ -21004,13 +21170,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async dropOldest(database, spare) {
       const all = await this.transact(database, 'readonly', metaStore => metaStore.getAll());
       const saves = (all || []).filter(meta => meta.kind === 'save').sort((a, b) => a.at - b.at);
-      const surplus = saves.slice(0, Math.max(0, saves.length - (this.keepSaves - spare)));
+      const opened = (all || []).filter(meta => meta.kind === 'opened').sort((a, b) => a.at - b.at);   // (one per copy opened: the newest five stay)
+      const surplus = saves.slice(0, Math.max(0, saves.length - (this.keepSaves - spare))).concat(opened.slice(0, Math.max(0, opened.length - 5)));
       if (!surplus.length) return;
       await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => { metaStore.delete(meta.id); dataStore.delete(meta.id); }));
     },
     /** After a Save: keeps the saved file, but gives up after a few seconds (the page reloads right after). */
-    keepSaved(html) {
-      return Promise.race([this.keep(html, 'save'), new Promise(resolve => setTimeout(resolve, 4000))]);
+    keepSaved(html, savedAt) {
+      return Promise.race([this.keep(html, 'save', savedAt), new Promise(resolve => setTimeout(resolve, 4000))]);
+    },
+    /** The versions in this file's line: the saves that led to it (each names the file it was made from) and the copies
+        kept when one of those was opened. Another copy of the file with the same deck id has its own line from where they
+        parted; versions kept before lines existed show for every copy. */
+    ofThisFile(entries) {
+      const bySelf = new Map(entries.filter(meta => meta.kind === 'save' && meta.self).map(meta => [meta.self, meta]));
+      const line = new Set();
+      for (let at = fileLineage(); at && !line.has(at); at = bySelf.has(at) ? bySelf.get(at).parent : null) line.add(at);
+      return entries.filter(meta => !meta.self || line.has(meta.self));
     },
     /** The first time the editor opens in this browser session: keeps the file as it is then ("When you opened it"). */
     keepWhenOpened(html) {
@@ -21057,6 +21233,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         try { entries = await this.transact(database, 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
       } catch (error) { /* a private window, or blocked site data */ }
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
+      entries = this.ofThisFile(entries);   // (not those of another copy with the same deck id)
       entries.sort((a, b) => b.at - a.at);
       const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
@@ -21422,6 +21599,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     rehearsals.renderView(box, true);
   }
 
+  /** This file's place in its line of saves (Earlier versions): the stamp of the editor's save that wrote it, else its fingerprint. */
+  function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
   function fileFingerprint() {
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(ORIGINAL_HTML);
@@ -21582,17 +21761,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
       if (this.dirty) showToast(ui(this.draftFailed ? 'editor.draftFailed' : 'editor.closedWithDraft'));
     },
-    /** The file as it was opened, or a draft kept from before (only a draft of this same file version). */
+    /** The file as it was opened, or a draft kept from before (only a draft of this same file version). With several
+        (two tabs on one file, a reload), each is offered, newest first; the ones not taken stay for next time. */
     async loadModel() {
       this.model = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
-      const draft = await readDraft();
-      if (draft && askToConfirm(ui('editor.restoreDraft', { time: formatClockTime(new Date(draft.at)) }))) {
+      const drafts = await readDrafts();
+      for (const [number, { key, draft }] of drafts.entries()) {
+        const time = formatClockTime(new Date(draft.at));
+        if (!askToConfirm(number === 0 ? ui('editor.restoreDraft', { time }) : ui('editor.restoreDraftOther', { time, count: drafts.length }))) continue;
         this.model = new DOMParser().parseFromString(draft.html, 'text/html');
         this.dirty = true;
         // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
         if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
-        this.wroteDraft = true;   // (this draft is this page's own now: it goes when the work is back to the file)
+        // this draft is this page's own now (under its key: it goes when the work is back to the file or saved)
+        if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
+        this.wroteDraft = true;
+        break;
       }
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
@@ -21747,6 +21932,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (scene) this.changedNodes.add(scene);
       }
       this.dirty = true;
+      this.revision = (this.revision || 0) + 1;   // (which work a draft holds: a save clears only the drafts it covers)
       this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)
       this.renderStatus();
       clearTimeout(this.draftTimer);
@@ -21771,7 +21957,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.wroteDraft = true;
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
-      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint }).then(result => { this.draftWrites--; this.draftWritten(result !== undefined); });
+      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftWritten(result !== undefined); });
     },
     /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
     draftWritten(ok) {
@@ -21830,19 +22016,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async fileCheck(handle) {
       if (!handle || handle.name !== currentFileName()) return 'none';
       if (!(await this.allowWriting(handle))) return 'none';   // a new session asks permission first (one click)
-      let text = '';
+      const text = await this.readHandle(handle);
+      if (text === null) return 'none';
+      return (await this.isThisPage(text)) ? 'same' : 'changed';
+    },
+    /** The text in a file, or null when it cannot be read. */
+    async readHandle(handle) {
       try {
-        text = await (await handle.getFile()).text();
+        return await (await handle.getFile()).text();
       } catch (error) {
-        return 'none';
+        return null;
       }
+    },
+    /** Whether `text` (a file's content) is the version this page shows. */
+    async isThisPage(text) {
       // what Save wrote there last time, when this page is that save (its stamp): the exact text
       const record = await editorFiles.get('fileSaved');
       const stamp = deck.getAttribute('data-saved-at');
-      if (record && stamp && record.savedAt === stamp && record.print === textFingerprint(text)) return 'same';
+      if (record && stamp && record.savedAt === stamp && record.print === textFingerprint(text)) return true;
       // else: the file read the way this page was read (parsed), against the page as it was loaded
       const parsed = new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML;
-      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(ORIGINAL_HTML)) ? 'same' : 'changed';
+      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(ORIGINAL_HTML));
     },
     async allowWriting(handle) {
       try {
@@ -21857,15 +22051,48 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       await writable.write(new Blob([html], { type: 'text/html' }));
       await writable.close();
     },
-    /** Save: into this file (Chrome / Edge), or as a download where the browser cannot write files. */
-    async save() {
+    /** Save (Ctrl+S): one at a time (runSave), into this file (Chrome / Edge), or as a download where the browser cannot write files. */
+    save() { return this.runSave(() => this.saveNow()); },
+    /** Runs one save after the one before has finished. While it runs, the work cannot change (blockEdits): what is
+        written is all there is, so nothing done meanwhile can be lost when the page reopens the saved file. */
+    runSave(work) {
+      const run = async () => {
+        if (this.reloading) return;   // (the save before is reopening the page)
+        this.blockEdits(true);
+        try {
+          await work();
+        } catch (error) {
+          showToast(ui('editor.saveFailed', { error: error.message }));
+        } finally {
+          if (!this.reloading) this.blockEdits(false);
+        }
+      };
+      this.saveQueue = (this.saveQueue || Promise.resolve()).then(run);
+      return this.saveQueue;
+    },
+    /** While a save runs: no key, click, paste or drop reaches the editor (the page reloads after it, or it is back at once). */
+    blockEdits(on) {
+      this.saving = on;
+      const types = ['keydown', 'keypress', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu'];
+      if (on && !this.blockEvent) {
+        this.blockEvent = event => { event.preventDefault(); event.stopImmediatePropagation(); };
+        types.forEach(type => window.addEventListener(type, this.blockEvent, true));
+      } else if (!on && this.blockEvent) {
+        types.forEach(type => window.removeEventListener(type, this.blockEvent, true));
+        this.blockEvent = null;
+      }
+      if (this.element) this.element.classList.toggle('is-saving', on);
+      this.renderStatus();
+    },
+    async saveNow() {
       editorCanvas.finishTyping();
       this.takeBrowserSettings();   // also what changed in Settings while the editor was open
       if (!this.canWriteFiles()) {
-        const html = this.serialize();
+        const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
+        const html = this.serialize({ savedAt });
         downloadFile(currentFileName(), html, 'text/html');
         showToast(ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
-        editorVersions.keepSaved(html);   // Earlier versions: after the download has started
+        editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
         return;
       }
       let handle = this.fileHandle || await editorFiles.get('file');
@@ -21880,12 +22107,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       await this.saveInto(handle);
     },
-    /** The save window, then Save into the chosen file (another name: asked first). */
+    /** The save window, then Save into the chosen file. Another name: asked first. The same name is not enough (another
+        folder, another copy): its content decides. This file: saved. A new, empty file: a separate copy there, this page's
+        file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so. */
     async pickAndSave() {
       const handle = await this.pickFile(currentFileName());
       if (!handle) return;
-      if (handle.name !== currentFileName() && !askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) return;
+      if (handle.name !== currentFileName()) {
+        if (askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) await this.saveInto(handle);
+        return;
+      }
+      const text = await this.readHandle(handle);
+      if (text === null || !text.trim()) { await this.saveCopyInto(handle); return; }
+      if (!(await this.isThisPage(text)) && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
       await this.saveInto(handle);
+    },
+    /** A new file with this file's name in another place: the work goes there as a separate presentation (its own deck
+        id); this page's file stays as it is and is still the one Save writes to. */
+    async saveCopyInto(handle) {
+      try {
+        await this.writeFile(handle, this.serialize({ newFile: true }));
+      } catch (error) {
+        showToast(ui('editor.saveFailed', { error: error.message }));
+        return;
+      }
+      showToast(ui('editor.savedCopyNewPlace', { file: handle.name }));
     },
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
@@ -21900,7 +22146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const buttons = document.createElement('div');
       buttons.className = 'editor-buttons';
       buttons.style.gridColumn = '1 / -1';
-      [['pick', 'editor.fileChangedPick', () => this.pickAndSave()], ['overwrite', 'editor.fileChangedOverwrite', () => this.saveInto(handle)],
+      [['pick', 'editor.fileChangedPick', () => this.runSave(() => this.pickAndSave())], ['overwrite', 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))],
         ['save-as', 'editor.fileChangedSaveAs', () => this.saveAs()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.fileChoice = choice;
@@ -21915,6 +22161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async saveInto(handle) {
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
       const savedAt = new Date().toISOString();
+      const savedRevision = this.revision || 0;   // (the work as written: edits are blocked meanwhile, see runSave)
       let savedHtml = '';
       try {
         // a file with another name is a separate presentation: it gets a deck id of its own
@@ -21928,17 +22175,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.fileHandle = handle;
       await editorFiles.set('file', handle);
       await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml) });   // (the next Save checks the file against this)
-      await editorVersions.keepSaved(savedHtml);   // Earlier versions: once the file is written (before the page reloads)
-      await this.reloadAfterSave(savedAt);
+      await editorVersions.keepSaved(savedHtml, savedAt);   // Earlier versions: once the file is written (before the page reloads)
+      await this.reloadAfterSave(savedAt, savedRevision);
     },
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
         page carries this save's stamp are the browser's own copies of settings and the draft cleared
         (finishSaveAfterReload, at start-up): if Save wrote into another file of the same name, nothing is lost. */
-    async reloadAfterSave(savedAt) {
-      await this.flushDraft();   // kept until the reloaded page proves it is the saved file, then removed
+    async reloadAfterSave(savedAt, savedRevision) {
+      await this.flushDraft();   // kept until the reloaded page proves it is the saved file, then removed (only the work it holds)
       this.dirty = false;
+      this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', savedAt, draftKey: draftKey() }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', savedAt, draftKey: draftKey(), savedRevision }));
       } catch (e) { /* no session storage */ }
       location.reload();
     },
@@ -22556,7 +22804,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderStatus() {
       if (!this.element) return;
       this.element.querySelector('.editor-file').textContent = currentFileName();
-      this.element.querySelector('.editor-status').textContent = this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui('editor.statusSaved');
+      this.element.querySelector('.editor-status').textContent = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui('editor.statusSaved');
       this.element.querySelector('.editor-status').classList.toggle('is-unsaved', this.dirty);
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
@@ -37318,11 +37566,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) hideFullscreenHint(); });
     document.addEventListener('keydown', hideFullscreenHint);
     window.addEventListener('resize', () => { if (window.innerHeight >= screen.height - 2) hideFullscreenHint(); });   // F11 full screen
-    // black until the presenter's snapshot (it may be black there: reopening never shows the slide by mistake);
-    // no snapshot in time (no presenter window behind it): the slides show
+    // black until the presenter's snapshot (it may be black there: reopening never shows the slide by mistake)
     if (peerWindow()) deck.classList.add('is-blank');
     setTimeout(() => sendToPeer('hello'), CONFIG.audience.helloDelayMs);
-    setTimeout(() => { if (!sync.snapshotApplied) deck.classList.remove('is-blank'); }, CONFIG.audience.snapshotWaitMs);
+    setTimeout(waitForPresenter, CONFIG.audience.snapshotWaitMs);
+  }
+
+  /** No snapshot in time: with no presenter window behind it the slides show; with one (slow, or reloading) the screen
+      stays black with a small note here (never on the presenter's screen), and hello is said again until the snapshot
+      comes. B or Next in this window shows the slides anyway. */
+  function waitForPresenter() {
+    if (sync.snapshotApplied) return;
+    if (!peerWindow()) { deck.classList.remove('is-blank'); return; }
+    showAudienceWaiting(true);
+    const timer = setInterval(() => {
+      const done = sync.snapshotApplied || !peerWindow() || !isBlank();   // (snapshot, presenter gone, or shown by hand)
+      if (!done) { sendToPeer('hello'); return; }
+      clearInterval(timer);
+      showAudienceWaiting(false);
+      if (!sync.snapshotApplied) deck.classList.remove('is-blank');
+    }, CONFIG.audience.helloAgainMs);
+  }
+  /** The note "Waiting for the presenter window" over the black audience screen, or none. */
+  function showAudienceWaiting(on) {
+    let note = deck.querySelector(':scope > .audience-waiting');
+    if (!on) { if (note) note.remove(); return; }
+    if (note) return;
+    note = document.createElement('div');
+    note.className = 'audience-waiting';
+    note.setAttribute('role', 'status');
+    note.textContent = ui('audience.waiting');
+    deck.appendChild(note);
   }
 
   /* ===========================================================================
@@ -37418,7 +37692,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       finishSaveAfterReload(reopen);
       return;
     }
-    if (hasEditor()) readDraft().then(draft => { if (draft) showToast(ui('editor.draftWaiting')); });
+    if (hasEditor()) readDrafts().then(drafts => { if (drafts.length) showToast(ui('editor.draftWaiting')); });
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
@@ -37436,7 +37710,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     await imageSwaps.clearStore();
-    if (reopen.draftKey) await editorDrafts.remove(reopen.draftKey);   // the draft of the page before the save (another fingerprint)
+    if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
+      // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
+      const left = await editorDrafts.get(reopen.draftKey);
+      const newer = !!left && typeof left.html === 'string' && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
+      if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
+      await editorDrafts.remove(reopen.draftKey);
+    }
     await editor.open(reopen.slide);
     showToast(ui('editor.saved', { file: currentFileName() }));
   }

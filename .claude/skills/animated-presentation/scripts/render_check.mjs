@@ -5,7 +5,8 @@
 //   - the order the audience sees when you present from the first slide with Next only (skipped and backup slides
 //     are passed over): printed, and in report.json (presentingOrder, notShownWhenPresenting);
 //   - a screenshot of every slide (its end state, after all its clicks: data-steps or the highest data-reveal-step)
-//     for a person or a model to look at.
+//     for a person or a model to look at. A picture that proves nothing is a problem too: the slide still moving after
+//     the wait (window.__deckSettled), another slide on screen, or click items not shown.
 //
 //   node render_check.mjs <file.html> [outDir] [--slide NAME] [--templates] [--width 1600 --height 900]
 //   --templates: the slide templates (+ Slide layouts) are checked too, after the slides (?templates=1)
@@ -199,15 +200,22 @@ try {
     for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await wait(900); }   // every click of the slide
     await wait(600);
     for (let press = 0; press < 3 && await evaluate(BUSY).catch(() => false); press++) { await key('ArrowRight', 'ArrowRight', 39); await wait(400); }
-    await waitFor(SETTLED, fast ? 5000 : 8000);
-    const still = await evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`);
+    const settleSeconds = fast ? 5 : 8;
+    const settled = await waitFor(SETTLED, settleSeconds * 1000);
+    // the cue the picture shows: the slide, and whether every click item is out (a press lost or held up: not its end)
+    const cue = await evaluate(`(() => { const s = document.querySelector('#stage > section.scene.is-active'); return s ? { name: s.dataset.name, waiting: s.querySelectorAll('[data-reveal-step]:not(.is-revealed)').length } : {}; })()`).catch(() => ({}));
+    const still = cue.name;
     const layout = await evaluate(LAYOUT).catch(e => ({ found: ['layout check failed: ' + e.message] }));
     const fileName = String(index + 1).padStart(2, '0') + '-' + slide.name + '.png';
     const shot = await call('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(out, fileName), Buffer.from(shot.result.data, 'base64'));
-    const row = { number: index + 1, name: slide.name, title: slide.title, screenshot: join(out, fileName), shown, stayed: still === slide.name, errors: errors.slice(before), layout: layout.found || [], words: layout.words };
+    const row = { number: index + 1, name: slide.name, title: slide.title, screenshot: join(out, fileName), shown, stayed: still === slide.name, settled, clicksWaiting: cue.waiting || 0, errors: errors.slice(before), layout: layout.found || [], words: layout.words };
     report.slides.push(row);
     if (!shown) report.problems.push(`slide ${slide.name}: could not be shown (#${slide.name})`);
+    // a picture of the wrong slide, or of one still moving, is no proof: these count as problems too
+    else if (!row.stayed) report.problems.push(`slide ${slide.name}: the picture shows slide "${still || 'none'}" (it moved on before the picture)`);
+    else if (!settled) report.problems.push(`slide ${slide.name}: still moving after ${settleSeconds} s (an animation or effect had not finished in the picture)`);
+    else if (row.clicksWaiting) report.problems.push(`slide ${slide.name}: ${row.clicksWaiting} click item(s) not shown in the picture (a click did not arrive)`);
     if (row.errors.length) report.problems.push(`slide ${slide.name}: script errors: ${row.errors.join(' | ')}`);
     row.layout.forEach(problem => report.problems.push(`slide ${slide.name}: ${problem}`));
   }
