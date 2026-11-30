@@ -7883,6 +7883,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "editor.importKept": "The file you chose while it saved ({names}) is added: Undo takes it out.",
+  "editor.importPickAgain": "The file you chose while it saved ({names}) could not be added: please choose it again.",
   "editor.fileUnconfirmedTitle": "Save into the file you chose before?",
   "editor.fileUnconfirmedNote": "Save writes into {file}, the file you chose earlier. This page has the same content, but it cannot tell whether {file} is its own file or another copy of it in another folder. Nothing was saved yet. Save into it, choose the file again, or save your work as a new file.",
   "editor.fileSaveIntoIt": "Save into that file",
@@ -10492,6 +10494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                               database, or use dataUrl when the browser could not save it
        caption                { text }  live captions (section 16)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
+       media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
   const sync = {
@@ -10614,6 +10617,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'break':
           breakTimers.apply(payload);
           break;
+        case 'media':   // a video or sound played, paused or moved in the presenter window
+          mediaSync.apply(payload);
+          break;
         case 'route':   // a talk version chosen in the other window
           talkRoutes.choose(payload.id || payload.name || '', true);
           break;
@@ -10670,6 +10676,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showAudienceWaiting(false);
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
   }
+
+  /* ---- A reload of the presenting window keeps the talk's place ----
+     The window you present from, when it is reloaded (F5, a crash of the page): the slide's click, where each video is and
+     whether it plays, and the break timers' end times are kept in this tab's session storage as the page goes, and put back
+     at start-up. So the videos and the break countdown go on (they do not start again) and the audience window, which is
+     told by the snapshot, keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
+  const talkResume = {
+    key() { return DECK_ID + '-deck.talkPlace'; },
+    /** As the page goes: the slide, click, media places and running break timers. */
+    save() {
+      const scene = currentScene();
+      if (sync.isAudience || !scene || editorIsOpen()) return;
+      try {
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), savedAt: Date.now() }));
+      } catch (e) { /* no session storage */ }
+    },
+    /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break): { step, media }, else null. */
+    take(index) {
+      let place = null;
+      try { place = parseJsonOr(sessionStorage.getItem(this.key()), null); sessionStorage.removeItem(this.key()); } catch (e) { return null; }
+      const scene = scenes[index];
+      if (sync.isAudience || !place || !scene || place.slide !== scene.dataset.name || !(Date.now() - place.savedAt < 1800000)) return null;
+      (Array.isArray(place.breaks) ? place.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from its end time)
+      const gone = Math.max(0, (Date.now() - place.savedAt) / 1000);
+      const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
+      const step = Math.max(0, Math.round(Number(place.step) || 0));
+      const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running ? { step, media } : null;
+    },
+  };
 
   /* ---- Numbers as people write them (the effects read their numbers from the slide's text) ----
      "12.5" and "12,5" (a decimal comma), "12,500" and "1.250.000" and "12 500" (thousands), "-5" and "−5", "€ 1,200",
@@ -12106,6 +12142,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     video.playRequested = false;
     try { video.currentTime = 0; } catch (e) { /* not loaded yet */ }
   }
+
+  /* ---- Video and sound follow the presenter live ----
+     A video or sound played, paused or moved in the presenter window (its own controls, a script) says so (message "media");
+     the audience window then plays, pauses or moves its copy the same way. Only the presenter window speaks. */
+  const mediaSync = {
+    /** Listens for play, pause and seek of the slides' videos and sounds (media events do not bubble: listened for on the way down). */
+    start() {
+      ['play', 'pause', 'seeked'].forEach(type => stage.addEventListener(type, event => this.changed(event.target), true));
+    },
+    /** The presenter window: tells the audience where this video or sound is and whether it plays (one message after a quick series of events). */
+    changed(video) {
+      if (sync.isAudience || !(video instanceof HTMLMediaElement) || !video.matches(MEDIA_PLAYED)) return;
+      const scene = video.closest('.scene');
+      if (!scene || !scene.classList.contains('is-active') || scene.classList.contains('is-leaving')) return;   // (only the slide on screen)
+      clearTimeout(video.mediaSyncTimer);
+      video.mediaSyncTimer = setTimeout(() => {
+        const index = Array.from(scene.querySelectorAll(MEDIA_PLAYED)).indexOf(video);
+        if (index >= 0 && scene.classList.contains('is-active')) sendToPeer('media', { slideName: scene.dataset.name, index, playing: !video.paused && !video.ended, time: video.currentTime || 0 });
+      }, 100);
+    },
+    /** The audience window: the same video or sound does what the presenter's did (a place off by under a second while it plays is left alone). */
+    apply(payload) {
+      const scene = currentScene();
+      if (!scene || scene.dataset.name !== payload.slideName || !Number.isFinite(payload.time)) return;
+      const video = scene.querySelectorAll(MEDIA_PLAYED)[payload.index];
+      if (!video) return;
+      const off = Math.abs((video.currentTime || 0) - payload.time);
+      if (off > (payload.playing ? 0.75 : 0.1)) { try { video.currentTime = Math.max(0, payload.time); } catch (e) { /* not loaded yet */ } }
+      video.playRequested = true;   // (a pause made in the presenter window stays: the next click does not start it again, updateVideos)
+      if (payload.playing && video.paused) {
+        const playing = video.play();
+        if (playing && playing.catch) playing.catch(() => { video.playRequested = false; });
+      } else if (!payload.playing && !video.paused) video.pause();
+    },
+  };
 
   /* ---- Agenda: buttons that jump to a chapter; Next at its end comes back to the agenda ----
      <button class="agenda-item" data-goto="slide name" data-until="last slide of the chapter">.
@@ -26914,7 +26985,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const accept = kind === 'other' ? '' : kind + '/*';
       editorCanvas.pickFile(accept, file => {
         if (accept && !String(file.type).startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
-        editorCanvas.readFile(file, dataUrl => this.replaceEverywhere(name, dataUrl));
+        editorCanvas.readFile(file, dataUrl => this.replaceEverywhere(name, dataUrl), { kind: 'replace-everywhere', name });
       });
     },
     /** Relink…: a file is chosen for a name the slides use that has no file; every place that names it shows the file (one undo step). */
@@ -26924,7 +26995,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const accept = kind ? kind + '/*' : 'image/*,video/*,audio/*';
       editorCanvas.pickFile(accept, file => {
         if (kind && !String(file.type).startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
-        editorCanvas.readFile(file, dataUrl => this.relink(name, dataUrl));
+        editorCanvas.readFile(file, dataUrl => this.relink(name, dataUrl), { kind: 'relink', name });
       });
     },
     /** The file is kept under the missing name itself, so every reference (slides, logo, layouts of + Slide) is whole again with no markup changed. */
@@ -26958,6 +27029,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return count;
       });
       showToast(ui('media.replaced', { name, count: places }));
+    },
+  };
+  /* ---- A file chosen while a Save runs ----
+     A picture or video that finishes loading while a Save writes is not lost when that Save reloads the page: it is kept in
+     this tab's session storage (it survives the reload, and only this tab sees it) and put where it was meant after the reload
+     (editorCanvas.replayImport), one undo step. A file too big for the storage is only named: the person chooses it again. */
+  const editorHeldImports = {
+    key() { return DECK_ID + '-editor.heldImports'; },
+    list() { try { const list = parseJsonOr(sessionStorage.getItem(this.key()), []); return Array.isArray(list) ? list : []; } catch (e) { return []; } },
+    /** Keeps a finished file for after the reload (`replay` says where it goes; without it, or when it does not fit, only its name). */
+    hold(replay, fileName, dataUrl) {
+      const list = this.list();
+      const save = entry => { try { sessionStorage.setItem(this.key(), JSON.stringify(list.concat([entry]))); return true; } catch (e) { return false; } };
+      if (replay && save(Object.assign({}, replay, { fileName, dataUrl }))) return;
+      save({ fileName, lost: true });   // (too big for the storage: only the name is kept, to ask for it again)
+    },
+    /** After the reload: puts the held files in place (when `apply`), and gives the sentence to add to the Saved message ('' for none). */
+    afterReload(apply) {
+      const list = this.list();
+      try { sessionStorage.removeItem(this.key()); } catch (e) { /* no session storage */ }
+      const kept = [], again = [];
+      list.forEach(entry => {
+        const done = apply && !entry.lost && runSafely('file chosen while saving', () => editorCanvas.replayImport(entry), false);
+        (done ? kept : again).push(entry.fileName || '');
+      });
+      return [kept.length ? ui('editor.importKept', { names: kept.join(', ') }) : '', again.length ? ui('editor.importPickAgain', { names: again.join(', ') }) : ''].filter(Boolean).join(' ');
     },
   };
   /* ===========================================================================
@@ -27578,25 +27675,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         layout, same way of appearing), one undo step. */
     fillPlaceholder(placeholder) {
       if (!placeholder || this.locked()) return;
-      this.pickFile('image/*', file => this.readFile(file, dataUrl => {
-        editor.nextLabel = ui('editor.historyPicture');
-        this.change(() => {
-          const assets = editor.modelAssets();
-          const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
-          writeAssetsOf(editor.model, assets);
-          const frame = document.createElement('div');
-          frame.className = Array.from(placeholder.classList).filter(name => name !== 'image-placeholder').concat('image-frame').join(' ');
-          if (placeholder.getAttribute('style')) frame.setAttribute('style', placeholder.getAttribute('style'));
-          Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name)) frame.setAttribute(attribute.name, attribute.value); });
-          frame.innerHTML = '<img alt="">';
-          frame.firstChild.setAttribute('alt', file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
-          frame.firstChild.setAttribute('data-asset', name);
-          frame.firstChild.setAttribute('src', dataUrl);
-          placeholder.replaceWith(frame);
-          this.selected = frame;
-        }, { rerender: true });
-        editor.nextLabel = null;
-      }));
+      const replay = { kind: 'placeholder', slide: editor.selected.getAttribute('data-name'), tag: '.image-placeholder', index: Array.from(this.scene.querySelectorAll('.image-placeholder')).indexOf(placeholder) };
+      this.pickFile('image/*', file => this.readFile(file, dataUrl => this.useForPlaceholder(placeholder, file, dataUrl), replay));
+    },
+    /** The chosen picture takes the placeholder's place (one undo step). */
+    useForPlaceholder(placeholder, file, dataUrl) {
+      editor.nextLabel = ui('editor.historyPicture');
+      this.change(() => {
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
+        writeAssetsOf(editor.model, assets);
+        const frame = document.createElement('div');
+        frame.className = Array.from(placeholder.classList).filter(name => name !== 'image-placeholder').concat('image-frame').join(' ');
+        if (placeholder.getAttribute('style')) frame.setAttribute('style', placeholder.getAttribute('style'));
+        Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name)) frame.setAttribute(attribute.name, attribute.value); });
+        frame.innerHTML = '<img alt="">';
+        frame.firstChild.setAttribute('alt', file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
+        frame.firstChild.setAttribute('data-asset', name);
+        frame.firstChild.setAttribute('src', dataUrl);
+        placeholder.replaceWith(frame);
+        this.selected = frame;
+      }, { rerender: true });
+      editor.nextLabel = null;
     },
     onDoubleClick(event) {
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
@@ -29144,16 +29244,52 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       picker.addEventListener('change', () => { if (picker.files[0]) onFile(picker.files[0]); });
       picker.click();
     },
-    /** A chosen file becomes a data URL in the ASSETS block of the model; the element names it. */
-    readFile(file, onDataUrl) {
+    /** A chosen file becomes a data URL in the ASSETS block of the model; the element names it. `replay` ({ kind, slide, ... },
+        see replayImport) says where it goes: a file that finishes while a Save reloads the page is kept and put there after it. */
+    readFile(file, onDataUrl, replay) {
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const reader = new FileReader();
-      reader.onload = () => editor.whenModelFree().then(free => { if (free) onDataUrl(reader.result); });   // (not while a save writes)
+      reader.onload = () => editor.whenModelFree().then(free => {   // (not while a save writes)
+        if (free) onDataUrl(reader.result);
+        else editorHeldImports.hold(replay, file.name, reader.result);   // the page reloads: kept for after it
+      });
       reader.readAsDataURL(file);
+    },
+    /** A file held over a Save's reload ({ kind, slide, fileName, dataUrl, ... }, editorHeldImports) goes where it was meant, one undo
+        step. False when that place is gone (the slide, the picture or the file's name changed): the person picks it again. */
+    replayImport(entry) {
+      const slide = entry.slide ? editor.modelScenes().find(scene => scene.getAttribute('data-name') === entry.slide) : null;
+      if (entry.slide) {
+        if (!slide) return false;
+        if (editor.selected !== slide) editor.select(slide);
+      }
+      const file = { name: entry.fileName }, dataUrl = entry.dataUrl;
+      const places = entry.tag ? Array.from(this.scene ? this.scene.querySelectorAll(entry.tag) : []) : [];
+      const target = places[entry.index];
+      switch (entry.kind) {
+        case 'replace-everywhere': if (!hasOwn(editor.modelAssets(), entry.name)) return false; mediaInventory.replaceEverywhere(entry.name, dataUrl); return true;
+        case 'relink': mediaInventory.relink(entry.name, dataUrl); return true;
+        case 'replace-media': if (!target || (target.getAttribute('data-asset') || '') !== entry.asset) return false; this.useReplacementMedia(target, file, dataUrl); return true;
+        case 'logo': if (!editor.modelStage().querySelector(':scope > .logo img')) return false; this.useLogoFile(dataUrl); return true;
+        case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl); return true;
+        case 'insert-media': this.insertMediaFile(entry.media, file, dataUrl, () => this.newBlock(entry.media)); return true;
+        case 'background': editorTools.setBackgroundPicture(editor.selected, dataUrl); return true;
+        case 'paste': editorTools.pasteImageData(file, dataUrl); return true;
+        default: return false;
+      }
+    },
+    /** The replay of a media element on the slide: which one it is among its kind (a picture: img) and what it shows now. */
+    mediaReplay(media) {
+      const tag = media.tagName.toLowerCase();
+      return { kind: 'replace-media', slide: editor.selected.getAttribute('data-name'), tag, index: Array.from(this.scene.querySelectorAll(tag)).indexOf(media), asset: media.getAttribute('data-asset') || '' };
     },
     replaceMedia(media, file) {
       if (!media) return;
-      this.readFile(file, dataUrl => this.change(() => {
+      this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl), this.mediaReplay(media));
+    },
+    /** The new file becomes the picture or video of `media` (one undo step). */
+    useReplacementMedia(media, file, dataUrl) {
+      this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
         writeAssetsOf(editor.model, assets);
@@ -29161,16 +29297,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         media.setAttribute('src', dataUrl);
         media.removeAttribute('data-asset-poster');   // the old video's still picture would not match
         media.removeAttribute('poster');
-      }, { rerender: true }));
+      }, { rerender: true });
     },
     replaceLogo(file) {
-      this.readFile(file, dataUrl => editor.edit(() => {
+      this.readFile(file, dataUrl => this.useLogoFile(dataUrl), { kind: 'logo' });
+    },
+    useLogoFile(dataUrl) {
+      editor.edit(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, 'logo');
         writeAssetsOf(editor.model, assets);
         const logo = editor.modelStage().querySelector(':scope > .logo img');
         if (logo) { logo.setAttribute('data-asset', name); logo.removeAttribute('src'); }
-      }, { node: editor.modelStage().querySelector(':scope > .logo') }));
+      }, { node: editor.modelStage().querySelector(':scope > .logo') });
     },
 
     /* ---- Insert a block ---- */
@@ -29402,6 +29541,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Where a new or pasted block goes after: a cell or row of a table means the table (a block never goes inside it). */
     layoutAnchorOf(element) { return (element && element.closest('table.data-table')) || element; },
+    /** A new block of `kind` in the model, placed after the selected element (or freely at `at`); null when there is no such block. */
+    newBlock(kind, at) {
+      const html = this.blockHtml(kind, at);
+      if (!html) return null;
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const block = template.content.firstElementChild;
+      const isFree = block.classList.contains('is-free');   // --x / --y count from the slide itself
+      const anchor = isFree ? null : this.insertAnchor();
+      return this.placeBlock(block, anchor);
+    },
+    /** A new video or sound block holding the chosen file (one undo step). */
+    insertMediaFile(kind, file, dataUrl, place) {
+      this.change(() => {
+        const block = place();
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + kind);
+        writeAssetsOf(editor.model, assets);
+        if (kind === 'sound') { const label = block.querySelector('.sound-name'); if (label) label.textContent = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '); }
+        const video = block.querySelector('video, audio');
+        video.setAttribute('data-asset', name);
+        video.setAttribute('src', dataUrl);
+        this.selected = block;
+      }, { rerender: true });
+    },
     /** Inserts a block; `at` (slide pixels) places a text box or shape there. A new text box gets the keyboard, its text selected. */
     insertBlock(kind, at) {
       if (this.locked()) return;
@@ -29409,29 +29573,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (kind === 'image' && this.selected && this.selected.matches('.image-placeholder')) { this.fillPlaceholder(this.selected); return; }   // (a placeholder selected: the picture goes there)
       const free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind) || kind === 'icon-art';   // placed freely: on the slide itself
       if (!free && editorLayers.refusesInto(this.insertAnchor(), false)) return;
-      const place = () => {
-        const html = this.blockHtml(kind, at);
-        if (!html) return null;
-        const template = document.createElement('template');
-        template.innerHTML = html;
-        const block = template.content.firstElementChild;
-        const isFree = block.classList.contains('is-free');   // --x / --y count from the slide itself
-        const anchor = isFree ? null : this.insertAnchor();
-        return this.placeBlock(block, anchor);
-      };
+      const place = () => this.newBlock(kind, at);
       if (kind === 'video' || kind === 'sound') {
         showToast(ui(kind === 'video' ? 'editor.chooseVideo' : 'editor.chooseSound'));   // (the file chooser comes next: say what to choose)
-        this.pickFile(kind === 'video' ? 'video/mp4,video/webm' : 'audio/*', file => this.readFile(file, dataUrl => this.change(() => {
-          const block = place();
-          const assets = editor.modelAssets();
-          const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + kind);
-          writeAssetsOf(editor.model, assets);
-          if (kind === 'sound') { const label = block.querySelector('.sound-name'); if (label) label.textContent = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '); }
-          const video = block.querySelector('video, audio');
-          video.setAttribute('data-asset', name);
-          video.setAttribute('src', dataUrl);
-          this.selected = block;
-        }, { rerender: true })));
+        this.pickFile(kind === 'video' ? 'video/mp4,video/webm' : 'audio/*', file => this.readFile(file, dataUrl => this.insertMediaFile(kind, file, dataUrl, place),
+          { kind: 'insert-media', slide: editor.selected.getAttribute('data-name'), media: kind }));
         return;
       }
       this.change(() => {
@@ -31948,6 +32094,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return true;
     },
 
+    /** The chosen picture becomes the slide's background (one undo step). */
+    setBackgroundPicture(scene, dataUrl) {
+      editor.edit(() => {
+        const assets = editor.modelAssets();
+        scene.setAttribute('data-asset-background', addAsset(assets, dataUrl, scene.getAttribute('data-name') + '-background'));
+        writeAssetsOf(editor.model, assets);
+      }, { node: scene });
+    },
+
     /* ---- Buttons ---- */
     runAction(action, button) {
       const element = editorCanvas.selected;
@@ -32019,11 +32174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         },
         'to-back': () => { if (!editorLayers.refuses([element])) editorCanvas.change(() => { element.style.zIndex = -1; }); },   // behind the slide's own content (the slide isolates its layers, css/05)
         'background-colour-off': () => editor.edit(() => { scene.style.backgroundColor = ''; if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene }),
-        'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => editor.edit(() => {
-          const assets = editor.modelAssets();
-          scene.setAttribute('data-asset-background', addAsset(assets, dataUrl, scene.getAttribute('data-name') + '-background'));
-          writeAssetsOf(editor.model, assets);
-        }, { node: scene }))),
+        'background-image': () => editorCanvas.pickFile('image/*', file => editorCanvas.readFile(file, dataUrl => this.setBackgroundPicture(scene, dataUrl), { kind: 'background', slide: scene.getAttribute('data-name') })),
         'background-image-off': () => editor.edit(() => {
           scene.removeAttribute('data-asset-background');
           scene.style.removeProperty('--background-dim');
@@ -32259,7 +32410,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block. */
     pasteImage(file) {
       if (editorCanvas.locked() || editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
-      editorCanvas.readFile(file, dataUrl => this.pasteChange(() => {
+      editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
+    },
+    /** The pasted picture becomes a new image block (one undo step "Paste"). */
+    pasteImageData(file, dataUrl) {
+      this.pasteChange(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-pasted');
         writeAssetsOf(editor.model, assets);
@@ -32273,7 +32428,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (anchor && anchor.parentElement === editorCanvas.scene) anchor = null;
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
-      }));
+      });
     },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {
@@ -40584,6 +40739,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     buildChapterBar();
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
+    mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
+    window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     if (sync.isAudience) setUpAudienceWindow();
 
     keepScreenAwake();
@@ -40597,7 +40754,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     customCode.start();            // your own scripts give their hooks (section 16b; ?safe=1: off)
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
-    goToSlide(slideIndexFromHash());
+    const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
+    goToSlide(firstIndex, false, keptPlace || undefined);
     boothMode.setUp();             // ?booth=20 starts it at once
     reopenEditorAfterSave();
     // turn on the logo transition only after the first paint
@@ -40618,6 +40776,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       finishSaveAfterReload(reopen);
       return;
     }
+    try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) readDrafts().then(drafts => { if (drafts.length) showToast(ui('editor.draftWaiting')); });
   }
 
@@ -40630,7 +40789,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
       // as a draft of this page (it asks to bring it back), so nothing seems lost
       await editor.open(reopen.slide);
-      showToast(ui('editor.savedOtherFile'));
+      showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
       return;
     }
     try { sessionStorage.setItem(DECK_ID + '-deck.fileBound', reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
@@ -40645,7 +40804,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       await editorDrafts.remove(reopen.draftKey);
     }
     await editor.open(reopen.slide);
-    showToast(ui('editor.saved', { file: currentFileName() }));
+    showToast([ui('editor.saved', { file: currentFileName() }), editorHeldImports.afterReload(true)].filter(Boolean).join(' '));   // (a file chosen while it saved goes in now)
   }
 
   init();
