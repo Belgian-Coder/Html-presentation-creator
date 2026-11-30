@@ -4517,7 +4517,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; }
 .editor .film-item .editor-thumb { display: block; }
 .editor .film-item .editor-thumb-stage { display: block; }
-.editor .film-item .film-number { font-size: .78rem; color: var(--color-text-muted); }
+.editor .film-item .film-number { font-size: .85rem; color: var(--color-text-muted); }   /* (13.6 px: the touch audit wants 13 px or more) */
 .editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
 .editor .film-item.is-selected .film-number { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
 .editor .film-item.is-skipped .editor-thumb { opacity: .4; }
@@ -18595,16 +18595,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const data = parseJsonOr(element && element.getAttribute('data-routes'), []);
       if (!Array.isArray(data)) return [];
       const seen = new Set(), taken = new Set();
-      const routes = data.filter(route => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(route => ({
+      const routes = data.map((route, source) => ({ route, source })).filter(({ route }) => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(({ route, source }) => ({
+        source,   // (its place in the written list: editorRoutes.writeIds finds its entry by it)
         written: typeof route.id === 'string' ? route.id.trim() : '',
+        full: route.name.trim().toLowerCase(),   // (the whole name decides which versions are the same one, not its first 60 letters)
         name: route.name.trim().slice(0, 60), slides: route.slides.filter(name => typeof name === 'string'), order: route.order === true,
         minutes: Number.isFinite(route.minutes) && route.minutes > 0 ? Math.min(600, route.minutes) : 0,
-      })).filter(route => !seen.has(route.name.toLowerCase()) && seen.add(route.name.toLowerCase()));
-      routes.forEach(route => {
-        const own = /^[\w-]{1,32}$/.test(route.written) && !taken.has(route.written.toLowerCase());
-        route.id = own ? route.written : this.makeId(route.name, taken);
-        taken.add(route.id.toLowerCase());
+      })).filter(route => !seen.has(route.full) && seen.add(route.full));
+      routes.forEach(route => {   // (the ids written come first, so an id made for another version never takes one that is written)
+        if (/^[\w-]{1,32}$/.test(route.written) && !taken.has(route.written.toLowerCase())) { route.id = route.written; taken.add(route.id.toLowerCase()); }
+      });
+      routes.forEach(route => {   // (made from the whole name: two long names with the same beginning get different codes)
+        if (!route.id) { route.id = this.makeId(route.full, taken); taken.add(route.id.toLowerCase()); }
         delete route.written;
+        delete route.full;
       });
       return routes;
     },
@@ -20445,6 +20449,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     };
     const end = Array.from(stageElement.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
     const byName = new Map(all.map(scene => [scene.getAttribute('data-name'), scene]));
+    // the line breaks between the slides go too: the kept ones come back each on its own lines, the end marker on its own line
+    const nodes = Array.from(stageElement.childNodes), firstAt = all.length ? nodes.indexOf(bannerOf(all[0]) || all[0]) : -1;
+    const spaces = firstAt < 0 ? [] : nodes.slice(firstAt, end ? nodes.indexOf(end) : undefined).filter(node => node.nodeType === Node.TEXT_NODE && !node.textContent.trim());
+    spaces.forEach(node => node.remove());
     all.forEach(scene => {
       if (keep.has(scene.getAttribute('data-name'))) return;
       const banner = bannerOf(scene);
@@ -20455,9 +20463,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = byName.get(name);
       if (!scene) return;
       const banner = bannerOf(scene);
-      if (banner) stageElement.insertBefore(banner, end);
+      stageElement.insertBefore(copy.createTextNode('\n\n  '), end);
+      if (banner) { stageElement.insertBefore(banner, end); stageElement.insertBefore(copy.createTextNode('\n  '), end); }
       stageElement.insertBefore(scene, end);
     });
+    if (end) stageElement.insertBefore(copy.createTextNode('\n  '), end);
     let cut = 0;
     stageElement.querySelectorAll('[data-goto], [data-until]').forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
       const target = node.getAttribute(attribute);
@@ -22981,11 +22991,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     writeIds(deckElement) {
       const raw = parseJsonOr(deckElement.getAttribute('data-routes'), null);
       if (!Array.isArray(raw)) return;
-      const parsed = talkRoutes.parse(deckElement);
       let changed = false;
-      raw.forEach(entry => {
-        const route = entry && typeof entry.name === 'string' && parsed.find(item => item.name.toLowerCase() === entry.name.trim().toLowerCase());
-        if (route && entry.id !== route.id) { entry.id = route.id; changed = true; }
+      talkRoutes.parse(deckElement).forEach(route => {   // (each version's own entry, by its place: a long name or one that differs only in case cannot take another's id)
+        const entry = raw[route.source];
+        if (entry && entry.id !== route.id) { entry.id = route.id; changed = true; }
       });
       if (changed) deckElement.setAttribute('data-routes', JSON.stringify(raw.map(entry => (entry && entry.id ? Object.assign({ id: entry.id }, entry) : entry))));
     },
