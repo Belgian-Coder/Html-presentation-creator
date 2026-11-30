@@ -25500,10 +25500,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clean(text) {
       return String(text || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|`)/g, '').replace(/(^|\s)[*_]([^*_\s][^*_]*)[*_](?=\s|$|[.,;:!?])/g, '$1$2').replace(/\s+/g, ' ').trim();
     },
-    /** "42% fewer errors", "$1.2M saved", "3x faster", "12,5% faster", "-3% lower", "12 500 users" (a space as thousands sign): { text, prefix, value (as written),
+    /** "42% fewer errors", "$1.2M saved", "3x faster", "12,5% faster", ",5% faster" (a leading decimal sign), "-3% lower", "12 500 users" (a space as thousands sign): { text, prefix, value (as written),
         to, decimals, mark, group (read the way the slides read numbers: parseWrittenNumber), suffix, label }; else null. */
     numberOf(text) {
-      const found = /^([€$£¥]?)\s?([-\u2212]?\d(?:[\d.,]*\d)?(?:[ \u00a0\u202f]\d{3}(?!\d)(?:[.,]\d+)?)*)(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/u.exec(text);
+      const found = /^([€$£¥]?)\s?([-\u2212]?(?:\d(?:[\d.,]*\d)?(?:[ \u00a0\u202f]\d{3}(?!\d)(?:[.,]\d+)?)*|[.,]\d+))(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/u.exec(text);
       if (!found || !/\p{L}/u.test(found[4]) || found[4].length > 80) return null;
       const number = parseWrittenNumber(found[2]);
       if (!number.ok) return null;
@@ -25522,7 +25522,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const line = raw.trim();
         let found;
         // a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text: left out as a whole
-        if (fence) { if (line.startsWith(fence)) fence = ''; skipped++; return; }
+        // (it closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside the block is code)
+        if (fence) { if (new RegExp('^\\' + fence[0] + '{' + fence.length + ',}$').test(line)) fence = ''; skipped++; return; }
         if ((found = /^(`{3,}|~{3,})/.exec(line))) { fence = found[1]; skipped++; return; }
         if (comment) { if (line.includes('-->')) comment = false; skipped++; return; }
         if (line.startsWith('<!--') && !line.includes('-->')) { comment = true; skipped++; return; }
