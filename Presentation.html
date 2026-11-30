@@ -7822,6 +7822,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "editor.fileUnconfirmedTitle": "Save into the file you chose before?",
+  "editor.fileUnconfirmedNote": "Save writes into {file}, the file you chose earlier. This page has the same content, but it cannot tell whether {file} is its own file or another copy of it in another folder. Nothing was saved yet. Save into it, choose the file again, or save your work as a new file.",
+  "editor.fileSaveIntoIt": "Save into that file",
+  "editor.pickedSameContent": "{file} holds the same version as this page. It may be this page's own file, or another copy of it in another folder. Replace it with your work?",
+  "editor.saveStillWriting": "the save you cancelled is still being written; try again in a moment",
   "route.heading": "Talk version",
   "route.note": "Present a shorter or another version of the talk (made in the editor: All slides › Talk versions). Next and Back, the counter, the times, the presenter view and the print follow it; the other slides stay in the slide lists.",
   "route.label": "Version",
@@ -21729,20 +21734,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       window.addEventListener('pageshow', () => { this.gone = false; this.beat(); });   // (back from the back-forward cache: live again)
       document.addEventListener('visibilitychange', () => { this.beat(); if (!document.hidden) editor.keepOwnDraft(); });
     },
-    /** Is the page with this id open now? (This page: yes.) */
-    isOpen(page) {
+    /** Is the page with this id open now? (This page: yes.) `draftAt`: when that page last wrote its draft. A page that is frozen
+        (a background tab, a sleeping laptop) stops beating but may wake and write again: its mark ran out, yet a draft written
+        within the last few beats says it is still there. */
+    isOpen(page, draftAt) {
       if (page === EDITOR_PAGE) return true;
       try {
         const until = Number(localStorage.getItem(this.key(page)));
         if (until > Date.now()) return true;
+        if (until && Number.isFinite(draftAt) && Date.now() - draftAt < 3 * CONFIG.editor.liveBeatMs) return true;   // (frozen, not gone: the mark stays)
         if (until) localStorage.removeItem(this.key(page));   // (a page that crashed: its mark is cleaned up)
       } catch (error) { /* nothing */ }
       return false;
     },
-    /** Does the page that wrote this draft (the part of the key after ~) still run? */
-    ownerOpen(draftKeyText) {
+    /** Does the page that wrote this draft (the part of the key after ~) still run? `draft`: the stored draft, when read. */
+    ownerOpen(draftKeyText, draft) {
       const page = typeof draftKeyText === 'string' ? draftKeyText.split('~')[1] : '';
-      return !!page && this.isOpen(page);
+      return !!page && this.isOpen(page, draft && draft.at);
     },
   };
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
@@ -21751,9 +21759,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const found = [];
     for (const key of (await editorDrafts.keys()) || []) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
-      if (livePages.ownerOpen(key) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
       const draft = await editorDrafts.get(key);
       if (!draft || typeof draft.html !== 'string') continue;
+      if (livePages.ownerOpen(key, draft) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
       if (key === 'draft' && draft.base !== fileFingerprint()) continue;   // (the old shared draft: only when it is of this version)
       found.push({ key, draft });
     }
@@ -21807,8 +21815,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!shared || (shared.base !== fileFingerprint() && !(shared.at > oldest))) await editorDrafts.remove(key);
         continue;
       }
-      if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey() || livePages.ownerOpen(key)) continue;
+      if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey()) continue;
       const draft = await editorDrafts.get(key);
+      if (livePages.ownerOpen(key, draft)) continue;
       if (!draft || !(draft.at > oldest)) await editorDrafts.remove(key);
     }
   }
@@ -22965,7 +22974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { key, draft } = drafts[0];
       const choice = await askAboutDraft(formatClockTime(new Date(draft.at)), drafts.length - 1);
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
-      if (choice !== 'restore') { this.declinedDrafts = drafts.map(old => old.key); return; }
+      if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
       this.model = new DOMParser().parseFromString(draft.html, 'text/html');
       this.dirty = true;
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
@@ -22974,7 +22983,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
       this.wroteDraft = true;
       livePages.start();
-      this.declinedDrafts = drafts.slice(1).map(old => old.key);   // (the older ones stay for later; they go with the next draft this page writes)
+      this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
@@ -23165,11 +23174,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const kept = await editorDrafts.get(draftKey());
       if (kept === undefined && this.dirty && !this.draftPending && !(this.draftWrites > 0) && !editorStorage.stalledAt) this.flushDraft();
     },
-    /** The drafts that were offered and not taken ("Not now") are older than the work this page now keeps: removed. */
-    dropDeclinedDrafts() {
-      const keys = this.declinedDrafts;
+    /** The older drafts that were only counted when this page took the newest one are older than the work it keeps now: removed,
+        except one whose tab is open or has written it again since (its own time differs from the one seen). */
+    async dropDeclinedDrafts() {
+      const list = this.declinedDrafts;
       this.declinedDrafts = null;
-      if (keys) keys.filter(key => key !== draftKey() && !livePages.ownerOpen(key)).forEach(key => editorDrafts.remove(key));
+      if (!list) return;
+      for (const { key, at } of list) {
+        if (key === draftKey()) continue;
+        const draft = await editorDrafts.get(key);
+        if (draft && draft.at === at && !livePages.ownerOpen(key, draft)) await editorDrafts.remove(key);
+      }
     },
     /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
     draftWritten(ok) {
@@ -23275,10 +23290,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         await writable.close();
       })();
       write.catch(() => {});   // (a write that fails after Cancel is of no interest)
+      const settled = write.then(() => {}, () => {});
       let cancel;
       const cancelled = new Promise((resolve, reject) => {
         cancel = () => {
           gaveUp = true;
+          this.lateWrite = settled;   // the file stays locked: the next save waits until this write is over (runSave)
+          settled.then(() => { if (this.lateWrite === settled) this.lateWrite = null; });
           (this.cancelledWrites || (this.cancelledWrites = new Set())).add(mark);   // (it may still land: until the browser says it was dropped, that file text is ours)
           if (writable) this.abortWrite(writable, mark);
           reject(new Error(ui('editor.saveCancelled')));
@@ -23288,6 +23306,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const timer = setTimeout(() => this.showSaveStalled(cancel), CONFIG.editor.saveStallMs);
       try {
         await Promise.race([write, cancelled]);
+      } finally {
+        clearTimeout(timer);
+        this.hideSaveStalled();
+      }
+    },
+    /** The next save waits for a write that was cancelled but is not over (it can still land); "Still saving… Cancel" if that takes long. */
+    async waitForLateWrite() {
+      if (!this.lateWrite) return;
+      let giveUp;
+      const gave = new Promise((resolve, reject) => { giveUp = () => reject(new Error(ui('editor.saveStillWriting'))); });
+      gave.catch(() => {});
+      const timer = setTimeout(() => this.showSaveStalled(giveUp), CONFIG.editor.saveStallMs);
+      try {
+        await Promise.race([this.lateWrite, gave]);
       } finally {
         clearTimeout(timer);
         this.hideSaveStalled();
@@ -23327,6 +23359,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.reloading) return;   // (the save before is reopening the page)
         this.blockEdits(true);
         try {
+          await this.waitForLateWrite();
           await work();
         } catch (error) {
           showToast(ui('editor.saveFailed', { error: error.message }));
@@ -23336,6 +23369,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       this.saveQueue = (this.saveQueue || Promise.resolve()).then(run);
       return this.saveQueue;
+    },
+    /** Resolves true when the work may change (no save runs); false when the page is reloading after a save. Media that finished
+        loading during a save waits here, so nothing changes between what is written and what the reloaded page shows. */
+    async whenModelFree() {
+      while (this.saving) { await (this.saveQueue || Promise.resolve()); if (this.reloading) return false; }
+      return !this.reloading;
     },
     /** While a save runs: no key, click, paste or drop reaches the editor (the page reloads after it, or it is back at once). */
     blockEdits(on) {
@@ -23369,6 +23408,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const check = handle ? await this.fileCheck(handle) : 'none';
       if (check === 'changed') { this.askWhereToSave(handle); return; }   // not the version this page shows: you choose
       if (check === 'none') handle = null;   // remembered for another file, or gone
+      if (handle && !this.handleBound(handle)) { this.askWhereToSave(handle, true); return; }   // same content is not proof: which copy is it? you say so once per tab
       if (!handle) {
         // the save window opens straight from the click (a question first would use up the browser's permission)
         showToast(ui('editor.pickThisFile', { file: currentFileName() }));
@@ -23389,8 +23429,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const text = await this.readHandle(handle);
       if (text === null || !text.trim()) { await this.saveCopyInto(handle); return; }
-      if (!(await this.isThisPage(text)) && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
+      // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
+      const identical = await this.isThisPage(text);
+      const remembered = this.fileHandle || await editorFiles.get('file');
+      const known = identical && !!remembered && await this.isSameEntry(handle, remembered);
+      if (!known && !askToConfirm(ui(identical ? 'editor.pickedSameContent' : 'editor.pickedOtherContent', { file: handle.name }))) return;
       await this.saveInto(handle);
+    },
+    /** Whether two file handles are the same file on disk (identity by handle, not by content). */
+    async isSameEntry(handle, other) {
+      try { return !!(await handle.isSameEntry(other)); } catch (error) { return false; }
+    },
+    /** Whether Save may write into `handle` without asking: it was written in this session, or this page is the file
+        that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
+    handleBound(handle) {
+      if (this.fileHandle === handle) return true;
+      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(DECK_ID + '-deck.fileBound') === stamp; } catch (error) { return false; }
     },
     /** A new file with this file's name in another place: the work goes there as a separate presentation (its own deck
         id); this page's file stays as it is and is still the one Save writes to. */
@@ -23405,18 +23459,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
-    askWhereToSave(handle) {
-      const dialog = this.openDialog(ui('editor.fileChangedTitle'));
+    askWhereToSave(handle, unconfirmed) {
+      const dialog = this.openDialog(ui(unconfirmed ? 'editor.fileUnconfirmedTitle' : 'editor.fileChangedTitle'));
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
       note.className = 'editor-note';
       note.style.gridColumn = '1 / -1';
-      note.textContent = ui('editor.fileChangedNote', { file: currentFileName() });
+      note.textContent = ui(unconfirmed ? 'editor.fileUnconfirmedNote' : 'editor.fileChangedNote', { file: currentFileName() });
       const buttons = document.createElement('div');
       buttons.className = 'editor-buttons';
       buttons.style.gridColumn = '1 / -1';
-      [['pick', 'editor.fileChangedPick', () => this.runSave(() => this.pickAndSave())], ['overwrite', 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))],
+      [['pick', 'editor.fileChangedPick', () => this.runSave(() => this.pickAndSave())], ['overwrite', unconfirmed ? 'editor.fileSaveIntoIt' : 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))],
         ['save-as', 'editor.fileChangedSaveAs', () => this.saveAs()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.fileChoice = choice;
@@ -28380,7 +28434,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     readFile(file, onDataUrl) {
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const reader = new FileReader();
-      reader.onload = () => onDataUrl(reader.result);
+      reader.onload = () => editor.whenModelFree().then(free => { if (free) onDataUrl(reader.result); });   // (not while a save writes)
       reader.readAsDataURL(file);
     },
     replaceMedia(media, file) {
@@ -39755,6 +39809,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('editor.savedOtherFile'));
       return;
     }
+    try { sessionStorage.setItem(DECK_ID + '-deck.fileBound', reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     await imageSwaps.clearStore();
