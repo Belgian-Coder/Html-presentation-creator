@@ -4645,11 +4645,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
 .editor-bottom-bar .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; padding: 0; opacity: 1 !important; }
-.editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 8px 10px 12px; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
-.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; }
+.editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
+.editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
+.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; text-align: left; }
+.editor .film-item .film-caption { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.editor .film-item .film-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--color-text); }   /* (a short title under the picture; the whole one is in the button's name) */
 .editor .film-item .editor-thumb { display: block; }
 .editor .film-item .editor-thumb-stage { display: block; }
-.editor .film-item .film-number { font-size: .85rem; color: var(--color-text-muted); }   /* (13.6 px: the touch audit wants 13 px or more) */
+.editor .film-item .film-number { flex: none; font-size: .85rem; color: var(--color-text-muted); }   /* (13.6 px: the touch audit wants 13 px or more) */
 .editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
 .editor .film-item.is-selected .film-number { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
 .editor .film-item.is-skipped .editor-thumb { opacity: .4; }
@@ -25757,7 +25760,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="timeline-body"></div><div class="tl-readout" hidden></div>' +
         '</section>' +
         '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
-          '<div class="editor-filmstrip" role="list" data-ui-aria-label="editor.filmstrip"></div></div>' +
+          '<ul class="editor-filmstrip" role="list" data-ui-aria-label="editor.filmstrip"></ul></div>' +
         '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
           '<span class="editor-status" aria-live="polite"></span><span class="editor-file"></span>' +
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
@@ -26232,11 +26235,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.innerHTML = '';
       grid.classList.add('is-layouts');
       const pictures = new Map();   // layout button -> what its picture is made from, until it is built
+      let seq = 0;   // the tiles' first order (a search or Recent puts them in DOM order by rank, then by this)
       // one tile a layout: the layout itself is the Add button (its picture and name); ▶ Preview and ☆ Favourite are
       // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview)
       const add = (scene, name, label) => {
         const tile = document.createElement('div');
         tile.className = 'layout-tile';
+        tile.seq = seq++;
         const button = document.createElement('button');
         button.dataset.action = 'add-template';
         button.dataset.template = name;
@@ -26325,7 +26330,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
         buttons.forEach(button => { button.hidden = category !== 'all' && !layoutFinder.inTab(button, category); });
         layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches
-        buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) { tile.hidden = button.hidden; tile.style.order = button.style.order; } });   // (the tile is what the grid places)
+        buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)
+        layoutFinder.arrange(grid, buttons);   // (in the order shown: Tab and the arrows agree) and one Tab stop
         tabs.drawPick();
         grid.scrollTop = 0;   // (a tab starts at its top)
         scaleThumbnails(grid);
@@ -27056,6 +27062,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false"></button>');
         this.drawStar(button);
       });
+      this.rove(grid);   // (the Favourite buttons exist now)
       input.addEventListener('input', () => this.search(grid, input.value));
       input.addEventListener('keydown', event => this.onSearchKey(event, grid, input));
       // a tab clicked: the search ends (before the tab shows its layouts)
@@ -27071,6 +27078,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.toggle(grid, button);
       }, true);
       grid.addEventListener('keydown', event => this.onTileKey(event, grid));
+      grid.addEventListener('focusin', event => {   // a tile (or one of its buttons) took the focus: it is the current one
+        const tile = event.target.closest && event.target.closest('.layout-tile');
+        const button = tile && tile.querySelector(':scope > button[data-action="add-template"]');
+        if (button && grid.contains(button)) this.rove(grid, button);
+      });
     },
     /** The star of one layout: filled when it is a favourite. */
     drawStar(button) {
@@ -27149,8 +27161,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** At the end of addCategoryTabs' show(tab): Recent in the order used; a search shows only the best matches, best first. */
     filter(grid, buttons, tab) {
-      buttons.forEach(button => { button.style.order = ''; });
-      if (tab === 'recent') this.recent.forEach((name, index) => { const button = buttons.find(other => other.dataset.template === name); if (button) button.style.order = String(index + 1); });
+      buttons.forEach(button => { button.rank = 0; });
+      if (tab === 'recent') this.recent.forEach((name, index) => { const button = buttons.find(other => other.dataset.template === name); if (button) button.rank = index + 1; });
       const head = grid.querySelector('.layout-finder');
       const count = head && head.querySelector('.layout-find-count'), none = head && head.querySelector('.layout-find-none');
       const words = this.wordsOf(this.query).filter(word => !this.STOP_WORDS.has(word));
@@ -27164,16 +27176,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let shown = 0;
       buttons.forEach((button, index) => {
         button.hidden = !best || scores[index].matched < best;   // (only the layouts that fit the most words)
-        if (!button.hidden) { shown++; button.style.order = String(100 - scores[index].points); }
+        if (!button.hidden) { shown++; button.rank = 100 - scores[index].points; }
       });
       if (count) count.textContent = ui('editor.layoutFound', { count: shown });
       if (none) none.hidden = shown > 0;
       scaleThumbnails(grid);
     },
-    /** The layouts shown, in the order on screen (rows, then left to right). */
+    /** The layouts shown, in the order on screen (rows, then left to right): the tiles are in that order in the DOM (arrange). */
     shownTiles(grid) {
-      return Array.from(grid.querySelectorAll('button[data-action="add-template"]:not([hidden])')).map(button => [button, button.getBoundingClientRect()])
-        .sort((a, b) => (Math.abs(a[1].top - b[1].top) > 4 ? a[1].top - b[1].top : a[1].left - b[1].left)).map(item => item[0]);
+      return Array.from(grid.querySelectorAll('button[data-action="add-template"]:not([hidden])'));
+    },
+    /** Puts the tiles in the DOM in the order they are shown (Recent as used, a search best match first, else as listed), so Tab
+        and the arrows go the same way; only moves them when that order changed. */
+    arrange(grid, buttons) {
+      const tiles = buttons.map(button => button.parentElement).filter(tile => tile.matches('.layout-tile'));
+      const rankOf = tile => tile.querySelector(':scope > button[data-action="add-template"]').rank || 0;
+      const sorted = tiles.slice().sort((a, b) => rankOf(a) - rankOf(b) || a.seq - b.seq);
+      const now = Array.from(grid.children).filter(node => node.matches('.layout-tile'));
+      if (sorted.length !== now.length || sorted.some((tile, index) => tile !== now[index])) sorted.forEach(tile => grid.appendChild(tile));
+      grid.currentTile = null;   // (a new list: the way in is its first tile)
+      this.rove(grid);
+    },
+    /** One way into the tiles with Tab (roving tabindex): the current tile's Add, Preview and Favourite buttons are Tab stops, the
+        other tiles' are not (they are reached with the arrows, which move the current tile). */
+    rove(grid, preferred) {
+      const tiles = this.shownTiles(grid);
+      if (!tiles.length) return;
+      const current = tiles.includes(preferred) ? preferred : tiles.includes(grid.currentTile) ? grid.currentTile : tiles[0];
+      grid.currentTile = current;
+      grid.querySelectorAll('.layout-tile').forEach(tile => {
+        const on = tile.contains(current);
+        tile.querySelectorAll(':scope > button, :scope > .layout-tile-tools > button').forEach(button => { button.tabIndex = on ? 0 : -1; });
+      });
     },
     /** In the box: ↓ to the layouts, Enter adds the first one, Esc empties the box first. */
     onSearchKey(event, grid, input) {
@@ -27193,7 +27227,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** On a layout: arrows move (↑ from the top row: back to the box), Home/End, F makes it a favourite. */
     onTileKey(event, grid) {
-      const button = event.target.closest && event.target.closest('button[data-action="add-template"]');
+      const tile = event.target.closest && event.target.closest('.layout-tile');
+      const button = tile && tile.querySelector(':scope > button[data-action="add-template"]');   // (also from its Preview or Favourite button)
       if (!button || !grid.querySelector('.layout-finder') || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key.toLowerCase() === 'f' && !event.shiftKey) { event.preventDefault(); this.toggle(grid, button); return; }
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
@@ -42146,21 +42181,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.watch.unobserve(entry.target);
         this.mount(entry.target);
       }), { root: strip, rootMargin: '0px 240px' }) : null;
+      const cells = [];
       scenes.forEach((scene, index) => {
         const markup = scene.outerHTML;
         let line = this.kept.get(scene);
         live.add(scene);
         if (!line || line.markup !== markup || line.index !== index) {
+          // a list item holds a native button (no role changed): the number and a short title under the picture
+          const cell = document.createElement('li');
+          cell.className = 'film-cell';
           const item = document.createElement('button');
           item.type = 'button';
           item.className = 'film-item';
-          item.setAttribute('role', 'listitem');
           item.dataset.index = index;
-          item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
-          item.innerHTML = '<span class="film-number" aria-hidden="true">' + (index + 1) + '</span><span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span>';
-          line = { markup, index, item };
+          const title = scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+          item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true">' + (index + 1) + '</span><span class="film-title" aria-hidden="true"></span></span>';
+          item.querySelector('.film-title').textContent = title;
+          cell.appendChild(item);
+          line = { markup, index, item, cell };
           this.kept.set(scene, line);
         }
+        cells.push(line.cell);
         line.item.classList.toggle('is-selected', scene === editor.selected);
         line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
         if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
@@ -42168,20 +42210,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         items.push(line.item);
       });
       this.kept.forEach((line, scene) => { if (!live.has(scene)) { this.kept.delete(scene); this.pending.delete(line.item); } });
-      items.forEach((item, position) => { if (strip.children[position] !== item) strip.insertBefore(item, strip.children[position] || null); });
-      while (strip.children.length > items.length) strip.lastElementChild.remove();
+      cells.forEach((cell, position) => { if (strip.children[position] !== cell) strip.insertBefore(cell, strip.children[position] || null); });
+      while (strip.children.length > cells.length) strip.lastElementChild.remove();
       items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
       scaleThumbnails(strip);
-      if (!this.clicks) {   // (once: a tap opens that slide)
+      if (!this.clicks) {   // (once: a tap opens that slide; the arrows, Home and End move between the slides)
         this.clicks = true;
         strip.addEventListener('click', event => {
           const item = event.target.closest('.film-item');
           const scene = item && editor.modelScenes()[Number(item.dataset.index)];
           if (scene && scene !== editor.selected) editor.select(scene);
         });
+        strip.addEventListener('keydown', event => this.onKey(event, strip));
+        strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
       }
+      this.rove(strip, strip.contains(document.activeElement) ? document.activeElement.closest('.film-item') : null);
       const open = strip.querySelector('.is-selected');
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
+    },
+    /** One Tab stop for the whole row (roving tabindex): the slide with the focus, else the open slide, else the first. */
+    rove(strip, preferred) {
+      const items = Array.from(strip.querySelectorAll('.film-item'));
+      const current = items.includes(preferred) ? preferred : strip.querySelector('.film-item.is-selected') || items[0];
+      items.forEach(item => { item.tabIndex = item === current ? 0 : -1; });
+    },
+    /** ← → move to the neighbouring slide, Home and End to the first and the last (Enter or Space opens the one in focus: it is a button). */
+    onKey(event, strip) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const items = Array.from(strip.querySelectorAll('.film-item')), index = items.indexOf(event.target.closest('.film-item'));
+      if (index < 0) return;
+      const keys = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 };
+      if (!(event.key in keys)) return;
+      event.preventDefault();
+      const next = items[Math.max(0, Math.min(items.length - 1, keys[event.key]))];
+      if (next && next !== items[index]) { next.focus(); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     },
     /** A slide's picture is built when its place in the row comes near the screen (a long talk builds a few, not all). */
     mount(item) {
