@@ -8145,6 +8145,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
   "chart.negativeNotShown": "negative: not shown",
+  "linkmap.badPair": "the chapter ends before it starts",
+  "linkmap.summaryPair": "{count} chapters end before they start",
+  "editor.captionsOldTitle": "The old clip has captions",
+  "editor.captionsOldNote": "The captions belong to the clip you are replacing, so they would show the old words over the new clip. Keep them, choose the new clip's captions, or remove them. The clip and its captions change in one step: Undo brings both back.",
+  "editor.captionsOldKeep": "Keep the old captions",
+  "editor.captionsOldNew": "Choose new captions…",
+  "editor.captionsOldClear": "Remove the captions",
   "editor.checkNegative": "\"{label}\" is a negative number: a pie, ring, funnel or waffle shows parts of a whole, so it is left out of the drawing. Use a bar or line chart for numbers below zero.",
   "editor.checkGroupNegative": "{count} negative numbers in a part-to-whole chart: left out of the drawing",
   "editor.saveBusyTitle": "Another tab is saving this file",
@@ -12600,7 +12607,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         resetVideo(video);
       }
     });
-    runSafely('captions', () => mediaCaptions.refresh(scene));   // (the CC button and the caption box follow the slide on screen, section 7)
+    runSafely('captions', () => mediaCaptions.refresh(scene, step));   // (the CC button and the caption box follow the slide on screen, section 7)
   }
 
   function resetVideo(video) {
@@ -12657,6 +12664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     MAX_BYTES: 2097152,       // the biggest caption file the editor takes (2 MB)
     on: false,                // shown on the slides that have captions
     scene: null,              // the slide on screen
+    step: 0,                  // the click the slide on screen is at (updateVideos)
     timer: 0,                 // the interval that follows the video while the captions are shown
     shown: '',                // the words in the box now
     cache: new Map(),         // data: URL -> its cues (a file is read once)
@@ -12770,7 +12778,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.update();
     },
     /** A slide came on or took a click: this is the slide the captions follow now. */
-    refresh(scene) {
+    refresh(scene, step) {
+      if (Number.isFinite(step)) this.step = step;   // (the click the slide is at: a clip waiting for a later click shows no words yet)
       if (scene && scene.classList.contains('is-active') && !scene.classList.contains('is-leaving')) this.scene = scene;
       else if (scene === this.scene) this.scene = null;
       this.update();
@@ -12789,6 +12798,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.scene || !this.scene.isConnected) { this.update(); return; }
       const words = [];
       this.captioned(this.scene).forEach(media => {
+        if (this.step < playStepOf(media)) return;   // (it waits for a later click: its words stay hidden, as its picture does; a started clip that is paused keeps its words)
         const now = media.currentTime || 0;
         this.cuesOf(media).forEach(cue => { if (now >= cue.start && now < cue.end && !words.includes(cue.text)) words.push(cue.text); });
       });
@@ -12843,13 +12853,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (target < 0) { showToast(ui('components.agendaMissing', { name: item.getAttribute('data-goto') })); return; }
       if (target === state.currentIndex) return;   // (already there: no way back to keep)
       const until = scenes.findIndex(scene => scene.dataset.name === item.getAttribute('data-until'));
+      // the chapter runs from its first slide to its last in the talk being presented (a version's own order: talkPosition); an end before the start is a chapter of one slide
       // a way back inside another one (a link in a chapter): the outer one is kept, for after this one
-      this.returnTo = { agendaIndex: state.currentIndex, firstIndex: target, untilIndex: until >= target ? until : target, outer: this.returnTo };
+      this.returnTo = { agendaIndex: state.currentIndex, firstIndex: target, untilIndex: until >= 0 && talkPosition(until) >= talkPosition(target) ? until : target, outer: this.returnTo };
       goToSlide(target);
     },
     /** A slide outside the chapter (Back, Home, the chapter list ...) forgets the way back. */
     followSlide(index) {
-      if (this.returnTo && (index < this.returnTo.firstIndex || index > this.returnTo.untilIndex)) this.returnTo = null;
+      if (this.returnTo && !this.inChapter(index)) this.returnTo = null;
     },
     /** Next on the last slide of a chapter opened from the agenda: back to the agenda (true when it did). */
     takeNext() {
@@ -12873,14 +12884,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     nextIndex() {
       return this.atChapterEnd() ? this.returnTo.agendaIndex : -1;
     },
+    /** Whether slide `index` lies in the chapter, from its first slide to its last in the order of the talk being presented (the chosen version's, else the file's). */
+    inChapter(index) {
+      const { firstIndex, untilIndex } = this.returnTo;
+      return index === firstIndex || index === untilIndex || (talkPosition(index) >= talkPosition(firstIndex) && talkPosition(index) <= talkPosition(untilIndex));
+    },
     /** On the last slide of such a chapter, or on the last one Next reaches in it (its later slides skipped). */
     atChapterEnd() {
       if (!this.returnTo) return false;
-      const index = state.currentIndex, { firstIndex, untilIndex } = this.returnTo;
+      const index = state.currentIndex, { untilIndex } = this.returnTo;
       if (index === untilIndex) return true;
-      if (index < firstIndex || index > untilIndex) return false;
+      if (!this.inChapter(index)) return false;
       const next = nextSlideIndex(index);
-      return next < 0 || next > untilIndex;
+      return next < 0 || !this.inChapter(next);
     },
     /** The presenter view's cue on the last slide of such a chapter. */
     cue() {
@@ -13293,6 +13309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        step(element, step, scene, info)  a click of the slide (also right after enter: step 0, or its last after Back)
        leave(element, scene)             the slide goes: stop timers, back to the start
        still(element)                    a still copy (preview, Slides drawer, print, editor thumbnails): the end state
+       first(element)                    optional: the same copy at its start, before the first click (Save slides as pictures › At the start)
        message(element, data)            data the same element sent with effectSend(element, data) in the other window
                                          (a drag, a scratch: what only one window saw)
        canvasDrawing: true               the editor's canvas shows the drawing its build makes (as in the thumbnails), never
@@ -13356,15 +13373,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return clean.length > 24 ? clean.slice(0, 23) + '…' : clean;
   }
 
-  /** A still copy (preview, print, editor canvas and thumbnails): each effect built if it is not yet, in its end state. */
-  function stillEffects(copy) {
+  /** A still copy (preview, print, editor canvas and thumbnails): each effect built if it is not yet, in its end state.
+      first: the state before the first click instead (an effect that has a first(element) shows it there; the others keep their still state). */
+  function stillEffects(copy, first) {
     effectsIn(copy).forEach(([effect, element]) => {
       element.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // (a copy of a live slide: built again)
       element.classList.remove('fx-live');
       if (effect.build) runSafely('effect ' + effect.name + ' (build)', () => effect.build(element));
       element.removeAttribute('data-fx-adjustable');
       element.querySelectorAll('.fx-adjust').forEach(bar => bar.remove());
-      if (effect.still) runSafely('effect ' + effect.name + ' (still)', () => effect.still(element));
+      if (first && effect.first) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
+      else if (effect.still) runSafely('effect ' + effect.name + ' (still)', () => effect.still(element));
     });
   }
   /** Sends `data` to the same effect element in the other window (its effect's message() gets it). */
@@ -14025,6 +14044,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!fx.data) return;
       fx.period = Math.max(fx.data.periods.length - 1, 0);
       this.apply(el, fx.period, true);
+    },
+    /** A still copy before the first click: the first period. */
+    first(el) {
+      if (!el.querySelector(':scope > .fx-br-chart')) this.build(el);
+      const fx = this.state(el);
+      this.stop(el);
+      el.classList.add('fx-still');
+      if (!fx.data) return;
+      fx.period = 0;
+      this.apply(el, 0, true);
     },
   });
 
@@ -14824,6 +14853,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     step(element, step, scene, info) { this.place(element, step, info.showEndState || info.reduced); },
     /** A still copy: every card in its last lane, copies shown instead of the written cards. */
     still(element) { this.place(element, 9999, true); element.classList.add('fx-still'); },
+    /** A still copy before the first click: every card in the first lane. */
+    first(element) { this.place(element, 0, true); element.classList.add('fx-still'); },
     /** The slide goes: timers stopped, every card back in To do. */
     leave(element) {
       if (!element._fx) return;
@@ -15543,6 +15574,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     still(el) {
       this.setLean(el, Infinity);
     },
+    /** A still copy before the first click: a level scale. */
+    first(el) { this.setLean(el, 0); },
   });
 
   /* ---- fx-versus: the halves slide in and VS slams down on click 1 (CSS plays it; the script only keeps Back instant) ---- */
@@ -16531,6 +16564,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     still(el) {
       this.show(el, Infinity);
     },
+    /** A still copy before the first click: an empty bar. */
+    first(el) { this.show(el, 0); },
   });
 
   /* ---- fx-particles: a headline of about 2000 particles that fly in, burst apart on a click and re-form as a second line ---- */
@@ -27466,27 +27501,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
-    /** Draws the slides one after another and saves them; resolves with how many were saved. */
+    /** Draws the slides one after another and saves them as they finish (separate files: each is downloaded when drawn; a zip: built
+        piece by piece, each picture kept only as a file blob, its checksum read in pieces); resolves with how many were saved.
+        Closing the window stops it after the slide being drawn: nothing more is saved, and a half-made zip is dropped. */
     async save(options, onProgress) {
       this.cssCache = null;
       const base = currentFileName().replace(/\.html?$/i, '') + (options.route ? '-' + exportScope.slugOf(options.route.name) : '');
-      const files = [];
-      const digits = String(options.scenes.length).length > 2 ? 3 : 2;
+      const digits = String(options.scenes.length).length > 2 ? 3 : 2, single = options.scenes.length === 1;
+      const zip = options.zip ? this.zipStart() : null;
+      let count = 0;
       try {
         for (let at = 0; at < options.scenes.length; at++) {
           if (this.stopped) return 0;
           onProgress(at, options.scenes.length);
-          await new Promise(done => setTimeout(done, 20));   // (the window shows the count)
-          const scene = options.scenes[at];
+          await new Promise(done => setTimeout(done, 20));   // (the window shows the count; the page stays responsive between slides)
+          const scene = options.scenes[at], slug = exportScope.slugOf(scene.getAttribute('data-name')) || 'slide';
           const blob = await this.draw(scene, options);
-          const name = String(at + 1).padStart(digits, '0') + '-' + (exportScope.slugOf(scene.getAttribute('data-name')) || 'slide') + '.png';
-          files.push({ name: options.scenes.length === 1 ? base + '-' + (exportScope.slugOf(scene.getAttribute('data-name')) || 'slide') + '.png' : name, data: new Uint8Array(await blob.arrayBuffer()) });
+          if (this.stopped) return 0;   // (closed while this slide was drawn: this one is not saved either)
+          const numbered = String(at + 1).padStart(digits, '0') + '-' + slug + '.png';
+          if (zip) { if (!(await this.zipAdd(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => this.stopped))) return 0; }
+          else downloadFile(single ? base + '-' + slug + '.png' : base + '-' + numbered, blob, 'image/png');   // (a picture leaves memory as soon as it is handed over)
+          count++;
         }
       } finally { this.cssCache = null; }
-      onProgress(files.length, options.scenes.length);
-      if (options.zip) downloadFile(base + '-slides.zip', this.zip(files), 'application/zip');
-      else files.forEach((file, at) => setTimeout(() => downloadFile(options.scenes.length === 1 ? file.name : base + '-' + file.name, new Blob([file.data], { type: 'image/png' }), 'image/png'), at * 250));   // (one after another: a browser may ask once)
-      return files.length;
+      if (this.stopped) return 0;
+      onProgress(count, options.scenes.length);
+      if (zip) downloadFile(base + '-slides.zip', this.zipFinish(zip), 'application/zip');
+      return count;
     },
 
     /** One slide as a PNG blob of options.width x options.height. */
@@ -27510,9 +27551,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         area.style.cssText = 'left:0;top:0;transform:none;';
         const logo = editor.modelStage().querySelector(':scope > .logo');
         if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); area.appendChild(logoCopy); }
-        const copy = editorCanvas.stillCopyOf(modelScene, assets);
+        const copy = editorCanvas.stillCopyOf(modelScene, assets, !!options.first);   // (At the start: the effects in their first state, not their end state)
         const all = editor.modelScenes(), same = all.slice(0, all.indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
-        slideFooter.apply(copy, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: same }) : String(same), deckModel);
+        // the number as the talk shows it: along the chosen version for its main slides (a version's own order), else the place in the file
+        const along = options.route && !modelScene.hasAttribute('data-backup') ? editorRoutes.playedOf(options.route).indexOf(modelScene) : -2;
+        slideFooter.apply(copy, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: same }) : along === -2 ? String(same) : along >= 0 ? String(along + 1) : ui('route.leftOutNumber'), deckModel);
         // (the clicks not made yet: with this class the still-copy rules leave the click items, and the badges a click shows, to the page's own rules, which keep them hidden)
         if (options.first) copy.querySelectorAll('[data-reveal-step], .check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp').forEach(item => item.classList.add('is-previewing'));
         if (!options.first && modelScene.hasAttribute('data-end-state')) copy.classList.add('is-finished');   // (the end state of the slides that have one: as in print)
@@ -27606,35 +27649,61 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         canvas.width = width;
         canvas.height = height;
         canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        return await new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), 'image/png'));
+        const blob = await new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), 'image/png'));
+        canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
+        return blob;
       }
     },
 
-    /** A zip file without compression (store): { name, data: Uint8Array } each. */
-    zip(files) {
+    /** A zip file without compression (store), made piece by piece: zipStart(), zipAdd() for each picture, zipFinish(). The pictures stay blobs. */
+    zipStart() {
+      const now = new Date();
+      return { pieces: [], directory: [], offset: 0, count: 0, encoder: new TextEncoder(), time: (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date: ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate() };
+    },
+    /** The CRC-32 of a blob, read in pieces (the page stays responsive and nothing big is held); null when `cancelled()` says stop. */
+    async crcOfBlob(blob, cancelled) {
       const table = this.crcTable || (this.crcTable = Array.from({ length: 256 }, (unused, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
-      const crcOf = bytes => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = table[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-      const now = new Date(), time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-      const encoder = new TextEncoder(), pieces = [], directory = [];
-      let offset = 0;
-      files.forEach(file => {
-        const name = encoder.encode(file.name), crc = crcOf(file.data);
-        const head = new DataView(new ArrayBuffer(30));
-        [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, time], [12, 2, date], [14, 4, crc], [18, 4, file.data.length], [22, 4, file.data.length], [26, 2, name.length], [28, 2, 0]]
-          .forEach(([at, size, value]) => (size === 4 ? head.setUint32(at, value, true) : head.setUint16(at, value, true)));
-        const entry = new DataView(new ArrayBuffer(46));
-        [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, time], [14, 2, date], [16, 4, crc], [20, 4, file.data.length], [24, 4, file.data.length], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, offset]]
-          .forEach(([at, size, value]) => (size === 4 ? entry.setUint32(at, value, true) : entry.setUint16(at, value, true)));
-        pieces.push(new Uint8Array(head.buffer), name, file.data);
-        directory.push(new Uint8Array(entry.buffer), name);
-        offset += 30 + name.length + file.data.length;
-      });
-      const directorySize = directory.reduce((sum, piece) => sum + piece.length, 0);
+      const reader = (typeof blob.stream === 'function' ? blob.stream() : new Response(blob).body).getReader();
+      let c = 0xFFFFFFFF, sinceYield = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        for (let i = 0; i < value.length; i++) c = table[(c ^ value[i]) & 0xFF] ^ (c >>> 8);
+        sinceYield += value.length;
+        if (sinceYield >= 4194304) {   // (every 4 MB: let the page breathe, and look whether the window was closed)
+          sinceYield = 0;
+          await new Promise(resume => setTimeout(resume, 0));
+          if (cancelled && cancelled()) { reader.cancel().catch(() => {}); return null; }
+        }
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    },
+    /** Adds one picture (a blob) to the zip being made: its headers now, its data as the blob itself. False when stopped. */
+    async zipAdd(zip, fileName, blob, cancelled) {
+      const crc = await this.crcOfBlob(blob, cancelled);
+      if (crc === null || (cancelled && cancelled())) return false;
+      const name = zip.encoder.encode(fileName), size = blob.size;
+      const head = new DataView(new ArrayBuffer(30));
+      [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, zip.time], [12, 2, zip.date], [14, 4, crc], [18, 4, size], [22, 4, size], [26, 2, name.length], [28, 2, 0]]
+        .forEach(([at, bytes, value]) => (bytes === 4 ? head.setUint32(at, value, true) : head.setUint16(at, value, true)));
+      const entry = new DataView(new ArrayBuffer(46));
+      [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, zip.time], [14, 2, zip.date], [16, 4, crc], [20, 4, size], [24, 4, size], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, zip.offset]]
+        .forEach(([at, bytes, value]) => (bytes === 4 ? entry.setUint32(at, value, true) : entry.setUint16(at, value, true)));
+      zip.pieces.push(new Uint8Array(head.buffer), name, blob);
+      zip.directory.push(new Uint8Array(entry.buffer), name);
+      zip.offset += 30 + name.length + size;
+      zip.count++;
+      if (zip.offset > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));   // (stops at once, not after every slide is drawn)
+      return true;
+    },
+    /** The zip file (a blob of the pieces: nothing is copied) from the pictures added. */
+    zipFinish(zip) {
+      const directorySize = zip.directory.reduce((sum, piece) => sum + piece.length, 0);
       const end = new DataView(new ArrayBuffer(22));
-      [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, files.length], [10, 2, files.length], [12, 4, directorySize], [16, 4, offset], [20, 2, 0]]
-        .forEach(([at, size, value]) => (size === 4 ? end.setUint32(at, value, true) : end.setUint16(at, value, true)));
-      if (offset + directorySize > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));
-      return new Blob(pieces.concat(directory, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
+      [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, zip.count], [10, 2, zip.count], [12, 4, directorySize], [16, 4, zip.offset], [20, 2, 0]]
+        .forEach(([at, bytes, value]) => (bytes === 4 ? end.setUint32(at, value, true) : end.setUint16(at, value, true)));
+      if (zip.offset + directorySize > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));
+      return new Blob(zip.pieces.concat(zip.directory, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
     },
   };
 
@@ -28231,21 +28300,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The cues become the media's captions (one undo step). */
     apply(media, fileName, cues) {
       if (!media.isConnected) return;
-      this.change(ui('editor.historyCaptions'), () => {
-        const assets = editor.modelAssets();
-        const dataUrl = mediaCaptions.dataUrlOf(mediaCaptions.toVtt(cues));
-        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + fileName.replace(/\.[^.]+$/, ''));
-        writeAssetsOf(editor.model, assets);
-        media.querySelectorAll(':scope > track').forEach(old => old.remove());
-        const track = document.createElement('track');
-        track.setAttribute('kind', 'captions');
-        track.setAttribute('srclang', (document.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase());
-        track.setAttribute('label', ui('editor.captionsLabel'));
-        track.setAttribute('data-asset', name);
-        track.setAttribute('src', dataUrl);
-        media.appendChild(track);
-      });
+      this.change(ui('editor.historyCaptions'), () => this.setTrack(media, fileName, cues));
       showToast(ui('editor.captionsAdded', { count: cues.length }));
+    },
+    /** Inside a change: the cues are kept as a WebVTT file in the ASSETS block and named by the media's one <track> (an old track goes). */
+    setTrack(media, fileName, cues) {
+      const assets = editor.modelAssets();
+      const dataUrl = mediaCaptions.dataUrlOf(mediaCaptions.toVtt(cues));
+      const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + fileName.replace(/\.[^.]+$/, ''));
+      writeAssetsOf(editor.model, assets);
+      media.querySelectorAll(':scope > track').forEach(old => old.remove());
+      const track = document.createElement('track');
+      track.setAttribute('kind', 'captions');
+      track.setAttribute('srclang', (document.documentElement.getAttribute('lang') || 'en').slice(0, 2).toLowerCase());
+      track.setAttribute('label', ui('editor.captionsLabel'));
+      track.setAttribute('data-asset', name);
+      track.setAttribute('src', dataUrl);
+      media.appendChild(track);
     },
     /** Remove captions (one undo step). */
     remove(media) {
@@ -28295,11 +28366,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return rows;
     },
     /** The facts about a row against the file and the chosen talk version: { broken, backup, outside, leaves }. */
-    judge(row, byName, inVersion) {
+    judge(row, byName, inVersion, places) {
       const target = byName.get(row.target);
       const broken = !target, backup = !!target && target.hasAttribute('data-backup');
       const outside = !!inVersion && !inVersion.has(row.scene.getAttribute('data-name'));   // (the link sits on a slide this version does not show)
-      return { broken, backup, outside, leaves: !!inVersion && !outside && !broken && !backup && !inVersion.has(row.target) };
+      // an agenda item whose chapter ends before it starts (in the order of the version, or of the file): it is a chapter of one slide
+      let pair = false;
+      if (places && (row.kind === 'agenda' || row.kind === 'until') && !outside) {
+        const first = row.element.getAttribute('data-goto'), until = row.element.getAttribute('data-until');
+        pair = !!first && !!until && places.has(first) && places.has(until) && places.get(until) < places.get(first);
+      }
+      return { broken, backup, outside, pair, leaves: !!inVersion && !outside && !broken && !backup && !inVersion.has(row.target) };
+    },
+    /** The place of each slide name in the order presented: the chosen version's own order, else the file's. */
+    versionPlaces() {
+      const route = this.version ? editorRoutes.routes().find(entry => entry.id === this.version) : null;
+      const list = route ? editorRoutes.scenesOf(route) : editor.modelScenes();
+      return new Map(list.map((scene, at) => [scene.getAttribute('data-name'), at]));
     },
     /** The slides of the chosen version as a set of names (null for the full talk). */
     versionNames() {
@@ -28330,8 +28413,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const inVersion = this.versionNames();
       this.links = this.collect();
       const slideName = scene => (scenesNow.indexOf(scene) + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name'));
-      const facts = this.links.map(row => this.judge(row, byName, inVersion));
-      const broken = facts.filter(fact => fact.broken).length, leaves = facts.filter(fact => fact.leaves).length;
+      const places = this.versionPlaces();
+      const facts = this.links.map(row => this.judge(row, byName, inVersion, places));
+      const broken = facts.filter(fact => fact.broken).length, leaves = facts.filter(fact => fact.leaves).length, pairs = facts.filter(fact => fact.pair).length;
       const routes = editorRoutes.routes();
       if (this.version && !routes.some(route => route.id === this.version)) this.version = '';
       const versions = '<label class="linkmap-field"><span>' + escapeHtml(ui('linkmap.version')) + '</span><select class="linkmap-version">' +
@@ -28343,17 +28427,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }).join('') + '</select></label><button type="button" class="linkmap-use is-primary">' + escapeHtml(ui('linkmap.use')) + '</button><button type="button" class="linkmap-cancel">' + escapeHtml(ui('linkmap.cancel')) + '</button></div>';
       const rowHtml = (row, index) => {
         const fact = facts[index], target = byName.get(row.target);
-        const flags = (fact.broken ? '<span class="linkmap-flag is-broken">' + escapeHtml(ui('linkmap.broken')) + '</span>' : '') + (fact.leaves ? '<span class="linkmap-flag is-leaves">' + escapeHtml(ui('linkmap.leaves')) + '</span>' : '') +
+        const flags = (fact.broken ? '<span class="linkmap-flag is-broken">' + escapeHtml(ui('linkmap.broken')) + '</span>' : '') + (fact.leaves ? '<span class="linkmap-flag is-leaves">' + escapeHtml(ui('linkmap.leaves')) + '</span>' : '') + (fact.pair ? '<span class="linkmap-flag is-leaves">' + escapeHtml(ui('linkmap.badPair')) + '</span>' : '') +
           (fact.backup ? '<span class="linkmap-flag">' + escapeHtml(ui('linkmap.backup')) + '</span>' : '') + (fact.outside ? '<span class="linkmap-flag">' + escapeHtml(ui('linkmap.outside')) + '</span>' : '');
-        return '<li class="linkmap-row' + (fact.broken ? ' is-broken' : '') + (fact.leaves ? ' is-leaves' : '') + (fact.outside ? ' is-outside' : '') + '" data-index="' + index + '">' +
+        return '<li class="linkmap-row' + (fact.broken ? ' is-broken' : '') + (fact.leaves ? ' is-leaves' : '') + (fact.pair ? ' is-leaves' : '') + (fact.outside ? ' is-outside' : '') + '" data-index="' + index + '">' +
           '<button type="button" class="linkmap-go" title="' + escapeHtml(ui('linkmap.goTooltip')) + '"><span class="linkmap-from">' + escapeHtml(slideName(row.scene)) + '</span>' +
           '<span class="linkmap-kind">' + escapeHtml(ui('linkmap.kind_' + row.kind)) + (row.label ? ' · “' + escapeHtml(row.label) + '”' : '') + '</span>' +
           '<span class="linkmap-to">→ ' + escapeHtml(target ? slideName(target) : '“' + row.target + '”') + '</span></button>' +
           '<span class="linkmap-flags">' + flags + '</span>' +
-          '<button type="button" class="linkmap-fix">' + escapeHtml(ui(fact.broken || fact.leaves ? 'linkmap.fix' : 'linkmap.change')) + '</button>' +
+          '<button type="button" class="linkmap-fix">' + escapeHtml(ui(fact.broken || fact.leaves || fact.pair ? 'linkmap.fix' : 'linkmap.change')) + '</button>' +
           (this.fixing === index ? slideChoice(row, fact) : '') + '</li>';
       };
-      const summary = [ui('linkmap.summary', { count: this.links.length }), broken ? ui('linkmap.summaryBroken', { count: broken }) : '', leaves ? ui('linkmap.summaryLeaves', { count: leaves }) : ''].filter(Boolean).join(' · ');
+      const summary = [ui('linkmap.summary', { count: this.links.length }), broken ? ui('linkmap.summaryBroken', { count: broken }) : '', leaves ? ui('linkmap.summaryLeaves', { count: leaves }) : '', pairs ? ui('linkmap.summaryPair', { count: pairs }) : ''].filter(Boolean).join(' · ');
       this.grid.innerHTML = '<div class="linkmap-box">' + (this.links.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('linkmap.intro')) + '</p>' + (routes.length ? versions : '') +
         '<p class="linkmap-summary' + (broken ? ' has-broken' : '') + '">' + escapeHtml(summary) + '</p><ul class="linkmap-list">' + this.links.map(rowHtml).join('') + '</ul>' :
         '<p class="editor-note">' + escapeHtml(ui('linkmap.none')) + '</p>') + '</div>';
@@ -28930,7 +29014,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- Showing the slide ---- */
     /** A still copy of a model slide for this page: files put in place, QR codes and charts drawn. */
-    stillCopyOf(modelScene, assets) {
+    stillCopyOf(modelScene, assets, first) {
       const copy = document.importNode(modelScene, true);
       copy.classList.add('is-active');
       copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
@@ -28938,7 +29022,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
-      stillEffects(copy);
+      stillEffects(copy, first);   // (first: the state before the first click, for Save slides as pictures › At the start)
       copy.inert = true;
       return copy;
     },
@@ -30953,7 +31037,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       switch (entry.kind) {
         case 'replace-everywhere': if (!hasOwn(editor.modelAssets(), entry.name)) return false; mediaInventory.replaceEverywhere(entry.name, dataUrl); return true;
         case 'relink': mediaInventory.relink(entry.name, dataUrl); return true;
-        case 'replace-media': if (!target || (target.getAttribute('data-asset') || '') !== entry.asset) return false; this.useReplacementMedia(target, file, dataUrl); return true;
+        case 'replace-media': if (!target || (target.getAttribute('data-asset') || '') !== entry.asset) return false; this.useReplacementMedia(target, file, dataUrl, entry.captions ? { mode: entry.captions, fileName: entry.captionFile, cues: entry.captionCues } : undefined); return true;
         case 'logo': if (!editor.modelStage().querySelector(':scope > .logo img')) return false; this.useLogoFile(dataUrl); return true;
         case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl); return true;
         case 'insert-media': this.insertMediaFile(entry.media, file, dataUrl, () => this.newBlock(entry.media)); return true;
@@ -30969,10 +31053,48 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     replaceMedia(media, file) {
       if (!media) return;
-      this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl), this.mediaReplay(media));
+      const hasCaptions = media.matches('video, audio') && !!media.querySelector(':scope > track[data-asset]');
+      if (!hasCaptions) { this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl), this.mediaReplay(media)); return; }
+      // the old clip has captions: keep them, choose new ones, or clear them (asked first; the clip and the captions are one undo step)
+      this.askCaptionsOfReplaced(media, captions => {
+        const replay = Object.assign(this.mediaReplay(media), { captions: captions.mode, captionFile: captions.fileName || '', captionCues: captions.cues || null });
+        this.readFile(file, dataUrl => this.useReplacementMedia(media, file, dataUrl, captions), replay);
+      });
     },
-    /** The new file becomes the picture or video of `media` (one undo step). */
-    useReplacementMedia(media, file, dataUrl) {
+    /** A clip with captions is replaced: Keep, Choose new captions or Remove. `done` gets { mode: 'keep' | 'replace' | 'clear', fileName, cues }; closing the window cancels. */
+    askCaptionsOfReplaced(media, done) {
+      const dialog = editor.openDialog(ui('editor.captionsOldTitle'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const note = document.createElement('p');
+      note.className = 'editor-note';
+      note.style.gridColumn = '1 / -1';
+      note.textContent = ui('editor.captionsOldNote');
+      const buttons = document.createElement('div');
+      buttons.className = 'editor-buttons';
+      buttons.style.gridColumn = '1 / -1';
+      const choose = (mode, file) => {
+        if (mode !== 'replace') { editor.closeDialog(); done({ mode }); return; }
+        if (file.size > mediaCaptions.MAX_BYTES) { showToast(ui('editor.captionsTooBig', { file: file.name })); return; }
+        file.text().then(text => {
+          const cues = mediaCaptions.parse(text);
+          if (!cues.length) { showToast(ui('editor.captionsEmpty', { file: file.name })); return; }
+          editor.closeDialog();
+          done({ mode, fileName: file.name, cues });
+        }).catch(() => showToast(ui('editor.captionsEmpty', { file: file.name })));
+      };
+      [['keep', 'editor.captionsOldKeep'], ['replace', 'editor.captionsOldNew'], ['clear', 'editor.captionsOldClear']].forEach(([mode, key]) => {
+        const button = document.createElement('button');
+        button.dataset.captionsChoice = mode;
+        button.textContent = ui(key);
+        // (the new captions file is asked for straight from this click)
+        button.addEventListener('click', () => { if (mode === 'replace') this.pickFile('.vtt,.srt,text/vtt,application/x-subrip,text/plain', file => choose(mode, file)); else choose(mode); });
+        buttons.appendChild(button);
+      });
+      grid.append(note, buttons);
+    },
+    /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }. */
+    useReplacementMedia(media, file, dataUrl, captions) {
       this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
@@ -30981,6 +31103,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         media.setAttribute('src', dataUrl);
         media.removeAttribute('data-asset-poster');   // the old video's still picture would not match
         media.removeAttribute('poster');
+        if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
+        if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
       }, { rerender: true });
     },
     replaceLogo(file) {
