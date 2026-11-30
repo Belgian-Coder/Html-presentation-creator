@@ -3703,6 +3703,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .outline-list { margin: 0; padding-left: 1.6em; display: grid; gap: 3px; }
 .outline-list li { overflow-wrap: anywhere; }
 .outline-list b { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.outline-content { display: block; font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }   /* the slide's words, under its line */
 .outline-warn[hidden] { display: none; }
 .outline-actions { justify-content: flex-end; }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
@@ -7324,7 +7325,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.outlineEmpty": "Nothing to make yet: type or paste an outline on the left.",
   "editor.outlineSummary": "{count} slide(s), about {minutes} min:",
   "editor.outlineCapped": "Only the first {max} slides are made (the outline has {count}).",
-  "editor.outlineSkipped": "{count} line(s) left out (pictures, code marks, lines of only signs).",
+  "editor.outlineSkipped": "{count} line(s) left out (pictures, code blocks, comments, lines of only signs).",
   "editor.outlineInsert": "Insert {count} slide(s)",
   "editor.outlineInserted": "{count} slide(s) added after the selected one (Ctrl+Z takes them out again).",
   "editor.outlinePoints": "{count} point(s)",
@@ -23949,22 +23950,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clean(text) {
       return String(text || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|`)/g, '').replace(/(^|\s)[*_]([^*_\s][^*_]*)[*_](?=\s|$|[.,;:!?])/g, '$1$2').replace(/\s+/g, ' ').trim();
     },
-    /** "42% fewer errors", "$1.2M saved", "3x faster": { text, prefix, value, suffix, label }; else null. */
+    /** "42% fewer errors", "$1.2M saved", "3x faster", "12,5% faster", "-3% lower": { text, prefix, value (as written),
+        to, decimals, mark, group (read the way the slides read numbers: parseWrittenNumber), suffix, label }; else null. */
     numberOf(text) {
-      const found = /^([€$£¥]?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/.exec(text);
+      const found = /^([€$£¥]?)\s?([-\u2212]?\d(?:[\d.,]*\d)?)(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/u.exec(text);
       if (!found || !/\p{L}/u.test(found[4]) || found[4].length > 80) return null;
-      if (!found[1] && !found[3] && !/[.,]/.test(found[2])) return null;   // a whole number with words and no unit ("2024 goals", "3 reasons why") is a sentence
-      return { text, prefix: found[1], value: found[2], suffix: (found[3] || '').trim(), label: found[4] };
+      const number = parseWrittenNumber(found[2]);
+      if (!number.ok) return null;
+      if (!found[1] && !found[3] && !number.decimals && !number.group && !number.negative) return null;   // a whole number with words and no unit ("2024 goals", "3 reasons why") is a sentence
+      return { text, prefix: found[1], value: found[2].replace('\u2212', '-'), to: String(number.value), decimals: number.decimals, mark: number.mark, group: number.group, suffix: (found[3] || '').trim(), label: found[4] };
     },
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
       const slides = [];
-      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0;
+      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, fence = '', comment = false;
       const pendingNotes = [];
       const start = title => { open = { kind: '', title, chapter, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
       String(text || '').split(/\r?\n/).forEach(raw => {
         const line = raw.trim();
         let found;
+        // a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text: left out as a whole
+        if (fence) { if (line.startsWith(fence)) fence = ''; skipped++; return; }
+        if ((found = /^(`{3,}|~{3,})/.exec(line))) { fence = found[1]; skipped++; return; }
+        if (comment) { if (line.includes('-->')) comment = false; skipped++; return; }
+        if (line.startsWith('<!--') && !line.includes('-->')) { comment = true; skipped++; return; }
         if (!line) { quote = null; return; }   // (an empty line ends a quote)
         if ((found = /^notes?\s*:\s*(.*)$/i.exec(line))) {   // speaker notes: for the slide just made (none yet: the next one)
           const note = this.clean(found[1]);
@@ -24037,6 +24046,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.innerHTML = '<b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
         item.querySelector('span').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
+        const content = this.contentOf(slide);   // what goes on the slide, so a line read the wrong way shows before Insert
+        if (content) { const words = document.createElement('small'); words.className = 'outline-content'; words.textContent = content; item.appendChild(words); }
         list.appendChild(item);
       });
       const warnings = [];
@@ -24044,6 +24055,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (result.skipped) warnings.push(ui('editor.outlineSkipped', { count: result.skipped }));
       warn.textContent = warnings.join(' ');
       warn.hidden = !warnings.length;
+    },
+    /** The words a slide gets besides its title: its points, its numbers as they will show, or its quote and source. */
+    contentOf(slide) {
+      const short = text => (text.length > 70 ? text.slice(0, 70).replace(/\s+\S*$/, '') + '…' : text);
+      if (slide.kind === 'numbers') return slide.numbers.map(number => number.prefix + number.value + number.suffix + ' ' + short(number.label)).join(' · ');
+      if (slide.kind === 'quote') return '“' + short(slide.quote) + '”' + (slide.source ? ' — ' + slide.source : '');
+      if (slide.kind === 'points' || slide.kind === 'cards') return slide.points.slice(0, 6).map(point => '• ' + short(point)).join('  ') + (slide.points.length > 6 ? '  …' : '');
+      return '';
     },
     /** One slide made from its layout (a copy of the template, texts filled in), ready for editor.insertSlide. */
     build(slide) {
@@ -24092,10 +24111,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             if (number.prefix) value.appendChild(doc.createTextNode(number.prefix));
             const counter = doc.createElement('span');
             counter.className = 'count-up';
-            counter.setAttribute('data-to', number.value.replace(/,/g, ''));
-            const decimals = (number.value.split('.')[1] || '').length;
-            if (decimals) counter.setAttribute('data-decimals', String(decimals));
-            if (number.value.includes(',')) counter.setAttribute('data-separator', ',');
+            counter.setAttribute('data-to', number.to);
+            if (number.decimals) counter.setAttribute('data-decimals', String(number.decimals));
+            if (number.group) counter.setAttribute('data-separator', number.group === '\u202f' ? ' ' : number.group);
+            if (number.decimals && number.mark === ',') counter.setAttribute('data-decimal', ',');   // (a decimal comma stays one)
             counter.textContent = number.value;
             value.appendChild(counter);
             if (number.suffix) value.appendChild(doc.createTextNode(number.suffix));
