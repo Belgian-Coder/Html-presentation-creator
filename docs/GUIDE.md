@@ -311,6 +311,8 @@ Give that file to others. Keep the file with the editor for yourself.
 
 **File › Save a reading version…** makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description, and the numbers of each chart as a table. Tick *Include the speaker notes* to add them. Choose first which slides go in: the whole talk or one talk version, with or without the backup slides; the list of slides is shown before anything is saved. Slide background pictures come as figures, drawings keep their labels and descriptions, tables keep their head, groups, spans and foot, polls and numbers are counted the way the slides count them, and each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture that is not in the file).
 
+**File › Save slides as pictures…** saves PNG pictures of the selected slide, the whole talk or one talk version, without the controls, at 1920 × 1080 or 3840 × 2160 (4K). Choose whether each slide shows its finished state (after the last click) or its start (before the first click), and whether you get one zip file or separate PNG files. Pictures are drawn offline in the browser, with the slide's own fonts; a video shows as its poster picture or a black box.
+
 *Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. A window asks which slides go in (the whole talk, or one talk version, with or without the backups) and lists them; slides left out, and the pictures only they use, are not in the file. The other copies keep your notes.
 
 ## 9. Tips and good to know
