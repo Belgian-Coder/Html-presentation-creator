@@ -39,7 +39,7 @@ Back always shows the earlier slide **finished**, so no animation replays.
 
 Drawings belong to their slide. They are never saved in the file.
 
-The bar at the bottom has one segment per slide. Click a segment to jump there. The bar hides when the mouse is still.
+The bar at the bottom has one segment per slide. Click a segment to jump there. The bar hides when the mouse is still, but stays while the keyboard is on it: **Tab** reaches the whole chapter bar in one stop, the arrow keys move along it and **Enter** goes there. The slide counter (*4 / 16*) opens a list of all slides to pick from.
 
 | Spotlight | Zoom |
 |---|---|
@@ -77,7 +77,7 @@ Each slide has a planned time (see *Settings*). The chapter list shows the real 
 
 A row of small dots at the bottom checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
 
-When the audience window is opened again or reloaded, it starts black and then shows exactly the slide and click you are on (still black if you blacked out the screen with B). Your own slide does not start again.
+When the audience window is opened again or reloaded, it starts black and then shows exactly the slide and click you are on (still black if you blacked out the screen with B). Your own slide does not start again. If the presenter window is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note; a click or black screen that did not arrive there is put right within a few seconds.
 
 ![Checks](presenter-checks.png)
 
@@ -102,7 +102,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
 
-**Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find**) and type a few words: every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it, the audience keeps the current slide. **Show to audience** puts it on the projector as it starts, before its first click (a quiz keeps its answer), and **Show it finished** with all its clicks done; **↩ Back to where I was** brings both windows back to the slide and click you left, also after you showed more slides on the way.
+**Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find**) and type a few words: every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it, the audience keeps the current slide. **Show to audience** puts it on the projector as it starts, before its first click (a quiz keeps its answer), and **Show it finished** with all its clicks done; **↩ Back to where I was** brings both windows back to the slide and click you left, also after you showed more slides on the way; a video or sound there goes on from where it was, and nothing plays again.
 
 ## 4. Edit
 
@@ -193,9 +193,9 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When any text does not fit, the Element tab says so: **Shrink to fit** makes it smaller, and for a list **Split slide** moves the second half of the points to a new slide right after it.
 
-**Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. When the remembered file holds another version than the one you opened (changed outside the editor, or another copy with the same name), nothing is written: you choose the file, replace it, or save a new file. Until you save, a draft is kept in the browser, one per version of the file, written half a second after a change and at once when you switch tabs or close the window; if you reload or close the page while it is still being written, the browser first asks *Leave site?* so the change is not lost. Drafts of older versions of the file go after 30 days. If the browser cannot keep it, the status line says so.
+**Save.** Press **Ctrl+S** to write into the same file. The first time, Chrome or Edge opens a window: pick **this same file** and allow it to be replaced. In other browsers Save downloads the file. When the remembered file holds another version than the one you opened (changed outside the editor, or another copy with the same name), nothing is written: you choose the file, replace it, or save a new file. A file you pick is checked the same way: a new, empty file gets a separate copy, and a file with other content is replaced only when you say so. While a save runs, the editor waits (*Saving…*), so nothing you do meanwhile is lost. Until you save, a draft is kept in the browser, one per version of the file and per tab (two tabs on one file keep both; each is offered when the editor opens), written half a second after a change and at once when you switch tabs or close the window; if you reload or close the page while it is still being written, the browser first asks *Leave site?* so the change is not lost. Drafts of older versions of the file go after 30 days. If the browser cannot keep it, the status line says so.
 
-**Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them with a picture of the first slide, the time, the number of slides and what changed since the version before (*+2 slides*, *edited 3 slides (Agenda, Roadmap, …)*): **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
+**Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). **File › Earlier versions…** lists them (only this file's own saves, not those of a copy with the same deck id) with a picture of the first slide, the time, the number of slides and what changed since the version before (*+2 slides*, *edited 3 slides (Agenda, Roadmap, …)*): **Restore** puts one into the editor as an unsaved change (Undo takes it back), **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
 
 **Compare with now** (on each version) lists that version's slides next to the ones you have now, matched by slide name: *added*, *removed*, *changed*, *moved* or *the same*, with pictures of both sides and the words added or taken out. **Bring back this slide** puts a removed or changed slide back (one undo step); **Restore all** brings back the whole version.
 

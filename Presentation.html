@@ -2900,7 +2900,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
-.deck.is-idle:not(.is-booth) .controls:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+.deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle:has(> .slide-jump:not([hidden])) .controls { opacity: 1; pointer-events: auto; }
 .controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
 .controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
 .slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 12;
@@ -12190,12 +12190,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const fx = element._fx;
     return !fx || !(fx.raf || fx.spinning || fx.pending || fx.running);
   }
+  const SLOW_DRIFT_MS = 12000;
   function deckSettled() {
     const scene = currentScene();
     if (!scene) return true;
     if (deckBusy()) return false;
+    // (a slow drift that ends more than SLOW_DRIFT_MS after it starts, such as a picture's slow zoom or a mock page that
+    // scrolls slowly, is the slide as people see it: not counted)
     const moving = document.getAnimations().some(animation => animation.playState === 'running' && animation.effect && animation.effect.target &&
-      scene.contains(animation.effect.target) && Number.isFinite(animation.effect.getComputedTiming().endTime));
+      scene.contains(animation.effect.target) && Number.isFinite(animation.effect.getComputedTiming().endTime) && animation.effect.getComputedTiming().endTime <= SLOW_DRIFT_MS);
     if (moving) return false;
     const counting = Array.from(scene.querySelectorAll('.count-up:not([data-count-style="roll"])')).some(number => {
       if (!number.getClientRects().length || number.closest('[data-reveal-step]:not(.is-revealed)')) return false;   // (out of sight, or waiting for its click)
@@ -15506,6 +15509,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     leave(el) {
       particlesStop(el);
     },
+    /** Settled once every particle has woken and rests on its place (the loop goes on for the pointer: render_check). */
+    settled(el) {
+      const fx = el._fx;
+      if (!fx || !fx.running) return true;
+      if (fx.which !== fx.wanted) return false;
+      const rest = fx.sets[fx.which], now = performance.now();
+      return !!rest && fx.particles.every((particle, index) => now >= particle.wake && Math.abs(particle.x - rest[index][0]) < 1 && Math.abs(particle.y - rest[index][1]) < 1);
+    },
   });
 
   /* ---- fx-parallax: the layers follow the mouse at different depths; click 1 is the dolly move ---- */
@@ -17164,7 +17175,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
         button.querySelector('span').textContent = titleOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
-        button.addEventListener('click', () => { this.close(); goToSlide(index); });
+        // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)
+        button.addEventListener('click', () => { this.close(true); goToSlide(index); focusReturn.restore(null); });
         item.appendChild(button);
         list.appendChild(item);
       });
@@ -22073,7 +22085,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** While a save runs: no key, click, paste or drop reaches the editor (the page reloads after it, or it is back at once). */
     blockEdits(on) {
       this.saving = on;
-      const types = ['keydown', 'keypress', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu'];
+      const types = ['keydown', 'keypress', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'];
       if (on && !this.blockEvent) {
         this.blockEvent = event => { event.preventDefault(); event.stopImmediatePropagation(); };
         types.forEach(type => window.addEventListener(type, this.blockEvent, true));
@@ -22081,7 +22093,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         types.forEach(type => window.removeEventListener(type, this.blockEvent, true));
         this.blockEvent = null;
       }
-      if (this.element) this.element.classList.toggle('is-saving', on);
+      if (this.element) {
+        this.element.classList.toggle('is-saving', on);
+        this.element.inert = on;   // (nothing in it takes a click, the keyboard or typed text meanwhile)
+      }
       this.renderStatus();
     },
     async saveNow() {

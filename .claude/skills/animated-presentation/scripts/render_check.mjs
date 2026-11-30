@@ -184,7 +184,7 @@ try {
     }
     return { found: [...new Set(found)].slice(0, 12), words: (scene.innerText || '').split(/\\s+/).filter(Boolean).length };
   })()`;
-  // the picture is the slide's end state: the check waits until the slide has settled (at most 5 s; 8 s without --fast).
+  // the picture is the slide's end state: the check waits until the slide has settled (at most 8 s; 10 s without --fast).
   // The file says when (window.__deckSettled: no finite animation running, numbers counted up, effects finished such as a
   // spinning wheel or a donut, the slide's own script done); an older file without it: its finite animations have ended
   // (endless ones never do). A box caught half-way would look cut off (code-diff folds its red lines away).
@@ -200,7 +200,7 @@ try {
     for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await wait(900); }   // every click of the slide
     await wait(600);
     for (let press = 0; press < 3 && await evaluate(BUSY).catch(() => false); press++) { await key('ArrowRight', 'ArrowRight', 39); await wait(400); }
-    const settleSeconds = fast ? 5 : 8;
+    const settleSeconds = fast ? 8 : 10;   // (only a slide still moving waits that long; a long build such as the browser mock-up takes 7 s)
     const settled = await waitFor(SETTLED, settleSeconds * 1000);
     // the cue the picture shows: the slide, and whether every click item is out (a press lost or held up: not its end)
     const cue = await evaluate(`(() => { const s = document.querySelector('#stage > section.scene.is-active'); return s ? { name: s.dataset.name, waiting: s.querySelectorAll('[data-reveal-step]:not(.is-revealed)').length } : {}; })()`).catch(() => ({}));
