@@ -2536,7 +2536,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    The letters drop in; the crossed-out word (.missed) fades in after a pause
    and keeps flickering like a ghost.
    --------------------------------------------------------------------------- */
-.hero h1 { font-size: calc(17rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .85; }
+.hero h1 { min-width: 0; font-size: var(--title-fit, calc(17rem * var(--title-scale, 1))); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .9; overflow-wrap: var(--title-wrap, normal); }   /* (--title-fit: a longer title gets smaller, js fitHeroTitle; .9: room for accents) */
 .hero h1 span { display: inline-block; }
 .scene.is-visible .hero h1 span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 110ms + var(--scene-enter-delay)); }
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
@@ -3668,7 +3668,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .version-compare-side .editor-thumb { width: 100%; max-width: 280px; }
 .version-compare-info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .85rem; }
 .version-compare-status { font: .72rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; color: var(--color-text-muted); }
-[data-status="added"] > .version-compare-info .version-compare-status { color: var(--color-teal); }
+[data-status="added"] > .version-compare-info .version-compare-status, [data-status="brought-back"] > .version-compare-info .version-compare-status { color: var(--color-teal); }
 [data-status="removed"] > .version-compare-info .version-compare-status { color: var(--color-rose); }
 [data-status="changed"] > .version-compare-info .version-compare-status { color: var(--color-accent-text, var(--color-accent)); }
 [data-status="moved"] > .version-compare-info .version-compare-status { color: var(--color-violet); }
@@ -7215,6 +7215,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "cmd.tourFormTitle": "The form",
+  "cmd.tourForm": "The slide's texts as simple fields: type in them and the slide follows. The small picture at the top (or ▭ Slide) shows the slide itself.",
+  "versions.statusBroughtBack": "brought back",
+  "versions.broughtBackNote": "Brought back. It can still differ a little: a picture or animation got a new name here, or a link to a slide that is gone was taken out.",
   "editor.layoutCategoryPick": "Show",
   "editor.layoutFavouriteNamed": "Favourite: {name}",
   "editor.layoutAddNamed": "Add the layout {name}",
@@ -9225,7 +9229,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.slideDeleted": "Slide \"{title}\" deleted. Ctrl+Z brings it back.",
   "cmd.insertLink": "Link to a website or slide…",
   "cmd.linkHow": "Select a few words on the slide (or an element), then Link.",
-  "editor.checkOverflow": "has content that runs off the bottom of the slide",
+  "editor.checkOverflow": "has content that runs off the edge of the slide",
   "editor.chartPie": "Ring (parts of a whole)",
   "editor.freeLeavesLayout": "Placed freely: it stays where it was, but no longer takes room in the layout, so the blocks around it close up. Drag it where you want it (Ctrl+Z undoes).",
   "editor.freeCoversText": "It lies over the slide's text: drag it to a free place, or Arrange › To the back.",
@@ -16362,6 +16366,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effectSettings('fireworks', [fxClicksSetting('fx.set.bursts', ':scope > span[data-reveal-step]', '', 10)]);
   /* EDITOR-ONLY-END */
 
+  /* ---- The cover's big title (.hero h1): its size fits the room ----
+     The CSS size (17rem) is the most it takes. A longer title gets smaller until it takes at most 490 px of the
+     slide's height (two lines at full size: the tagline and the byline keep their room below) and no word runs wider
+     than its column; never below 96 px (a word still too long then breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
+  function fitHeroTitle(title) {
+    if (!title || !title.isConnected) return;
+    title.style.removeProperty('--title-fit');
+    title.style.removeProperty('--title-wrap');
+    const fits = () => title.offsetHeight <= 491 && title.scrollWidth <= title.clientWidth + 1;   // (its lines' height; a word wider than the column)
+    if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
+    let low = 96, high = parseFloat(getComputedStyle(title).fontSize) || 272;
+    for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)
+      const middle = (low + high) / 2;
+      title.style.setProperty('--title-fit', middle + 'px');
+      if (fits()) low = middle; else high = middle;
+    }
+    title.style.setProperty('--title-fit', Math.floor(low) + 'px');
+    if (!fits()) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
+  }
+  /** Every cover title in `container` (a slide, the stage, a list of pictures) fitted again. */
+  function fitHeroTitles(container) {
+    if (container) container.querySelectorAll('.hero h1').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
+  }
+
   const slideComponents = {
     /** At start-up: draws the QR codes and charts, and listens for agenda clicks. */
     init() {
@@ -16372,6 +16400,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       runEffects(stage, 'build');
+      fitHeroTitles(stage);   // (the still copies take the size along)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHeroTitles(stage));   // (the fonts came: other widths)
       agenda.setUp();
     },
     enter(scene, showEndState) {
@@ -16379,6 +16409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.enterEffects(scene, showEndState);   // (normally already done by the first step)
       scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
       scene.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
+      fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile)
       scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene)));
       agenda.markVisited(scene);
     },
@@ -19139,6 +19170,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
+      fitHeroTitles(stage);   // (other fonts or title sizes: the cover title fits again)
     },
     set(token, colour) {
       const overrides = this.overrides();
@@ -21490,14 +21522,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       info.className = 'version-compare-info';
       const status = document.createElement('em');
       status.className = 'version-compare-status';
-      status.textContent = ui('versions.status' + row.status.charAt(0).toUpperCase() + row.status.slice(1));
+      const broughtBack = row.status !== 'same' && !!row.then && !!this.comparing.broughtBack && this.comparing.broughtBack.has(row.then.getAttribute('data-name'));
+      status.textContent = broughtBack ? ui('versions.statusBroughtBack') : ui('versions.status' + row.status.charAt(0).toUpperCase() + row.status.slice(1));
+      if (broughtBack) element.dataset.status = 'brought-back';
       info.appendChild(status);
       if (row.moved) {
         const moved = document.createElement('span');
         moved.textContent = (row.status === 'changed' ? ui('versions.statusMoved') + ': ' : '') + ui('versions.compareMovedFrom', { from: thenScenes.indexOf(row.then) + 1, to: nowScenes.indexOf(row.now) + 1 });
         info.appendChild(moved);
       }
-      if (row.status === 'changed') {
+      if (broughtBack) {   // brought back already: what differs is only what it needed here (new names, links taken out)
+        const note = document.createElement('div');
+        note.className = 'version-compare-words';
+        note.textContent = ui('versions.broughtBackNote');
+        info.appendChild(note);
+      } else if (row.status === 'changed') {
         const change = this.wordChanges(row.then, row.now);
         const words = document.createElement('div');
         words.className = 'version-compare-words';
@@ -21511,7 +21550,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (change.notes) line(ui('versions.compareNotesChanged'));
         info.appendChild(words);
       }
-      if (row.status === 'changed' || row.status === 'removed') {
+      if (!broughtBack && (row.status === 'changed' || row.status === 'removed')) {
         const button = document.createElement('button');
         button.dataset.compare = 'bring-back';
         button.textContent = ui('versions.bringBack');
@@ -21566,6 +21605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       editor.select(scene);
       showToast(ui('versions.broughtBack', { slide: scene.getAttribute('data-title') || name }));
+      (this.comparing.broughtBack = this.comparing.broughtBack || new Set()).add(name);   // (renamed pictures or links taken out: it may still differ)
       this.renderCompare();
     },
     /** Puts a slide into the editor's stage with its banner line: after `before`, else before `after`, else at the end. */
@@ -23608,6 +23648,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     container.querySelectorAll('.editor-thumb').forEach(box => {
       const stage = box.querySelector(':scope > .editor-thumb-stage');
       if (stage && box.clientWidth > 0) stage.style.setProperty('--thumb-scale', box.clientWidth / CONFIG.stage.width);   // (hidden: 0 wide; scaled once it shows)
+      if (stage && box.clientWidth > 0) fitHeroTitles(stage);   // (a cover title fits as on the slide)
     });
   }
   function scaleThumbnails(container) {
@@ -24504,6 +24545,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const behaviour = slideBehaviours[modelScene.getAttribute('data-name')];
       if (behaviour && behaviour.preparePreview) runSafely('editor preview', () => behaviour.preparePreview(scene));
       stageElement.appendChild(scene);
+      fitHeroTitles(scene);   // (a cover title at the size it shows when presenting)
       this.makeTextsEditable(scene);
       runSafely('example text', () => this.markSampleTexts(scene));
       runSafely('effect drawings', () => editorFxDrawings.show(scene, modelScene, assets));   // (before the paths below are looked up: they count the drawings)
@@ -24663,6 +24705,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         element.style.removeProperty('--asset-background');   // put in by resolveAssets; the file names the asset
         if (element.getAttribute('style') === '') element.removeAttribute('style');
       });
+      copy.querySelectorAll('.hero h1').forEach(title => {   // a cover title's fitted size: worked out where it shows (fitHeroTitle)
+        title.style.removeProperty('--title-fit');
+        title.style.removeProperty('--title-wrap');
+        if (title.getAttribute('style') === '') title.removeAttribute('style');
+      });
       copy.querySelectorAll('[class=""]').forEach(element => element.removeAttribute('class'));
       // Chrome types a non-breaking space at the end of a word; a normal space reads better in the file
       const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
@@ -24716,6 +24763,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           ? { title: (editor.selected.getAttribute('data-title') || '').trim(), heading: modelHeading.textContent.replace(/\s+/g, ' ').trim() } : null;
       }
       editorTools.unmarkSample(target);   // (typed in: no longer the layout's example)
+      if (target && target.closest && target.closest('.hero h1')) fitHeroTitle(target.closest('.hero h1'));   // (a cover title fits as you type)
       this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
       this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
@@ -26759,6 +26807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
       this.lastInsert = kind;
+      if (editorForm.on) { runSafely('form view', () => editorForm.focusInserted(this.selected)); return; }   // (the form shows, not the slide: its new field gets the keyboard)
       const text = FREE_TEXTS.includes(kind) && this.selected;
       if (text && text.isContentEditable) {   // type at once: the first key replaces "New text"
         text.focus();
@@ -28117,6 +28166,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         todo.forEach(([scene, html]) => runSafely('slide check', () => {
           const copy = editorCanvas.stillCopyOf(scene, assets), found = [];
           box.firstChild.replaceChildren(copy);
+          fitHeroTitles(copy);   // (a cover title as it shows when presenting)
           const twin = element => this.modelTwinOf(element, copy, scene);
           const content = copy.querySelector(':scope > .content');
           // texts that do not fit their box or run off the slide (a freely placed one, or a block of the layout)
@@ -28127,7 +28177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
             found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
           });
-          // anything else of the layout below the bottom edge (a picture, a chart): as before, without a Fix
+          // anything else of the layout past an edge of the slide (a picture, a chart): as before, without a Fix
           if (content && !found.length) {
             const off = this.blockOffSlide(copy);
             if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
@@ -28163,12 +28213,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       for (const index of path) twin = twin && twin.children[index];
       return twin && twin !== modelScene && twin.tagName === element.tagName ? twin : null;
     },
-    /** The first block of a slide's layout column that reaches below its bottom edge, or null. */
+    /** The first block of a slide's layout column that reaches past one of its four edges (a picture, a chart, a table), or null. */
     blockOffSlide(scene) {
       const content = scene && scene.querySelector(':scope > .content');
       if (!content) return null;
       const slide = scene.getBoundingClientRect(), slack = 2 * slide.width / CONFIG.stage.width;
-      return Array.from(content.children).find(block => !block.matches('.speaker-notes') && block.getClientRects().length && block.getBoundingClientRect().bottom > slide.bottom + slack) || null;
+      const off = rect => rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack;
+      return Array.from(content.children).find(block => !block.matches('.speaker-notes') && block.getClientRects().length && off(block.getBoundingClientRect())) || null;
     },
     /** Whether a block's text does not fit: 'box' (more text than its own height holds), 'off' (it runs off the slide) or ''. */
     misfitOf(block) {
@@ -28538,6 +28589,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         const copy = editorCanvas.stillCopyOf(modelScene, readAssetsOf(model));
         box.firstChild.replaceChildren(copy);
+        fitHeroTitles(copy);
         return this.readingOf(copy, adjust);
       } finally { box.remove(); }
     },
@@ -33517,6 +33569,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     layer: null,   // the tour on screen (.editor-tour), or null
     index: 0,
 
+    steps: TOUR_STEPS,   // the steps of this tour (stepsNow)
+    /** The steps as the editor shows now: in the form view the form takes the slide's step (nothing of the slide shows). */
+    stepsNow() {
+      const form = editorForm.on;   // (section 20g)
+      return TOUR_STEPS.map(step => (form && step[1] === 'cmd.tourCanvasTitle' ? ['.editor-form-body, .editor-form', 'cmd.tourFormTitle', 'cmd.tourForm'] : step));
+    },
     /** Starts the tour: always when asked for (Help), else only the first time in this browser. */
     start(force) {
       if (!editor.element) return;
@@ -33545,22 +33603,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows step `index`; past the last one the tour ends. */
     show(index) {
       if (!this.layer) return;
-      if (index >= TOUR_STEPS.length) { this.end(true); return; }
+      this.steps = this.stepsNow();   // (the view may have changed meanwhile)
+      if (index >= this.steps.length) { this.end(true); return; }
       this.index = Math.max(0, index);
-      const [, title, body] = TOUR_STEPS[this.index];
+      const [, title, body] = this.steps[this.index];
       const card = this.layer.querySelector('.editor-tour-card');
       card.querySelector('h3').textContent = ui(title);
       card.querySelector('p').textContent = ui(body);
-      card.querySelector('.editor-tour-count').textContent = ui('cmd.tourCount', { step: this.index + 1, total: TOUR_STEPS.length });
+      card.querySelector('.editor-tour-count').textContent = ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length });
       card.querySelector('.editor-tour-back').hidden = this.index === 0;
-      card.querySelector('.editor-tour-skip').hidden = this.index === TOUR_STEPS.length - 1;   // (the last step ends it anyway)
-      card.querySelector('.editor-tour-next').textContent = ui(this.index === TOUR_STEPS.length - 1 ? 'cmd.tourDone' : 'cmd.tourNext');
+      card.querySelector('.editor-tour-skip').hidden = this.index === this.steps.length - 1;   // (the last step ends it anyway)
+      card.querySelector('.editor-tour-next').textContent = ui(this.index === this.steps.length - 1 ? 'cmd.tourDone' : 'cmd.tourNext');
       this.place();
       card.querySelector('.editor-tour-next').focus({ preventScroll: true });
     },
     /** The first part of the step's selectors that is on screen, or null (then the card stands in the middle). */
     target() {
-      const selectors = TOUR_STEPS[this.index][0];
+      const selectors = this.steps[this.index][0];
       if (!selectors) return null;
       for (const selector of selectors.split(',')) {
         const element = editor.element.querySelector(selector.trim());
@@ -37456,6 +37515,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'prev' || what === 'next') this.go(what === 'next' ? 1 : -1);
       else if (what === 'add') this.addPoint(button.closest('[data-form-list]').dataset.formList, null);
       else if (what === 'up' || what === 'down' || what === 'remove') this.changePoint(what, button.closest('[data-form-list]').dataset.formList, button.closest('.editor-form-row').dataset.formRow);
+    },
+    /** After Insert: the keyboard goes to the first field of the new element (its words selected), shown above the keyboard. */
+    focusInserted(element) {
+      if (!this.on || !element) return;
+      this.render();
+      const field = Array.from(this.element.querySelectorAll('[data-form-key]')).find(input => {
+        const key = input.dataset.formKey;
+        if (key === 'notes' || key.startsWith('F:')) return false;
+        const target = this.atPath(key.slice(2));
+        return !!target && (target === element || element.contains(target));
+      });
+      if (!field) return;
+      field.focus({ preventScroll: true });
+      if (field.isContentEditable) { const range = document.createRange(); range.selectNodeContents(field); const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range); }
+      else if (field.select) field.select();
+      this.keepInView(field);
     },
     /** The slim bar's tap: back to the top, where the picture is (the keyboard goes to the picture). */
     showPicture() {
