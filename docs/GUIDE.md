@@ -184,7 +184,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Element tab](editor-element.png)
 
-**Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it. In the Element tab, *How it appears* sets "with the slide" or "on a click". The Animations tab lists everything in playing order. **▶ Play slide** shows it as in the talk.
+**Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it. In the Element tab, *How it appears* sets "with the slide" or "on a click". The Animations tab lists everything in playing order. **▶ Play slide** shows it as in the talk. With reduced motion every effect shows its finished state at once, delayed parts included, and a slide you have left stops all its animations until you come back.
 
 ![Animations tab and timeline](editor-animations.png)
 
