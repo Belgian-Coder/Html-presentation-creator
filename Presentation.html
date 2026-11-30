@@ -3996,6 +3996,21 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: .8rem; overflow-wrap: anywhere; }
 .editor-template-grid .media-row .media-replace { margin-left: auto; }
 .editor.is-touch .editor-template-grid .media-box button { min-height: 44px; }
+/* Compare talk versions (round 23B; js 17 editorRoutes.compareHtml) */
+.editor-compare { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid var(--color-line); border-radius: 10px; min-width: 0; }
+.editor-compare h4, .editor-compare h5 { margin: 0; }
+.editor-compare-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+.editor-compare-pick label { display: grid; gap: 2px; font-size: .85rem; }
+.editor-compare-times { margin: 0; display: grid; gap: 2px; font-size: .9rem; }
+.editor-compare-times .is-over { color: var(--color-rose); font-weight: 600; }
+.editor-compare-group { display: grid; gap: 3px; min-width: 0; }
+.editor-compare-group h5 { font-size: .85rem; color: var(--color-text-muted); }
+.editor-compare-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.editor-compare-list button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 4.5em; gap: 8px; align-items: center; text-align: left; padding: 4px 8px; }
+.editor-compare-list button span:nth-child(n+2) { text-align: center; color: var(--color-text-muted); font-size: .85rem; }
+.editor-compare-list .is-moved button { border-color: var(--color-accent); }
+.editor-compare-cols { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 4.5em; gap: 8px; padding: 0 8px; font-size: .8rem; color: var(--color-text-muted); }
+.editor-compare-cols span:nth-child(n+2) { text-align: center; }
 /* + Slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
 .editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
 .editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
@@ -7567,6 +7582,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "route.compare": "Compare…",
+  "route.compareTooltip": "Compare two talk versions side by side",
+  "route.compareTitle": "Compare two versions",
+  "route.compareA": "Version A",
+  "route.compareB": "Version B",
+  "route.compareClose": "Close comparison",
+  "route.compareSummary": "{name}: {count} slides · {time}",
+  "route.compareDiffLonger": "B is {time} longer than A.",
+  "route.compareDiffShorter": "B is {time} shorter than A.",
+  "route.compareDiffSame": "A and B take the same time.",
+  "route.compareSame": "In both, same order ({count})",
+  "route.compareMoved": "In both, different order ({count})",
+  "route.compareOnlyA": "Only in A ({count}), {time}",
+  "route.compareOnlyB": "Only in B ({count}), {time}",
+  "route.compareIdentical": "The two versions are the same: same slides, same order.",
+  "route.compareSameVersion": "A and B are the same version. Pick two different ones.",
+  "route.compareGo": "Go to this slide",
+  "route.compareHead": "Slide",
+  "route.compareFullTalk": "Full talk",
   "review.badge": "Review copy",
   "review.open": "Comments ({count})",
   "review.openTooltip": "Add a comment on this slide, or see the comments you wrote",
@@ -24484,6 +24518,96 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('fit.applied', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.after) }));
     },
 
+    /* ---- Compare… (round 23B): two versions side by side, read only ---- */
+    compare: { on: false, a: '', b: '' },   // the comparison in the window: shown or not, and the two versions (id; '' is the full talk)
+    /** The slides a version presents ('' : the full talk) in its order; a slide marked Skip is not presented. */
+    compareScenes(id) {
+      const route = this.routes().find(other => other.id === id);
+      return (route ? this.scenesOf(route) : this.talkScenes()).filter(scene => !scene.hasAttribute('data-skip'));
+    },
+    /** What two lists of slides share: { both: [{ scene, a, b, moved }], onlyA, onlyB } (a, b: the place in each, from 1).
+        `moved`: not in the longest run of shared slides that both present in the same order. */
+    compareLists(listA, listB) {
+      const nameOf = scene => scene.getAttribute('data-name');
+      const namesA = new Set(listA.map(nameOf)), namesB = new Set(listB.map(nameOf));
+      const sharedA = listA.filter(scene => namesB.has(nameOf(scene))), sharedB = listB.filter(scene => namesA.has(nameOf(scene)));
+      const rows = sharedA.length + 1, columns = sharedB.length + 1;
+      const table = Array.from({ length: rows }, () => new Array(columns).fill(0));
+      for (let i = sharedA.length - 1; i >= 0; i--) for (let j = sharedB.length - 1; j >= 0; j--) {
+        table[i][j] = nameOf(sharedA[i]) === nameOf(sharedB[j]) ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+      }
+      const keep = new Set();
+      for (let i = 0, j = 0; i < sharedA.length && j < sharedB.length;) {
+        if (nameOf(sharedA[i]) === nameOf(sharedB[j])) { keep.add(nameOf(sharedA[i])); i++; j++; }
+        else if (table[i + 1][j] >= table[i][j + 1]) i++;
+        else j++;
+      }
+      return {
+        both: sharedA.map(scene => ({ scene, a: listA.indexOf(scene) + 1, b: listB.findIndex(other => nameOf(other) === nameOf(scene)) + 1, moved: !keep.has(nameOf(scene)) })),
+        onlyA: listA.filter(scene => !namesB.has(nameOf(scene))),
+        onlyB: listB.filter(scene => !namesA.has(nameOf(scene))),
+      };
+    },
+    compareSeconds(list) { return list.reduce((sum, scene) => sum + this.secondsOf(scene), 0); },
+    /** The comparison block under the versions: two pickers, the times, then the slides in groups. */
+    compareHtml() {
+      if (!this.compare.on) return '';
+      const routes = this.routes();
+      if (this.compare.a && !routes.some(route => route.id === this.compare.a)) this.compare.a = '';
+      if (this.compare.b && !routes.some(route => route.id === this.compare.b)) this.compare.b = routes.length ? routes[0].id : '';
+      const label = id => (id ? (routes.find(route => route.id === id) || { name: '' }).name : ui('route.fullTalk'));
+      const options = chosen => [''].concat(routes.map(route => route.id)).map(id => '<option value="' + escapeHtml(id) + '"' + (id === chosen ? ' selected' : '') + '>' + escapeHtml(label(id)) + '</option>').join('');
+      const listA = this.compareScenes(this.compare.a), listB = this.compareScenes(this.compare.b);
+      const secondsA = this.compareSeconds(listA), secondsB = this.compareSeconds(listB), gap = secondsB - secondsA;
+      const { both, onlyA, onlyB } = this.compareLists(listA, listB);
+      const sameOrder = both.filter(row => !row.moved), moved = both.filter(row => row.moved);
+      const slideButton = (scene, a, b, isMoved) => '<li' + (isMoved ? ' class="is-moved"' : '') + '><button type="button" data-compare-go="' + escapeHtml(scene.getAttribute('data-name')) + '" title="' + escapeHtml(ui('route.compareGo')) + '"><span>' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
+        '</span><span>' + (a ? 'A ' + a : '–') + '</span><span>' + (b ? 'B ' + b : '–') + '</span></button></li>';
+      const group = (labelText, rows) => rows.length ? '<div class="editor-compare-group"><h5>' + escapeHtml(labelText) + '</h5><ul class="editor-compare-list">' + rows.join('') + '</ul></div>' : '';
+      const same = this.compare.a === this.compare.b;
+      return '<section class="editor-compare" aria-label="' + escapeHtml(ui('route.compareTitle')) + '"><h4>' + escapeHtml(ui('route.compareTitle')) + '</h4>' +
+        '<div class="editor-compare-pick"><label><span>' + escapeHtml(ui('route.compareA')) + '</span><select data-compare-pick="a">' + options(this.compare.a) + '</select></label>' +
+        '<label><span>' + escapeHtml(ui('route.compareB')) + '</span><select data-compare-pick="b">' + options(this.compare.b) + '</select></label>' +
+        '<button type="button" data-route-act="compare-close">' + escapeHtml(ui('route.compareClose')) + '</button></div>' +
+        (same ? '<p class="editor-note is-warning">' + escapeHtml(ui('route.compareSameVersion')) + '</p>' : '') +
+        '<p class="editor-compare-times"><span>A · ' + escapeHtml(ui('route.compareSummary', { name: label(this.compare.a), count: listA.length, time: formatMinutesSeconds(secondsA) })) + '</span>' +
+        '<span>B · ' + escapeHtml(ui('route.compareSummary', { name: label(this.compare.b), count: listB.length, time: formatMinutesSeconds(secondsB) })) + '</span>' +
+        '<b>' + escapeHtml(ui(gap > 0 ? 'route.compareDiffLonger' : gap < 0 ? 'route.compareDiffShorter' : 'route.compareDiffSame', { time: formatMinutesSeconds(Math.abs(gap)) })) + '</b></p>' +
+        (!onlyA.length && !onlyB.length && !moved.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('route.compareIdentical')) + '</p>' : '') +
+        '<div class="editor-compare-cols" aria-hidden="true"><span>' + escapeHtml(ui('route.compareHead')) + '</span><span>A</span><span>B</span></div>' +
+        group(ui('route.compareSame', { count: sameOrder.length }), sameOrder.map(row => slideButton(row.scene, row.a, row.b, false))) +
+        group(ui('route.compareMoved', { count: moved.length }), moved.map(row => slideButton(row.scene, row.a, row.b, true))) +
+        group(ui('route.compareOnlyA', { count: onlyA.length, time: formatMinutesSeconds(this.compareSeconds(onlyA)) }), onlyA.map(scene => slideButton(scene, listA.indexOf(scene) + 1, 0, false))) +
+        group(ui('route.compareOnlyB', { count: onlyB.length, time: formatMinutesSeconds(this.compareSeconds(onlyB)) }), onlyB.map(scene => slideButton(scene, 0, listB.indexOf(scene) + 1, false))) + '</section>';
+    },
+    /** Clicks of the comparison: open or close it, or go to a slide (the window closes, the slide opens). */
+    onCompareClick(event) {
+      const act = event.target.closest('[data-route-act="compare"], [data-route-act="compare-close"]'), go = event.target.closest('[data-compare-go]');
+      if (act && act.dataset.routeAct === 'compare') {
+        const routes = this.routes();
+        this.compare = { on: true, a: '', b: (routes.find(route => route.id === this.selected) || routes[0] || { id: '' }).id };
+        this.focusAfter = '[data-compare-pick="a"]';
+        this.render();
+        return true;
+      }
+      if (act) { this.compare.on = false; this.focusAfter = '[data-route-act="compare"]'; this.render(); return true; }
+      if (go) {
+        const scene = editor.modelScenes().find(other => other.getAttribute('data-name') === go.dataset.compareGo);
+        if (scene) { editor.closeDialog(); editor.select(scene); }
+        return true;
+      }
+      return false;
+    },
+    /** A version picked in one of the two lists. */
+    onCompareChange(event) {
+      const pick = event.target.closest && event.target.closest('[data-compare-pick]');
+      if (!pick) return false;
+      this.compare[pick.dataset.comparePick] = pick.value;
+      this.focusAfter = '[data-compare-pick="' + pick.dataset.comparePick + '"]';
+      this.render();
+      return true;
+    },
+
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
     open() {
@@ -24508,7 +24632,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist">' +
         tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
         routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
-        '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button></div>';
+        '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +
+        (routes.length ? '<button type="button" data-route-act="compare" title="' + escapeHtml(ui('route.compareTooltip')) + '">' + escapeHtml(ui('route.compare')) + '</button>' : '') + '</div>';
       if (!route) html += '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>';
       else {
         const inRoute = this.scenesOf(route), out = talk.filter(scene => !inRoute.includes(scene));
@@ -24532,6 +24657,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
           (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
+      html += this.compareHtml();   // Compare… (round 23B)
       html += this.fitHtml(route);   // Fit to a time slot (round 17B)
       const box = document.createElement('div');
       box.className = 'editor-routes';
@@ -24551,7 +24677,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
     onClick(event) {
-      if (this.onFitClick(event)) return;
+      if (this.onFitClick(event) || this.onCompareClick(event)) return;
       const pick = event.target.closest('[data-route-pick]');
       if (pick) { this.selected = pick.getAttribute('data-route-pick'); this.focusAfter = '[aria-selected="true"]'; this.render(); return; }
       const act = event.target.closest('[data-route-act]'), move = event.target.closest('[data-route-move]');
@@ -24597,7 +24723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.save(routes, 'route.historyOrder');
     },
     onChange(event) {
-      if (this.onFitChange(event)) return;
+      if (this.onFitChange(event) || this.onCompareChange(event)) return;
       const input = event.target;
       const { routes, route, number } = this.current();
       if (!route) return;
