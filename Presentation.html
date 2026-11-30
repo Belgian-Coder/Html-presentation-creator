@@ -37622,7 +37622,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.innerHTML = entry[2].map(commandId => {
         if (commandId === '-') return '<hr>';
         const command = this.commandById(commandId);
-        if (!command) return '';
+        if (!command || this.isLeftOut(commandId)) return '';
         const [, label, keys, , needs] = command;
         const reason = this.blockedReason(needs);
         const state = this.checked(commandId);
@@ -37923,6 +37923,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return false;
     },
     /** What the selection allows: why a command cannot run now, or '' when it can. */
+    /** True for a command this copy cannot do at all: no menu row, no entry in "find an action" (the cue sheet needs the presenter view). */
+    isLeftOut(id) { return id === 'print-cues' && !hasPresenterView(); },
     blockedReason(needs) {
       const element = editorCanvas.selected;
       if (!needs) return '';
@@ -37939,7 +37941,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
-      const rows = COMMANDS.map(([id, label, keys, run, needs]) => ({ id, label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
+      const rows = COMMANDS.filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
       editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
       return rows.concat(this.settingRows());
     },
