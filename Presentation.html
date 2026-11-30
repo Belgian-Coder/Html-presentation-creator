@@ -10509,7 +10509,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           breakTimers.apply(payload);
           break;
         case 'route':   // a talk version chosen in the other window
-          talkRoutes.choose(payload.name || '', true);
+          talkRoutes.choose(payload.id || payload.name || '', true);
           break;
         case 'caption':
           liveCaptions.display(payload.text);
@@ -10533,7 +10533,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!scene) return;
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeName(),
+      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeId(),
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
@@ -10547,7 +10547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     sync.snapshotApplied = true;
     sync.waitingForSnapshot = false;
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
-    if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeName()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
+    if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
     agenda.returnTo = payload.agendaReturn || null;
@@ -18290,33 +18290,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
-     data-routes='[{"name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route names
-     its slides (data-name); "order": true plays them in the listed order, else in the file's order; "minutes" is the
-     length planned for it (optional). Settings, the presenter view or ?route=name in the address pick the route that is
+     data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
+     has a stable "id" (kept when it is renamed; the pickers, the messages between the windows and the editor use it) and a
+     name to show; it names its slides (data-name); "order": true plays them in the listed order, else in the file's order;
+     "minutes" is the length planned for it (optional). A file from before ids gets them from the names (the same ids on every
+     load) and keeps them from the next Save. Settings, the presenter view or ?route=id (or the name) in the address pick the route that is
      presented: Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print
      follow it; the other slides stay reachable from the slide lists ("not in this version"). Backup slides stay backup
      slides. No route chosen: the full talk, exactly as without routes. Both windows present the same route ('route'). */
   const talkRoutes = {
-    list: [],               // the routes in the file: [{ name, slides, order, minutes }]
+    list: [],               // the routes in the file: [{ id, name, slides, order, minutes }]
     active: null,           // the route presented now, or null (the full talk)
     sequence: null,         // its slides as indexes in `scenes`, in the order presented (null: the full talk)
     positions: new Map(),   // index in scenes -> place in the sequence
 
-    /** The routes written on a deck element (the page's, or the editor's model): checked, never throws. */
+    /** The routes written on a deck element (the page's, or the editor's model): checked, never throws. Each has an id: the
+        one written, else made from its name (a file from before ids), never the same twice. */
     parse(element) {
       const data = parseJsonOr(element && element.getAttribute('data-routes'), []);
       if (!Array.isArray(data)) return [];
-      const seen = new Set();
-      return data.filter(route => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(route => ({
+      const seen = new Set(), taken = new Set();
+      const routes = data.filter(route => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(route => ({
+        written: typeof route.id === 'string' ? route.id.trim() : '',
         name: route.name.trim().slice(0, 60), slides: route.slides.filter(name => typeof name === 'string'), order: route.order === true,
         minutes: Number.isFinite(route.minutes) && route.minutes > 0 ? Math.min(600, route.minutes) : 0,
       })).filter(route => !seen.has(route.name.toLowerCase()) && seen.add(route.name.toLowerCase()));
+      routes.forEach(route => {
+        const own = /^[\w-]{1,32}$/.test(route.written) && !taken.has(route.written.toLowerCase());
+        route.id = own ? route.written : this.makeId(route.name, taken);
+        taken.add(route.id.toLowerCase());
+        delete route.written;
+      });
+      return routes;
     },
-    /** The route called `name` (any case, or as written in an address: "10-minute-version"), or null. */
-    find(name, among) {
-      const slug = text => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
-      const wanted = slug(name || '');
-      return wanted ? (among || this.list).find(route => slug(route.name) === wanted) || null : null;
+    /** An id for a route called `name`: "v-" and a short code of the name (the same name, the same id), made different from the `taken` ones. */
+    makeId(name, taken) {
+      let hash = 2166136261;
+      for (const character of String(name).toLowerCase()) hash = Math.imul(hash ^ character.codePointAt(0), 16777619) >>> 0;
+      let id = 'v-' + hash.toString(36);
+      while (taken.has(id.toLowerCase())) id += 'x';
+      return id;
+    },
+    /** The route with id `text`, else called `text` (any case), else whose name reads like it in an address ("10-minute-version")
+        when only one does ("Team Update" and "Team-Update" are two routes), or null. */
+    find(text, among) {
+      const wanted = String(text || '').trim(), routes = among || this.list;
+      if (!wanted) return null;
+      const exact = routes.find(route => route.id === wanted) || routes.find(route => route.name.toLowerCase() === wanted.toLowerCase());
+      if (exact) return exact;
+      const slug = value => String(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+      const like = routes.filter(route => slug(route.name) === slug(wanted));
+      return slug(wanted) && like.length === 1 ? like[0] : null;
     },
     /** The indexes in `scenes` of a route's slides in the order presented (slides of the talk only, each once). */
     sequenceOf(route) {
@@ -18341,16 +18365,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.positions = new Map((this.sequence || []).map((index, at) => [index, at]));
     },
     activeName() { return this.active ? this.active.name : ''; },
+    /** The id of the route presented ('' : the full talk): what the windows tell each other and the address keeps. */
+    activeId() { return this.active ? this.active.id : ''; },
     /** True for a slide of the talk that the chosen route leaves out. */
     isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
     /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
     choose(name, fromPeer) {
       this.use(this.find(name));
-      if (!fromPeer) sendToPeer('route', { name: this.activeName() });
+      if (!fromPeer) sendToPeer('route', { id: this.activeId(), name: this.activeName() });
       if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
         try {
           const url = new URL(location.href);
-          if (this.active) url.searchParams.set('route', this.active.name); else url.searchParams.delete('route');
+          if (this.active) url.searchParams.set('route', this.active.id); else url.searchParams.delete('route');
           history.replaceState(null, '', url.href);
         } catch (e) { /* the address cannot be changed here */ }
       }
@@ -18409,8 +18435,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       holder.hidden = !this.list.length;
       if (!this.list.length) return;
       if (select === document.activeElement) return;   // (never while it is being used)
-      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.name)));
-      select.value = this.activeName();
+      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.id)));
+      select.value = this.activeId();
     },
   };
   /** A slide's place in the talk being presented: its index for the full talk; in a route its place there (a slide the
@@ -22556,7 +22582,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      of their own, and see each one's planned time against its length. Each change is one undo step (data-routes on
      #deck, in the editor's snapshot). ---- */
   const editorRoutes = {
-    selected: '',      // the version shown in the window ('' : the full talk)
+    selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
 
@@ -22566,9 +22592,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes `routes` on the model's deck (no undo step: save() makes one). Slides no longer in the file are left out. */
     write(routes) {
       const names = new Set(editor.modelScenes().map(scene => scene.getAttribute('data-name')));
-      const clean = routes.map(route => Object.assign({ name: route.name, slides: route.slides.filter((name, at) => names.has(name) && route.slides.indexOf(name) === at) },
+      const clean = routes.map(route => Object.assign({ id: route.id, name: route.name, slides: route.slides.filter((name, at) => names.has(name) && route.slides.indexOf(name) === at) },
         route.order ? { order: true } : {}, route.minutes ? { minutes: route.minutes } : {}));
       if (clean.length) this.deckElement().setAttribute('data-routes', JSON.stringify(clean)); else this.deckElement().removeAttribute('data-routes');
+    },
+    /** A file from before ids (inside serialize, on the copy): every version gets its id written, so it stays when a version is renamed. */
+    writeIds(deckElement) {
+      const raw = parseJsonOr(deckElement.getAttribute('data-routes'), null);
+      if (!Array.isArray(raw)) return;
+      const parsed = talkRoutes.parse(deckElement);
+      let changed = false;
+      raw.forEach(entry => {
+        const route = entry && typeof entry.name === 'string' && parsed.find(item => item.name.toLowerCase() === entry.name.trim().toLowerCase());
+        if (route && entry.id !== route.id) { entry.id = route.id; changed = true; }
+      });
+      if (changed) deckElement.setAttribute('data-routes', JSON.stringify(raw.map(entry => (entry && entry.id ? Object.assign({ id: entry.id }, entry) : entry))));
     },
     /** Writes `routes` as ONE undo step, named by the interface text `labelKey`. */
     save(routes, labelKey) {
@@ -22661,20 +22699,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     render() {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
       const routes = this.routes();
-      const number = routes.findIndex(route => route.name === this.selected);
+      const number = routes.findIndex(route => route.id === this.selected);
       if (number < 0) this.selected = '';
       const route = routes[number] || null;
       const talk = this.talkScenes();
       const sum = list => list.reduce((total, scene) => total + this.secondsOf(scene), 0);
-      const tab = (name, label, list, minutes) => {
-        list = name ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
+      const tab = (id, label, list, minutes) => {
+        list = id ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
         const time = this.timeText(sum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);
-        return '<button type="button" role="tab" data-route-pick="' + escapeHtml(name) + '" aria-selected="' + (name === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
+        return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
           escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
       let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist">' +
         tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
-        routes.map(other => tab(other.name, other.name, this.scenesOf(other), other.minutes)).join('') +
+        routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
         '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button></div>';
       if (!route) html += '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>';
       else {
@@ -22714,7 +22752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The version shown in the window, with what changed in it. */
     current() {
       const routes = this.routes();
-      return { routes, route: routes.find(route => route.name === this.selected) || null, number: routes.findIndex(route => route.name === this.selected) };
+      return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
     onClick(event) {
       const pick = event.target.closest('[data-route-pick]');
@@ -22724,8 +22762,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (act && act.dataset.routeAct === 'new') {   // a new version: every slide of the full talk, to take out what does not fit
         let name = '';
         for (let count = routes.length + 1; !name || routes.some(other => other.name.toLowerCase() === name.toLowerCase()); count++) name = ui('route.newName', { number: count });
-        routes.push({ name, slides: this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name')), order: false, minutes: 0 });
-        this.selected = name;
+        const id = talkRoutes.makeId(name, new Set(routes.map(other => other.id.toLowerCase())));
+        routes.push({ id, name, slides: this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name')), order: false, minutes: 0 });
+        this.selected = id;
         this.focusAfter = '[data-route-field="name"]';
         this.save(routes, 'route.historyNew');
         const field = editor.element.querySelector('.editor-routes [data-route-field="name"]');
@@ -22772,8 +22811,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const name = input.value.trim().slice(0, 60);
         if (name === route.name) return;
         if (!name || routes.some(other => other !== route && other.name.toLowerCase() === name.toLowerCase())) { showToast(ui(name ? 'route.nameTaken' : 'route.nameEmpty')); this.render(); return; }
-        route.name = name;
-        this.selected = name;
+        route.name = name;   // (its id stays: the window, the address and the other window still mean it)
         this.save(routes, 'route.historyRename');
       } else if (input.dataset.routeField === 'minutes') {
         route.minutes = clamp(Math.round(Number(input.value) || 0), 0, 600);
@@ -23232,6 +23270,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const copy = this.model.cloneNode(true);
       applyGlobalSettingsTo(copy);
       if (savedAt) copy.getElementById('deck').setAttribute('data-saved-at', savedAt);   // to check after the reload
+      editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       if (previewCopy) copy.getElementById('deck').setAttribute('data-preview-copy', '');   // "Play from here": no editor there
       renumberSlideBanners(copy);
       writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));

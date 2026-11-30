@@ -443,6 +443,9 @@ def validate(deck):
             if not isinstance(value, list) or not all(isinstance(r, dict) and isinstance(r.get('name'), str) and isinstance(r.get('slides'), list) for r in value):
                 errors.append('data-routes on #deck: must be a list of {"name": "...", "slides": ["slide-name", ...]}')
             else:
+                ids = [r['id'] for r in value if isinstance(r.get('id'), str)]
+                if len(ids) != len(set(i.lower() for i in ids)):
+                    errors.append('data-routes on #deck: two talk versions have the same "id"')
                 for route in value:
                     missing = [n for n in route['slides'] if n not in names]
                     if missing:
