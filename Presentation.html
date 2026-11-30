@@ -770,7 +770,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
 }
-.fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; will-change: transform; }
+.fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
 .fx-odometer .fx-od-sep { display: block; line-height: 1.05; }
 
 /* ---- fx-donut: a ring chart with a legend beside it ---- */
@@ -873,13 +873,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-waffle .fx-waffle-dot.is-fill { background: var(--color-accent); }
 /* while playing: filled dots start empty, then pop to the accent colour one after another (--d is each one's delay) */
 .fx-waffle.fx-live .fx-waffle-dot.is-fill { background: var(--color-line); }
-.fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill { animation: fx-waffle-pop .8s var(--ease-out) both; animation-delay: var(--d); }
+.fx-waffle.fx-live .fx-waffle-dot { position: relative; }
+.fx-waffle.fx-live .fx-waffle-dot.is-fill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-accent); opacity: 0; }
+.fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill { animation: fx-waffle-pop .7s var(--ease-out) both; animation-delay: var(--d); }
+.fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill::after { animation: fx-waffle-fade .4s var(--ease-out) both; animation-delay: var(--d); }
 .fx-waffle.fx-live.is-done .fx-waffle-dot.is-fill { background: var(--color-accent); }
-@keyframes fx-waffle-pop {
-  0% { background: var(--color-line); transform: scale(1); }
-  35% { background: var(--color-accent); transform: scale(1.55); }
-  100% { background: var(--color-accent); transform: scale(1); }
-}
+@keyframes fx-waffle-pop { 0% { transform: scale(.75); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes fx-waffle-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill { animation: none; background: var(--color-accent); } }
 
 /* ---- fx-gauge: a half-circle speedometer with colour zones ---- */
@@ -1014,18 +1014,18 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-heatmap-legend i:nth-of-type(5) { background: var(--l4); }
 
 /* start state (the script is running): every square empty */
-.fx-heatmap.fx-live .cell { background: var(--l0); }
-/* sweeping: week by week (--w), a little down the week (--d) */
-.fx-heatmap.fx-live.is-playing .cell { animation: fx-heatmap-light .6s var(--ease-out) calc(var(--fx-heatmap-lead) + var(--w) * 80ms + var(--d) * 12ms) both; }
+.fx-heatmap.fx-live .cell { background: var(--l0); position: relative; }
+/* each square lights up by fading its own colour in over the empty one (only opacity and scale move: nothing repaints) */
+.fx-heatmap.fx-live .cell::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c); opacity: 0; }
+/* sweeping: week by week (--w), a little down the week (--d); the empty squares (level 0) stay still */
+.fx-heatmap.fx-live.is-playing .cell:not(.l0) { animation: fx-heatmap-light .7s var(--ease-out) calc(var(--fx-heatmap-lead) + var(--w) * 80ms + var(--d) * 12ms) both; }
+.fx-heatmap.fx-live.is-playing .cell:not(.l0)::after { animation: fx-heatmap-fill .5s var(--ease-out) calc(var(--fx-heatmap-lead) + var(--w) * 80ms + var(--d) * 12ms) both; }
 .fx-heatmap.fx-live.is-done .cell { background: var(--c); }
-@keyframes fx-heatmap-light {
-  0% { background: var(--l0); transform: scale(1); }
-  45% { background: var(--c); transform: scale(1.3); filter: brightness(1.3); }
-  100% { background: var(--c); transform: scale(1); filter: none; }
-}
+@keyframes fx-heatmap-light { 0% { transform: scale(.8); } 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes fx-heatmap-fill { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-heatmap .cell { animation: none !important; }
+  html:not(.force-motion) .fx-heatmap .cell, html:not(.force-motion) .fx-heatmap .cell::after { animation: none !important; }
 }
 
 /* ---- fx-map-pins: simple world map, pins drop one per click with a ripple and a label ---- */
@@ -1721,7 +1721,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-word-cloud: words of different sizes; they fly in, settle, and float ---- */
 .fx-word-cloud { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
-.fx-word-cloud > li { margin: 0; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); will-change: transform; }
+.fx-word-cloud > li { margin: 0; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); }
 .fx-word-cloud > li[data-weight="1"] { font-size: 1.8rem; color: var(--color-text-muted); }
 .fx-word-cloud > li[data-weight="2"] { font-size: 2.6rem; }
 .fx-word-cloud > li[data-weight="3"] { font-size: 3.7rem; color: var(--color-teal); }
@@ -1923,10 +1923,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
 .fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin 3.2s linear infinite; }
-.fx-plans.fx-live .plan-best.is-revealed .plan-card { animation: plan-glow 2.4s ease-in-out infinite alternate; }
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow 2.4s ease-in-out infinite alternate; }
 @keyframes plan-spin { to { --plan-angle: 360deg; } }
-@keyframes plan-glow { from { box-shadow: 0 22px 50px color-mix(in srgb, var(--color-accent) 25%, transparent); } to { box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 55%, transparent); } }
-.fx-plans.fx-paused .plan-card, .fx-plans.fx-paused .plan-card::before { animation-play-state: paused; }
+@keyframes plan-glow { from { opacity: 0; } to { opacity: 1; } }
+.fx-plans.fx-paused .plan-card, .fx-plans.fx-paused .plan-card::before, .fx-plans.fx-paused .plan-card::after { animation-play-state: paused; }
 .fx-plans.fx-instant .plan-card, .fx-plans.fx-instant .plan-ribbon { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-plans .plan-card, html:not(.force-motion) .fx-plans .plan-ribbon { transition: none; animation: none; }
@@ -2491,13 +2491,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-fireworks .fx-fireworks-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .fx-fireworks:not(.fx-live) .fx-fireworks-canvas { display: none; }
 /* live: the glow breathes */
-.fx-fireworks.fx-live .fx-fireworks-title { animation: fx-fireworks-glow 2.6s var(--ease-in-out) infinite alternate; }
-@keyframes fx-fireworks-glow {
-  from { text-shadow: 0 0 .06em color-mix(in srgb, var(--color-accent) 60%, transparent), 0 0 .3em color-mix(in srgb, var(--color-accent) 35%, transparent); }
-  to { text-shadow: 0 0 .12em color-mix(in srgb, var(--color-accent) 90%, transparent), 0 0 .55em color-mix(in srgb, var(--color-accent) 60%, transparent); }
-}
+.fx-fireworks.fx-live .fx-fireworks-title { position: relative; }
+.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) infinite alternate; }
+@keyframes fx-fireworks-glow { from { opacity: .3; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title { animation: none; }
+  html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title::before { animation: none; }
   html:not(.force-motion) .fx-fireworks .fx-fireworks-canvas { display: none; }
 }
 /* ==== EFFECTS CSS END ==== */
@@ -3341,7 +3339,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* .still-slide: a still copy of a slide in its end state (next-slide preview, handout and PDF) */
 .still-slide .scene { opacity: 1; visibility: visible; transform: none; transition: none; }
 .still-slide *, .still-slide *::before, .still-slide *::after { animation: none !important; transition: none !important; }
-.still-slide svg * { stroke-dashoffset: 0 !important; }
+.still-slide svg *:not(.fx-donut-seg, .fx-gauge-zone, .fx-gauge-fill) { stroke-dashoffset: 0 !important; }   /* (the donut and the gauge place their pieces with their dash offset) */
 .still-slide .coverage-ring .coverage-arc { stroke-dashoffset: 7.8 !important; }
 /* (:not(.is-previewing): the editor's ▶ Preview may move them; that class only exists on the editor canvas) */
 .still-slide .check-badge:not(.is-previewing) { opacity: 1 !important; }
@@ -3357,6 +3355,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .still-slide [data-reveal-effect="underline"]:not(.is-previewing) { background-size: 100% .12em !important; }
 .still-slide [data-reveal-step][data-reveal-effect="circled"]::after { --circle-drawn: 100%; }
 .still-slide .big-list > li[data-reveal-step][data-reveal-effect="tick"]::before { content: "✓"; background: var(--color-accent); }   /* (ticked in a still copy) */   /* (its ring whole in a still copy; ▶ Preview draws it with an animation) */
+.still-slide .fx-photo-pile .fx-photo[data-reveal-step]:not(.is-previewing) { transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)) !important; }   /* (the photos lie where the pile's CSS puts them) */
 .still-slide .screenshot img:not(.is-previewing) { opacity: 0 !important; }
 .still-slide .screenshot img:first-child { opacity: 1 !important; transform: none !important; scale: 1 !important; }
 .still-slide .screenshot img.is-shot-picked { opacity: 1 !important; transform: none !important; scale: 1 !important; }   /* (a picture of the slide at another tab: product's preparePreview) */
@@ -3474,7 +3473,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .screenshot img.is-selected { scale: 1; }
-  html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
 }
 
@@ -11027,6 +11026,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+  /** Writes a text into an element that holds only a text, changing that text in place (and not at all when it is the same):
+      a number that changes every frame (textContent = replaces the text each time, which made counting slides run at half speed). */
+  function setPlainText(element, text) {
+    const first = element.firstChild;
+    if (first && first.nodeType === 3 && !first.nextSibling) { if (first.nodeValue !== text) first.nodeValue = text; }
+    else element.textContent = text;
+  }
 
   function currentScene() { return scenes[state.currentIndex]; }
 
@@ -11624,7 +11630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const progress = clamp((now - startTime - delay) / duration, 0, 1);
         const easedProgress = 1 - Math.pow(1 - progress, 3);   // ease out: fast first, slow at the end
         if (run !== element.countUpRun) return;                // a newer visit (or a changed number) owns this number
-        element.textContent = countUpText(element, from + (target - from) * easedProgress);
+        setPlainText(element, countUpText(element, from + (target - from) * easedProgress));
         if (progress < 1 && (element.closest('.scene') || scene).classList.contains('is-visible')) requestAnimationFrame(tick);
         else {
           element.textContent = countUpText(element, target);
@@ -14146,7 +14152,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       const suffix = this.affix(el, '.fx-odometer-suffix');
       if (suffix) roll.appendChild(suffix);
-      el.appendChild(roll);
+      const written = el.querySelector(':scope > .fx-odometer-number');   // (the rolling number stands where the written one does, above the label as in a still copy)
+      el.insertBefore(roll, written);
       fx.signature = this.signature(el);
     },
     /** Spins every digit: the left ones land first, each goes a little too far and settles back. */
@@ -14158,13 +14165,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const end = -column.index / column.cells * 100;
         column.strip.style.transform = 'translateY(' + end + '%)';   // where it rests when the animation ends
         if (info.showEndState || info.reduced) return;
+        column.strip.style.willChange = 'transform';   // (only while it spins)
         const over = -(column.index + 0.35) / column.cells * 100;
-        const duration = 1500 + position * 400;
-        fx.anims.push(column.strip.animate([
+        const duration = 1100 + position * 260;
+        const spin = column.strip.animate([
           { transform: 'translateY(0%)', easing: 'cubic-bezier(.3,.15,.2,1)' },
           { transform: 'translateY(' + over + '%)', offset: 0.8, easing: 'ease-in-out' },
           { transform: 'translateY(' + end + '%)' },
-        ], { duration }));
+        ], { duration });
+        spin.onfinish = () => { column.strip.style.willChange = ''; };
+        fx.anims.push(spin);
         fx.anims.push(column.frame.animate([   // motion blur while it spins fast
           { filter: 'blur(0px)' },
           { filter: 'blur(3.5px)', offset: 0.12 },
@@ -14181,7 +14191,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.anims = [];
       fx.started = false;
       el.classList.remove('is-rolled');
-      fx.columns.forEach(column => { column.strip.style.transform = ''; });
+      fx.columns.forEach(column => { column.strip.style.transform = ''; column.strip.style.willChange = ''; });
     },
     /** The slide comes on screen: build again if the number was changed, start from zeros. */
     enter(el) {
@@ -14301,7 +14311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         fx.totalNode.textContent = this.format(el, fx.total);
         return;
       }
-      const first = 500, sweep = 800, stagger = 550;
+      const first = 400, sweep = 900, stagger = 420;
       const easing = 'cubic-bezier(.33,1,.68,1)';   // (ease-out cubic: the counting below uses the same curve)
       fx.segments.forEach((segment, order) => {
         fx.anims.push(segment.node.animate(
@@ -14319,7 +14329,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           shown += segment.value * (1 - Math.pow(1 - progress, 3));
         });
         const finished = elapsed >= last;
-        fx.totalNode.textContent = this.format(el, finished ? fx.total : shown);
+        setPlainText(fx.totalNode, this.format(el, finished ? fx.total : shown));
         fx.raf = finished ? 0 : requestAnimationFrame(tick);
       };
       fx.raf = requestAnimationFrame(tick);
@@ -14491,7 +14501,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes the numbers of the bars. */
     showNumbers(el) {
       const fx = this.state(el);
-      fx.rows.forEach((row, index) => { row.number.textContent = this.format(el, fx.shown[index] || 0); });
+      fx.rows.forEach((row, index) => setPlainText(row.number, this.format(el, fx.shown[index] || 0)));
     },
     /** Counts the numbers from where they are to the new values while the bars move. */
     tween(el, targets) {
@@ -14639,7 +14649,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes the counting number. */
     showCount(el, value) {
       const fx = this.state(el);
-      if (fx.countNode) fx.countNode.textContent = String(value);
+      if (fx.countNode) setPlainText(fx.countNode, String(value));
     },
     /** Fills the squares in a wave and counts the number up with them. */
     play(el, info) {
@@ -14796,7 +14806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.needle.setAttribute('transform', 'rotate(' + (-90 + needleValue * 1.8) + ' 300 300)');
       const shown = Math.max(0, Math.min(needleValue, value));
       fx.zones.forEach(zone => zone.node.setAttribute('stroke-dasharray', clamp(shown - zone.from, 0, zone.to - zone.from) + ' 200'));
-      if (fx.valueNode) fx.valueNode.textContent = String(Math.round(shown));
+      if (fx.valueNode) setPlainText(fx.valueNode, String(Math.round(shown)));
     },
     /** Swings the needle: a smooth run past the value, then a small wobble back to it. */
     play(el, info) {
@@ -15568,7 +15578,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const pick = Math.floor(seededRandom(state.text + ':' + frame + ':' + index) * DECODE_GLYPHS.length);
       const glyph = real ? letter.character : DECODE_GLYPHS.charAt(pick);
       const className = real ? 'is-real' : (index === done ? 'is-front' : '');
-      if (letter.span.textContent !== glyph) letter.span.textContent = glyph;
+      setPlainText(letter.span, glyph);
       if (letter.span.className !== className) letter.span.className = className;
     });
   }
@@ -15671,17 +15681,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function flapSet(cell, character) {
     cell.anims.forEach(animation => animation.cancel());
     cell.anims = [];
-    cell.parts.forEach(part => { part.glyph.textContent = character; });
+    cell.parts.forEach(part => setPlainText(part.glyph, character));
     cell.shown = character;
   }
   /** One flap: the top half falls away (showing the old letter) and the bottom half swings down (the new letter). */
   function flapFlip(cell, character) {
     cell.anims.forEach(animation => animation.cancel());
     cell.anims = [];
-    cell.top.glyph.textContent = character;
-    cell.bottom.glyph.textContent = cell.shown;
-    cell.flapTop.glyph.textContent = cell.shown;
-    cell.flapBottom.glyph.textContent = character;
+    setPlainText(cell.top.glyph, character);
+    setPlainText(cell.bottom.glyph, cell.shown);
+    setPlainText(cell.flapTop.glyph, cell.shown);
+    setPlainText(cell.flapBottom.glyph, character);
     const half = FLAP_STEP_MS / 2;
     cell.anims.push(cell.flapTop.element.animate([
       { transform: 'rotateX(0deg)', opacity: 1 },
@@ -15810,8 +15820,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ease = cloudEasing('--ease-out', 'ease-out');
       Array.from(el.querySelectorAll(':scope > li')).forEach((word, index) => {
         const random = number => seededRandom(seed + ':' + index + ':' + number);
-        const flyMs = 1000 + random(1) * 400;
-        const delay = 200 + index * 55;
+        const flyMs = 750 + random(1) * 350;
+        const delay = 150 + index * 40;
         if (!info.showEndState && !info.reduced) {
           // start somewhere inside the cloud's own box, so the flight never crosses the title
           const startX = random(2) * Math.max(0, el.offsetWidth - word.offsetWidth);
@@ -15908,7 +15918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     let typedCount = 0;
     const typeNext = () => {
       typedCount++;
-      group.command.typed.textContent = characters.slice(0, typedCount).join('');
+      setPlainText(group.command.typed, characters.slice(0, typedCount).join(''));
       if (typedCount < characters.length) later(typeNext, 40 + seededRandom(group.command.text + ':' + typedCount) * 50);
       else later(() => showOutput(0), 420);
     };
@@ -18323,6 +18333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     state.step = 0;
     const scene = currentScene();
     cancelPendingReset(scene);
+    wakeHiddenSlide(scene);   // (its endless animations go on)
     scene.classList.remove(...SCENE_STATE_CLASSES);
     forceReflow(scene);                         // so its entrance animations play again
     scene.classList.add('is-active', 'is-visible');
@@ -18341,6 +18352,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
+  }
+
+  /** What each hidden slide paused when it was reset (see quietHiddenSlide). */
+  const pausedInHiddenSlides = new WeakMap();
+  /** A slide that has left and been reset: every animation still running in it (a slow scroll, an endless loop) is paused, so a slide
+      nobody sees keeps no animation going (box shadows and widths would repaint the page for nothing). */
+  function quietHiddenSlide(scene) {
+    const paused = [];
+    try {
+      scene.getAnimations({ subtree: true }).forEach(animation => {
+        try { if (animation.playState === 'running') { animation.pause(); paused.push(animation); } } catch (error) { /* it plays on */ }
+      });
+    } catch (error) { /* no getAnimations */ }
+    pausedInHiddenSlides.set(scene, paused);
+  }
+  /** The slide comes back: what it paused when it left goes on (an animation its new visit replaced is gone anyway). */
+  function wakeHiddenSlide(scene) {
+    const paused = pausedInHiddenSlides.get(scene);
+    if (!paused) return;
+    pausedInHiddenSlides.delete(scene);
+    paused.forEach(animation => { try { if (animation.playState === 'paused') animation.play(); } catch (error) { /* it is gone */ } });
   }
 
   /** Puts every finite CSS animation and transition of a slide at its end at once: a quiet arrival (a snapshot, Back to where I was). */
@@ -18434,6 +18466,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.resetTimers.delete(scene);
       const behaviour = behaviourOf(scene);
       if (behaviour.afterLeave) runSafely(slideLabel(scene, 'leave'), () => behaviour.afterLeave(scene));
+      quietHiddenSlide(scene);   // (nothing keeps animating in the hidden slide)
     }, CONFIG.sceneResetAfterLeaveMs * (stage.dataset.transitionSpeed === 'slow' ? CONFIG.slowTransitionFactor : 1)));   // (a slow transition: once its slower fade-out is done)
   }
 
