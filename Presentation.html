@@ -3304,6 +3304,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .projector-check.shows-edges .is-at-projector-edge { outline: 4px solid rgb(255 60 90); outline-offset: 2px; }
 .projector-check-slide { min-width: 12em; font-weight: 700; }
 .projector-check-foot label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; }
+/* a finger (the editor's own rules do not reach this page): buttons and tick boxes of 44 px, the boxes in real size */
+@media (pointer: coarse) {
+  .projector-check button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; min-width: 44px; font-size: 1rem; }
+  .projector-check-foot label { min-height: 44px; gap: 10px; font-size: 1rem; }
+  .projector-check-foot input[type="checkbox"] { width: 24px; height: 24px; margin: 0; flex: none; }
+  .projector-check-screen { width: min(100%, calc((100vh - 200px) * 16 / 9)); }   /* (the bar and the foot are taller: the picture stays clear of them) */
+}
 .projector-check-score { margin-left: auto; font-size: .95rem; color: var(--color-text-muted); }
 .projector-check-score b { color: var(--color-text); }
 .projector-check-score[data-verdict="good"] b { color: var(--color-teal); }
@@ -4390,6 +4397,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
 .editor.is-touch .editor-transition-compact > button { min-height: 44px; }
 .editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
+.editor.is-touch :is(.theme-name, .editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .anim-quick-group > span, .anim-quick button, .anim-record,
+  .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
+.editor.is-touch .anim-row > .anim-label { min-height: 44px; }
+.editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
+.editor.is-touch :is(.editor-intro, .anim-pace) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
 /* ==== Form view (js 20g editorForm): the slide as simple fields, a small live picture at the top; a phone opens in it.
    Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
 .editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
@@ -5042,7 +5055,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <template id="slideTemplates">
 
     <!-- TEMPLATE · title slide -->
-    <section class="scene" data-name="template-title" data-category="basics" data-keywords="start opening cover welcome intro" data-title="Template: title slide" data-estimate="30">
+    <section class="scene" data-name="template-title" data-category="basics" data-keywords="start opening cover welcome intro logo closing thank you" data-title="Template: title slide" data-estimate="30">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic · date</div>
         <h1 class="template-title reveal" style="--order:1">Big title of the talk</h1>
@@ -5060,7 +5073,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · title and bullet points (all on screen with the slide) -->
-    <section class="scene" data-name="template-title-bullets" data-category="basics" data-keywords="list points bullets summary text" data-title="Template: title and bullet points" data-estimate="40">
+    <section class="scene" data-name="template-title-bullets" data-category="basics" data-keywords="list points bullets summary text goals contact" data-title="Template: title and bullet points" data-estimate="40">
       <div class="content">
         <h2 class="reveal" style="--order:0">Title of this slide</h2>
         <ul class="big-list reveal" style="--order:1">
@@ -5096,7 +5109,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · cards with icons (use cards cols-4 or cols-5 for more) -->
-    <section class="scene" data-name="template-cards" data-category="basics" data-keywords="three options points features benefits icons" data-title="Template: cards" data-estimate="40">
+    <section class="scene" data-name="template-cards" data-category="basics" data-keywords="three options points features benefits icons compare" data-title="Template: cards" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-cards">Three things to know</h2>
@@ -5109,7 +5122,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · numbers that count up (key-figure = amber and flashes) -->
-    <section class="scene" data-name="template-stats" data-category="numbers" data-keywords="numbers kpi figures metrics results data" data-title="Template: numbers" data-estimate="40">
+    <section class="scene" data-name="template-stats" data-category="numbers" data-keywords="numbers kpi figures metrics results data table" data-title="Template: numbers" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-stats">The numbers</h2>
@@ -5124,7 +5137,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · image and text side by side
          Replace the placeholder with a div of class "image-frame" holding your image
          (put the file in the img folder; the README shows the exact code). -->
-    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot story" data-title="Template: image and text" data-estimate="45">
+    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot story logo" data-title="Template: image and text" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Image with a story</h2>
@@ -5165,7 +5178,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · process in steps, one per click -->
-    <section class="scene" data-name="template-process" data-category="diagrams" data-keywords="steps process how flow stages timeline" data-title="Template: steps, one per click" data-estimate="45">
+    <section class="scene" data-name="template-process" data-category="diagrams" data-keywords="steps process how flow stages timeline roadmap milestones" data-title="Template: steps, one per click" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">How it works</h2>
@@ -5268,7 +5281,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · QR code. Put the link in data-qr (up to 213 characters); it is drawn offline.
          Change the link in the Texts drawer too ("QR code link"). -->
-    <section class="scene" data-name="template-qr" data-category="audience" data-keywords="qr code link scan phone url" data-title="Template: QR code" data-estimate="20">
+    <section class="scene" data-name="template-qr" data-category="audience" data-keywords="qr code link scan phone url contact" data-title="Template: QR code" data-estimate="20">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Scan for the <span class="highlight">slides</span></h2>
@@ -5376,7 +5389,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · gauge: change the number (0 to 100) and the label; the needle swings on click 1 -->
-    <section class="scene" data-name="template-gauge" data-category="numbers" data-keywords="gauge meter score progress target" data-title="Template: Gauge" data-estimate="40">
+    <section class="scene" data-name="template-gauge" data-category="numbers" data-keywords="gauge meter score progress target goals objectives" data-title="Template: Gauge" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Where we stand</div>
         <h2 class="reveal" style="--order:1">Customer satisfaction</h2>
@@ -5390,7 +5403,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · line chart that draws itself: change each label and number; add data-callout="Words" to a point for a bubble -->
-    <section class="scene" data-name="template-line-draw" data-category="numbers" data-keywords="line chart trend growth timeline" data-title="Template: line that draws itself" data-estimate="40">
+    <section class="scene" data-name="template-line-draw" data-category="numbers" data-keywords="line chart trend growth timeline roadmap" data-title="Template: line that draws itself" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Growth</div>
         <h2 class="reveal" style="--order:1">Users, <span class="highlight">month by month</span></h2>
@@ -5678,7 +5691,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
 <!-- TEMPLATE · kanban: type the lane names and the cards; each card's data-path says where it ends up (todo, doing, done) and the clicks move the cards -->
-    <section class="scene" data-name="template-kanban" data-category="diagrams" data-keywords="kanban board tasks status" data-title="Template: Kanban board" data-estimate="40">
+    <section class="scene" data-name="template-kanban" data-category="diagrams" data-keywords="kanban board tasks status roadmap" data-title="Template: Kanban board" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Workflow</div>
         <h2 class="reveal" style="--order:1">Work moves <span class="highlight">left to right</span></h2>
@@ -5942,7 +5955,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · versus screen: edit the two names and their three points; click 1 slides the halves in and slams the VS -->
-    <section class="scene" data-name="template-versus" data-category="compare" data-keywords="versus vs compare two" data-title="Template: Versus" data-estimate="40">
+    <section class="scene" data-name="template-versus" data-category="compare" data-keywords="versus vs compare two table" data-title="Template: Versus" data-estimate="40">
       <div class="content wide">
         <div class="eyebrow reveal" style="--order:0">Head to head</div>
         <h2 class="reveal" style="--order:1">Two ways, <span class="highlight">one choice</span></h2>
@@ -5961,7 +5974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · three plans: the card with class plan-best and data-reveal-step="1" is the one that gets the lift on click 1 -->
-    <section class="scene" data-name="template-plans" data-category="compare" data-keywords="plans pricing compare three options" data-title="Template: Plans, one recommended" data-estimate="40">
+    <section class="scene" data-name="template-plans" data-category="compare" data-keywords="plans pricing compare three options table" data-title="Template: Plans, one recommended" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Options</div>
         <h2 class="reveal" style="--order:1">Pick the <span class="highlight">right plan</span></h2>
@@ -6157,7 +6170,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · photo pile: one photo per click; change the captions; a real picture replaces a .fx-pic div with <img class="fx-pic" data-asset="img/x.jpg" alt=""> -->
-    <section class="scene" data-name="template-photo-pile" data-category="media" data-keywords="photos pictures gallery" data-title="Template: Photo pile" data-estimate="40">
+    <section class="scene" data-name="template-photo-pile" data-category="media" data-keywords="photos pictures gallery logo" data-title="Template: Photo pile" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Memories</div>
         <h2 class="reveal" style="--order:1">A pile of <span class="highlight">moments</span></h2>
@@ -6287,7 +6300,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · self-ticking checklist: one item per click; add or remove list items freely (keep data-reveal-step 1, 2, 3 …) -->
-    <section class="scene" data-name="template-checklist" data-category="audience" data-keywords="checklist tick done tasks" data-title="Template: Checklist" data-estimate="40">
+    <section class="scene" data-name="template-checklist" data-category="audience" data-keywords="checklist tick done tasks goals" data-title="Template: Checklist" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Before launch</div>
         <h2 class="reveal" style="--order:1">Ready to <span class="highlight">go</span>?</h2>
@@ -6405,7 +6418,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · fireworks finale: change the big words; fireworks launch on enter and on each of the three clicks -->
-    <section class="scene" data-name="template-fireworks" data-category="special" data-keywords="fireworks finale celebrate thanks wow" data-title="Template: fireworks finale" data-estimate="40">
+    <section class="scene" data-name="template-fireworks" data-category="special" data-keywords="fireworks finale celebrate thanks wow thank you closing contact" data-title="Template: fireworks finale" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The end</div>
         <h2 class="reveal" style="--order:1">Questions, ideas, <span class="highlight">feedback?</span></h2>
@@ -35997,10 +36010,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
       interfaceTexts.adapt = this.on ? key => this.touchWording(key) : null;   // "Tap", "↶ Undo": no keyboard shortcuts or clicks in the texts
+      if (this.titlesTouch !== this.on) this.wordTitles(element);   // (the tooltips built with the editor were worded before the pointer was known)
       this.drawers = { left: this.compact, right: this.compact && (this.sheet || width < 1100) };
       if (!this.on) { this.endPress(); this.setPanning(false); }
       this.labelSave();
       return this.drawers;
+    },
+    /** The tooltips written in the editor's page (data-ui-title) worded for this device: no "(Ctrl+Z)" on a touch screen. */
+    wordTitles(element) {
+      this.titlesTouch = this.on;
+      element.querySelectorAll('[data-ui-title]').forEach(item => item.setAttribute('title', ui(item.dataset.uiTitle)));
     },
     /** True on a phone or tablet (no File System Access there: Save downloads the file). */
     isMobile() {
@@ -36399,7 +36418,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     touchWording(key) {
       const variant = key + 'Touch';
       let text = interfaceTexts.template(hasOwn(interfaceTexts.file(), variant) || interfaceTexts.isChanged(variant) ? variant : key);
-      text = text.replace(/\s*\((?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:)]| [a-z−+])[^()]*\)/g, '');
+      text = text.replace(/\s*\((?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*\)/g, '');
       const rules = interfaceTexts.template('editor.touchWords');
       if (this.wordRules !== rules) { this.wordRules = rules; this.wordSwaps = rules.split(' | ').map(rule => rule.split(' → ')).filter(pair => pair.length === 2 && pair[0]); }
       this.wordSwaps.forEach(([from, to]) => { if (text.includes(from)) text = text.split(from).join(to); });
