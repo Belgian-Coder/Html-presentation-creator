@@ -2197,6 +2197,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-wheel .wheel-rot { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
 .fx-wheel .seg path { stroke: var(--color-background); stroke-width: 3; }
 .fx-wheel .seg text { fill: var(--color-background); font-family: var(--font-display); font-weight: 800; }
+.fx-wheel .seg[data-ink="text"] text { fill: var(--color-text); }   /* (a piece whose colour is closer to the background: js wheel inks) */
 .fx-wheel .seg[data-c="0"] path { fill: var(--color-accent); }
 .fx-wheel .seg[data-c="1"] path { fill: var(--color-teal); }
 .fx-wheel .seg[data-c="2"] path { fill: var(--color-rose); }
@@ -3680,6 +3681,16 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
 .editor-template-grid button[hidden] { display: none; }
+/* + Slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
+   picture's corners (17 openTemplateDialog). The tools box has the picture's place and size; only its buttons take clicks */
+.layout-tile { position: relative; display: grid; min-width: 0; }
+.layout-tile[hidden] { display: none; }
+.layout-tile-tools { position: absolute; top: 8px; left: 8px; right: 8px; aspect-ratio: 16 / 9; pointer-events: none; }
+.editor-template-grid .layout-tile-tools button { position: absolute; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0; white-space: nowrap; }
+.layout-category-pick { display: none; align-items: center; gap: 8px; min-width: 0; font-size: .9rem; color: var(--color-text-muted); }
+.layout-category-pick select { flex: 1 1 auto; min-width: 0; max-width: 320px; min-height: 40px; font-size: 1rem; }
+.editor.is-narrow .layout-category-pick { display: flex; }
+.editor.is-narrow .layout-finder .editor-template-tabs { display: none; }   /* (a narrow screen: the list instead of a cut-off row) */
 /* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
 .layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }
 .layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
@@ -3689,11 +3700,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .layout-find-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
 .layout-find-none { margin: 0; }
 .layout-find-none[hidden] { display: none; }
-.editor .layout-fav { position: absolute; top: 5px; right: 5px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
-  color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); opacity: 0; transition: opacity .15s; cursor: pointer; }
-.editor-template-grid button:is(:hover, :focus-visible) .layout-fav, .editor .layout-fav.is-on, .editor.is-touch .layout-fav { opacity: 1; }
-.editor .layout-fav.is-on { color: var(--color-accent-text, var(--color-accent)); border-color: currentColor; }
-.editor.is-touch .layout-fav { width: 36px; height: 36px; font-size: 1.15rem; }
+.editor .editor-template-grid .layout-fav { top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
+  color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); cursor: pointer; }
+.editor .editor-template-grid .layout-fav.is-on { color: var(--color-accent-text, var(--color-accent)); border-color: currentColor; }
+.editor.is-touch .editor-template-grid .layout-fav { width: 40px; height: 40px; font-size: 1.2rem; }
 .outline-box { grid-column: 1 / -1; display: grid; gap: 12px; }
 .outline-intro { margin: 0; }
 .outline-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
@@ -4344,12 +4354,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-tabs { flex-wrap: wrap; overflow-x: visible; }
 /* + Slide with a finger: ▶ Preview on the picture, + Add under it (the whole tile adds) */
 .editor .layout-preview-pill, .editor .layout-add-pill { font-style: normal; }
-.editor .layout-preview-pill { position: absolute; right: 5px; bottom: 5px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
+.editor .editor-template-grid .layout-preview-pill { right: 5px; bottom: 5px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
   font-size: .78rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
 .editor .layout-preview-pill em { font-style: normal; }
 .editor .layout-preview-pill::before { content: "▶"; font-size: .8em; }
 .editor .is-previewing .layout-preview-pill::before { content: "■"; }
-.editor.is-narrow .layout-preview-pill { padding: 0; }
+.editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
+.editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
 .editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-child { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
@@ -7204,6 +7215,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.layoutCategoryPick": "Show",
+  "editor.layoutFavouriteNamed": "Favourite: {name}",
+  "editor.layoutAddNamed": "Add the layout {name}",
+  "editor.layoutUseNamed": "Use the layout {name}",
   "rehearse.measuredOne": "measured {average} (1 run)",
   "rehearse.measuredMany": "measured {average} on average ({runs} runs)",
   "rehearse.proposed": "proposed plan {proposed}",
@@ -10069,7 +10084,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      audience window it opened. Whatever happens in one is sent to the other
      with postMessage, as one of these message types:
        hello                  audience -> presenter: "I just loaded" (the presenter answers with a snapshot)
-       snapshot               { slideIndex, step, showEndState, blank, agendaReturn, motion }  presenter -> audience: where
+       snapshot               { slideIndex, step, showEndState, blank, agendaReturn, motion, seed }  presenter -> audience: where
                               the talk is; the audience window (black until then) shows it, the presenter's slide goes on
        go                     { slideIndex, showEndState }  go to a slide
        step                   { slideName, step }      show a step of a slide with data-steps
@@ -10216,7 +10231,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     adjustableValues.sendAll();   // numbers changed on the slides (section 7): the slide there starts with them
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced() });
+      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value });
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }
@@ -10225,6 +10240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       black screen it started with stays only while the presenter's screen is black. */
   function applySnapshot(payload) {
     sync.snapshotApplied = true;
+    if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
     agenda.returnTo = payload.agendaReturn || null;
@@ -12204,6 +12220,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   window.__deckSettled = deckSettled;
   window.__deckBusy = deckBusy;
+  /** This run of the presentation: a word of its own (each time the file opens), which the audience window takes over
+      from the presenter's snapshot (section 5), so a wheel lands on other names next time and on the same in both windows. */
+  const runSeed = { value: Math.random().toString(36).slice(2, 10) };
   /** A random number from 0 to 1 that is the same in both windows for the same seed (a text and a count). */
   function seededRandom(seed) {
     let hash = 2166136261;
@@ -14728,6 +14747,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- fx-wheel: spin the wheel; each click spins once and lands on a name picked with seededRandom (same in both windows) ---- */
   const WHEEL_SPIN_MS = 3000;   // one spin; with the winner's two pulses all is settled in about 5 s
+  /** A CSS colour as [r, g, b] (0-255), whatever way it is written (a 1-pixel canvas reads it); null when it is none. */
+  function wheelRgbOf(css) {
+    const canvas = wheelRgbOf.canvas || (wheelRgbOf.canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = '#000';
+    context.fillStyle = String(css || '').trim() || '#000';
+    context.fillRect(0, 0, 1, 1);
+    const data = context.getImageData(0, 0, 1, 1).data;
+    return data[3] ? [data[0], data[1], data[2]] : null;
+  }
+  /** The contrast of two colours (WCAG: 1 to 21). */
+  function wheelContrast(first, second) {
+    const light = rgb => rgb.map(value => { value /= 255; return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const [high, low] = [light(first), light(second)].sort((a, b) => b - a);
+    return (high + 0.05) / (low + 0.05);
+  }
   effects.push({
     name: 'wheel',
     selector: '.fx-wheel',
@@ -14769,6 +14805,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.appendChild(stage);
       el.appendChild(result);
       this.clear(el);
+      this.inks(el);
+    },
+    /** Each name in the theme colour (background or text colour) that reads best on its own piece's colour. */
+    inks(el) {
+      const segs = el.querySelectorAll('.wheel-svg .seg');
+      if (!segs.length || !el.isConnected) return;
+      const style = getComputedStyle(el);
+      const background = wheelRgbOf(style.getPropertyValue('--color-background')), text = wheelRgbOf(style.getPropertyValue('--color-text'));
+      if (!background || !text) return;
+      segs.forEach(seg => {
+        const fill = wheelRgbOf(getComputedStyle(seg.querySelector('path')).fill);
+        if (fill && wheelContrast(fill, text) > wheelContrast(fill, background)) seg.dataset.ink = 'text'; else delete seg.dataset.ink;
+      });
     },
     /** Turns every name so it reads from left to right with the wheel at `angle` (the ones on the left half are flipped). */
     orient(el, angle) {
@@ -14793,7 +14842,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const size = 360 / names.length;
       let angle = 0, winner = 0;
       for (let k = 1; k <= spin; k++) {
-        const seed = scene.dataset.name + ' ' + k;
+        const seed = runSeed.value + ' ' + scene.dataset.name + ' ' + k;   // (another run, other winners)
         winner = Math.floor(seededRandom(seed) * names.length);
         const inside = (seededRandom(seed + ' offset') - 0.5) * 0.7 * size;
         const wanted = (((-(winner + 0.5) * size + inside) % 360) + 360) % 360;
@@ -14842,7 +14891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       void result.offsetWidth;
       result.classList.add('is-won');
     },
-    enter(el) { this.clear(el); },
+    enter(el) { this.clear(el); this.inks(el); },
     step(el, step, scene, info) {
       const fx = el._fx;
       if (!fx || !el.querySelector('.wheel-rot')) return;
@@ -22999,25 +23048,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.innerHTML = '';
+      // one tile a layout: the layout itself is the Add button (its picture and name); ▶ Preview and ☆ Favourite are
+      // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview)
       const add = (scene, name, label) => {
+        const tile = document.createElement('div');
+        tile.className = 'layout-tile';
         const button = document.createElement('button');
         button.dataset.action = 'add-template';
         button.dataset.template = name;
         button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         button.querySelector('span').textContent = label;
+        button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
         button.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
-        if (editorTouch.on) {   // a finger: two targets you can see, ▶ Preview on the picture and + Add (the rest of the tile)
-          button.querySelector('.editor-thumb').insertAdjacentHTML('beforeend', '<i class="layout-preview-pill" role="button" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '"><em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></i>');
-          button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');
-        }
+        if (editorTouch.on) button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (a finger: the tile says what a tap does)
+        tile.appendChild(button);
+        tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
+          '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
         layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)
-        grid.appendChild(button);
+        grid.appendChild(tile);
       };
       add(this.blankSlide(), '', ui('editor.blankSlide'));
-      grid.lastChild.dataset.category = 'basics';
+      grid.lastChild.firstChild.dataset.category = 'basics';
       this.templateScenes().forEach(scene => {
         add(scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()));
-        grid.lastChild.dataset.category = scene.getAttribute('data-category') || 'mine';
+        grid.lastChild.firstChild.dataset.category = scene.getAttribute('data-category') || 'mine';
       });
       layoutFinder.load();   // (Favourites and Recent: layoutFinder)
       this.addCategoryTabs(grid);
@@ -23043,6 +23097,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });
         tabs.appendChild(tab);
       });
+      // a narrow screen: the same choice as a labelled list (a row of tabs would be cut off there)
+      const pick = document.createElement('label');
+      pick.className = 'layout-category-pick';
+      pick.innerHTML = '<span></span><select></select>';
+      pick.querySelector('span').textContent = ui('editor.layoutCategoryPick');
+      pick.querySelector('select').addEventListener('change', event => { tabs.dispatchEvent(new Event('click')); show(event.target.value); });   // (a click on the tabs ends a search first)
+      tabs.drawPick = () => {
+        const select = pick.querySelector('select');
+        select.replaceChildren(...Array.from(tabs.querySelectorAll('[data-tab]')).filter(tab => !tab.hidden).map(tab => new Option(tab.textContent, tab.dataset.tab, false, tab.getAttribute('aria-selected') === 'true')));
+      };
       const show = category => {
         if (category !== 'all' && !buttons.some(button => layoutFinder.inTab(button, category))) category = 'all';
         this.templateCategory = category;
@@ -23050,10 +23114,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
         buttons.forEach(button => { button.hidden = category !== 'all' && !layoutFinder.inTab(button, category); });
         layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches
+        buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) { tile.hidden = button.hidden; tile.style.order = button.style.order; } });   // (the tile is what the grid places)
+        tabs.drawPick();
         grid.scrollTop = 0;   // (a tab starts at its top)
         scaleThumbnails(grid);
       };
       grid.prepend(tabs);
+      tabs.after(pick);
+      tabs.pick = pick;
       tabs.showTab = show;   // (layoutFinder shows a tab again after a search or a star)
       show(this.templateCategory || 'all');
       editorTouch.updateCues(tabs);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
@@ -23589,9 +23657,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.assets = assets || null;
       if (grid.layoutPreviewWatched) return;
       grid.layoutPreviewWatched = true;
-      const buttonOf = event => { const button = event.target.closest && event.target.closest('button[data-action="add-template"]'); return button && grid.contains(button) ? button : null; };
+      const tileOf = node => node && node.closest && (node.closest('.layout-tile') || node.closest('button[data-action="add-template"]'));
+      const buttonOf = event => { const tile = tileOf(event.target), button = tile && (tile.matches('button') ? tile : tile.querySelector('button[data-action="add-template"]')); return button && grid.contains(button) ? button : null; };
       grid.addEventListener('pointerover', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch') this.wait(button); });
-      grid.addEventListener('pointerout', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch' && !button.contains(event.relatedTarget)) this.stop(); });   // (a finger's preview plays on after the lift)
+      grid.addEventListener('pointerout', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch' && !tileOf(button).contains(event.relatedTarget)) this.stop(); });   // (a finger's preview plays on after the lift)
       // a finger: ▶ Preview on the picture plays it (again: stops it); a tap anywhere else on the layout adds it (+ Add)
       grid.addEventListener('click', event => {
         const pill = event.target.closest && event.target.closest('.layout-preview-pill');
@@ -23603,8 +23672,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.stop();
         runSafely('layout preview', () => this.start(button));
       }, true);
-      grid.addEventListener('focusin', event => { const button = buttonOf(event); if (button && button.matches(':focus-visible')) this.wait(button); });
-      grid.addEventListener('focusout', event => { const button = buttonOf(event); if (button && !button.contains(event.relatedTarget)) this.stop(); });
+      grid.addEventListener('focusin', event => { const button = buttonOf(event); if (button && event.target === button && button.matches(':focus-visible')) this.wait(button); });
+      grid.addEventListener('focusout', event => { const button = buttonOf(event); if (button && !tileOf(button).contains(event.relatedTarget) && this.button === button) this.stop(); });
     },
     /** The button gets its live preview after a short rest (the previous one stops at once). */
     wait(button) {
@@ -23620,7 +23689,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = button.querySelector('.editor-thumb'), holder = box && box.querySelector('.editor-thumb-stage');
       if (!scene || !holder || !button.isConnected || button.hidden) return;
       this.button = button; this.box = box; this.holder = holder; this.still = holder.firstElementChild;
-      button.classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
+      (button.closest('.layout-tile') || button).classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
+      const pill = button.parentElement.querySelector('.layout-preview-pill');
+      if (pill) pill.setAttribute('aria-pressed', 'true');
       this.play(scene);
     },
     /** One round: a fresh live copy, its entrance and effects, then the clicks on their own. */
@@ -23694,7 +23765,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.endCopy();
       if (this.holder && this.still) this.holder.replaceChildren(this.still);
       if (this.box) this.box.classList.add('still-slide');
-      this.button.classList.remove('is-previewing');
+      (this.button.closest('.layout-tile') || this.button).classList.remove('is-previewing');
+      const pill = this.button.parentElement && this.button.parentElement.querySelector('.layout-preview-pill');
+      if (pill) pill.setAttribute('aria-pressed', 'false');
       this.button = this.box = this.holder = this.still = null;
     },
   };
@@ -23749,9 +23822,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       head.querySelector('.layout-find-none').textContent = ui('editor.layoutNoneFound');
       tabs.before(head);
       head.appendChild(tabs);
+      if (tabs.pick) head.appendChild(tabs.pick);
       grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
-        const box = button.querySelector('.editor-thumb');
-        if (box) box.insertAdjacentHTML('beforeend', '<i class="layout-fav" aria-hidden="true"></i>');
+        const tools = button.parentElement.querySelector('.layout-tile-tools');
+        if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false"></button>');
         this.drawStar(button);
       });
       input.addEventListener('input', () => this.search(grid, input.value));
@@ -23762,7 +23836,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.layoutFinderWatched = true;   // (the window's grid is reused by other windows: these listen once and check)
       grid.addEventListener('click', event => {
         const star = event.target.closest && event.target.closest('.layout-fav');
-        const button = star && star.closest('button[data-action="add-template"]');
+        const button = star && star.closest('.layout-tile') && star.closest('.layout-tile').querySelector('button[data-action="add-template"]');
         if (!button || !grid.contains(button)) return;
         event.preventDefault();
         event.stopPropagation();   // (the star never adds the layout)
@@ -23772,11 +23846,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The star of one layout: filled when it is a favourite. */
     drawStar(button) {
-      const star = button.querySelector('.layout-fav');
+      const star = button.parentElement && button.parentElement.querySelector('.layout-fav');
       if (!star) return;
       const on = this.favourites.includes(button.dataset.template);
+      const name = (button.querySelector(':scope > span') || button).textContent;
       star.textContent = on ? '★' : '☆';
       star.classList.toggle('is-on', on);
+      star.setAttribute('aria-pressed', String(on));
+      star.setAttribute('aria-label', ui('editor.layoutFavouriteNamed', { name }));
       star.title = ui('editor.layoutFavourite');
     },
     /** ☆ / F: the layout becomes a favourite, or no longer is; the tabs follow. */
@@ -23800,6 +23877,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tab.textContent = ui('editor.category.' + kind) + ' ' + count;
         tab.hidden = !count;
       });
+      const tabs = grid.querySelector('.editor-template-tabs');
+      if (tabs && tabs.drawPick) tabs.drawPick();
     },
     /** Shows a tab again through addCategoryTabs (its `show`). */
     reshow(grid, tab) {
