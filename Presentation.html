@@ -3674,6 +3674,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-version-text { flex: 1 1 180px; display: grid; gap: 2px; min-width: 0; }
 .editor-version-text b { font-family: var(--font-heading); }
 .editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }
+/* Earlier versions › Keep this version (17 editorVersions.dressPin): a kept version on top, marked, with its note */
+.editor-version.is-pinned { border-color: var(--color-accent); }
+.editor-version-text .editor-version-badge { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; color: var(--color-background); background: var(--color-accent); }
+.editor-version-text .editor-version-note { color: var(--color-text); font-style: italic; }
+.editor-version-pin-form { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.editor-version-pin-form input { flex: 1 1 180px; min-width: 0; font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 5px 8px; }
 /* ==== Talk versions (17 editorRoutes): the Slide tab's ticks, All slides › Talk versions, and its window ==== */
 .editor-route-ticks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .editor-route-ticks > span { color: var(--color-text-muted); font-size: .85rem; }
@@ -7803,6 +7809,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "route.historyFileOrder": "Talk version in the slide order",
   "cmd.talkVersions": "Talk versions… (a 10-minute version, a workshop)",
   "cmd.slideInVersions": "Which talk versions have this slide",
+  "versions.pin": "Keep this version",
+  "versions.pinTooltip": "Keeps this version for good, with a name and a note: newer saves never push it out",
+  "versions.pinName": "Name, e.g. Client approved",
+  "versions.pinNote": "Note (optional)",
+  "versions.pinSave": "Keep",
+  "versions.pinCancel": "Cancel",
+  "versions.pinDefault": "Kept version",
+  "versions.pinned": "Kept",
+  "versions.rename": "Rename",
+  "versions.unpin": "Unpin",
+  "versions.unpinTooltip": "Back among the last 15 saves: it goes when newer saves come",
+  "versions.pinDone": "Kept \"{name}\": it stays in Earlier versions until you unpin it.",
+  "versions.unpinDone": "\"{name}\" is no longer kept for good: it goes when 15 newer saves come.",
+  "versions.pinFailed": "This version could not be kept (the browser's storage did not allow it).",
+  "versions.keepHint": "Keep this version pins one with a name and a note, so it is never dropped.",
   "editor.statusSaving": "Saving…",
   "editor.restoreDraftOther": "There is more unsaved work of this file, from another tab or an earlier visit ({time}). Continue with that one instead? (Cancel keeps it for later.)",
   "editor.pickedOtherContent": "{file} holds another version or another presentation, not the one open here. Replace it with your work?",
@@ -21633,8 +21654,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Removes the oldest saves so that at most (keepSaves - spare) stay. */
     async dropOldest(database, spare) {
       const all = await this.transact(database, 'readonly', metaStore => metaStore.getAll());
-      const saves = (all || []).filter(meta => meta.kind === 'save').sort((a, b) => a.at - b.at);
-      const opened = (all || []).filter(meta => meta.kind === 'opened').sort((a, b) => a.at - b.at);   // (one per copy opened: the newest five stay)
+      const saves = (all || []).filter(meta => meta.kind === 'save' && !meta.pin).sort((a, b) => a.at - b.at);   // (a kept version, Keep this version, never goes)
+      const opened = (all || []).filter(meta => meta.kind === 'opened' && !meta.pin).sort((a, b) => a.at - b.at);   // (one per copy opened: the newest five stay)
       const surplus = saves.slice(0, Math.max(0, saves.length - (this.keepSaves - spare))).concat(opened.slice(0, Math.max(0, opened.length - 5)));
       if (!surplus.length) return;
       await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => { metaStore.delete(meta.id); dataStore.delete(meta.id); }));
@@ -21650,7 +21671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const bySelf = new Map(entries.filter(meta => meta.kind === 'save' && meta.self).map(meta => [meta.self, meta]));
       const line = new Set();
       for (let at = fileLineage(); at && !line.has(at); at = bySelf.has(at) ? bySelf.get(at).parent : null) line.add(at);
-      return entries.filter(meta => !meta.self || line.has(meta.self));
+      return entries.filter(meta => !meta.self || line.has(meta.self) || meta.pin);   // (a kept one always: the saves after it may be gone)
     },
     /** The first time the editor opens in this browser session: keeps the file as it is then ("When you opened it"). */
     keepWhenOpened(html) {
@@ -21699,25 +21720,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
       entries = this.ofThisFile(entries);   // (not those of another copy with the same deck id)
       entries.sort((a, b) => b.at - a.at);
+      const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (each compared with the next older version)
+      const oldest = entries[entries.length - 1];
+      entries = entries.filter(meta => meta.pin).concat(entries.filter(meta => !meta.pin));   // the kept versions on top
       const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
       note.className = 'editor-note';
       note.style.gridColumn = '1 / -1';
-      note.textContent = ui(entries.length ? 'editor.versionsNote' : 'editor.versionsEmpty');
+      note.textContent = ui(entries.length ? 'editor.versionsNote' : 'editor.versionsEmpty') + (entries.length ? ' ' + ui('versions.keepHint') : '');
       grid.appendChild(note);
       const list = document.createElement('div');
       list.className = 'editor-versions';
       grid.appendChild(list);
-      entries.forEach((meta, number) => {
+      entries.forEach(meta => {
         const row = document.createElement('div');
         row.className = 'editor-version';
         row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
           '<button data-version="compare"></button><button data-version="restore"></button><button data-version="download"></button>';
         row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
-        const change = this.changeText(meta, entries[number + 1]);   // (compared with the next older version)
-        row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (number === entries.length - 1 && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
+        const change = changes.get(meta);
+        row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (meta === oldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
         row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
         row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
         row.querySelector('[data-version="compare"]').textContent = ui('versions.compare');
@@ -21725,9 +21749,93 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.querySelector('[data-version="compare"]').addEventListener('click', () => this.compare(meta));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
+        this.dressPin(row, meta);
         list.appendChild(row);
       });
       this.fillThumbnails(list, entries);
+    },
+    /* ---- Keep this version: a version pinned with a short name and a note (meta.pin = { name, note, at }) stays for good:
+       the rotation of the last 15 saves leaves it alone (dropOldest), it shows on top, and Rename or Unpin change it ---- */
+    /** "Client approved (Today 14:32)" for a kept version, else its time. */
+    labelOf(meta) { return meta.pin ? meta.pin.name + ' (' + this.timeLabel(meta.at) + ')' : this.timeLabel(meta.at); },
+    /** A row's keep part: Keep this version; or, kept, its name, note, Rename and Unpin. */
+    dressPin(row, meta) {
+      const text = row.querySelector('.editor-version-text');
+      const button = (kind, label, tooltip) => {
+        const element = document.createElement('button');
+        element.dataset.version = kind;
+        element.textContent = ui(label);
+        if (tooltip) element.title = ui(tooltip);
+        row.querySelector('[data-version="compare"]').before(element);
+        return element;
+      };
+      if (!meta.pin) {
+        button('pin', 'versions.pin', 'versions.pinTooltip').addEventListener('click', () => this.askPin(row, meta));
+        return;
+      }
+      row.classList.add('is-pinned');
+      const title = document.createElement('b');
+      const badge = document.createElement('span');
+      badge.className = 'editor-version-badge';
+      badge.textContent = ui('versions.pinned');
+      title.append(badge, document.createTextNode(meta.pin.name));
+      text.prepend(title);
+      if (meta.pin.note) {
+        const note = document.createElement('span');
+        note.className = 'editor-version-note';
+        note.textContent = meta.pin.note;
+        text.appendChild(note);
+      }
+      button('pin', 'versions.rename').addEventListener('click', () => this.askPin(row, meta));
+      button('unpin', 'versions.unpin', 'versions.unpinTooltip').addEventListener('click', () => this.setPin(meta, null));
+    },
+    /** The small form of Keep this version (and Rename): a name and a note; Enter or Keep keeps it, Esc or Cancel not. */
+    askPin(row, meta) {
+      const old = row.querySelector('.editor-version-pin-form');
+      if (old) old.remove();
+      const form = document.createElement('div');
+      form.className = 'editor-version-pin-form';
+      form.innerHTML = '<input data-pin="name" maxlength="60"><input data-pin="note" maxlength="200"><button data-pin="save"></button><button data-pin="cancel"></button>';
+      const name = form.querySelector('[data-pin="name"]'), note = form.querySelector('[data-pin="note"]');
+      name.placeholder = ui('versions.pinName');
+      name.setAttribute('aria-label', ui('versions.pinName'));
+      note.placeholder = ui('versions.pinNote');
+      note.setAttribute('aria-label', ui('versions.pinNote'));
+      name.value = meta.pin ? meta.pin.name : '';
+      note.value = meta.pin ? meta.pin.note || '' : '';
+      form.querySelector('[data-pin="save"]').textContent = ui('versions.pinSave');
+      form.querySelector('[data-pin="cancel"]').textContent = ui('versions.pinCancel');
+      const finish = keep => {
+        if (!keep) { form.remove(); return; }
+        this.setPin(meta, { name: name.value.trim().slice(0, 60) || ui('versions.pinDefault'), note: note.value.trim().slice(0, 200), at: meta.pin ? meta.pin.at : Date.now() });
+      };
+      form.querySelector('[data-pin="save"]').addEventListener('click', () => finish(true));
+      form.querySelector('[data-pin="cancel"]').addEventListener('click', () => finish(false));
+      form.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();   // (Esc closes the form, not the window)
+        finish(event.key === 'Enter');
+      });
+      row.appendChild(form);
+      name.focus();
+      name.select();
+    },
+    /** Keeps a version under `pin` ({ name, note, at }), or no longer (null); the list is drawn again. */
+    async setPin(meta, pin) {
+      const updated = Object.assign({}, meta);
+      if (pin) updated.pin = pin; else delete updated.pin;
+      let database = null, ok = false;
+      try {
+        database = await this.openDatabase();
+        await this.transact(database, 'readwrite', metaStore => metaStore.put(updated));
+        ok = true;
+      } catch (error) { /* a private window, or full storage: said below */ } finally {
+        if (database) database.close();
+      }
+      if (!ok) { showToast(ui('versions.pinFailed')); return; }
+      showToast(ui(pin ? 'versions.pinDone' : 'versions.unpinDone', { name: (pin || meta.pin).name }));
+      await this.open();   // (the kept ones on top)
     },
     /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
     async fillThumbnails(list, entries) {
@@ -21785,7 +21893,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editor.nextLabel = null;
       }
       editor.restore(step);
-      showToast(ui('editor.versionsRestored', { time: this.timeLabel(meta.at) }));
+      showToast(ui('editor.versionsRestored', { time: this.labelOf(meta) }));
     },
 
     /* ---- Compare with now: a version's slides next to the editor's, matched by data-name (added, removed, changed,
@@ -21934,7 +22042,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { meta, other, assets, animations, showSame } = this.comparing;
       const card = editor.element.querySelector('.editor-dialog-card');
       const scrolled = !editor.element.querySelector('.editor-dialog').hidden && card.querySelector('.version-compare') ? card.scrollTop : 0;   // (after Bring back: the same place)
-      const dialog = editor.openDialog(ui('versions.compareTitle', { time: this.timeLabel(meta.at) }), { done: true });
+      const dialog = editor.openDialog(ui('versions.compareTitle', { time: this.labelOf(meta) }), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const thenScenes = Array.from(other.querySelectorAll('#stage > section.scene'));
@@ -21957,7 +22065,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const head = document.createElement('div');
       head.className = 'version-compare-head';
       head.innerHTML = '<b></b><b></b>';
-      head.children[0].textContent = ui('versions.compareThen', { time: this.timeLabel(meta.at) });
+      head.children[0].textContent = ui('versions.compareThen', { time: this.labelOf(meta) });
       head.children[1].textContent = ui('versions.compareNow');
       const list = document.createElement('div');
       list.className = 'version-compare';
