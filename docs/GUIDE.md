@@ -102,7 +102,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
 
-**Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find**) and type a few words: every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it, the audience keeps the current slide. **Show to audience** puts it on the projector; **↩ Back to where I was** brings both windows back to the slide and click you left, also after you showed more slides on the way.
+**Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find**) and type a few words: every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it, the audience keeps the current slide. **Show to audience** puts it on the projector as it starts, before its first click (a quiz keeps its answer), and **Show it finished** with all its clicks done; **↩ Back to where I was** brings both windows back to the slide and click you left, also after you showed more slides on the way.
 
 ## 4. Edit
 

@@ -3186,6 +3186,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .qa-preview-label { flex: 1 1 260px; min-width: 0; font-size: .95rem; color: var(--color-text-muted); }
 .qa-preview-label b { color: var(--color-teal); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; margin-right: 6px; }
 .qa-layer .qa-show { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.qa-layer .qa-show-end { border-color: var(--color-accent); }   /* (the second choice: the same border, no bold) */
 .qa-preview-picture { position: relative; flex: 1 1 0; min-height: 0; border-radius: 10px; overflow: hidden; background: var(--color-presenter-background); outline: 3px dashed color-mix(in srgb, var(--color-teal) 70%, transparent); outline-offset: -3px; }
 .qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
 .qa-layer .qa-return button { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
@@ -7718,9 +7719,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "qa.foundIn_notes": "Notes",
   "qa.nowShowing": "On screen now",
   "qa.previewTitle": "Private preview",
-  "qa.previewNote": "{slide} · only you see this; the audience still sees slide {live}",
+  "qa.previewNote": "{slide} · only you see this (all clicks done); the audience still sees slide {live}",
   "qa.show": "Show to audience",
-  "qa.showTooltip": "Both windows go to this slide; Back to where I was returns to the slide and click you left",
+  "qa.showTooltip": "Both windows go to this slide as it starts, before its first click (a quiz keeps its answer); Back to where I was returns to the slide and click you left",
+  "qa.showEnd": "Show it finished",
+  "qa.showEndTooltip": "Both windows go to this slide with all its clicks done (the answer shows)",
   "qa.backToResults": "Back to results",
   "qa.close": "Close",
   "qa.backTo": "↩ Back to where I was: {slide}",
@@ -16588,12 +16591,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The URL shows the slide name (#numbers), so a reload stays on the same slide. */
   function updateUrlHash(scene) {
     const hash = '#' + scene.dataset.name;
-    if (location.hash === hash) return;
+    if (location.hash === hash || hashName() === scene.dataset.name) return;
     try { history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }
   }
 
+  /** The slide name in the URL (#name), percent-decoded: a name may hold the letters of any alphabet. */
+  function hashName() {
+    const raw = location.hash.slice(1).split(/[?&]/)[0];
+    try { return decodeURIComponent(raw); } catch (e) { return raw; }
+  }
+
   function slideIndexFromHash() {
-    const name = location.hash.slice(1).split(/[?&]/)[0];
+    const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);
     return index < 0 ? firstSlideOfTalk() : index;
   }
@@ -18434,6 +18443,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="qa-preview" role="dialog" data-ui-aria-label="qa.previewTitle" hidden>' +
           '<div class="qa-preview-bar"><span class="qa-preview-label"></span>' +
             '<button class="qa-show" data-ui="qa.show" data-ui-title="qa.showTooltip"></button>' +
+            '<button class="qa-show-end" data-ui="qa.showEnd" data-ui-title="qa.showEndTooltip"></button>' +
             '<button class="qa-results-again" data-ui="qa.backToResults"></button>' +
             '<button class="qa-preview-close" data-ui="qa.close"></button></div>' +
           '<div class="qa-preview-picture still-slide"></div>' +
@@ -18450,7 +18460,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layer.querySelector('.qa-search-close').addEventListener('click', () => this.closeAll());
       layer.querySelector('.qa-preview-close').addEventListener('click', () => this.closeAll());
       layer.querySelector('.qa-results-again').addEventListener('click', () => this.backToResults());
-      layer.querySelector('.qa-show').addEventListener('click', () => this.showToAudience());
+      layer.querySelector('.qa-show').addEventListener('click', () => this.showToAudience(false));
+      layer.querySelector('.qa-show-end').addEventListener('click', () => this.showToAudience(true));
       layer.querySelector('.qa-return-go').addEventListener('click', event => { event.currentTarget.blur(); this.goBack(); });
       layer.querySelector('.qa-return-forget').addEventListener('click', () => { this.returnTo = null; this.render(); });
     },
@@ -18597,6 +18608,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       preview.querySelector('.qa-preview-label').innerHTML = '<b>' + escapeHtml(ui('qa.previewTitle')) + '</b>' +
         escapeHtml(ui('qa.previewNote', { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
       preview.querySelector('.qa-show').disabled = index === state.currentIndex;   // (already on screen)
+      const showEnd = preview.querySelector('.qa-show-end');
+      showEnd.disabled = index === state.currentIndex;
+      showEnd.hidden = !(stepsOf(scenes[index]) > 0 || scenes[index].hasAttribute('data-end-state'));   // (a slide without clicks looks the same finished)
     },
     /** The previewed slide as large as its box allows, in the middle. */
     scale() {
@@ -18619,13 +18633,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       input.focus();
     },
 
-    /** Show to audience: both windows go to the previewed slide (end state); the first spot left is remembered. */
-    showToAudience() {
+    /** Show to audience: both windows go to the previewed slide as it starts (before its first click, so a quiz keeps its answer),
+        or with all its clicks done (`finished`); the first spot left is remembered. */
+    showToAudience(finished) {
       const index = this.previewIndex;
       if (index < 0) return;
       if (index !== state.currentIndex) {
         if (!this.returnTo) this.returnTo = { index: state.currentIndex, step: state.step };
-        goToSlide(index, true);
+        goToSlide(index, !!finished);
       }
       this.closeAll();
       updatePresenterView();
@@ -21444,9 +21459,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const DECK_FONTS = [['', 'editor.fontAsDesigned'], ['display', 'editor.fontDisplay'], ['body', 'editor.fontBody'], ['mono', 'editor.fontMono'], ['serif', 'editor.fontSerif'], ['system', 'editor.fontSystem']];
   function isScriptedSlide(scene) { return !!scene && hasOwn(slideBehaviours, scene.getAttribute('data-name')); }
 
+  /** A slide name from words: the letters and digits of any alphabet in small letters, accents dropped ("Überblick" gives
+      "uberblick"), one dash between words; '' when nothing is left. */
+  function slugOf(text) {
+    return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+  }
+
   /** A slide name that is not used yet, from `base` ("results", "results-2", ...). */
   function freeSlideName(base, model) {
-    const clean = String(base || 'slide').toLowerCase().replace(/^template-/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slide';
+    const clean = slugOf(String(base || '').replace(/^template-/, '')) || 'slide';
     const used = new Set(Array.from(model.querySelectorAll('#stage section.scene')).map(scene => scene.getAttribute('data-name')));
     let name = clean;
     for (let n = 2; used.has(name); n++) name = clean + '-' + n;
@@ -22261,21 +22282,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!scene || scene === target) return;
       const named = !this.nextLabel;   // (the undo step says what it takes back; a button names its own)
       if (named) this.nextLabel = ui('editor.historyMoveSlide');
-      this.edit(() => {
-        const banner = this.detachSlide(scene);
-        const parent = this.modelStage();
-        const anchorNode = target ? (this.bannerOf(target) || target) : this.endOfSlidesMarker();
-        // the new slide goes before the blank lines that lead to the anchor, so the layout stays tidy
-        let anchor = anchorNode;
-        while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
-        parent.insertBefore(this.model.createTextNode('\n\n  '), anchor);
-        if (banner) {
-          parent.insertBefore(banner, anchor);
-          parent.insertBefore(this.model.createTextNode('\n  '), anchor);
-        }
-        parent.insertBefore(scene, anchor);
-      }, { node: scene });
-      if (named) this.nextLabel = null;
+      try {
+        this.edit(() => {
+          const banner = this.detachSlide(scene);
+          const parent = this.modelStage();
+          const anchorNode = target ? (this.bannerOf(target) || target) : this.endOfSlidesMarker();
+          // the new slide goes before the blank lines that lead to the anchor, so the layout stays tidy
+          let anchor = anchorNode;
+          while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
+          parent.insertBefore(this.model.createTextNode('\n\n  '), anchor);
+          if (banner) {
+            parent.insertBefore(banner, anchor);
+            parent.insertBefore(this.model.createTextNode('\n  '), anchor);
+          }
+          parent.insertBefore(scene, anchor);
+        }, { node: scene });
+      } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
     },
     moveSelectedBy(steps) {
       const list = this.modelScenes();
@@ -23753,9 +23775,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** "42% fewer errors", "$1.2M saved", "3x faster": { text, prefix, value, suffix, label }; else null. */
     numberOf(text) {
-      const found = /^([€$£¥]?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(%|[x×+]|[kKmMbB](?![a-zA-Z])|bn)?\s+(.+)$/.exec(text);
+      const found = /^([€$£¥]?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/.exec(text);
       if (!found || !/\p{L}/u.test(found[4]) || found[4].length > 80) return null;
-      return { text, prefix: found[1], value: found[2], suffix: found[3] || '', label: found[4] };
+      if (!found[1] && !found[3] && !/[.,]/.test(found[2])) return null;   // a whole number with words and no unit ("2024 goals", "3 reasons why") is a sentence
+      return { text, prefix: found[1], value: found[2], suffix: (found[3] || '').trim(), label: found[4] };
     },
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
@@ -23948,8 +23971,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scene.appendChild(doc.createTextNode('\n    '));
       }
       const title = this.titleOf(slide);
-      let name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      if (name.length > 32) name = name.slice(0, 32).replace(/-[^-]*$/, '') || name.slice(0, 32);   // (a short name, cut at a word)
+      let name = slugOf(title);
+      if (name.length > 32) { const cut = Array.from(name).slice(0, 32).join(''); name = cut.replace(/-[^-]*$/, '') || cut; }   // (a short name, cut at a word)
       scene.setAttribute('data-name', name || 'slide');
       scene.setAttribute('data-title', title);
       scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind]));
@@ -37345,7 +37368,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpPointerTools();
     pointerTools.applySpotlightSettings();
     window.addEventListener('hashchange', () => {   // a link to a slide (#name); a name of no slide changes nothing
-      const name = location.hash.slice(1).split(/[?&]/)[0];
+      const name = hashName();
       if (scenes.some(scene => scene.dataset.name === name)) goToSlide(slideIndexFromHash());
       else if (currentScene()) updateUrlHash(currentScene());
     });

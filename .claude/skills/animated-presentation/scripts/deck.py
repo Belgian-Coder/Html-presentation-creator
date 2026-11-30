@@ -45,6 +45,7 @@ import os
 import re
 import shutil
 import sys
+import unicodedata
 from html.parser import HTMLParser
 
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
@@ -54,7 +55,7 @@ BLOCKS = {   # short name -> (selector attribute, id, kind)
     'custom-js': ('deckCustomJs', 'text'),
 }
 SCRIPTED = {'timeline', 'mindset', 'flow', 'docs', 'product', 'reuse'}   # slides run by their own code (js section 6): layout fixed
-NAME_RE = re.compile(r'^[a-z0-9][a-z0-9-]*$')
+NAME_RE = re.compile(r'^[^\W_](?:[^\W_]|-)*$')   # letters and digits of any alphabet, dashes (and lower case: see valid_name)
 ALLOWED_MEDIA = re.compile(r'^data:(image/(png|jpeg|gif|webp|svg\+xml|avif)|video/(mp4|webm|ogg)|audio/(mpeg|mp4|wav|ogg|webm|x-m4a|aac)|font/[a-z0-9-]+|application/(font-woff2?|x-font-[a-z]+));base64,')
 
 
@@ -334,8 +335,13 @@ def unique_name(deck, wanted):
     return '%s-%d' % (wanted, number)
 
 
+def valid_name(name):
+    return bool(NAME_RE.match(name)) and name == name.lower()
+
+
 def slugify(text):
-    return re.sub(r'-+', '-', re.sub(r'[^a-z0-9]+', '-', text.lower())).strip('-') or 'slide'
+    plain = ''.join(c for c in unicodedata.normalize('NFD', text) if not unicodedata.category(c).startswith('M'))
+    return re.sub(r'-+', '-', re.sub(r'[\W_]+', '-', plain.lower())).strip('-') or 'slide'
 
 
 def parse_section(fragment):
@@ -362,7 +368,7 @@ def validate(deck):
         where = 'slide %d (%s)' % (index, name or 'no name')
         if not name:
             errors.append(where + ': no data-name')
-        elif not NAME_RE.match(name):
+        elif not valid_name(name):
             errors.append(where + ': data-name must be lower-case letters, digits and dashes')
         elif names.count(name) > 1:
             errors.append(where + ': data-name "%s" is used by %d slides' % (name, names.count(name)))
@@ -698,7 +704,7 @@ def main(argv):
         changes = {}
         for pair in rest[1:]:
             name, _, value = pair.partition('=')
-            if name == 'data-name' and not NAME_RE.match(value):
+            if name == 'data-name' and not valid_name(value):
                 raise SystemExit('data-name: lower-case letters, digits and dashes only.')
             changes[name] = value if '=' in pair else None
         old_name = slide.get('data-name')
