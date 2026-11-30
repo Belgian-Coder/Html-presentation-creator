@@ -557,6 +557,56 @@ def validate(deck):
                         warnings.append('talk version "%s": names backup slides (%s): backup slides are in every version already' % (route['name'], ', '.join(n for n in route['slides'] if n in backup_names)))
         except ValueError as error:
             errors.append('data-routes on #deck: not valid JSON (%s)' % error)
+    # languages of the slides (round 25A): data-languages on #deck lists them, data-tr-<code> on an element holds its translation
+    html_node = next((n for n in deck.nodes if n.tag == 'html'), None)
+    original_language = ((html_node.get('lang') if html_node else '') or 'en').lower()
+    language_codes = set()
+    languages = deck_node.get('data-languages') if deck_node else None
+    if languages:
+        try:
+            value = json.loads(languages)
+            if not isinstance(value, list) or not all(isinstance(entry, dict) and isinstance(entry.get('code'), str) for entry in value):
+                errors.append('data-languages on #deck: must be a list of {"code": "nl", "name": "Nederlands"}')
+            else:
+                for entry in value:
+                    code = entry['code'].lower()
+                    if not re.match(r'^[a-z]{2,3}(-[a-z0-9]{2,8})?$', code):
+                        errors.append('data-languages on #deck: "%s" is not a language code (like nl, fr or pt-br)' % entry['code'])
+                        continue
+                    elif code == original_language:
+                        warnings.append('data-languages on #deck: "%s" is the language the slides are written in (<html lang>): list only the other languages' % code)
+                    elif code in language_codes:
+                        warnings.append('data-languages on #deck: "%s" is listed twice' % code)
+                    language_codes.add(code)
+        except ValueError as error:
+            errors.append('data-languages on #deck: not valid JSON (%s)' % error)
+    translated, unknown = {}, {}
+    for node in deck.nodes:
+        if node.in_template:
+            continue
+        for attribute, value in node.attrs.items():
+            found = re.match(r'^data-tr-(.+)$', attribute)
+            if not found:
+                continue
+            code, slide = found.group(1), deck.slide_of(node)
+            where = 'slide ' + ((slide.get('data-name') if slide else None) or 'deck')
+            if code == 'orig':
+                errors.append('%s: data-tr-orig is a mark of the editor canvas and must not be in a saved file' % where)
+            elif code not in language_codes:
+                unknown[code] = unknown.get(code, 0) + 1
+            else:
+                translated[code] = translated.get(code, 0) + 1
+            if not value:
+                warnings.append('%s: <%s %s=""> is empty (an empty translation shows the original: remove it)' % (where, node.tag, attribute))
+            elif re.search(r'<\s*(script|iframe|object|embed)\b|\bon[a-z]+\s*=', html.unescape(value) if node.tag != 'img' else '', re.I):
+                errors.append('%s: %s holds a script or an event handler' % (where, attribute))
+            elif node.tag not in ('img', 'section') and not (node.tag == 'aside' and 'speaker-notes' in node.classes()) and not re.sub(r'<[^>]*>', '', deck.inner(node)).strip():
+                warnings.append('%s: <%s> has %s but no text of its own to translate' % (where, node.tag, attribute))
+    for code, count in unknown.items():
+        warnings.append('%d element(s) carry data-tr-%s but "%s" is not in data-languages on #deck (they are never shown)' % (count, code, code))
+    for code in sorted(language_codes - {original_language}):
+        if not translated.get(code):
+            warnings.append('language "%s" (data-languages on #deck) has no translation yet' % code)
     # ids
     seen = {}
     for node in deck.nodes:
