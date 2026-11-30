@@ -7694,8 +7694,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.summaryNoRuns": "plan {plan}",
   "rehearse.clicks": "Last run, per click: {times}",
   "rehearse.clickStart": "start",
-  "rehearse.earlyStart": "You moved on before the slide finished coming in ({count} of {runs} runs).",
-  "rehearse.earlyClick": "Click {click}: you moved on before it finished ({count} of {runs} runs).",
+  "rehearse.earlyClick": "You moved on before a click finished ({count} of {runs} runs).",
   "rehearse.usePlan": "Use my average times as the plan",
   "rehearse.clear": "Delete the rehearsals",
   "rehearse.confirmClear": "Delete every kept rehearsal of this presentation in this browser?",
@@ -17363,8 +17362,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
      Rehearse is on, or on every run once you said yes to "Keep a record of each run?" (asked once; Settings ›
      Rehearsals changes it). The time is the presenter timer's, so a pause does not count. The last 5 runs per deck stay
-     in this browser (localStorage, by slide name). A Next pressed while the slide still moved (deckSettled, section 7)
-     is noted on that click: "you moved on before it finished". Settings › Rehearsals and the editor's Rehearsals… show
+     in this browser (localStorage, by slide name). A Next pressed in the first half of the animation a click started
+     (not the slide's own entrance) is noted on that click: "you moved on before it finished"; the view shows one line per slide. Settings › Rehearsals and the editor's Rehearsals… show
      the runs next to the plan; "Use my average times as the plan" writes data-estimate in the editor (one undo step),
      elsewhere it shows the numbers. The navigation (section 8) calls beforeNext, ownClick and follow. */
   const rehearsals = {
@@ -17372,7 +17371,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     minimumMs: 5000,      // a shorter run is not kept
     run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
-    place: null,          // what is being timed now: { name, step, click, sinceMs }
+    place: null,          // what is being timed now: { name, step, click, sinceMs, atNow (when the click came, performance.now) }
 
     /** The kept runs, oldest first. */
     saved() {
@@ -17395,7 +17394,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     start(kind) {
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
-      this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs() };
+      this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), atNow: performance.now() };
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
@@ -17418,15 +17417,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     beforeNext() {
       if (!this.run || !this.place) return;
       if (!this.allowed()) { this.stop(false); return; }
-      if (deckSettled()) return;
+      if (this.place.click < 1 || !this.inFirstHalf()) return;   // (the slide's entrance is not noted; a click only in the first half of its animation)
       const slide = this.slideOf(this.place.name);
       if (!slide.early.includes(this.place.click)) slide.early.push(this.place.click);
+    },
+    /** True when an animation that the click being timed started (not the slide's entrance) is still in its first half. */
+    inFirstHalf() {
+      const scene = currentScene();
+      if (!scene) return false;
+      return document.getAnimations().some(animation => {
+        if (animation.playState !== 'running' || !animation.effect || !animation.effect.target || !scene.contains(animation.effect.target)) return false;
+        const { endTime } = animation.effect.getComputedTiming();
+        if (!Number.isFinite(endTime) || endTime <= 0) return false;
+        if (animation.startTime !== null && animation.startTime < this.place.atNow - 50) return false;   // (it began before the click: the entrance or an earlier click)
+        return (Number(animation.currentTime) || 0) < endTime / 2;
+      });
     },
     /** The slide's own script took a click (section 8): the next click is timed from now. */
     ownClick() {
       if (!this.run || !this.place) return;
       this.book();
       this.place.click++;
+      this.place.atNow = performance.now();
     },
     /** After any move (another slide or another click): the time so far goes to what was shown before. */
     follow() {
@@ -17437,6 +17449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.book();
       this.place.name = scene.dataset.name;
       this.place.step = this.place.click = state.step;
+      this.place.atNow = performance.now();
     },
     /** Ends the run being recorded and keeps it (the last 5) when it is long enough; keep false drops it. The kept run, or null. */
     stop(keep) {
@@ -17583,11 +17596,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + clickTime(Number(ms) || 0)).join(' · ');
           add(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times }));
         }
-        const early = new Map();
-        timed.forEach(({ slide: entry }) => (Array.isArray(entry.early) ? entry.early : []).forEach(click => early.set(click, (early.get(click) || 0) + 1)));
-        Array.from(early.keys()).sort((a, b) => a - b).forEach(click => {
-          add(card, 'p', 'rehearsal-early', ui(click ? 'rehearse.earlyClick' : 'rehearse.earlyStart', { click, count: early.get(click), runs: timed.length }));
-        });
+        // one line per slide: in how many runs a click was left before it finished (the slide's entrance, click 0 of older runs, is not counted)
+        const early = timed.filter(({ slide: entry }) => Array.isArray(entry.early) && entry.early.some(click => click > 0)).length;
+        if (early) add(card, 'p', 'rehearsal-early', ui('rehearse.earlyClick', { count: early, runs: timed.length }));
       });
       const actions = add(box, 'div', 'rehearsal-actions');
       const usePlan = add(actions, 'button', '', ui('rehearse.usePlan'));

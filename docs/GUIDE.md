@@ -264,7 +264,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view.
 
 Real times are measured by the presenter view, so rehearse with **P** first. They live only in that window: **export them before you close it**.
 
-**Rehearsals.** Press **Rehearse** in the presenter view to record a run: the time per slide and per click (press it again to stop). The first time you open the presenter view it also asks whether to record every run. The last 5 runs are kept in this browser; **Settings › Rehearsals** (or **Slide › Rehearsals…** in the editor) shows each slide's plan next to them as small bars, the last run's time per click, and the clicks where *you moved on before it finished*. **Use my average times as the plan** writes the times into the file in the editor (Undo takes them back); in Settings it shows them. Booth mode and the audience window never record.
+**Rehearsals.** Press **Rehearse** in the presenter view to record a run: the time per slide and per click (press it again to stop). The first time you open the presenter view it also asks whether to record every run. The last 5 runs are kept in this browser; **Settings › Rehearsals** (or **Slide › Rehearsals…** in the editor) shows each slide's plan next to them as small bars, the last run's time per click, and, per slide, in how many runs *you moved on before a click finished*. **Use my average times as the plan** writes the times into the file in the editor (Undo takes them back); in Settings it shows them. Booth mode and the audience window never record.
 
 **A good routine:**
 
