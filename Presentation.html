@@ -7826,6 +7826,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fileUnconfirmedNote": "Save writes into {file}, the file you chose earlier. This page has the same content, but it cannot tell whether {file} is its own file or another copy of it in another folder. Nothing was saved yet. Save into it, choose the file again, or save your work as a new file.",
   "editor.fileSaveIntoIt": "Save into that file",
   "editor.pickedSameContent": "{file} holds the same version as this page. It may be this page's own file, or another copy of it in another folder. Replace it with your work?",
+  "versions.otherCopies": "Kept versions of other copies",
+  "versions.otherCopiesNote": "These were kept from another copy of this file (same presentation, saved on its own from where the copies parted). They are not part of this file's history.",
+  "versions.otherCopyUnknown": "an unknown file",
+  "versions.otherCopyOrigin": "From the copy {file}, saved {time}",
   "editor.saveStillWriting": "the save you cancelled is still being written; try again in a moment",
   "route.heading": "Talk version",
   "route.note": "Present a shorter or another version of the talk (made in the editor: All slides › Talk versions). Next and Back, the counter, the times, the presenter view and the print follow it; the other slides stay in the slide lists.",
@@ -21935,7 +21939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const now = Date.now();
         // its place in the file's line of saves (ofThisFile): a save is the file it wrote (its stamp), made from this one
         const line = kind === 'save' && savedAt ? { self: savedAt, parent: fileLineage() } : { self: fileLineage(), parent: null };
-        const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
+        const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
         const write = () => this.transact(database, 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
         try {
@@ -21982,20 +21986,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const opened = (all || []).filter(meta => meta.kind === 'opened' && !meta.pin).sort((a, b) => a.at - b.at);   // (one per copy opened: the newest five stay)
       const surplus = saves.slice(0, Math.max(0, saves.length - (this.keepSaves - spare))).concat(opened.slice(0, Math.max(0, opened.length - 5)));
       if (!surplus.length) return;
-      await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => { metaStore.delete(meta.id); dataStore.delete(meta.id); }));
+      // a save that goes leaves a small mark of its place in the line ('gone': no text), so a kept version further back still belongs to it
+      await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => {
+        if (meta.kind === 'save' && meta.self) metaStore.put({ id: meta.id, kind: 'gone', at: meta.at, self: meta.self, parent: meta.parent }); else metaStore.delete(meta.id);
+        dataStore.delete(meta.id);
+      }));
     },
     /** After a Save: keeps the saved file, but gives up after a few seconds (the page reloads right after). */
     keepSaved(html, savedAt) {
       return Promise.race([this.keep(html, 'save', savedAt), new Promise(resolve => setTimeout(resolve, 4000))]);
     },
-    /** The versions in this file's line: the saves that led to it (each names the file it was made from) and the copies
-        kept when one of those was opened. Another copy of the file with the same deck id has its own line from where they
-        parted; versions kept before lines existed show for every copy. */
-    ofThisFile(entries) {
-      const bySelf = new Map(entries.filter(meta => meta.kind === 'save' && meta.self).map(meta => [meta.self, meta]));
+    /** The stamps of this file's line: the file itself and every save that led to it (each names the file it was made from;
+        a save that was dropped left a mark of its place, so a kept version further back is still found). */
+    lineOf(entries) {
+      const bySelf = new Map(entries.filter(meta => (meta.kind === 'save' || meta.kind === 'gone') && meta.self).map(meta => [meta.self, meta]));
       const line = new Set();
       for (let at = fileLineage(); at && !line.has(at); at = bySelf.has(at) ? bySelf.get(at).parent : null) line.add(at);
-      return entries.filter(meta => !meta.self || line.has(meta.self) || meta.pin);   // (a kept one always: the saves after it may be gone)
+      return line;
+    },
+    /** The versions in this file's line: the saves that led to it and the copies kept when one of those was opened, the kept
+        ones among them too. Another copy of the file with the same deck id has its own line from where they parted; versions
+        kept before lines existed show for every copy. */
+    ofThisFile(entries) {
+      const line = this.lineOf(entries);
+      return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self)));
+    },
+    /** The kept versions of other copies (not in this file's line): shown apart, with where they come from, never lost from view. */
+    otherCopyPins(entries) {
+      const line = this.lineOf(entries);
+      return entries.filter(meta => meta.pin && meta.kind !== 'gone' && meta.self && !line.has(meta.self));
     },
     /** The first time the editor opens in this browser session: keeps the file as it is then ("When you opened it"). */
     keepWhenOpened(html) {
@@ -22042,6 +22061,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         try { entries = await this.transact(database, 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
       } catch (error) { /* a private window, or blocked site data */ }
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
+      const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy with the same deck id: apart, below)
       entries = this.ofThisFile(entries);   // (not those of another copy with the same deck id)
       entries.sort((a, b) => b.at - a.at);
       const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (each compared with the next older version)
@@ -22053,12 +22073,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const note = document.createElement('p');
       note.className = 'editor-note';
       note.style.gridColumn = '1 / -1';
-      note.textContent = ui(entries.length ? 'editor.versionsNote' : 'editor.versionsEmpty') + (entries.length ? ' ' + ui('versions.keepHint') : '');
+      note.textContent = ui(entries.length || others.length ? 'editor.versionsNote' : 'editor.versionsEmpty') + (entries.length || others.length ? ' ' + ui('versions.keepHint') : '');
       grid.appendChild(note);
       const list = document.createElement('div');
       list.className = 'editor-versions';
       grid.appendChild(list);
-      entries.forEach(meta => {
+      const addRow = (meta, origin) => {
         const row = document.createElement('div');
         row.className = 'editor-version';
         row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
@@ -22073,10 +22093,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.querySelector('[data-version="compare"]').addEventListener('click', () => this.compare(meta));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
+        if (origin) {   // a kept version of another copy: where it comes from
+          const from = document.createElement('span');
+          from.className = 'editor-version-note';
+          from.textContent = ui('versions.otherCopyOrigin', { file: meta.file || ui('versions.otherCopyUnknown'), time: this.timeLabel(meta.at) });
+          row.querySelector('.editor-version-text').appendChild(from);
+        }
         this.dressPin(row, meta);
         list.appendChild(row);
-      });
-      this.fillThumbnails(list, entries);
+      };
+      entries.forEach(meta => addRow(meta, false));
+      if (others.length) {
+        const heading = document.createElement('h4');
+        heading.textContent = ui('versions.otherCopies');
+        heading.style.gridColumn = '1 / -1';
+        const hint = document.createElement('p');
+        hint.className = 'editor-note';
+        hint.textContent = ui('versions.otherCopiesNote');
+        list.append(heading, hint);
+        others.forEach(meta => addRow(meta, true));
+      }
+      this.fillThumbnails(list, entries.concat(others));
     },
     /* ---- Keep this version: a version pinned with a short name and a note (meta.pin = { name, note, at }) stays for good:
        the rotation of the last 15 saves leaves it alone (dropOldest), it shows on top, and Rename or Unpin change it ---- */
@@ -22163,7 +22200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
     async fillThumbnails(list, entries) {
-      const rows = Array.from(list.children);
+      const rows = Array.from(list.querySelectorAll('.editor-version'));   // (a heading between the groups is no row)
       for (let index = 0; index < entries.length; index++) {
         const html = await this.load(entries[index]);
         if (!list.isConnected) return;   // the window was closed or opened again
