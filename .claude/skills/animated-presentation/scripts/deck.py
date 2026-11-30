@@ -435,6 +435,8 @@ def validate(deck):
     # talk versions (data-routes on #deck): a JSON list of {"name", "slides": [data-name, ...], "order", "minutes"}
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     routes = deck_node.get('data-routes') if deck_node else None
+    backup_names = {s.get('data-name') for s in slides if s.get('data-backup') is not None}
+    skipped_names = {s.get('data-name') for s in slides if s.get('data-skip') is not None}
     if routes:
         try:
             value = json.loads(routes)
@@ -445,6 +447,11 @@ def validate(deck):
                     missing = [n for n in route['slides'] if n not in names]
                     if missing:
                         warnings.append('talk version "%s": no slide named %s (left out when it is presented)' % (route['name'], ', '.join(map(str, missing[:5]))))
+                    played = [n for n in route['slides'] if n in names and n not in backup_names and n not in skipped_names]
+                    if not played:
+                        warnings.append('talk version "%s": has no slide to present (its slides are missing, backup or skipped slides): it is not offered and ?route= falls back to the full talk' % route['name'])
+                    elif any(n in backup_names for n in route['slides']):
+                        warnings.append('talk version "%s": names backup slides (%s): backup slides are in every version already' % (route['name'], ', '.join(n for n in route['slides'] if n in backup_names)))
         except ValueError as error:
             errors.append('data-routes on #deck: not valid JSON (%s)' % error)
     # ids
