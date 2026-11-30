@@ -486,7 +486,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
 .chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
-.chart-zero { text-anchor: start; font-size: 22px; }   /* the "0" at the zero line when a chart has negative numbers */
+.chart-label.chart-zero { text-anchor: start; font-size: 22px; }   /* the "0" at the zero line when a chart has negative numbers */
 .chart-legend.is-negative { fill: var(--color-rose); }   /* (a negative number in a part-to-whole chart: said, not drawn) */
 .chart-bar.is-highlight, .chart-dot.is-highlight, .chart-hbar.is-highlight { fill: var(--color-accent); }
 /* horizontal bars (data-chart="hbar", round 22B): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
@@ -668,7 +668,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* the item on this click is marked by an outline and a faint accent tint (a border and a surface tint, not only brightness), so the others can stay readable (their text keeps 4.5:1 at the dim level above); a quiz marks its right answer itself */
 /* a list item's small line is already at .75: it keeps that strength instead of fading twice (together .65 fails 4.5:1 in some themes) */
 .scene.has-focus .is-dimmed .big-list li small, .scene.has-focus .big-list li.is-dimmed small { opacity: calc(.75 / var(--focus-dim, .86)); }
-.scene.has-focus .is-focus-now:not(.quiz-answers .is-focus-now) { outline: 3px solid color-mix(in srgb, var(--color-accent) 85%, transparent); outline-offset: 10px; border-radius: calc(14px * var(--radius-scale, 1)); box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--color-accent) 9%, transparent); transition: outline-color .4s var(--ease-out), box-shadow .4s var(--ease-out); }
+.scene.has-focus .is-focus-now:not(.quiz-answers .is-focus-now) { outline: 3px solid color-mix(in srgb, var(--color-accent) 85%, transparent); outline-offset: 10px; box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--color-accent) 9%, transparent); transition: outline-color .4s var(--ease-out), box-shadow .4s var(--ease-out); }
 .still-slide .is-dimmed { filter: var(--image-look, ) var(--element-shadow, ) !important; }
 /* a quiz (.quiz-answers): after the reveal the other answers keep their full strength (no fading, so their words stay as readable
    in every theme) and the result is marked only on the right one: its ✓ Correct badge, an accent border and a surface tint
@@ -25261,14 +25261,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async withSaveLock(work) {
       if (this.lockHeld || !navigator.locks || typeof navigator.locks.request !== 'function') return work();
       const busy = Symbol('busy');
-      let result = busy;
+      let result = busy, started = false;
       try {
         result = await navigator.locks.request(this.saveLockName(), { mode: 'exclusive', ifAvailable: true }, async lock => {
           if (!lock) return busy;
+          started = true;
           this.lockHeld = true;
           try { return await work(); } finally { this.lockHeld = false; }
         });
-      } catch (error) { return work(); }   // (the browser refuses locks here: as before)
+      } catch (error) { if (started) throw error; return work(); }   // (the browser refuses locks here: as before; an error of the save itself is not retried)
       if (result === busy) this.askSaveConflict();
       return result;
     },
@@ -28413,10 +28414,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const kind = figure.getAttribute('data-chart') || 'bar';
       const kindName = ui(kind === 'line' ? 'editor.chartLine' : kind === 'pie' ? 'editor.chartPie' : kind === 'hbar' ? 'editor.chartBarsH' : 'editor.chartBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
-      const total = rows.reduce((sum, row) => sum + row.value, 0);
+      const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const columns = [ui('reading.colItem'), ui('reading.colValue') + (unit ? ' (' + unit + ')' : '')].concat(kind === 'pie' ? [ui('reading.colShare')] : []);
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.valueText].concat(kind === 'pie' ? [this.shareText(row.value, total)] : [])));
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.valueText].concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : [])));
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
@@ -28625,7 +28626,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const outside = !!inVersion && !inVersion.has(row.scene.getAttribute('data-name'));   // (the link sits on a slide this version does not show)
       // an agenda item whose chapter ends before it starts (in the order of the version, or of the file): it is a chapter of one slide
       let pair = false;
-      if (places && (row.kind === 'agenda' || row.kind === 'until') && !outside) {
+      if (places && row.kind === 'until' && !outside) {
         const first = row.element.getAttribute('data-goto'), until = row.element.getAttribute('data-until');
         pair = !!first && !!until && places.has(first) && places.has(until) && places.get(until) < places.get(first);
       }
@@ -30591,7 +30592,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         html += '<h4 data-ui="editor.sectionChart"></h4>' +
           field('editor.chartType', '<select data-element-field="chartType">' + option('bar', ui('editor.chartBar'), element.getAttribute('data-chart') || 'bar') + option('hbar', ui('editor.chartBarsH'), element.getAttribute('data-chart')) + option('line', ui('editor.chartLine'), element.getAttribute('data-chart')) + option('pie', ui('editor.chartPie'), element.getAttribute('data-chart')) + '</select>', ['bar', 'line', ''].includes(element.getAttribute('data-chart') || '') && chartColumnLabels(element, chartRowsOf(element)).tight ? ui('editor.chartLabelsTight') : undefined) +
           field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
-          field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(rows) + '</textarea>', ui('editor.chartRowsNote'));
+          field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(rows) + '</textarea>', ui('editor.chartRowsNote')) +
+          (/^(bar|line)?$/.test(element.getAttribute('data-chart') || '') && chartColumnLabels(element, chartRowsOf(element)).tight ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartLabelsTight')) + '</p>' : '');   // (the labels had to shrink or be cut)
       } else if (kind === 'qr') {
         html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');
       } else if (kind === 'break') {
