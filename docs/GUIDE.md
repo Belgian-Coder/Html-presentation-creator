@@ -33,7 +33,7 @@ Keep the original safe. **Make a copy of the file for each talk** and work in th
 | E | Editor |
 | Esc | End spotlight and zoom; close the presenter view |
 
-A presenter clicker works as it is: its Next and Back buttons move through the talk.
+A presenter clicker works as it is: its Next and Back buttons move through the talk. If yours sends other keys, use **Settings › Set up a clicker** (section 6).
 
 Back always shows the earlier slide **finished**, so no animation replays.
 
@@ -209,6 +209,8 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Talk versions.** One file can hold several routes through the talk, such as a *10-minute version*, the *Full talk* and a *Workshop*. Make them in **All slides › Talk versions…**: tick the slides of each version, drag them into an order of their own, and give it a length to see its planned time against it. The Slide tab shows *In versions:* with a tick per version. Present one with **Settings › Talk version**, the version list in the presenter view (both windows follow), or `?route=` and the version's name (`?route=10-minute-version`, or its id) after the file's address. Each version has an id of its own that stays when you rename it, so two names that look alike (*Team Update*, *Team-Update*) are two versions. Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print follow it; the slides it leaves out stay in the slide lists, marked *Not in this version*. A slide marked *Skip this slide* is not played in a version either. A version with no slide to present is not offered (the address `?route=` says so and shows the full talk), and *Check my slides* lists versions that name slides that are gone. With no version chosen you present the full talk.
 
+**Fit to a time slot.** In the same window, *Fit to a time slot* proposes which chapters to leave out so the talk fits the minutes you have. Tick the chapters (slides in a row with the same chapter title) that *can be left out*; the window then shows the cuts, old total → new total and the time to spare, using your rehearsal averages where you have them, else the planned times. Nothing changes until you press *Make this version* (a new *N-minute version*) or *Update this version*, which is one undo step.
+
 **Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing; once the field's value is in, it undoes the editor's last change. Typing that changed nothing (typed, then deleted or undone) leaves no step behind.
 
 **Find anything.** Press **Ctrl+K** and type a few letters of what you want, for example *new slide* or *border*. **?** shows all editor keys.
@@ -252,6 +254,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view.
 | Talk version | The version of the talk to present (made in the editor, below): Next, the counter, the chapter bar, the times and the print follow it |
 | Time per slide | Type `1:30` or `90`. The total shows under the list |
 | Spotlight | Circle size and darkness |
+| Clicker | **Set up a clicker**: press the remote's Next, Back and Black screen buttons once each; the keys are kept in this browser and used by the presenter and audience windows. **Test the buttons** shows which command each press triggers (nothing else happens meanwhile); **Reset to defaults** goes back to the standard keys |
 | Save a copy with these settings | A new file with your theme, times and texts written into it |
 
 | Light | High contrast |
@@ -294,6 +297,8 @@ In Settings, under **Print, handout and PDF**:
 
 In the print window, choose **Save as PDF** as the printer. Leave *Background graphics* on. Every slide prints finished. Tip: the Light theme saves ink.
 
+**Cue sheet** (Settings › *Print a cue sheet…*, or in the editor **File › Print a cue sheet…**): a compact printout without slide pictures, several slides a page. Per slide it lists its number and title, what each click does (the words of the presenter view's next-click line), the notes, the planned time and when it should be done: the clock time when you fill in a *Start time*, else the time since the start. *With small pictures* adds a picture column. It follows the talk version chosen (in the editor you pick it in the window).
+
 | Handout page | Slides page |
 |---|---|
 | ![Handout page](handout-page.png) | ![Slides page](slides-page.png) |
@@ -305,6 +310,8 @@ In the editor, open **File › Export without editor…**. You get `<name>-prese
 Give that file to others. Keep the file with the editor for yourself.
 
 **File › Save a reading version…** makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description, and the numbers of each chart as a table. Tick *Include the speaker notes* to add them. Choose first which slides go in: the whole talk or one talk version, with or without the backup slides; the list of slides is shown before anything is saved. Slide background pictures come as figures, drawings keep their labels and descriptions, tables keep their head, groups, spans and foot, polls and numbers are counted the way the slides count them, and each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture that is not in the file).
+
+**File › Save slides as pictures…** saves PNG pictures of the selected slide, the whole talk or one talk version, without the controls, at 1920 × 1080 or 3840 × 2160 (4K). Choose whether each slide shows its finished state (after the last click) or its start (before the first click), and whether you get one zip file or separate PNG files. Pictures are drawn offline in the browser, with the slide's own fonts; a video shows as its poster picture or a black box.
 
 *Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. A window asks which slides go in (the whole talk, or one talk version, with or without the backups) and lists them; slides left out, and the pictures only they use, are not in the file. The other copies keep your notes.
 

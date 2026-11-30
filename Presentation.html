@@ -3222,6 +3222,28 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
 .qa-layer .qa-return button { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
 .qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
+/* ==== Cue sheet (js 10b cueSheet; round 17B): the printout per slide with its clicks, notes and time; shown only while printing ==== */
+.cue-sheet { font-family: var(--font-body); color: #111; font-size: 9.5pt; line-height: 1.3; }
+.cue-head h1 { margin: 0 0 1mm; font-family: var(--font-display); font-size: 15pt; line-height: 1.15; }
+.cue-head p { margin: 0 0 4mm; color: #444; font-size: 9.5pt; }
+.cue-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cue-table thead { display: table-header-group; }
+.cue-table th { padding: 0 2mm 1mm; border-bottom: .4mm solid #111; text-align: left; font-family: var(--font-mono); font-size: 7.5pt; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #555; }
+.cue-table td { padding: 1.6mm 2mm; border-bottom: .2mm solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
+.cue-table tr { break-inside: avoid; }
+.cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
+.cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; }
+.cue-title { font-weight: 700; }
+.cue-clicks ol { margin: 0; padding: 0; list-style: none; }
+.cue-clicks li { margin: 0 0 1mm; }
+.cue-clicks li b { display: inline-block; min-width: 4mm; font-family: var(--font-mono); font-size: 8pt; }
+.cue-notes { font-size: 9pt; }
+.cue-notes p, .cue-notes ul { margin: 0 0 1.2mm; }
+.cue-none { color: #888; font-style: italic; }
+.cue-time { text-align: right; white-space: nowrap; font-family: var(--font-mono); font-size: 9pt; }
+.cue-time b { display: block; font-size: 10pt; }
+.cue-time span { display: block; color: #555; font-size: 8pt; }
+.cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -3285,6 +3307,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .estimate-list .realized-time.is-over-time { color: var(--color-rose); }
 .settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+/* ==== Clicker set-up (Settings › Set up a clicker, js 9 clicker; round 17B) ==== */
+.clicker-keys { display: grid; gap: 4px; margin: 0 0 8px; }
+.clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; }
+.clicker-row.is-asked { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.clicker-keys-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.clicker-keys-list kbd { padding: 1px 7px; border: 1px solid var(--color-line); border-radius: 6px; font-family: var(--font-mono); font-size: .85rem; background: var(--color-surface); }
+.clicker-row small { color: var(--color-text-muted); }
+.clicker-status { color: var(--color-text); font-weight: 600; }
 /* ==== Rehearsals (Settings › Rehearsals and the editor's Rehearsals…, js 10 rehearsals): per slide the plan and the last runs as small bars ==== */
 .rehearsal-view { display: grid; gap: 10px; min-width: 0; }
 .rehearsal-view p { margin: 0; }
@@ -3731,6 +3761,25 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-route-slide.is-drop-after { box-shadow: 0 3px 0 var(--color-teal); }
 .editor-route-grip { width: 1em; color: var(--color-text-muted); }
 .editor-route-heading { margin-top: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml; round 17B): the window's block under the versions ==== */
+.editor-fit { margin: 4px 0 0; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--color-line); border-radius: 10px; }
+.editor-fit legend { padding: 0 6px; font-weight: 600; }
+.editor-fit-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
+.editor-fit-head .editor-field { width: 110px; }
+.editor-fit-chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.editor-fit-chapters li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.editor-fit-chapters label { min-width: 0; }
+.editor-fit-chapters label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-fit-chapters small { flex: none; font-family: var(--font-mono); color: var(--color-text-muted); }
+.editor-fit-result { display: grid; gap: 6px; padding: 8px 10px; border-left: 3px solid var(--color-teal); background: var(--color-background); border-radius: 6px; }
+.editor-fit-total { margin: 0; font-family: var(--font-mono); }
+.editor-fit-total.is-over { color: var(--color-rose); }
+.editor-fit-cuts { margin: 0; padding-left: 18px; font-size: .9rem; }
+.editor-fit-result .editor-buttons { align-items: flex-end; }
+/* ==== Save slides as pictures (js 17 slidePictures; round 17B) ==== */
+.picture-options { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0; }
+.picture-options .editor-field { min-width: 210px; }
+.picture-progress { font-family: var(--font-mono); }
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 /* Earlier versions › Compare with now (17 editorVersions.renderCompare): then | now per slide, matched by name */
@@ -6855,12 +6904,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
       <section>
+        <h3 data-ui="settings.clickerHeading"></h3>
+        <p class="settings-note" data-ui="settings.clickerNote"></p>
+        <div class="clicker-keys" id="clickerKeys"></div>
+        <div class="settings-actions">
+          <button id="btnClickerSetup" data-ui="settings.clickerSetup"></button>
+          <button id="btnClickerTest" data-ui="settings.clickerTest"></button>
+          <button id="btnClickerReset" data-ui="settings.clickerReset"></button>
+        </div>
+        <div class="settings-actions" id="clickerLearnButtons" hidden>
+          <button id="btnClickerSkip" data-ui="clicker.skip"></button>
+          <button id="btnClickerCancel" data-ui="clicker.cancel"></button>
+        </div>
+        <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section>
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
           <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
           <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
         </div>
+        <!-- PRESENTER-ONLY-START -->
+        <div class="settings-actions cue-settings">
+          <button id="btnPrintCues" data-ui="settings.printCues"></button>
+          <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
+          <label class="check-field"><input type="checkbox" id="cueThumbs"><span data-ui="settings.cueThumbs"></span></label>
+        </div>
+        <!-- PRESENTER-ONLY-END -->
       </section>
       <section>
         <h3 data-ui="settings.fileHeading"></h3>
@@ -9347,6 +9418,88 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.playsSound": "plays the sound",
   "toast.soundBlocked": "The browser held back the sound: click once in this window, then show the slide again.",
   "cmd.importSlides": "Add slides from another presentation file (.html)…",
+  "cmd.printCues": "Print a cue sheet…",
+  "settings.printCues": "Print a cue sheet…",
+  "settings.cueStart": "Start time",
+  "settings.cueThumbs": "With small pictures",
+  "cuesheet.title": "Print a cue sheet",
+  "cuesheet.intro": "One line per slide: what each click does, the notes, the planned time and when it should be done. Print it, or choose Save as PDF.",
+  "cuesheet.version": "Talk version",
+  "cuesheet.startLabel": "Start time (optional)",
+  "cuesheet.withPictures": "With a small picture of each slide",
+  "cuesheet.print": "Print the cue sheet",
+  "cuesheet.noPresenterView": "This file has no presenter view, so it cannot print a cue sheet.",
+  "cuesheet.planned": "planned {time}",
+  "cuesheet.startEnd": "starts {start}, ends {end}",
+  "cuesheet.slide": "Slide",
+  "cuesheet.clicks": "Clicks",
+  "cuesheet.notes": "Notes",
+  "cuesheet.time": "Time",
+  "cuesheet.noClicks": "No clicks",
+  "cuesheet.by": "by {time}",
+  "fit.title": "Fit to a time slot",
+  "fit.intro": "Say how many minutes you have. Mark the chapters that can be left out; Fit proposes which ones to leave out, from your rehearsal times if you have them, else the planned times. Nothing changes until you apply it.",
+  "fit.minutes": "Minutes",
+  "fit.useRehearsals": "Use my rehearsal times where I have them",
+  "fit.planned": "(planned {time})",
+  "fit.optionalNote": "Can be left out:",
+  "fit.propose": "Propose a version",
+  "fit.total": "From {from} to {to} (of {target})",
+  "fit.cut": "Leave out: {title} ({time})",
+  "fit.fitsAlready": "The whole talk already fits: nothing needs to be left out.",
+  "fit.nothingToCut": "Nothing is marked as one that can be left out.",
+  "fit.stillOver": "Still {time} too long with every optional chapter left out: mark more chapters that can be left out.",
+  "fit.changes": "Version \"{name}\" changes from {from} to {to} slides.",
+  "fit.applyTo": "Write it to",
+  "fit.newVersion": "A new version",
+  "fit.create": "Make this version",
+  "fit.update": "Update this version",
+  "fit.newName": "{minutes}-minute version",
+  "fit.newNameAgain": "{minutes}-minute version {number}",
+  "fit.applied": "\"{name}\": {count} slides, {time}.",
+  "fit.historyMarks": "Chapters that can be left out",
+  "fit.historyApply": "Fit the talk to its time slot",
+  "settings.clickerHeading": "Clicker",
+  "settings.clickerNote": "Press the buttons of your remote once each, so this deck knows which keys it sends. Kept in this browser; both windows use it.",
+  "settings.clickerSetup": "Set up a clicker",
+  "settings.clickerTest": "Test the buttons",
+  "settings.clickerReset": "Reset to defaults",
+  "clicker.skip": "Skip this button",
+  "clicker.cancel": "Stop",
+  "clicker.stopTest": "Stop testing",
+  "clicker.name.next": "Next",
+  "clicker.name.back": "Back",
+  "clicker.name.blank": "Black screen",
+  "clicker.press": "Press the {action} button on your clicker ({number} of {count}).",
+  "clicker.got": "{action} is {key}.",
+  "clicker.done": "Done. Use Test the buttons to check them.",
+  "clicker.testing": "Press any button: it shows which command it triggers. Nothing else happens meanwhile.",
+  "clicker.testResult": "{key}: {action}",
+  "clicker.testNothing": "{key}: no command",
+  "clicker.taken": "{key} already does \"{action}\". Press another button.",
+  "clicker.noModifiers": "Keys held with Ctrl, Alt or Cmd are not used by clickers. Press the button on its own.",
+  "clicker.resetDone": "Back to the standard keys.",
+  "clicker.fromSetup": "from the set-up (standard keys work too)",
+  "clicker.default": "standard keys",
+  "clicker.notSaved": "(This browser did not allow saving: it holds until this page closes.)",
+  "cmd.savePictures": "Save slides as pictures (PNG)…",
+  "scope.current": "The selected slide",
+  "pictures.title": "Save slides as pictures",
+  "pictures.intro": "Each slide becomes a PNG picture without the controls. Choose which slides, the size, and whether each shows its finished state or its start.",
+  "pictures.size": "Size",
+  "pictures.state": "Each slide shows",
+  "pictures.pack": "Save as",
+  "pictures.stateEnd": "Its finished state (after the last click)",
+  "pictures.stateFirst": "Its start (before the first click)",
+  "pictures.packZip": "One zip file",
+  "pictures.packFiles": "Separate PNG files",
+  "pictures.save": "Save the pictures",
+  "pictures.progress": "Drawing slide {done} of {total}…",
+  "pictures.saved": "{count} pictures saved.",
+  "pictures.saved1": "The picture is saved.",
+  "pictures.failed": "A picture could not be made: {error}",
+  "pictures.notDrawn": "The browser could not draw this slide.",
+  "pictures.tooBig": "The zip file would be larger than 4 GB: save fewer slides, or a smaller size.",
   "media.missingFlag": "Missing: the slides name this file, but it is not in the presentation",
   "media.missingNote": "Missing files (named on the slides, not in the presentation): {count}. Relink… chooses a file for all the places that name it.",
   "media.relink": "Relink…",
@@ -10072,7 +10225,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { landscapeWidthMm: 277, portraitWidthMm: 190 },  // slide width on an A4 page with 10 mm margins
+    print: { landscapeWidthMm: 277, portraitWidthMm: 190, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
     toastMs: 7000,
     storageKeys: {                                    // settings saved in this browser (localStorage);
       colors: 'colors',                               //   each key gets the deck id in front, e.g. "talk-deck.colors",
@@ -10087,6 +10240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       captions: 'captions',
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
+      cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
     },
     exportFilePrefix: 'presentation',                 // exported files are named presentation-time-plan-<date>.json etc.
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"
@@ -17932,7 +18086,155 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
   };
-  const isKey = (event, action) => KEYS[action].includes(event.key);
+  const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
+
+  /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
+     A remote sends whatever keys it was made with. Here the person presses its Next, Back and Black screen buttons once
+     each; the keys are kept in this browser (localStorage, one answer for every deck) and used by KEYS in both windows
+     (the other window hears of a change through the storage event). A test mode shows which command a press triggers;
+     Reset goes back to the keys above. While it listens (a capture handler on the window) no press reaches the talk. */
+  const clicker = {
+    ACTIONS: ['next', 'back', 'blank'],
+    STORE: 'html-presentation.clicker',
+    SPECIAL_NAMES: { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫' },
+    defaults: {},     // the key lists as written in KEYS, to start again from
+    learned: {},      // action -> its keys from the set-up
+    mode: '',         // '' (not listening), 'learn' or 'test'
+    step: 0,          // the button asked for in 'learn' (index in ACTIONS)
+    status: '',       // the line under the buttons
+    saveFailed: false,
+
+    /** At start-up: remembers the keys as written, then applies what was learned. */
+    init() {
+      this.ACTIONS.forEach(action => { this.defaults[action] = KEYS[action].slice(); });
+      window.addEventListener('keydown', event => this.onKey(event), true);
+      window.addEventListener('keyup', event => this.onKey(event), true);
+      this.load();
+    },
+    /** The learned keys of this browser (checked: only lists of texts for the three actions). */
+    read() {
+      try {
+        const data = JSON.parse(localStorage.getItem(this.STORE) || 'null');
+        const result = {};
+        this.ACTIONS.forEach(action => { if (data && Array.isArray(data[action])) result[action] = data[action].filter(key => typeof key === 'string' && key).slice(0, 4); });
+        return result;
+      } catch (e) { return this.saveFailed ? this.learned : {}; }   // (storage blocked: what was learned in this window stays)
+    },
+    load() { this.learned = this.read(); this.apply(); },
+    save() {
+      this.saveFailed = false;
+      try {
+        if (Object.keys(this.learned).some(action => this.learned[action].length)) localStorage.setItem(this.STORE, JSON.stringify(this.learned)); else localStorage.removeItem(this.STORE);
+      } catch (e) { this.saveFailed = true; }
+    },
+    /** KEYS = the written keys plus the learned ones; a learned key leaves the other two actions. */
+    apply() {
+      this.ACTIONS.forEach(action => { KEYS[action] = this.defaults[action].slice(); });
+      this.ACTIONS.forEach(action => (this.learned[action] || []).forEach(key => {
+        this.ACTIONS.forEach(other => { if (other !== action) KEYS[other] = KEYS[other].filter(known => known !== key); });
+        if (!KEYS[action].includes(key)) KEYS[action].push(key);
+      }));
+      if (hasPresenterView()) presenterView.refreshKeys();
+      if (settingsPanel.isOpen()) this.render();
+    },
+    /** The key of a press, as kept: its name, or its code when the remote sends no name. */
+    nameOf(event) { return event.key && event.key !== 'Unidentified' && event.key !== 'Dead' ? event.key : 'code:' + event.code; },
+    /** A key as people read it ("PgDn", "Space", "KeyX"). */
+    labelOf(key) { return this.SPECIAL_NAMES[key] || (key.startsWith('code:') ? key.slice(5) : (key.length === 1 ? key.toUpperCase() : key)); },
+    /** What a press does: the interface texts of the commands that use it ("Next", "Black screen", "Spotlight"), or []. */
+    commandsOf(event) {
+      return Object.keys(KEYS).filter(action => isKey(event, action)).map(action => (this.ACTIONS.includes(action) ? ui('clicker.name.' + action) : ui('keys.' + action)));
+    },
+    /** The name of a button asked for. */
+    nameOfAction(action) { return ui('clicker.name.' + action); },
+
+    /** Set up: asks for Next, then Back, then Black screen. */
+    start() {
+      this.mode = 'learn';
+      this.step = 0;
+      this.ask();
+    },
+    ask() {
+      this.status = ui('clicker.press', { action: this.nameOfAction(this.ACTIONS[this.step]), number: this.step + 1, count: this.ACTIONS.length });
+      this.render();
+    },
+    /** Skip this button (keeps what it had), or Cancel (stops; what was learned stays). */
+    skip() { this.step++; this.step < this.ACTIONS.length ? this.ask() : this.finish(); },
+    cancel() { this.mode = ''; this.status = ''; this.render(); },
+    finish() {
+      this.mode = '';
+      this.status = ui('clicker.done');
+      this.render();
+    },
+    /** Test: shows which command each press triggers; nothing reaches the talk. */
+    toggleTest() {
+      this.mode = this.mode === 'test' ? '' : 'test';
+      this.status = this.mode === 'test' ? ui('clicker.testing') : '';
+      this.render();
+    },
+    reset() {
+      this.learned = {};
+      this.mode = '';
+      this.save();
+      this.apply();
+      this.status = ui('clicker.resetDone');
+      this.render();
+    },
+    /** The capture handler: while listening, a press is learned or shown and goes no further. */
+    onKey(event) {
+      if (!this.mode) return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead'].includes(event.key)) return;   // (these do nothing alone: left to the page)
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type !== 'keydown' || event.repeat) return;
+      if (event.ctrlKey || event.altKey || event.metaKey) { this.status = ui('clicker.noModifiers'); this.render(); return; }
+      const key = this.nameOf(event), label = this.labelOf(key);
+      if (this.mode === 'test') {
+        const commands = this.commandsOf(event);
+        this.status = commands.length ? ui('clicker.testResult', { key: label, action: commands.join(', ') }) : ui('clicker.testNothing', { key: label });
+        this.render();
+        return;
+      }
+      const action = this.ACTIONS[this.step];
+      const owner = Object.keys(KEYS).find(other => !this.ACTIONS.includes(other) && isKey(event, other));   // (a key of another command is not taken from it)
+      if (owner) { this.status = ui('clicker.taken', { key: label, action: ui('keys.' + owner) }); this.render(); return; }
+      this.ACTIONS.forEach(other => { if (other !== action && this.learned[other]) this.learned[other] = this.learned[other].filter(known => known !== key); });
+      this.learned[action] = [key];
+      this.save();
+      this.apply();
+      this.step++;
+      if (this.step < this.ACTIONS.length) { this.status = ui('clicker.got', { key: label, action: this.nameOfAction(action) }) + ' ' + ui('clicker.press', { action: this.nameOfAction(this.ACTIONS[this.step]), number: this.step + 1, count: this.ACTIONS.length }); this.render(); }
+      else { this.status = ui('clicker.got', { key: label, action: this.nameOfAction(action) }) + ' ' + ui('clicker.done'); this.mode = ''; this.render(); }
+    },
+
+    /** Wires the buttons of the Settings section (once). */
+    setUp() {
+      byId('btnClickerSetup').addEventListener('click', () => this.start());
+      byId('btnClickerTest').addEventListener('click', () => this.toggleTest());
+      byId('btnClickerSkip').addEventListener('click', () => this.skip());
+      byId('btnClickerCancel').addEventListener('click', () => this.cancel());
+      byId('btnClickerReset').addEventListener('click', () => this.reset());
+    },
+    /** Draws the Settings section: the keys now, the buttons that fit the mode, the status line. */
+    render() {
+      const rows = this.ACTIONS.map(action => {
+        const own = this.learned[action] || [];
+        const keys = own.length ? own : this.defaults[action].slice(0, 3);
+        return '<div class="clicker-row' + (this.mode === 'learn' && this.ACTIONS[this.step] === action ? ' is-asked' : '') + '"><span>' + escapeHtml(this.nameOfAction(action)) + '</span><span class="clicker-keys-list">' +
+          [...new Set(keys.map(key => this.labelOf(key)))].map(label => '<kbd>' + escapeHtml(label) + '</kbd>').join('') + '</span><small>' + escapeHtml(ui(own.length ? 'clicker.fromSetup' : 'clicker.default')) + '</small></div>';
+      }).join('');
+      byId('clickerKeys').innerHTML = rows;
+      const listening = this.mode !== '';
+      byId('btnClickerSetup').disabled = listening;
+      byId('btnClickerTest').textContent = ui(this.mode === 'test' ? 'clicker.stopTest' : 'settings.clickerTest');
+      byId('btnClickerTest').disabled = this.mode === 'learn';
+      byId('btnClickerReset').disabled = listening || !Object.keys(this.learned).some(action => this.learned[action].length);
+      byId('clickerLearnButtons').hidden = this.mode !== 'learn';
+      const status = byId('clickerStatus');
+      status.textContent = this.status + (this.saveFailed ? ' ' + ui('clicker.notSaved') : '');
+      status.hidden = !status.textContent;
+    },
+  };
 
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
@@ -18940,19 +19242,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const slideCue = behaviour.nextCue ? runSafely(slideLabel(scene, 'cue'), () => behaviour.nextCue(scene), null) : null;
     if (slideCue) return slideCue;
     if (state.step >= stepsOf(scene) && agenda.cue()) return agenda.cue();
-    const waiting = state.step < stepsOf(scene) ? effectWaitingFor(scene, state.step + 1) : null;
-    if (waiting) return effectStartCue(waiting);
-    if (state.step < stepsOf(scene)) {
-      const nextStep = state.step + 1;
-      const usesOwnStep = behaviour.stepLabel && (behaviour === revealStepsBehaviour || nextStep <= ownStepsOf(scene));
-      const what = runSafely(slideLabel(scene, 'step label'), () =>
-        (usesOwnStep ? behaviour.stepLabel(nextStep, scene) : revealStepsBehaviour.stepLabel(nextStep, scene)), '');
-      return ui(stepCueKey(scene, nextStep), { what });
-    }
+    if (state.step < stepsOf(scene)) return stepClickCue(scene, state.step + 1);
     const nextIndex = nextSlideIndex(state.currentIndex);
     return nextIndex < 0 ? '' : ui('cue.goesTo', { number: slideNumberText(nextIndex), title: titleOf(scenes[nextIndex]) });
   }
 
+  /** What click number `step` of a slide does ("shows the second card", "plays the gauge"): the same words as the presenter's cue. */
+  function stepClickCue(scene, step) {
+    const waiting = effectWaitingFor(scene, step);
+    if (waiting) return effectStartCue(waiting);
+    const behaviour = behaviourOf(scene);
+    const usesOwnStep = behaviour.stepLabel && (behaviour === revealStepsBehaviour || step <= ownStepsOf(scene));
+    const what = runSafely(slideLabel(scene, 'step label'), () =>
+      (usesOwnStep ? behaviour.stepLabel(step, scene) : revealStepsBehaviour.stepLabel(step, scene)), '');
+    return ui(stepCueKey(scene, step), { what });
+  }
   /** The cue for a click that starts an effect: its own words ("rolls the number to 1,284"), or "plays the gauge". */
   function effectStartCue([effect, element]) {
     const target = effectTarget(effect, element);
@@ -18972,6 +19276,115 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const effectKeys = { 'fade-out': 'cue.hides', leave: 'cue.hides', highlight: 'cue.highlights', strike: 'cue.strikes', underline: 'cue.underlines', shake: 'cue.shakes', circled: 'cue.circles', tick: 'cue.ticks', glow: 'cue.glows', pulse: 'cue.pulses', jump: 'cue.jumps' };
     return (element && effectKeys[element.getAttribute('data-reveal-effect')]) || 'cue.shows';
   }
+
+  /* ---- Cue sheet (Settings › Print a cue sheet…, editor File › Print a cue sheet…; round 17B) ----
+     A compact printout of the talk being presented (the chosen talk version): per slide its number, title, what each click
+     does (the presenter view's own cue words), the speaker notes, the planned time and the time it should be done by (the
+     clock time when a start time is given, else the time since the start). Several slides a page, no slide pictures
+     (an optional small picture column). Print gives the PDF as well ("Save as PDF" as the printer). */
+  const cueSheet = {
+    /** "09:12" from seconds after midnight (to the minute, round the clock). */
+    clockText(seconds) {
+      const minutes = Math.round(seconds / 60) % 1440;
+      return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+    },
+    /** Seconds after midnight of "09:30" (from a time field), or null. */
+    startSeconds(text) {
+      const match = /^(\d{1,2}):(\d{2})$/.exec(String(text || '').trim());
+      return match && Number(match[1]) < 24 && Number(match[2]) < 60 ? (Number(match[1]) * 60 + Number(match[2])) * 60 : null;
+    },
+    /** What Settings remembers in this browser: { start: '09:30' or '', thumbs: bool }. */
+    saved() {
+      const saved = storage.read(CONFIG.storageKeys.cueSheet) || {};
+      return { start: typeof saved.start === 'string' && this.startSeconds(saved.start) !== null ? saved.start : '', thumbs: saved.thumbs === true };
+    },
+    save(options) { storage.write(CONFIG.storageKeys.cueSheet, { start: options.start || '', thumbs: !!options.thumbs }); },
+    /** The slides of the cue sheet in the order of the talk being presented (no backup slides, none marked Skip), each with
+        its click cues, notes (HTML), planned seconds and the seconds from the start until it is done. */
+    rows() {
+      let done = 0;
+      return talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !scenes[index].hasAttribute('data-skip')).map(index => {
+        const scene = scenes[index], seconds = timePlan.seconds[index] || 0;
+        done += seconds;
+        const clicks = [];
+        for (let step = 1; step <= stepsOf(scene); step++) clicks.push(stepClickCue(scene, step));
+        return { index, scene, number: slideNumberText(index), title: titleOf(scene), clicks, notes: notesOf(scene), seconds, doneAt: done };
+      });
+    },
+    /** The printout as an element for .print-pages. options: { start: '09:30' or '', thumbs: bool }. */
+    build(options) {
+      const rows = this.rows(), start = this.startSeconds(options.start), thumbs = !!options.thumbs;
+      const total = rows.reduce((sum, row) => sum + row.seconds, 0);
+      const sheet = document.createElement('section');
+      sheet.className = 'cue-sheet';
+      const version = talkRoutes.active ? talkRoutes.active.name : ui('route.fullTalk');
+      const summary = [version, ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) })];
+      if (start !== null) summary.push(ui('cuesheet.startEnd', { start: this.clockText(start), end: this.clockText(start + total) }));
+      sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header><table class="cue-table"><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>';
+      sheet.querySelector('h1').textContent = DEFAULT_TITLE;
+      sheet.querySelector('.cue-head p').textContent = summary.join(' · ');
+      const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
+      sheet.querySelector('colgroup').innerHTML = columns.map(([name]) => '<col class="' + name + '-col">').join('');
+      sheet.querySelector('thead tr').innerHTML = columns.map(([name, label]) => '<th class="' + name + '">' + escapeHtml(label) + '</th>').join('');
+      const body = sheet.querySelector('tbody');
+      rows.forEach(row => {
+        const line = document.createElement('tr');
+        const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="cue-none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>';
+        const by = start !== null ? this.clockText(start + row.doneAt) : formatMinutesSeconds(row.doneAt);
+        line.innerHTML = '<td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') +
+          '<td class="cue-title">' + escapeHtml(row.title) + '</td><td class="cue-clicks">' + clicks + '</td>' +
+          '<td class="cue-notes">' + (row.notes || '<span class="cue-none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
+          '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: by })) + '</span></td>';
+        if (thumbs) line.querySelector('.cue-thumb-cell').appendChild(this.thumbnail(row.index));
+        body.appendChild(line);
+      });
+      return sheet;
+    },
+    /** A small picture of slide `index` (the end state, as in the handout). */
+    thumbnail(index) {
+      const widthMm = CONFIG.print.cueThumbnailMm;
+      const slide = document.createElement('div');
+      slide.className = 'print-slide still-slide cue-thumb';
+      slide.style.setProperty('--print-width', widthMm + 'mm');
+      slide.style.setProperty('--print-scale', widthMm * 96 / 25.4 / CONFIG.stage.width);
+      const printStage = document.createElement('div');
+      printStage.className = 'print-stage';
+      printStage.dataset.slide = scenes[index].dataset.name;
+      const logo = stage.querySelector('.logo');
+      if (logo) printStage.appendChild(logo.cloneNode(true));
+      const copy = makeStillCopy(index);
+      if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      printStage.appendChild(copy);
+      slide.appendChild(printStage);
+      return slide;
+    },
+    /** The editor's File › Print a cue sheet: this copy prints it by itself, as the address says (#print-cues?route=id&start=09:30&thumbs=1). */
+    fromAddress(address) {
+      const query = new URLSearchParams(String(address).split('?')[1] || '');
+      talkRoutes.use(talkRoutes.find(query.get('route')));
+      this.print({ start: query.get('start') || '', thumbs: query.get('thumbs') === '1' });
+    },
+    /** Opens the print window with the cue sheet (A4 portrait). */
+    print(options) {
+      if (window.top !== window) { showToast(ui('toast.printNeedsFile')); return; }
+      document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());
+      const pages = document.createElement('div');
+      pages.className = 'print-pages cue-pages';
+      pages.appendChild(this.build(options));
+      const pageStyle = document.createElement('style');
+      pageStyle.className = 'print-page-size';
+      pageStyle.textContent = '@page { size: A4 portrait; margin: 10mm; }';
+      document.head.appendChild(pageStyle);
+      document.body.appendChild(pages);
+      root.classList.add('is-printing');
+      const cleanUp = () => { pages.remove(); pageStyle.remove(); root.classList.remove('is-printing'); };
+      window.addEventListener('afterprint', cleanUp, { once: true });
+      settingsPanel.close();
+      setTimeout(() => {   // a moment for the pictures to lay out
+        try { window.print(); } catch (e) { cleanUp(); showToast(ui('toast.printNotAllowed')); }
+      }, 150);
+    },
+  };
 
   /** The small preview of slide `index`; -1 shows "End of the presentation" (or "Last backup slide"). */
   function renderNextSlidePreview(index) {
@@ -19393,6 +19806,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     routeChanged: reorderChapterList,
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
+    refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up (round 17B)
+    printCuesFromAddress: address => cueSheet.fromAddress(address),
+    printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
+    cueOptions: () => cueSheet.saved(),
+    saveCueOptions: options => cueSheet.save(options),
   };
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
@@ -19449,7 +19867,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
     const rows = KEY_HELP.filter(action => action !== 'editor' || hasEditor()).map(action => {   // a copy without the editor: no E row
       // "l" and "L" show as one key; letters in capitals
-      const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key)))];
+      const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key.replace(/^code:/, ''))))];
       return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
     });
     rows.push('<div><span>' + escapeHtml(ui('keys.wheel')) + '</span><span class="keys-list"><kbd>' + escapeHtml(ui('keys.mouseWheel')) + '</kbd></span></div>');
@@ -20625,6 +21043,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // presentation file
       onClick('btnPrintSlides', () => printSlides(false));
       onClick('btnPrintHandout', () => printSlides(true));
+      if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
+        const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
+        ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
+        onClick('btnPrintCues', () => presenterView.printCues(cueOptions()));
+      }
       onClick('btnSaveCopy', () => {
         try {
           downloadFile(CONFIG.copyFileName, buildPresentationCopy(), 'text/html');
@@ -20647,6 +21070,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         location.href = url.href;
       });
 
+      clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
@@ -20781,6 +21205,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderSource();
       this.renderSpotlight();
       this.renderBoothAndCaptions();
+      clicker.render();
+      if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
     },
     renderBoothAndCaptions() {
@@ -20991,6 +21417,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A setting changed in the other window (or another tab with this file). */
   function handleStorageChange(event) {
     if (event.key) storage.forget(event.key);
+    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker (round 17B)
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
@@ -22976,6 +23403,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
+    fit: { minutes: null, rehearsed: true, shown: false, target: null },   // Fit to a time slot (round 17B): the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
     deckElement() { return editor.model.getElementById('deck'); },
     /** The versions of the editor's file. */
@@ -23079,6 +23507,148 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
     },
 
+    /* ---- Fit to a time slot (round 17B) ----
+       The chapters (slides in a row with the same data-title) marked "can be left out" are kept on #deck (data-optional-chapters,
+       a list of titles). Fit proposes which of them to leave out so the full talk fits the minutes asked, using the times of
+       the rehearsals (their averages) where there are any, else the planned times. It shows the cuts and the totals; Apply
+       writes the slides into a talk version (a new one, or the one chosen) as ONE undo step. Nothing else changes. */
+    /** The titles of the chapters marked "can be left out". */
+    optionalTitles() {
+      const list = parseJsonOr(this.deckElement().getAttribute('data-optional-chapters'), []);
+      return Array.isArray(list) ? list.filter(title => typeof title === 'string') : [];
+    },
+    /** The chapters of the talk that is played: [{ title, scenes }], slides in a row with the same title together. */
+    chapters() {
+      const list = [];
+      this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).forEach(scene => {
+        const title = scene.getAttribute('data-title') || scene.getAttribute('data-name');
+        const last = list[list.length - 1];
+        if (last && last.title === title) last.scenes.push(scene); else list.push({ title, scenes: [scene] });
+      });
+      return list;
+    },
+    /** The seconds a slide takes in a proposal: its rehearsal average when asked and there is one, else its planned time. */
+    fitSeconds(scene, averages) {
+      const name = scene.getAttribute('data-name');
+      return averages && hasOwn(averages, name) ? averages[name] : this.secondsOf(scene);
+    },
+    /** The proposal for `minutes`: { chapters: [{ title, scenes, seconds, optional, cut }], total, kept (slides), after, target, stillOver (seconds) }.
+        The chapters left out are the optional ones that cover the excess with the least to spare (later chapters first when it is level). */
+    fitPlan(minutes, useRehearsals) {
+      const averages = useRehearsals ? rehearsals.averages(rehearsals.saved()) : null;
+      const optional = new Set(this.optionalTitles());
+      const chapters = this.chapters().map(chapter => ({ title: chapter.title, scenes: chapter.scenes, seconds: chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, averages), 0), optional: optional.has(chapter.title), cut: false }));
+      const total = chapters.reduce((sum, chapter) => sum + chapter.seconds, 0), target = Math.round(minutes * 60);
+      const excess = total - target;
+      let stillOver = 0;
+      if (excess > 0) {
+        const candidates = chapters.filter(chapter => chapter.optional && chapter.seconds > 0);
+        const best = new Map([[0, []]]);   // sum of seconds left out -> the chapters that make it (from the last chapter backwards: the later ones win when level)
+        candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
+        const enough = Array.from(best.keys()).filter(sum => sum >= excess).sort((a, b) => a - b)[0];
+        const cuts = enough !== undefined ? best.get(enough) : candidates;
+        cuts.forEach(chapter => { chapter.cut = true; });
+        stillOver = enough !== undefined ? 0 : excess - candidates.reduce((sum, chapter) => sum + chapter.seconds, 0);
+      }
+      const kept = chapters.filter(chapter => !chapter.cut);
+      return { chapters, total, target, after: kept.reduce((sum, chapter) => sum + chapter.seconds, 0), kept: kept.reduce((list, chapter) => list.concat(chapter.scenes), []), stillOver, rehearsed: !!averages && Object.keys(averages).length > 0 };
+    },
+    /** The minutes asked: what was typed, else the version shown in the window, else the talk length of Check my slides. */
+    fitMinutes(route) {
+      if (this.fit.minutes !== null) return this.fit.minutes;
+      return (route && route.minutes) || parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0;
+    },
+    /** The id of the version Apply writes to: the one chosen, else the one shown in the window; '' is a new version. */
+    fitTarget(route) { return this.fit.target !== null ? this.fit.target : (route ? route.id : ''); },
+    /** The window's "Fit to a time slot" block (markup). */
+    fitHtml(route) {
+      const chapters = this.chapters();
+      if (!chapters.length) return '';
+      const minutes = this.fitMinutes(route), routes = this.routes();
+      const averages = rehearsals.averages(rehearsals.saved());
+      const haveRehearsed = this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name')));
+      const useRehearsals = this.fit.rehearsed && haveRehearsed;
+      const optional = new Set(this.optionalTitles());
+      const rows = chapters.map((chapter, at) => {
+        const own = chapter.scenes.reduce((sum, scene) => sum + this.secondsOf(scene), 0), shown = chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, useRehearsals ? averages : null), 0);
+        return '<li><label class="editor-check"><input type="checkbox" data-fit-optional="' + at + '"' + (optional.has(chapter.title) ? ' checked' : '') + '><span>' + escapeHtml(chapter.title) + '</span></label>' +
+          '<small>' + formatMinutesSeconds(shown) + (useRehearsals && shown !== own ? ' ' + escapeHtml(ui('fit.planned', { time: formatMinutesSeconds(own) })) : '') + '</small></li>';
+      }).join('');
+      let html = '<fieldset class="editor-fit"><legend>' + escapeHtml(ui('fit.title')) + '</legend><p class="editor-note">' + escapeHtml(ui('fit.intro')) + '</p>' +
+        '<div class="editor-fit-head"><label class="editor-field"><span>' + escapeHtml(ui('fit.minutes')) + '</span><input type="number" min="1" max="600" step="1" data-fit-field="minutes" value="' + (minutes || '') + '"></label>' +
+        (haveRehearsed ? '<label class="editor-check"><input type="checkbox" data-fit-field="rehearsed"' + (useRehearsals ? ' checked' : '') + '><span>' + escapeHtml(ui('fit.useRehearsals')) + '</span></label>' : '') + '</div>' +
+        '<p class="editor-note">' + escapeHtml(ui('fit.optionalNote')) + '</p><ul class="editor-fit-chapters">' + rows + '</ul>' +
+        '<div class="editor-buttons"><button type="button" data-fit-act="propose"' + (minutes > 0 ? '' : ' disabled') + '>' + escapeHtml(ui('fit.propose')) + '</button></div>';
+      if (this.fit.shown && minutes > 0) {
+        const plan = this.fitPlan(minutes, useRehearsals), cuts = plan.chapters.filter(chapter => chapter.cut);
+        const spare = plan.target - plan.after;
+        const target = routes.find(other => other.id === this.fitTarget(route)) || null;
+        const options = '<option value="">' + escapeHtml(ui('fit.newVersion')) + '</option>' + routes.map(other => '<option value="' + escapeHtml(other.id) + '"' + (target && other.id === target.id ? ' selected' : '') + '>' + escapeHtml(other.name) + '</option>').join('');
+        html += '<div class="editor-fit-result" role="status"><p class="editor-fit-total' + (plan.after > plan.target ? ' is-over' : '') + '"><b>' + escapeHtml(ui('fit.total', { from: formatMinutesSeconds(plan.total), to: formatMinutesSeconds(plan.after), target: formatMinutesSeconds(plan.target) })) + '</b> · ' +
+          escapeHtml(plan.after > plan.target ? ui('route.over', { time: formatMinutesSeconds(plan.after - plan.target) }) : ui('route.spare', { time: formatMinutesSeconds(spare) })) + '</p>' +
+          (cuts.length ? '<ul class="editor-fit-cuts">' + cuts.map(chapter => '<li>' + escapeHtml(ui('fit.cut', { title: chapter.title, time: formatMinutesSeconds(chapter.seconds) })) + '</li>').join('') + '</ul>' : '<p class="editor-note">' + escapeHtml(ui(plan.total <= plan.target ? 'fit.fitsAlready' : 'fit.nothingToCut')) + '</p>') +
+          (plan.stillOver > 0 ? '<p class="editor-note is-warn">' + escapeHtml(ui('fit.stillOver', { time: formatMinutesSeconds(plan.stillOver) })) + '</p>' : '') +
+          (target ? '<p class="editor-note">' + escapeHtml(ui('fit.changes', { name: target.name, from: this.playedOf(target).length, to: plan.kept.length })) + '</p>' : '') +
+          '<div class="editor-buttons"><label class="editor-field"><span>' + escapeHtml(ui('fit.applyTo')) + '</span><select data-fit-field="target">' + options + '</select></label>' +
+          '<button type="button" class="is-primary" data-fit-act="apply">' + escapeHtml(ui(target ? 'fit.update' : 'fit.create')) + '</button></div></div>';
+      }
+      return html + '</fieldset>';
+    },
+    /** A click in the Fit block: Propose, or Apply. True when it was one. */
+    onFitClick(event) {
+      const act = event.target.closest('[data-fit-act]');
+      if (!act) return false;
+      if (act.dataset.fitAct === 'propose') { this.fit.shown = true; this.focusAfter = '[data-fit-act="apply"] || [data-fit-act="propose"]'; this.render(); }
+      else if (act.dataset.fitAct === 'apply') this.applyFit();
+      return true;
+    },
+    /** A change in the Fit block: the minutes, the rehearsal times, where it goes, or a chapter's "can be left out". True when it was one. */
+    onFitChange(event) {
+      const input = event.target;
+      if (input.matches('[data-fit-optional]')) {
+        const chapter = this.chapters()[Number(input.getAttribute('data-fit-optional'))];
+        if (!chapter) return true;
+        const titles = this.optionalTitles().filter(title => title !== chapter.title);
+        if (input.checked) titles.push(chapter.title);
+        editor.nextLabel = ui('fit.historyMarks');
+        try {
+          editor.edit(() => { if (titles.length) this.deckElement().setAttribute('data-optional-chapters', JSON.stringify(titles)); else this.deckElement().removeAttribute('data-optional-chapters'); });
+        } finally { editor.nextLabel = null; }
+        return true;
+      }
+      if (!input.matches('[data-fit-field]')) return false;
+      const field = input.dataset.fitField;
+      if (field === 'minutes') this.fit.minutes = clamp(Math.round(Number(input.value) || 0), 0, 600);
+      else if (field === 'rehearsed') this.fit.rehearsed = input.checked;
+      else if (field === 'target') this.fit.target = input.value;
+      this.render();
+      return true;
+    },
+    /** Apply: the proposed slides into the chosen talk version, or a new one named after the minutes (ONE undo step). */
+    applyFit() {
+      const { route } = this.current();
+      const minutes = this.fitMinutes(route);
+      if (!(minutes > 0)) return;
+      const averages = rehearsals.averages(rehearsals.saved());
+      const plan = this.fitPlan(minutes, this.fit.rehearsed && this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name'))));
+      if (!plan.kept.length) return;
+      const names = plan.kept.map(scene => scene.getAttribute('data-name'));
+      const routes = this.routes();
+      let target = routes.find(other => other.id === this.fitTarget(route)) || null;
+      if (target) Object.assign(target, { slides: names, order: false, minutes });
+      else {
+        let name = ui('fit.newName', { minutes }), count = 1;
+        while (routes.some(other => other.name.toLowerCase() === name.toLowerCase())) name = ui('fit.newNameAgain', { minutes, number: ++count });
+        target = { id: talkRoutes.makeId(name, new Set(routes.map(other => other.id.toLowerCase()))), name, slides: names, order: false, minutes };
+        routes.push(target);
+      }
+      this.selected = target.id;
+      this.fit.target = target.id;
+      this.fit.shown = false;
+      this.save(routes, 'fit.historyApply');
+      showToast(ui('fit.applied', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.after) }));
+    },
+
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
     open() {
@@ -23127,12 +23697,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
           (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
+      html += this.fitHtml(route);   // Fit to a time slot (round 17B)
       const box = document.createElement('div');
       box.className = 'editor-routes';
       box.innerHTML = html;
       box.addEventListener('click', event => runSafely('talk versions', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('talk versions', () => this.onChange(event)));
-      box.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-route-field]')) event.target.blur(); });   // (Enter puts the name in)
+      box.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-route-field], [data-fit-field="minutes"]')) event.target.blur(); });   // (Enter puts the name in)
       ['dragstart', 'dragover', 'dragleave', 'drop', 'dragend'].forEach(type => box.addEventListener(type, event => this.onDrag(event)));
       grid.replaceChildren(box);
       const focus = this.focusAfter && this.focusAfter.split(' || ').map(selector => box.querySelector(selector)).find(Boolean);   // (the first of these that is there)
@@ -23145,6 +23716,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
     onClick(event) {
+      if (this.onFitClick(event)) return;
       const pick = event.target.closest('[data-route-pick]');
       if (pick) { this.selected = pick.getAttribute('data-route-pick'); this.focusAfter = '[aria-selected="true"]'; this.render(); return; }
       const act = event.target.closest('[data-route-act]'), move = event.target.closest('[data-route-move]');
@@ -23190,6 +23762,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.save(routes, 'route.historyOrder');
     },
     onChange(event) {
+      if (this.onFitChange(event)) return;
       const input = event.target;
       const { routes, route, number } = this.current();
       if (!route) return;
@@ -23481,7 +24054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         title: this.model.title,
         deckStyle: deckElement.getAttribute('style'),
         routes: deckElement.getAttribute('data-routes'),   // the talk versions (editorRoutes)
-        footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'),   // (section 7; your guides, section 19)
+        footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'), optionalChapters: deckElement.getAttribute('data-optional-chapters'),   // (section 7; your guides, section 19)
         animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
         textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
         customCss: this.model.getElementById('deckCustomCss') ? this.model.getElementById('deckCustomCss').textContent : null,
@@ -23499,7 +24072,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const deckElement = this.model.getElementById('deck');
       if (snapshot.deckStyle === null) deckElement.removeAttribute('style'); else deckElement.setAttribute('style', snapshot.deckStyle);
       if (typeof snapshot.routes === 'string') deckElement.setAttribute('data-routes', snapshot.routes); else deckElement.removeAttribute('data-routes');   // the talk versions (editorRoutes)
-      [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
+      [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes], ['data-optional-chapters', snapshot.optionalChapters]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);
@@ -24157,7 +24730,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       copy.title = ui('editor.newTitle');
       copy.getElementById('deckAnimations').textContent = '\n{}\n';
-      copy.getElementById('deck').removeAttribute('data-talk-minutes');   // (the talk length belongs to this presentation)
+      copy.getElementById('deck').removeAttribute('data-talk-minutes'); copy.getElementById('deck').removeAttribute('data-optional-chapters');   // (the talk length belongs to this presentation)
       applyGlobalSettingsTo(copy);
       writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       giveNewDeckId(copy);
@@ -24185,6 +24758,43 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
       setTimeout(() => URL.revokeObjectURL(url), 60000);
+    },
+
+    /** File › Print a cue sheet… (round 17B): the talk version, an optional start time and the picture column; then the cue sheet of
+        the work as it is now (also unsaved) opens in a new tab that prints it (#print-cues, section 23). It follows the version chosen. */
+    printCueSheet() {
+      editorCanvas.finishTyping();
+      if (!hasPresenterView()) { showToast(ui('cuesheet.noPresenterView')); return; }
+      const dialog = this.openDialog(ui('cuesheet.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      const saved = presenterView.cueOptions();
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
+        '<label class="editor-field"><span class="cue-version-label"></span><select class="cue-version"></select></label>' +
+        '<label class="editor-field"><span class="cue-start-label"></span><input type="time" class="cue-start"></label>' +
+        '<label class="editor-check"><input type="checkbox" class="cue-thumbs"><span></span></label>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary cue-go"></button></div></div>';
+      const box = grid.querySelector('.reading-box'), version = box.querySelector('.cue-version'), start = box.querySelector('.cue-start'), thumbs = box.querySelector('.cue-thumbs');
+      box.querySelector('.editor-note').textContent = ui('cuesheet.intro');
+      box.querySelector('.cue-version-label').textContent = ui('cuesheet.version');
+      box.querySelector('.cue-start-label').textContent = ui('cuesheet.startLabel');
+      thumbs.nextElementSibling.textContent = ui('cuesheet.withPictures');
+      version.replaceChildren(new Option(ui('route.fullTalk'), ''), ...editorRoutes.routes().map(route => new Option(route.name, route.id)));
+      if (editorRoutes.selected && Array.from(version.options).some(option => option.value === editorRoutes.selected)) version.value = editorRoutes.selected;
+      start.value = saved.start;
+      thumbs.checked = saved.thumbs;
+      const go = box.querySelector('.cue-go');
+      go.textContent = ui('cuesheet.print');
+      go.addEventListener('click', () => {
+        const options = { start: start.value, thumbs: thumbs.checked };
+        presenterView.saveCueOptions(options);
+        const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
+        const address = '#print-cues?route=' + encodeURIComponent(version.value) + '&start=' + encodeURIComponent(options.start) + '&thumbs=' + (options.thumbs ? '1' : '0');
+        const opened = window.open(url + address, '_blank');
+        this.closeDialog();
+        showToast(ui(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+      version.focus();
     },
 
     /* ---- Slides ---- */
@@ -26192,6 +26802,230 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('editor.outlineInserted', { count: slides.length }));
     },
   };
+  /* ---- File › Save slides as pictures… (round 17B) ----
+     The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
+     last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
+     put in a 1600 x 900 box of the page, its markup goes into an SVG image (a foreignObject) together with the page's own CSS
+     (the selectors of html and body moved to two wrapper elements) and only the embedded fonts the slide uses, and the browser
+     draws that image on a canvas. Pictures are already in the file as data, so nothing is fetched. The result is saved as
+     separate files or as one zip (a store-only zip writer below: no library). */
+  const slidePictures = {
+    SIZES: [[1920, 1080], [3840, 2160]],
+    cssCache: null,   // the page's CSS as the picture needs it, made once per run
+    stopped: false,   // the window was closed: no more slides
+
+    /** The window: which slides, the size, finished or at the start, one zip or separate files. */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('pictures.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
+        '<div class="picture-options">' +
+        '<label class="editor-field"><span class="pic-size-label"></span><select class="pic-size"></select></label>' +
+        '<label class="editor-field"><span class="pic-state-label"></span><select class="pic-state"></select></label>' +
+        '<label class="editor-field"><span class="pic-pack-label"></span><select class="pic-pack"></select></label></div>' +
+        '<p class="editor-note picture-progress" role="status" aria-live="polite" hidden></p>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary pic-go"></button></div></div>';
+      const box = grid.querySelector('.reading-box'), go = box.querySelector('.pic-go'), progress = box.querySelector('.picture-progress');
+      const size = box.querySelector('.pic-size'), state = box.querySelector('.pic-state'), pack = box.querySelector('.pic-pack');
+      box.querySelector('.editor-note').textContent = ui('pictures.intro');
+      box.querySelector('.pic-size-label').textContent = ui('pictures.size');
+      box.querySelector('.pic-state-label').textContent = ui('pictures.state');
+      box.querySelector('.pic-pack-label').textContent = ui('pictures.pack');
+      this.SIZES.forEach(([width, height]) => size.appendChild(new Option(width + ' × ' + height, width + 'x' + height)));
+      state.replaceChildren(new Option(ui('pictures.stateEnd'), 'end'), new Option(ui('pictures.stateFirst'), 'first'));
+      pack.replaceChildren(new Option(ui('pictures.packZip'), 'zip'), new Option(ui('pictures.packFiles'), 'files'));
+      go.textContent = ui('pictures.save');
+      const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; } });
+      this.stopped = false;
+      const dialogElement = dialog;
+      new MutationObserver((records, observer) => { if (dialogElement.hidden) { this.stopped = true; observer.disconnect(); } }).observe(dialogElement, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)
+      go.addEventListener('click', () => {
+        const picked = scope.picked();
+        if (!picked.scenes.length) return;
+        const [width, height] = size.value.split('x').map(Number);
+        go.disabled = true;
+        progress.hidden = false;
+        this.save({ scenes: picked.scenes, route: picked.route, width, height, first: state.value === 'first', zip: pack.value === 'zip' && picked.scenes.length > 1 },
+          (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(count => {
+          if (this.stopped) return;
+          editor.closeDialog();
+          showToast(ui(count === 1 ? 'pictures.saved1' : 'pictures.saved', { count }));
+        }).catch(error => {
+          go.disabled = false;
+          progress.textContent = ui('pictures.failed', { error: error && error.message ? error.message : String(error) });
+        });
+      });
+    },
+
+    /** Draws the slides one after another and saves them; resolves with how many were saved. */
+    async save(options, onProgress) {
+      this.cssCache = null;
+      const base = currentFileName().replace(/\.html?$/i, '') + (options.route ? '-' + exportScope.slugOf(options.route.name) : '');
+      const files = [];
+      const digits = String(options.scenes.length).length > 2 ? 3 : 2;
+      try {
+        for (let at = 0; at < options.scenes.length; at++) {
+          if (this.stopped) return 0;
+          onProgress(at, options.scenes.length);
+          await new Promise(done => setTimeout(done, 20));   // (the window shows the count)
+          const scene = options.scenes[at];
+          const blob = await this.draw(scene, options);
+          const name = String(at + 1).padStart(digits, '0') + '-' + (exportScope.slugOf(scene.getAttribute('data-name')) || 'slide') + '.png';
+          files.push({ name: options.scenes.length === 1 ? base + '-' + (exportScope.slugOf(scene.getAttribute('data-name')) || 'slide') + '.png' : name, data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+      } finally { this.cssCache = null; }
+      onProgress(files.length, options.scenes.length);
+      if (options.zip) downloadFile(base + '-slides.zip', this.zip(files), 'application/zip');
+      else files.forEach((file, at) => setTimeout(() => downloadFile(options.scenes.length === 1 ? file.name : base + '-' + file.name, new Blob([file.data], { type: 'image/png' }), 'image/png'), at * 250));   // (one after another: a browser may ask once)
+      return files.length;
+    },
+
+    /** One slide as a PNG blob of options.width x options.height. */
+    async draw(modelScene, options) {
+      const assets = editor.modelAssets(), deckModel = editor.model.getElementById('deck');
+      const host = document.createElement('div');
+      host.setAttribute('aria-hidden', 'true');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
+      document.body.appendChild(host);
+      try {
+        const name = modelScene.getAttribute('data-name');
+        const box = document.createElement('div');   // the deck box (its id is added in the picture only: the page has its own #deck)
+        box.className = options.first ? 'deck picture-first' : 'deck';
+        box.dataset.slide = name;
+        ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(attribute => { if (deckModel.getAttribute(attribute)) box.setAttribute(attribute, deckModel.getAttribute(attribute)); });
+        box.style.cssText = 'width:1600px;height:900px;';
+        deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
+        const area = document.createElement('div');
+        area.className = 'stage no-transitions still-slide';
+        area.dataset.slide = name;
+        area.style.cssText = 'left:0;top:0;transform:none;';
+        const logo = editor.modelStage().querySelector(':scope > .logo');
+        if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); area.appendChild(logoCopy); }
+        const copy = editorCanvas.stillCopyOf(modelScene, assets);
+        const all = editor.modelScenes(), same = all.slice(0, all.indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
+        slideFooter.apply(copy, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: same }) : String(same), deckModel);
+        // (the clicks not made yet: with this class the still-copy rules leave the click items, and the badges a click shows, to the page's own rules, which keep them hidden)
+        if (options.first) copy.querySelectorAll('[data-reveal-step], .check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp').forEach(item => item.classList.add('is-previewing'));
+        area.appendChild(copy);
+        box.appendChild(area);
+        host.appendChild(box);
+        fitHeroTitles(copy);
+        this.freezeMedia(box);
+        const markup = new XMLSerializer().serializeToString(box).replace('<div ', '<div id="deck" ');
+        const svg = this.svgOf(markup, this.fontsUsedBy(box), options.width, options.height);
+        return await this.rasterize(svg, options.width, options.height);
+      } finally { host.remove(); }
+    },
+
+    /** Videos cannot play in a picture: each becomes its poster picture, or a black box of the same size and classes. */
+    freezeMedia(container) {
+      container.querySelectorAll('video').forEach(video => {
+        const poster = video.getAttribute('poster');
+        const still = document.createElement(poster ? 'img' : 'div');
+        still.className = video.className;
+        if (video.getAttribute('style')) still.setAttribute('style', video.getAttribute('style'));
+        if (poster) still.setAttribute('src', poster); else still.style.background = '#000';
+        video.replaceWith(still);
+      });
+      container.querySelectorAll('audio, canvas, script').forEach(item => item.remove());
+    },
+
+    /** The font families a slide uses (all its elements, and the theme's three), lower case. */
+    fontsUsedBy(container) {
+      const families = new Set();
+      const add = value => String(value || '').split(',').forEach(part => { const name = part.trim().replace(/^["']|["']$/g, '').toLowerCase(); if (name) families.add(name); });
+      [container].concat(Array.from(container.querySelectorAll('*'))).forEach(element => add(getComputedStyle(element).fontFamily));
+      const rootStyle = getComputedStyle(root);
+      ['--font-display', '--font-body', '--font-mono', '--font-theme-display', '--font-theme-body', '--font-theme-mono'].forEach(token => add(rootStyle.getPropertyValue(token)));
+      return families;
+    },
+
+    /** The page's CSS for the picture: every rule of the page's style sheets, html and :root moved to .picture-root and body to
+        .picture-body (the two wrapper elements), without the embedded fonts (added by fontFacesFor) and the animations. */
+    pageCss() {
+      if (this.cssCache !== null) return this.cssCache;
+      const moved = selector => selector.replace(/:root\b/g, '.picture-root').replace(/(^|[\s,>+~(])html(?![\w-])/g, '$1.picture-root').replace(/(^|[\s,>+~(])body(?![\w-])/g, '$1.picture-body');
+      const text = rule => {
+        if (rule.type === CSSRule.STYLE_RULE) {
+          const selector = moved(rule.selectorText);
+          return selector === rule.selectorText ? rule.cssText : selector + rule.cssText.slice(rule.selectorText.length);
+        }
+        if (rule.type === CSSRule.FONT_FACE_RULE || rule.type === CSSRule.KEYFRAMES_RULE || rule.type === CSSRule.PAGE_RULE || rule.type === CSSRule.IMPORT_RULE) return '';
+        if (rule.cssRules && rule.cssText.indexOf('{') > 0) return rule.cssText.slice(0, rule.cssText.indexOf('{')) + '{' + Array.from(rule.cssRules).map(text).join('\n') + '}';   // (@media, @supports, @layer, @container)
+        return rule.cssText;
+      };
+      const parts = [];
+      Array.from(document.styleSheets).forEach(sheet => {
+        if (sheet.ownerNode && (sheet.ownerNode.id === 'deckFonts' || sheet.ownerNode.classList.contains('print-page-size'))) return;
+        try { Array.from(sheet.cssRules).forEach(rule => parts.push(text(rule))); } catch (e) { /* a sheet the page cannot read */ }
+      });
+      this.cssCache = parts.join('\n');
+      return this.cssCache;
+    },
+
+    /** The @font-face rules (with their data) of the families `used`. */
+    fontFacesFor(used) {
+      const sheet = Array.from(document.styleSheets).find(item => item.ownerNode && item.ownerNode.id === 'deckFonts');
+      if (!sheet) return '';
+      return Array.from(sheet.cssRules).filter(rule => rule.type === CSSRule.FONT_FACE_RULE && used.has(rule.style.getPropertyValue('font-family').trim().replace(/^["']|["']$/g, '').toLowerCase())).map(rule => rule.cssText).join('\n');
+    },
+
+    /** The SVG image text: the slide's markup and CSS inside a foreignObject, scaled to width x height. */
+    svgOf(markup, used, width, height) {
+      const rootStyle = root.getAttribute('style') || '';
+      const css = (this.pageCss() + '\n' + this.fontFacesFor(used) + '\n.picture-root, .picture-body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }' +
+        '\n.picture-first .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden !important; }').split(']]>').join(']]]]><![CDATA[>');   // (the first state: what a still copy always shows of a click stays hidden)
+      const rootAttributes = Array.from(root.attributes).filter(attribute => /^data-/.test(attribute.name)).map(attribute => ' ' + attribute.name + '="' + escapeHtml(attribute.value) + '"').join('');
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 1600 900"><foreignObject x="0" y="0" width="1600" height="900">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" class="picture-root"' + rootAttributes + ' style="' + escapeHtml(rootStyle) + '"><style><![CDATA[' + css + ']]></style>' +
+        '<div class="picture-body">' + markup + '</div></div></foreignObject></svg>';
+    },
+
+    /** The SVG image drawn on a canvas as a PNG blob. */
+    async rasterize(svg, width, height) {
+      // (a data address, not a blob one: a canvas that drew a blob address with a foreignObject cannot be saved)
+      const url = await new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = () => fail(new Error(ui('pictures.notDrawn'))); reader.readAsDataURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); });
+      {
+        const image = new Image();
+        image.src = url;
+        await image.decode().catch(() => { throw new Error(ui('pictures.notDrawn')); });
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+        return await new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), 'image/png'));
+      }
+    },
+
+    /** A zip file without compression (store): { name, data: Uint8Array } each. */
+    zip(files) {
+      const table = this.crcTable || (this.crcTable = Array.from({ length: 256 }, (unused, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+      const crcOf = bytes => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = table[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+      const now = new Date(), time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      const encoder = new TextEncoder(), pieces = [], directory = [];
+      let offset = 0;
+      files.forEach(file => {
+        const name = encoder.encode(file.name), crc = crcOf(file.data);
+        const head = new DataView(new ArrayBuffer(30));
+        [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, time], [12, 2, date], [14, 4, crc], [18, 4, file.data.length], [22, 4, file.data.length], [26, 2, name.length], [28, 2, 0]]
+          .forEach(([at, size, value]) => (size === 4 ? head.setUint32(at, value, true) : head.setUint16(at, value, true)));
+        const entry = new DataView(new ArrayBuffer(46));
+        [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, time], [14, 2, date], [16, 4, crc], [20, 4, file.data.length], [24, 4, file.data.length], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, offset]]
+          .forEach(([at, size, value]) => (size === 4 ? entry.setUint32(at, value, true) : entry.setUint16(at, value, true)));
+        pieces.push(new Uint8Array(head.buffer), name, file.data);
+        directory.push(new Uint8Array(entry.buffer), name);
+        offset += 30 + name.length + file.data.length;
+      });
+      const directorySize = directory.reduce((sum, piece) => sum + piece.length, 0);
+      const end = new DataView(new ArrayBuffer(22));
+      [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, files.length], [10, 2, files.length], [12, 4, directorySize], [16, 4, offset], [20, 2, 0]]
+        .forEach(([at, size, value]) => (size === 4 ? end.setUint32(at, value, true) : end.setUint16(at, value, true)));
+      if (offset + directorySize > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));
+      return new Blob(pieces.concat(directory, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
+    },
+  };
+
   /* ---- File › Save a reading version… (round 12A) ----
      A separate, linear HTML file made from the work as it is now: the title, a table of contents of the chapters (slides
      in a row with the same data-title), then every slide as a section (h1 the presentation, h2 a chapter, h3 a slide, h4
@@ -26206,6 +27040,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const exportScope = {
     /** The slides (model scenes) in presentation order: choice '' = the whole talk in the file's order, else the number of a talk version. */
     scenesFor(choice, backups) {
+      if (choice === 'current') return editor.selected ? [editor.selected] : [];   // (Save slides as pictures: only the selected slide)
       const all = editor.modelScenes();
       const route = choice === '' ? null : editorRoutes.routes()[Number(choice)];
       if (!route) return all.filter(scene => backups || !scene.hasAttribute('data-backup'));
@@ -26214,14 +27049,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** "10-minute-version": a file name part from a version's name. */
     slugOf(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); },
     /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
-    html() {
+    html(withCurrent) {   // withCurrent: a first choice, the selected slide only (round 17B)
       const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
       const versions = editorRoutes.routes().map((route, number) => {
         const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene), 0);
         return '<label class="editor-check"><input type="radio" name="scope" value="' + number + '"><span>' + escapeHtml(ui('scope.version', { name: route.name || ui('route.newName', { number: number + 1 }), count: scenes.length, time: formatMinutesSeconds(seconds) })) + '</span></label>';
       }).join('');
       return '<fieldset class="scope-box"><legend>' + escapeHtml(ui('scope.legend')) + '</legend>' +
-        '<label class="editor-check"><input type="radio" name="scope" value="" checked><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
+        (withCurrent ? '<label class="editor-check"><input type="radio" name="scope" value="current" checked><span>' + escapeHtml(ui('scope.current')) + '</span></label>' : '') +
+        '<label class="editor-check"><input type="radio" name="scope" value=""' + (withCurrent ? '' : ' checked') + '><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
         (backups ? '<label class="editor-check scope-backups-row"><input type="checkbox" class="scope-backups" checked><span>' + escapeHtml(ui('scope.backups', { count: backups })) + '</span></label>' : '') +
         '<p class="scope-count" aria-live="polite"></p><ol class="scope-list"></ol><p class="editor-note scope-extra"></p></fieldset>';
     },
@@ -26235,7 +27071,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const backups = backupBox ? backupBox.checked : false;
         const all = this.scenesFor(choice, backups);
         const scenes = opts.left ? all.filter(scene => !scene.hasAttribute('data-skip')) : all;
-        const route = choice === '' ? null : editorRoutes.routes()[Number(choice)];
+        const route = choice === '' || choice === 'current' ? null : editorRoutes.routes()[Number(choice)];
         return { choice, backups, scenes, route, skipped: all.length - scenes.length };
       };
       const draw = () => {
@@ -36278,6 +37114,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['insert-footer', 'cmd.insertFooter', '', () => editorCommands.showFooter('text')],
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
+    ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
+    ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],   // File › Save slides as pictures… (round 17B)   // File › Print a cue sheet… (round 17B)
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],   // File › Save a reading version… (round 12A)
     ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],   // File › Pictures and media… (round 12A)
     ['reset-layout', 'cmd.resetLayout', '', () => editorCanvas.resetLayout()],
@@ -40722,6 +41560,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     if (deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) {   // (the editor's cue sheet, round 17B; the address is read now: the first slide changes it)
+      const cueAddress = location.hash;
+      document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(cueAddress)), 600));
+    }
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
@@ -40732,6 +41574,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     themeLibrary.load();
     colorSettings.init();          // theme and saved colours first, so the first paint already uses them
     timePlan.load();
+    clicker.init();                // the keys of this browser's clicker set-up (round 17B)
     settingsPanel.build();
     window.addEventListener('storage', handleStorageChange);
     setUpAutoHide();
