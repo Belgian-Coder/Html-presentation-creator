@@ -3619,11 +3619,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-transition-compact > button { flex: none; }
 .editor-transition-compact select { width: 100%; min-width: 0; }
 .editor-transition-compact > button { white-space: nowrap; }
-/* ==== Phones: the transition row stays one row; ▶ Preview shrinks to an icon button (its words stay for screen readers) ==== */
+/* ▶ Preview is part of the transition list: a small button joined to its right end (its words stay for screen readers and the tooltip) */
+.inline-control { display: flex; min-width: 0; }
+.inline-control > select { flex: 1 1 auto; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.inline-control > button { flex: none; font-size: 0; width: 38px; padding: 0; margin-left: -1px; border-radius: 0 6px 6px 0; display: inline-flex; align-items: center; justify-content: center; color: var(--color-teal); }
+.inline-control > button::before { content: "▶"; font-size: .95rem; }
+.editor.is-touch .inline-control > button { width: 44px; min-height: 44px; }
+.editor-apply-menu { width: min(300px, calc(100vw - 16px)); }
+.editor-panel-body .editor-transition-compact + .editor-buttons { margin-top: 2px; }
+/* ==== Phones: the transition row stays one row ==== */
 .editor.is-phone .editor-transition-compact { flex-wrap: nowrap; }
 .editor.is-phone .editor-transition-compact > .editor-field { flex-basis: 0; }
-.editor.is-phone .editor-transition-compact > button[data-action="preview-transition"] { font-size: 0; width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.editor.is-phone .editor-transition-compact > button[data-action="preview-transition"]::before { content: "▶"; font-size: 1rem; }
 .editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: .85rem; color: var(--color-text-muted); }
@@ -4485,11 +4491,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor:not(.is-touch) .layout-tile-tools button { opacity: 0; transition: opacity .12s; }
   .editor:not(.is-touch) .layout-tile:is(:hover, :focus-within, .is-previewing) .layout-tile-tools button, .editor:not(.is-touch) .layout-tile-tools .layout-fav.is-on { opacity: 1; }
 }
-/* + Slide with a finger (phone or tablet): the two buttons in a row of their own under the picture, name and + Add (never over the picture) */
-.editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 58px; }
+/* + Slide with a finger (phone or tablet): one row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture).
+   A phone shows one layout a line, so the words fit in the row */
+.editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
 .editor.is-touch .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
 .editor.is-touch .editor-template-grid .layout-tile-tools button { position: static; }
 .editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); border: 1px solid currentColor; }
+.editor.is-touch .layout-add-pill { position: absolute; left: 8px; bottom: 8px; z-index: 1; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 40px; padding: 0 16px; font-size: .9rem; }   /* (the left end of the row: the tools box holds the other two) */
+.editor.is-touch .editor-template-grid .layout-preview-pill { padding: 0 12px; }
+.editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.editor.is-touch.is-narrow .layout-tile-tools { justify-content: flex-end; }
+.editor.is-touch.is-narrow .layout-preview-pill em { display: inline !important; }   /* (one column: room for "Preview") */
+.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-child { display: none !important; }
+.editor.is-touch.is-narrow .is-previewing .layout-preview-pill em + em { display: inline !important; }
+/* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
+.editor-bottom, .editor-strip-toggle { display: none !important; }
+.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
+.editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
+.editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
+.editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
+.editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
+.editor-bottom-bar .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; padding: 0; opacity: 1 !important; }
+.editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 8px 10px 12px; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
+.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; }
+.editor .film-item .editor-thumb { display: block; }
+.editor .film-item .editor-thumb-stage { display: block; }
+.editor .film-item .film-number { font-size: .78rem; color: var(--color-text-muted); }
+.editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
+.editor .film-item.is-selected .film-number { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.editor .film-item.is-skipped .editor-thumb { opacity: .4; }
 /* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
 .editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
 /* the ⋯ menu's head: the file being edited, and where its changes are */
@@ -7348,6 +7379,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.stripToggle": "Strip",
+  "editor.stripToggleTooltip": "Show or hide the row of slides and the bar of controls under the slide",
+  "editor.filmstrip": "Slides (row)",
+  "editor.filmSlideLabel": "Slide {number}: {title}",
+  "editor.bottomBarHint": "Tap a text or a picture on the slide: its main controls appear here.",
+  "editor.sectionSlideLayout": "Layout",
+  "editor.sectionSlideTiming": "Timing and transition",
+  "editor.sectionSlideTalk": "In the talk",
+  "editor.applyToAll": "Apply to all slides",
+  "editor.applyToAllTooltip": "Copy this slide's transition or timing to the other slides (one undo step)",
+  "editor.applyToPicked": "Apply to the {count} selected slides",
+  "editor.sameTransitionPicked": "Same transition on the {count} selected slides",
+  "editor.sameTimingPicked": "Same timing on the {count} selected slides",
   "cmd.tourFormTitle": "The form",
   "cmd.tourForm": "The slide's texts as simple fields: type in them and the slide follows. The small picture at the top (or ▭ Slide) shows the slide itself.",
   "versions.statusBroughtBack": "brought back",
@@ -9966,7 +10010,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       storageWaitMs: 3000,                            // a browser database that does not answer is given up on after this long (the editor opens without drafts)
       storageRetryMs: 30000,                          // ... and not asked again for this long
       liveBeatMs: 10000,                              // a page that keeps a draft says "still here" this often (another page then leaves its draft alone)
-      draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change
+      draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change (longer for a big file: 4 times what the last draft took, at most draftMaxMs)
+      draftMaxMs: 3000,
+      draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key
@@ -21365,17 +21411,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The ASSETS block of a saved file: { "img/logo.png": "data:image/png;base64,..." } ----
      Used by "Save a copy" and the editor (section 17) to put new images in the copy. */
+  const assetsParsed = { text: null, assets: null };   // the block's text last read and what it holds: megabytes are parsed once, not on every redraw
   function readAssetsOf(documentNode) {
     const block = documentNode.getElementById('deckAssets');
-    return parseJsonOr(block && block.textContent, {}) || {};
+    const text = block && block.textContent;
+    if (!text) return {};
+    if (assetsParsed.text !== text) { assetsParsed.assets = parseJsonOr(text, {}) || {}; assetsParsed.text = text; }
+    return Object.assign({}, assetsParsed.assets);   // (a copy: callers add and drop files)
   }
 
-  /** Writes the block back: one file per line, so the rest of the file stays easy to read. */
+  /** The block's text for these files: one file per line, so the rest of the file stays easy to read. A file that did not
+      change since the last time keeps its line (a video is not written out again on every draft). */
+  const assetLines = new Map();   // file name -> { value, line }
+  function assetsBlockText(assets) {
+    const lines = Object.keys(assets).map(path => {
+      let kept = assetLines.get(path);
+      if (!kept || kept.value !== assets[path]) {
+        kept = { value: assets[path], line: ('  ' + JSON.stringify(path) + ': ' + JSON.stringify(assets[path])).replace(/</g, '\\u003c') };   // (never closes the <script> by accident)
+        assetLines.set(path, kept);
+      }
+      return kept.line;
+    });
+    assetLines.forEach((kept, path) => { if (!hasOwn(assets, path)) assetLines.delete(path); });
+    return '\n' + (lines.length ? '{\n' + lines.join(',\n') + '\n}' : '{}') + '\n';
+  }
+
+  /** Writes the block back. */
   function writeAssetsOf(documentNode, assets) {
     const block = documentNode.getElementById('deckAssets');
-    if (!block) return;
-    const lines = Object.keys(assets).map(path => '  ' + JSON.stringify(path) + ': ' + JSON.stringify(assets[path]));
-    block.textContent = ('\n' + (lines.length ? '{\n' + lines.join(',\n') + '\n}' : '{}') + '\n').replace(/</g, '\\u003c');   // never closes the <script> by accident
+    if (block) block.textContent = assetsBlockText(assets);
   }
 
   /** Adds a file (a data: URL) to `assets` under a free name like "img/edited-1.png"; returns that name. */
@@ -23455,14 +23519,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)
       this.renderStatus();
       clearTimeout(this.draftTimer);
-      this.draftTimer = setTimeout(() => this.flushDraft(), CONFIG.editor.draftAfterMs);
+      this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), Math.min(CONFIG.editor.draftMaxMs, Math.max(CONFIG.editor.draftAfterMs, 4 * (this.draftCostMs || 0))));
+    },
+    /** The draft is written in a free moment of the page (typing, dragging and the redraw come first); a hidden or closing page writes it at once (flushDraft). */
+    flushDraftWhenIdle() {
+      if (typeof requestIdleCallback !== 'function') { this.flushDraft(); return; }
+      cancelIdleCallback(this.draftIdle);
+      this.draftIdle = requestIdleCallback(() => { this.draftIdle = 0; this.flushDraft(); }, { timeout: CONFIG.editor.draftIdleMs });
     },
 
     /** Writes the draft now (instead of after the short wait). */
     flushDraft() {
       if (!this.dirty || !this.model) return Promise.resolve();
       clearTimeout(this.draftTimer);
+      if (this.draftIdle) { cancelIdleCallback(this.draftIdle); this.draftIdle = 0; }
       this.draftPending = false;
+      const started = performance.now();
       const html = this.serialize();
       // the file as it was opened: kept whole, or (after a restored draft) only its fingerprint
       if (this.cleanHtml !== undefined && !this.cleanPrint) this.cleanPrint = textFingerprint(this.cleanHtml);
@@ -23477,7 +23549,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.wroteDraft = true;
       livePages.start();   // (from the first draft on, other pages see that this one is open)
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
-      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
+      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
     },
     /** Every few seconds: when this page has unsaved work and its draft is gone from the browser's storage, it is written again. */
     async keepOwnDraft() {
@@ -23513,7 +23585,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     serialize(options) {
       const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope } = options || {};
       const asNewFile = newFile || previewCopy;
-      const copy = this.model.cloneNode(true);
+      // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
+      // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
+      const held = [], parts = [];
+      this.model.querySelectorAll('script, style').forEach(element => {
+        const text = element.firstChild;
+        if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts)$/.test(element.id)) return;
+        held.push({ element, text, data: text.data, marker: '@@deck-part-' + held.length + '@@' });
+      });
+      held.forEach(item => { item.text.data = item.marker; });
+      let copy;
+      try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
+      held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
       applyGlobalSettingsTo(copy);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go below
       if (withoutEditor) copy.querySelectorAll('template#slideTemplates').forEach(templates => templates.remove());   // (the layouts of + Slide leave with the editor: so do the pictures only they use)
@@ -23521,7 +23604,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       if (previewCopy) copy.getElementById('deck').setAttribute('data-preview-copy', '');   // "Play from here": no editor there
       renumberSlideBanners(copy);
-      writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
+      const assetsBlock = copy.getElementById('deckAssets');
+      if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
+        const marker = held.find(item => item.element.id === 'deckAssets').marker;
+        parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
+      } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       if (asNewFile || withoutEditor || withoutPresenter) giveNewDeckId(copy);
       // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY,
       // PRESENTER-ONLY; build.py --without does the same), the editor's texts and slide templates too
@@ -23541,6 +23628,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // example-text marks only matter to the editor (Check my slides): view-only and slides-only copies, and the Play-from-here copy, do not carry them
       if (withoutEditor || withoutNotes || previewCopy) copy.querySelectorAll('[data-sample], [data-samples]').forEach(element => { element.removeAttribute('data-sample'); element.removeAttribute('data-samples'); });
       let html = serializeDocument(copy);
+      if (parts.length) {   // the big texts go back in (one pass, joined as they are used)
+        let joined = '', from = 0;
+        parts.map(([marker, text]) => [html.indexOf(marker), marker, text]).filter(item => item[0] >= 0).sort((a, b) => a[0] - b[0]).forEach(([at, marker, text]) => { joined += html.slice(from, at) + text; from = at + marker.length; });
+        html = joined + html.slice(from);
+      }
       if (withoutEditor) html = html.replace(markedPart('EDITOR'), '');
       if (withoutPresenter) html = html.replace(markedPart('PRESENTER'), '');
       return html;
@@ -24279,9 +24371,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">×</button></header>' +
           '<div class="timeline-body"></div><div class="tl-readout" hidden></div>' +
         '</section>' +
+        '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
+          '<div class="editor-filmstrip" role="list" data-ui-aria-label="editor.filmstrip"></div></div>' +
         '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
           '<span class="editor-status" aria-live="polite"></span><span class="editor-file"></span>' +
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
+          '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui="editor.stripToggle" data-ui-title="editor.stripToggleTooltip"></button>' +   // (an upright tablet only)
           '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
           '<span class="editor-zoom"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">−</button>' +
           '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
@@ -24438,6 +24533,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
       this.renderSlideList();
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row of slides under the slide)
       editorCanvas.render(this.selected);
       this.renderPanel();
       editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
@@ -24528,16 +24624,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.element.querySelector('.editor-slide-list');
       const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
       const assets = this.modelAssets();
-      list.innerHTML = '';
+      // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
+      const assetsBlock = this.model.getElementById('deckAssets'), assetsText = assetsBlock ? assetsBlock.textContent : '';
+      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; }
+      const livePictures = new Set(), items = [];
       this.modelScenes().forEach((scene, index) => {
+        const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
+        const markup = scene.outerHTML;
+        let picture = this.listPictures.get(scene);
+        livePictures.add(scene);
+        // nothing changed in this slide's line (its slide, its number, selected or picked): the same line stays in the list
+        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked) {
+          picture.item.classList.remove('is-drop-before', 'is-lifted');   // (marks of a drag that is over)
+          items.push(picture.item);
+          return;
+        }
+        if (!picture || picture.markup !== markup) { picture = { markup, copy: editorCanvas.stillCopyOf(scene, assets) }; this.listPictures.set(scene, picture); }
         const item = document.createElement('li');
         item.dataset.index = index;
         item.draggable = true;
         item.setAttribute('role', 'option');
-        item.setAttribute('aria-selected', String(scene === this.selected));
-        item.tabIndex = scene === this.selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
-        item.classList.toggle('is-selected', scene === this.selected);
-        item.classList.toggle('is-picked', !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name')));
+        item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
+        item.classList.toggle('is-selected', selected);
+        item.classList.toggle('is-picked', picked);
         item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
         const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
           (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
@@ -24545,9 +24655,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (isScriptedSlide(scene) ? '<span class="editor-badge" data-ui="editor.badgeScripted"></span>' : '');
         item.innerHTML = '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) + '</span>' + badges;
-        item.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
-        list.appendChild(item);
+        item.querySelector('.editor-thumb-stage').appendChild(picture.copy);
+        Object.assign(picture, { item, index, selected, picked });
+        items.push(item);
       });
+      // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
+      items.forEach((item, position) => { if (list.children[position] !== item) list.insertBefore(item, list.children[position] || null); });
+      while (list.children.length > items.length) list.lastElementChild.remove();
+      this.listPictures.forEach((picture, scene) => { if (!livePictures.has(scene)) this.listPictures.delete(scene); });
       applyInterfaceTexts(list);
       scaleThumbnails(list);
       const selectedItem = list.querySelector('.is-selected');
@@ -24726,6 +24841,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.innerHTML = '';
+      grid.classList.add('is-layouts');
+      const pictures = new Map();   // layout button -> what its picture is made from, until it is built
       // one tile a layout: the layout itself is the Add button (its picture and name); ▶ Preview and ☆ Favourite are
       // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview)
       const add = (scene, name, label) => {
@@ -24737,7 +24854,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         button.querySelector('span').textContent = label;
         button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
-        button.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
+        pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
         if (editorTouch.on) button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (a finger: the tile says what a tap does)
         tile.appendChild(button);
         tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
@@ -24756,6 +24873,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layoutFinder.setUp(grid);   // the search box and the stars
       scaleThumbnails(grid);
       layoutPreview.watch(grid, assets);
+      this.mountPictures(grid, pictures);
+    },
+    /** + Slide: a layout's picture is built when its tile comes near the visible part of the list (the first ones at once),
+        not all 70 on opening. A search or a tab shows tiles: they are built then. */
+    mountPictures(grid, pictures) {
+      if (grid.pictureWatch) grid.pictureWatch.disconnect();
+      grid.pictureWatch = null;
+      const mount = button => {
+        const wanted = pictures.get(button);
+        if (!wanted) return;
+        pictures.delete(button);
+        const stage = button.querySelector('.editor-thumb-stage');
+        stage.appendChild(editorCanvas.stillCopyOf(wanted.scene, wanted.assets));
+        scaleThumbnailsNow(button);
+      };
+      grid.mountPicture = mount;   // (a live preview needs its picture too: layoutPreview.start)
+      const tileOf = button => button.closest('.layout-tile') || button;
+      const buttons = Array.from(pictures.keys());
+      if (typeof IntersectionObserver !== 'function') { buttons.forEach(mount); return; }
+      buttons.filter(button => !button.hidden).slice(0, 12).forEach(mount);
+      const watch = grid.pictureWatch = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const button = entry.target.matches('button') ? entry.target : entry.target.querySelector('button[data-action="add-template"]');
+        watch.unobserve(entry.target);
+        if (button) mount(button);
+      }), { root: grid, rootMargin: '300px 0px' });
+      buttons.filter(button => pictures.has(button)).forEach(button => watch.observe(tileOf(button)));
     },
     /** The tabs over the layouts: All, then each category that has layouts (TEMPLATE_CATEGORIES); the last one chosen stays. */
     addCategoryTabs(grid) {
@@ -24814,6 +24958,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
+      dialog.querySelector('.editor-template-grid').classList.remove('is-layouts');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;
       dialog.querySelector('.editor-template-grid').scrollTop = 0;
@@ -24943,22 +25088,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return (scripted ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.scriptedNote')) + '</p>' : '') +
         this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(scene.getAttribute('data-title') || '') + '">') +
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '"' + (scripted ? ' disabled' : '') + '>', ui('editor.slideNameNote')) +
+        // Layout: the layout and what the slide shows besides its own content
+        '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<div class="editor-buttons"><button data-action="change-layout" data-ui="editor.changeLayout" data-ui-title="editor.changeLayoutTooltip"' + (scripted ? ' disabled' : '') + '></button></div>' +
+        '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
+        '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
+        // Timing and transition: the planned time, moving on by itself, the transition (▶ Preview sits on its list); the two
+        // deck-wide actions are one menu button
+        '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
         this.field('editor.slideTime', '<input data-slide-field="estimate" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
-        // the transition in one compact row (which one, its speed, ▶ Preview); the pictures of all of them only on demand
-        '<div class="editor-transition-compact">' + this.field('editor.transitionPick', '<select data-slide-field="transition">' + options + '</select>') +
-        this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
-        '<button data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button></div>' +
-        '<div class="editor-buttons"><button data-action="transition-gallery" aria-expanded="' + !!this.transitionGallery + '">' + escapeHtml(ui(this.transitionGallery ? 'editor.transitionGalleryHide' : 'editor.transitionGalleryShow')) + '</button>' +
-        '<button data-action="transition-all" data-ui-title="editor.transitionAllTooltip">' + escapeHtml(this.everySlideLabel('editor.sameTransitionAll')) + '</button></div>' +
-        (this.transitionGallery ? tiles + '<p class="editor-note is-tip">' + escapeHtml(ui('editor.transitionTilesNote')) + '</p>' : '') +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
-        '<div class="editor-buttons"><button data-action="advance-all" data-ui-title="editor.advanceAllTooltip">' + escapeHtml(this.everySlideLabel('editor.sameTimingAll')) + '</button></div>' +
+        '<div class="editor-transition-compact"><div class="editor-field editor-inline-pick"><span>' + escapeHtml(ui('editor.transitionPick')) + '</span><span class="inline-control"><select data-slide-field="transition" aria-label="' + escapeHtml(ui('editor.transitionPick')) + '">' + options + '</select>' +
+        '<button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button></span></div>' +
+        this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') + '</div>' +
+        '<div class="editor-buttons"><button data-action="transition-gallery" aria-expanded="' + !!this.transitionGallery + '">' + escapeHtml(ui(this.transitionGallery ? 'editor.transitionGalleryHide' : 'editor.transitionGalleryShow')) + '</button>' +
+        '<button data-action="apply-all-menu" aria-haspopup="menu" title="' + escapeHtml(ui('editor.applyToAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.applyToPicked', { count: this.pickedSlides().length }) : ui('editor.applyToAll')) + ' ▾</button></div>' +
+        (this.transitionGallery ? tiles + '<p class="editor-note is-tip">' + escapeHtml(ui('editor.transitionTilesNote')) + '</p>' : '') +
+        // In the talk
+        '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
-        '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
-        '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         editorTools.slideNotesHtml() +   // the notes for the editor on this slide
         editorTools.slideSectionHtml(scene) +
@@ -25287,11 +25437,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => scaleThumbnailsNow(entry.target))) : null;
   const watchedThumbnailLists = new WeakSet();
   function scaleThumbnailsNow(container) {
+    const boxes = [];
     container.querySelectorAll('.editor-thumb').forEach(box => {
       const stage = box.querySelector(':scope > .editor-thumb-stage');
-      if (stage && box.clientWidth > 0) stage.style.setProperty('--thumb-scale', box.clientWidth / CONFIG.stage.width);   // (hidden: 0 wide; scaled once it shows)
-      if (stage && box.clientWidth > 0) fitHeroTitles(stage);   // (a cover title fits as on the slide)
+      if (stage) boxes.push([stage, box.clientWidth]);   // (every width first, then the writes: the page is laid out once, not once a picture)
     });
+    boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
+    boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
   }
   function scaleThumbnails(container) {
     if (!container) return;
@@ -25371,6 +25523,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = this.scenes.get(button);
       const box = button.querySelector('.editor-thumb'), holder = box && box.querySelector('.editor-thumb-stage');
       if (!scene || !holder || !button.isConnected || button.hidden) return;
+      const grid = button.closest('.editor-template-grid');
+      if (grid && grid.mountPicture) grid.mountPicture(button);   // (+ Slide builds the pictures near the visible part only)
       this.button = button; this.box = box; this.holder = holder; this.still = holder.firstElementChild;
       (button.closest('.layout-tile') || button).classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
       const pill = button.parentElement.querySelector('.layout-preview-pill');
@@ -33442,15 +33596,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           for (let i = 0; i < steps; i++) editor.undo();
           if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }));   // (all of them named, not only the last)
         },
-        'transition-all': () => this.useOnEverySlide(scene => {
+        'apply-all-menu': () => {   // Slide tab: the two deck-wide actions in one menu (the same transition, the same timing)
+          const picked = editor.pickedSlides();
+          const item = (action, key, pickedKey) => '<button role="menuitem" data-action="' + action + '" title="' + escapeHtml(ui(action === 'transition-all' ? 'editor.transitionAllTooltip' : 'editor.advanceAllTooltip')) + '">' + escapeHtml(picked ? ui(pickedKey, { count: picked.length }) : ui(key)) + '</button>';
+          this.openList(button, 'editor-apply-menu', item('transition-all', 'editor.sameTransitionAll', 'editor.sameTransitionPicked') + item('advance-all', 'editor.sameTimingAll', 'editor.sameTimingPicked'));
+        },
+        'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {
           const value = editor.selected.getAttribute('data-transition'), speed = editor.selected.getAttribute('data-transition-speed');
           if (value) scene.setAttribute('data-transition', value); else scene.removeAttribute('data-transition');
           if (speed) scene.setAttribute('data-transition-speed', speed); else scene.removeAttribute('data-transition-speed');   // (its speed too)
-        }),
-        'advance-all': () => this.useOnEverySlide(scene => {   // Moves on by itself after … seconds: the same on every slide (a corner screen)
+        }); },
+        'advance-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {   // Moves on by itself after … seconds: the same on every slide (a corner screen)
           const seconds = editor.selected.getAttribute('data-advance');
           if (seconds) scene.setAttribute('data-advance', seconds); else scene.removeAttribute('data-advance');
-        }),
+        }); },
         'background-all': () => this.useOnEverySlide(scene => {
           const source = editor.selected;
           scene.style.backgroundColor = source.style.backgroundColor;
@@ -37019,6 +37178,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         bar.addEventListener('pointerdown', event => event.preventDefault());   // a text keeps its selected words (Bold, Accent)
         editor.element.appendChild(bar);
       }
+      const docked = editorFilmstrip.active();   // (an upright tablet: the bar sits in the room under the slide, not on it)
+      const slot = editor.element.querySelector('.editor-bottom-bar');
+      if (slot && bar.parentElement !== (docked ? slot : editor.element)) (docked ? slot : editor.element).appendChild(bar);
       const textOf = item => item.isContentEditable || !!item.querySelector('[contenteditable="true"]');
       const isText = textOf(element);
       const isImage = element.matches('img, .image-frame') || !!element.querySelector(':scope > img');
@@ -37038,6 +37200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button data-action="bar-more" title="' + escapeHtml(ui('cmd.more')) + '">' + escapeHtml(ui('cmd.barMore')) + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
       bar.hidden = false;
+      if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
       const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
       bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
       const box = members ? members.map(item => item.getBoundingClientRect()).reduce((all, one) => {   // all of them together
@@ -38847,6 +39010,91 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      bottom) that a swipe, × or a tap beside them closes; the timeline hidden. The keyboard: the editor shrinks to the
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
+  /* ---- Upright tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
+     can-bottom: the screen is a tablet held upright (a finger, compact, taller than wide, 600 px or more wide); has-bottom:
+     and the person has not switched it off (the Strip button in the status bar; remembered in this browser). The row shows a
+     small picture of every slide, the open one marked; a tap opens it. The selection bar (the same one that floats over the slide
+     elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
+  const editorFilmstrip = {
+    key: 'presentation-editor.strip',
+    kept: new Map(),   // model slide -> { markup, index, item }
+    pending: new Map(),   // a picture's button -> its model slide, until the picture is built
+    watch: null,
+    wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
+    active() { return !!editor.element && editor.element.classList.contains('has-bottom'); },
+    /** Called with the layout: the classes, and the slide, the row and the bar find their places when they change. */
+    applyLayout(element, can) {
+      const was = element.classList.contains('has-bottom');
+      const now = can && this.wanted();
+      element.classList.toggle('can-bottom', can);
+      element.classList.toggle('has-bottom', now);
+      const toggle = element.querySelector('.editor-strip-toggle');
+      if (toggle) toggle.setAttribute('aria-pressed', String(now));
+      if (was === now) return;
+      requestAnimationFrame(() => runSafely('slide strip', () => { if (!editor.isOpen()) return; if (now) this.render(); editorCanvas.fit(); editorCommands.placeBar(); }));
+    },
+    /** The Strip button: the row and the bar under the slide, or not. */
+    toggle() {
+      try { localStorage.setItem(this.key, this.wanted() ? 'off' : 'on'); } catch (error) { /* not remembered */ }
+      editorCommands.applyLayout();
+    },
+    /** The row of slides: a line per slide that did not change stays; the open one is marked and scrolled into view. */
+    render() {
+      const strip = editor.element.querySelector('.editor-filmstrip');
+      if (!strip) return;
+      const scenes = editor.modelScenes(), items = [], live = new Set();
+      if (this.watch) this.watch.disconnect();
+      this.watch = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        this.watch.unobserve(entry.target);
+        this.mount(entry.target);
+      }), { root: strip, rootMargin: '0px 240px' }) : null;
+      scenes.forEach((scene, index) => {
+        const markup = scene.outerHTML;
+        let line = this.kept.get(scene);
+        live.add(scene);
+        if (!line || line.markup !== markup || line.index !== index) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'film-item';
+          item.setAttribute('role', 'listitem');
+          item.dataset.index = index;
+          item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' }));
+          item.innerHTML = '<span class="film-number" aria-hidden="true">' + (index + 1) + '</span><span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span>';
+          line = { markup, index, item };
+          this.kept.set(scene, line);
+        }
+        line.item.classList.toggle('is-selected', scene === editor.selected);
+        line.item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+        if (scene === editor.selected) line.item.setAttribute('aria-current', 'true'); else line.item.removeAttribute('aria-current');
+        this.pending.set(line.item, scene);
+        items.push(line.item);
+      });
+      this.kept.forEach((line, scene) => { if (!live.has(scene)) { this.kept.delete(scene); this.pending.delete(line.item); } });
+      items.forEach((item, position) => { if (strip.children[position] !== item) strip.insertBefore(item, strip.children[position] || null); });
+      while (strip.children.length > items.length) strip.lastElementChild.remove();
+      items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
+      scaleThumbnails(strip);
+      if (!this.clicks) {   // (once: a tap opens that slide)
+        this.clicks = true;
+        strip.addEventListener('click', event => {
+          const item = event.target.closest('.film-item');
+          const scene = item && editor.modelScenes()[Number(item.dataset.index)];
+          if (scene && scene !== editor.selected) editor.select(scene);
+        });
+      }
+      const open = strip.querySelector('.is-selected');
+      if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
+    },
+    /** A slide's picture is built when its place in the row comes near the screen (a long talk builds a few, not all). */
+    mount(item) {
+      const scene = this.pending.get(item);
+      if (!scene) return;
+      this.pending.delete(item);
+      item.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, editor.modelAssets()));
+      scaleThumbnailsNow(item);
+    },
+  };
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
   const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-textbar, .editor-quickbar, .editor-slide-actions';
   const editorTouch = {
@@ -38909,6 +39157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('is-phone', width < 600 || height < 500);
       element.classList.toggle('is-narrow', width < 600);
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
+      runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && height > width && width >= 600));
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
       interfaceTexts.adapt = this.on ? key => this.touchWording(key) : null;   // "Tap", "↶ Undo": no keyboard shortcuts or clicks in the texts
       if (this.titlesTouch !== this.on) this.wordTitles(element);   // (the tooltips built with the editor were worded before the pointer was known)
@@ -39085,6 +39334,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (action === 'touch-edit-text') this.editSelectedText();
       else if (action === 'touch-done') this.doneTyping();
       else if (action === 'touch-pan') this.setPanning(!this.panning);
+      else if (action === 'toggle-filmstrip') editorFilmstrip.toggle();
       else if (action === 'touch-move-to') this.openMoveTo(button);
       else if (action === 'touch-move-go') this.moveTo(Number(button && button.dataset.to));
       else return false;
