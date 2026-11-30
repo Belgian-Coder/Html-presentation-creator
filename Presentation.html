@@ -2970,7 +2970,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .review-bar button:hover, .review-panel button:hover { border-color: var(--color-accent); }
 .review-bar button:focus-visible, .review-panel button:focus-visible, .review-pin:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .review-bar button[aria-expanded="true"] { border-color: var(--color-accent); }
-.review-panel { position: absolute; top: 56px; right: 10px; z-index: 46; width: min(340px, calc(100% - 20px)); max-height: calc(100% - 130px); overflow: auto; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-accent); border-radius: 12px; background: var(--color-surface); color: var(--color-text); font: .9rem/1.35 var(--font-body); box-shadow: 0 10px 30px rgb(0 0 0 / .3); user-select: text; -webkit-user-select: text; }
+.review-panel { position: absolute; top: var(--review-panel-top, 56px); right: 10px; z-index: 46; width: min(340px, calc(100% - 20px)); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-accent); border-radius: 12px; background: var(--color-surface); color: var(--color-text); font: .9rem/1.35 var(--font-body); box-shadow: 0 10px 30px rgb(0 0 0 / .3); user-select: text; -webkit-user-select: text; }
 .review-panel[hidden] { display: none; }
 .review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .review-panel label { display: grid; gap: 3px; font-weight: 600; }
@@ -2985,7 +2985,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .review-list li small { grid-column: 2; color: var(--color-text-muted); }
 .review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 2px 8px rgb(0 0 0 / .4); }
-.review-pin.is-new { background: var(--color-accent); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }
+.review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
 @media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
 
 /* booth mode: no controls and no mouse cursor while the deck plays by itself */
@@ -3308,13 +3308,15 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
 .presenter-hold-note[hidden], .presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
-.presenter-log .presenter-label { margin: 0; font-size: .85rem; }
-.presenter-log-list { list-style: none; margin: 0; padding: 0; max-height: 9.5em; overflow: auto; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .78rem; }
+.presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
+.presenter-log { flex: 0 0 auto; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label bar" "list list"; align-items: center; }   /* (the label and the buttons share a row, so the list has the room; the list shows at least five rows, the notes give way) */
+.presenter-side:has(.presenter-log:not([hidden])) .presenter-notes { min-height: 1.4em; }
+.presenter-log-list { grid-area: list; list-style: none; margin: 0; padding: 0; min-height: 6.4em; max-height: 9.5em; overflow: auto; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .78rem; }
 .presenter-log-list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; }
 .presenter-log-list time { color: var(--color-text-muted); }
 .presenter-log-elapsed { color: var(--color-accent-text, var(--color-accent)); }
 .presenter-log-empty { display: block !important; color: var(--color-text-muted); }
-.presenter-log-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.presenter-log-bar { grid-area: bar; justify-content: flex-end; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
 .presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -7158,9 +7160,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-text": "#0f2a31",
       "--color-text-muted": "#4f6b70",
       "--color-accent": "#c27400",
-      "--color-accent-text": "#a16000",
-      "--color-teal": "#0f7f75",
-      "--color-rose": "#c0453a",
+      "--color-accent-text": "#925b05",
+      "--color-teal": "#0f736b",
+      "--color-rose": "#ae4239",
       "--color-violet": "#5b4cc4",
       "--color-presenter-background": "#e3eaea"
     },
@@ -7181,7 +7183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-surface": "#ebe3d5",
       "--color-line": "#d6cbb8",
       "--color-text": "#1c1b19",
-      "--color-text-muted": "#6b655c",
+      "--color-text-muted": "#686259",
       "--color-accent": "#c8412b",
       "--color-accent-text": "#b33a26",
       "--color-teal": "#2f5d50",
@@ -7201,8 +7203,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-text": "#111111",
       "--color-text-muted": "#555555",
       "--color-accent": "#e3120b",
+      "--color-accent-text": "#d2120b",
       "--color-teal": "#0057b8",
-      "--color-rose": "#c2410c",
+      "--color-rose": "#bb3f0c",
       "--color-violet": "#6b4fbb",
       "--color-presenter-background": "#ececea",
       "--font-display": "\"Archivo\", \"Arial Black\", \"Segoe UI\", system-ui, sans-serif",
@@ -7237,9 +7240,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-text-muted": "#6a5b4f",
       "--color-accent": "#b4532a",
       "--color-accent-text": "#974623",
-      "--color-teal": "#5e6b2f",
-      "--color-rose": "#a63d40",
-      "--color-violet": "#6a5a8e",
+      "--color-teal": "#58622d",
+      "--color-rose": "#a13c3f",
+      "--color-violet": "#655585",
       "--color-presenter-background": "#e4d9cb",
       "--font-display": "\"Epilogue\", \"Segoe UI\", system-ui, sans-serif",
       "--font-body": "\"Literata\", Georgia, \"Times New Roman\", serif",
@@ -7289,8 +7292,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--color-text-muted": "#d4d7ff",
       "--color-accent": "#ffd23f",
       "--color-teal": "#6ef3d6",
-      "--color-rose": "#ffa0c0",
-      "--color-violet": "#c6b6ff",
+      "--color-rose": "#ffcadc",
+      "--color-violet": "#dcd2ff",
       "--color-presenter-background": "#121a99",
       "--font-display": "\"Archivo\", \"Arial Black\", \"Segoe UI\", system-ui, sans-serif",
       "--font-body": "\"Hanken Grotesk\", \"Segoe UI\", system-ui, sans-serif",
@@ -30008,27 +30011,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         .map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
     },
     mimeOf(dataUrl) { return ((/^data:(image\/[a-z0-9.+-]+)/i.exec(dataUrl) || [])[1] || '').toLowerCase().replace('image/jpg', 'image/jpeg'); },
-    /** True for an animated PNG (an acTL chunk) or an animated WebP (the animation flag). */
+    /** True for an animated PNG (an acTL chunk before the first IDAT, found by walking the whole file's chunks) or an animated WebP (an ANIM or ANMF chunk, or the animation flag). */
     isAnimated(bytes, mime) {
-      if (mime === 'image/png') { const text = String.fromCharCode(...bytes.subarray(0, Math.min(bytes.length, 4096))); return text.includes('acTL'); }
-      if (mime === 'image/webp') return bytes.length > 20 && String.fromCharCode(...bytes.subarray(12, 16)) === 'VP8X' && (bytes[20] & 2) !== 0;
+      const name = at => String.fromCharCode(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
+      if (mime === 'image/png') {
+        let at = 8;   // (after the 8 signature bytes: chunks of length, name, data and checksum)
+        while (at + 8 <= bytes.length) {
+          const type = name(at + 4);
+          if (type === 'acTL') return true;
+          if (type === 'IDAT' || type === 'IEND') return false;
+          at += 12 + ((bytes[at] << 24 | bytes[at + 1] << 16 | bytes[at + 2] << 8 | bytes[at + 3]) >>> 0);
+        }
+        return false;
+      }
+      if (mime === 'image/webp') {
+        if (bytes.length > 20 && name(12) === 'VP8X' && (bytes[20] & 2) !== 0) return true;
+        let at = 12;   // (after RIFF, the size and WEBP: chunks of a name, a little-endian size and data padded to an even length)
+        while (at + 8 <= bytes.length) {
+          const type = name(at);
+          if (type === 'ANIM' || type === 'ANMF') return true;
+          at += 8 + ((bytes[at + 4] | bytes[at + 5] << 8 | bytes[at + 6] << 16 | bytes[at + 7] << 24) >>> 0) + 1 & ~1;
+        }
+      }
       return false;
     },
-    /** True when a drawn picture has a see-through pixel (looked for on a small copy). */
+    /** True when a drawn picture has a see-through pixel (every pixel's alpha is looked at, so a thin edge is found too). */
     hasTransparency(canvas) {
-      const small = document.createElement('canvas');
-      small.width = Math.min(256, canvas.width); small.height = Math.min(256, canvas.height);
-      const context = small.getContext('2d');
-      context.drawImage(canvas, 0, 0, small.width, small.height);
-      const data = context.getImageData(0, 0, small.width, small.height).data;
-      for (let at = 3; at < data.length; at += 4) if (data[at] < 250) return true;
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let at = 3; at < data.length; at += 4) if (data[at] < 255) return true;
       return false;
     },
     /** The picture made with the choices: { after (a data URL), from, to } or { animated } or { failed } (this browser cannot write that format). */
     async encode(dataUrl, options) {
       const blob = await (await fetch(dataUrl)).blob();
       const mime = this.mimeOf(dataUrl);
-      if (this.isAnimated(new Uint8Array(await blob.slice(0, 4096).arrayBuffer()), mime)) return { animated: true };
+      if (this.isAnimated(new Uint8Array(await blob.arrayBuffer()), mime)) return { animated: true };
       let picture = null;
       try { picture = await createImageBitmap(blob); } catch (error) { picture = new Image(); picture.src = dataUrl; await picture.decode(); }
       const from = { w: picture.width, h: picture.height };
@@ -30123,14 +30140,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Writes the new files (every picture that got smaller) as ONE undo step; the window goes back to its list. */
     apply() {
-      const done = Array.from(this.results.entries()).filter(([, result]) => result.after);
-      if (!done.length) return;
-      let saved = 0;
+      const known = mediaInventory.scan();
+      const done = Array.from(this.results.entries()).filter(([name, result]) => result.after && known.uses.get(name) && hasOwn(known.assets, name));   // (only pictures the file still holds and uses)
+      if (!done.length) { showToast(ui('media.shrinkNoGain')); return; }
+      let saved = 0, replaced = 0;
       mediaInventory.change(ui('media.historyShrink'), () => {
         const { assets, uses } = mediaInventory.scan();
         done.forEach(([name, result]) => {
           const use = uses.get(name);
           if (!use || !hasOwn(assets, name)) return;
+          replaced++;
           saved += String(assets[name]).length - result.after.length;
           if (this.mimeOf(assets[name]) === this.mimeOf(result.after) && !use.templates && !use.elsewhere) {
             assets[name] = result.after;   // the same name, the new data
@@ -30143,7 +30162,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         writeAssetsOf(editor.model, assets);
       });
-      showToast(ui('media.shrunk', { count: done.length, size: mediaInventory.megabytes(saved) }));
+      showToast(ui('media.shrunk', { count: replaced, size: mediaInventory.megabytes(saved) }));
     },
   };
 
@@ -45124,6 +45143,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.append(this.bar, this.panel);
       stage.appendChild(this.pins);
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
+      document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
+      window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); });
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
       this.refresh();
     },
@@ -45131,9 +45152,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
     isOpen() { return !!this.panel && !this.panel.hidden; },
     toggle() { if (this.isOpen()) this.hide(); else this.show(); },
+    /** The window sits just under the bar, however many rows the bar wraps to (on a phone the Download button is on the second row). */
+    placePanel() {
+      if (!this.bar || !this.panel) return;
+      const box = deck.getBoundingClientRect();
+      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '';
+      const below = Math.round(stage.getBoundingClientRect().bottom - box.top + 8);   // (an upright phone: the room under the slide, so the slide stays free to click)
+      if (window.innerWidth < 600 && box.height - 76 - below >= 170) { top = below; max = (box.height - 76 - below) + 'px'; }
+      this.panel.style.setProperty('--review-panel-top', top + 'px');
+      if (max) this.panel.style.setProperty('--review-panel-max', max); else this.panel.style.removeProperty('--review-panel-max');
+    },
     show() {
       this.panel.hidden = false;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
+      this.placePanel();
       this.refresh();
       const field = this.panel.querySelector('textarea, input');
       if (field) field.focus();
