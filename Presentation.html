@@ -4404,7 +4404,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
-.editor.is-narrow .editor-menubar-menu.is-columns { column-count: 1; }
+.editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
 .editor.is-compact .editor-more-menu button small { margin-left: auto; color: var(--color-text-muted); }
 /* the bar above the selection and the text bar: one row that scrolls sideways */
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -10373,6 +10373,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { return other && !other.closed ? other : null; } catch (e) { return null; }
   }
 
+  /** True when `source` is a window this page opened (its opener is this window): an audience window that survived a reload here. */
+  function isOwnAudienceWindow(source) {
+    try { return !!source && source !== window && source.opener === window && !source.closed; } catch (e) { return false; }
+  }
+
   function sendToPeer(type, payload) {
     if (sync.applyingRemoteMessage) return;
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
@@ -10387,7 +10392,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function handlePeerMessage(event) {
     const message = event.data;
     if (!message || message.source !== MESSAGE_SOURCE) return;
-    const other = peerWindow();
+    let other = peerWindow();
+    if (!other && message.type === 'hello' && !sync.isAudience && isOwnAudienceWindow(event.source)) {
+      // this page was reloaded and forgot its audience window; the window it opened reloaded and says hello: linked again
+      sync.audienceWindow = other = event.source;
+    }
     if (!other || event.source !== other) return;
     if (message.type === 'hello') {
       if (!sync.isAudience) {
