@@ -70,7 +70,7 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
   and the numbers on the slides together. `deck.py validate` checks every reference.
 - **Reusable blocks:** `deckBlocks` holds `{"blocks": [{"name": "Logo corner", "html": "<div … data-block=\"Logo corner\">…</div>", "own": {"--x": "40px"}}]}`
   (the master HTML of an element). Its uses on the slides carry `data-block="Logo corner"`; each keeps its own `--x`, `--y`,
-  `--order`, `data-reveal-step` and layer marks, everything else is shared. The editor's Update all rewrites the uses from the
+  `--order`, `id`, `data-morph`, `data-reveal-effect`, `data-reveal-step`, the `reveal` class and layer marks, everything else is shared (a master may carry the element's rules as `<style data-carried-css>`; a picture used only by a master counts as used). The editor's Update all rewrites the uses from the
   master (or from the one you changed); Detach removes `data-block`. By hand, edit the master and every use together.
 
 ## Rules
