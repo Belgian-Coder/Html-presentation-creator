@@ -32,7 +32,7 @@ Search for the `====` banners. From top to bottom:
 | `SLIDE 01 …` | one `<section class="scene">` per slide, in order |
 | `END OF THE SLIDES` | new slides go above this line |
 | `SLIDE TEMPLATES` | hidden layouts for + Slide (`?templates=1` shows them); `data-category` picks their tab |
-| `THEMES`, `INTERFACE TEXTS`, `ANIMATIONS`, `TEXT STYLES` | JSON blocks |
+| `THEMES`, `INTERFACE TEXTS`, `ANIMATIONS`, `TEXT STYLES`, `deckTables`, `deckBlocks` | JSON blocks |
 | `CUSTOM CSS`, `CUSTOM JAVASCRIPT` | the user's own code (JS runs through `show.onEnter / onStep / onLeave`) |
 | `BINARY DATA` | fonts and the `ASSETS` block (pictures, video). Encoded: skip it |
 | `MAIN SCRIPT` | one IIFE: 1 config · 5 window sync · 6 slide behaviours · 7 components and effects (`effects.push`) · 8 navigation · 10–12 presenter view · 13 settings · 17–20 editor · 23 start-up |
@@ -61,6 +61,17 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
 - `data-sample` (a text) and `data-samples` (its slide): the example words of a layout, until typed over. The slide keeps `data-samples` after the last mark is gone, so words typed on purpose are never taken for examples again. A slide without it is matched by the layout's words.
 - `data-empty-text`: a text emptied by Check my slides; the editor keeps it editable ("Type here").
 - `data-check-quiet`: faded on purpose (the small print of a mock screen); Check my slides leaves its contrast alone.
+- **Data tables:** `deckTables` holds `{"tables": [{"name": "sales 2026", "columns": ["Region", "Q1", "Q2"], "rows": [["North", "12", "15"]]}]}`
+  (first column = row names, the others numbers, every cell a text). A chart (`.chart`), numbers (`.stats`, or one `.count-up`),
+  `.fx-bar-race`, `.fx-donut`, `.fx-funnel`, `.fx-poll-list` or `.fx-line-draw` follows a table with `data-from-table="sales 2026"` and
+  `data-from-column="Q1"` (bar race: columns joined with `|`, none = all; one `.count-up` also `data-from-row="North"`).
+  The slide always holds the numbers itself (the HTML is the end state, the running page never reads the table); the editor
+  (All slides › Data tables…, Element tab › Data table) writes them again when the table changes. By hand, change the table
+  and the numbers on the slides together. `deck.py validate` checks every reference.
+- **Reusable blocks:** `deckBlocks` holds `{"blocks": [{"name": "Logo corner", "html": "<div … data-block=\"Logo corner\">…</div>", "own": {"--x": "40px"}}]}`
+  (the master HTML of an element). Its uses on the slides carry `data-block="Logo corner"`; each keeps its own `--x`, `--y`,
+  `--order`, `data-reveal-step` and layer marks, everything else is shared. The editor's Update all rewrites the uses from the
+  master (or from the one you changed); Detach removes `data-block`. By hand, edit the master and every use together.
 
 ## Rules
 

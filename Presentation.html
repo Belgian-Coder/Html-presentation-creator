@@ -3763,6 +3763,36 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-route-slide.is-drop-after { box-shadow: 0 3px 0 var(--color-teal); }
 .editor-route-grip { width: 1em; color: var(--color-text-muted); }
 .editor-route-heading { margin-top: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+/* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks; round 19B): their windows ==== */
+.data-box, .block-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.data-box .editor-note, .block-box .editor-note { margin: 0; }
+.data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.data-tabs button { display: grid; gap: 2px; text-align: left; }
+.data-tabs button small { color: var(--color-text-muted); font-size: .8rem; }
+.data-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
+.data-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.data-head .editor-field { min-width: 180px; }
+.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.data-grid { border-collapse: collapse; width: max-content; min-width: 100%; }
+.data-grid th, .data-grid td { padding: 0; border: 1px solid var(--color-line); }
+.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; }
+.data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; }
+.data-grid thead input { font-weight: 600; width: 8em; }
+.data-grid input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.data-colhead { display: flex; align-items: center; }
+.data-colhead input { flex: 1 1 auto; }
+.data-grid th button { min-width: 1.8em; padding: 2px 6px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.data-grid th button:hover, .data-grid th button:focus-visible { color: var(--color-rose); }
+.data-grid .data-rownum { width: 2.4em; text-align: center; }
+.data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.data-uses small { color: var(--color-text-muted); }
+.data-paste summary { cursor: pointer; font-weight: 600; }
+.data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
+.block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.block-row > small { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.block-master { display: grid; gap: 6px; }
 /* ==== Fit to a time slot (js 17 editorRoutes.fitHtml; round 17B): the window's block under the versions ==== */
 .editor-fit { margin: 4px 0 0; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--color-line); border-radius: 10px; }
 .editor-fit legend { padding: 0 6px; font-weight: 600; }
@@ -7610,6 +7640,123 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.outlineKind.statement": "Statement",
   "editor.historyOutline": "Slides from an outline",
   "fx.adjust": "Change the number",
+  "data.title": "Data tables",
+  "data.imported": "imported",
+  "data.panelSection": "Shared numbers and blocks",
+  "data.panelNote": "Data tables: {tables}. Reusable blocks: {blocks}. Charts and effects can take their numbers from a table; a reusable block is kept once and used on many slides.",
+  "data.windowNote": "Named tables of numbers that charts, number cards and effects can use. Change a table here and every slide that uses it follows (one undo step). The first column names the rows.",
+  "data.newTable": "+ New table",
+  "data.newName": "Table",
+  "data.pastedName": "Pasted table",
+  "data.labelColumn": "Name",
+  "data.valueColumn": "Value",
+  "data.columnName": "Column {number}",
+  "data.columnLabel": "Column {number}",
+  "data.name": "Table name",
+  "data.size": "{rows} rows, {columns} columns",
+  "data.addRow": "+ Row",
+  "data.addColumn": "+ Column",
+  "data.deleteTable": "Delete table",
+  "data.deleteRow": "Delete this row",
+  "data.deleteColumn": "Delete this column",
+  "data.keepColumn": "A table keeps at least one column of numbers.",
+  "data.empty": "No tables yet. Make one with + New table, or paste a table below from Excel or a CSV file.",
+  "data.pasteTitle": "Paste from Excel or CSV",
+  "data.pasteNote": "Paste cells copied from a spreadsheet, or CSV text. The first line holds the column names. You can also paste straight into the grid: it fills from the cell you are in.",
+  "data.pasteReplace": "Replace this table",
+  "data.pasteNew": "Add as a new table",
+  "data.pasteEmpty": "Nothing to make a table from: paste some cells first.",
+  "data.usedNone": "No element uses this table yet. Select a chart or an effect and pick the table in its Data table section.",
+  "data.usedOne": "1 element uses this table:",
+  "data.usedMany": "{count} elements use this table:",
+  "data.confirmDelete": "Delete the table \"{name}\"?",
+  "data.confirmDeleteUsed": "Delete the table \"{name}\"? {count} element(s) use it. They keep their numbers but no longer follow a table.",
+  "data.tooManyRows": "A table holds up to {max} rows.",
+  "data.tooManyColumns": "A table holds up to {max} columns.",
+  "data.nameTaken": "There is already a table or block called \"{name}\".",
+  "data.nameEmpty": "A name cannot be empty.",
+  "data.unlinkedSome": "{count} element(s) lost their link (the row or column is gone) and keep their numbers.",
+  "data.historyNew": "New data table \"{name}\"",
+  "data.historyDelete": "Deleted data table \"{name}\"",
+  "data.historyRename": "Renamed data table \"{name}\" to \"{to}\"",
+  "data.historyAddRow": "Added a row to \"{name}\"",
+  "data.historyAddColumn": "Added a column to \"{name}\"",
+  "data.historyDeleteRow": "Deleted a row of \"{name}\"",
+  "data.historyDeleteColumn": "Deleted a column of \"{name}\"",
+  "data.historyColumn": "Renamed a column of \"{name}\"",
+  "data.historyCell": "Changed a number in \"{name}\"",
+  "data.historyPaste": "Pasted into data table \"{name}\"",
+  "data.historyLink": "Use data table \"{name}\"",
+  "data.historyUnlink": "Unlinked from data table",
+  "data.section": "Data table",
+  "data.noTables": "No data tables yet. Make one under All slides › Data tables…, then use it here.",
+  "data.useTable": "Use data table",
+  "data.typedIn": "(none: numbers typed here)",
+  "data.missingOption": "{name} (missing)",
+  "data.column": "Column",
+  "data.columns": "Columns",
+  "data.row": "Row",
+  "data.editTable": "Edit tables…",
+  "data.unlink": "Unlink",
+  "data.needColumn": "Keep at least one column.",
+  "data.cutRows": "Only the first {count} rows of the table fit this element.",
+  "data.fromTable": "From table \"{name}\" ({count} uses). The numbers here are written from it: change the table to change them, or Unlink to type them yourself.",
+  "data.missingTable": "The table \"{name}\" is not in this presentation. The numbers stay as they are; pick another table or Unlink.",
+  "data.missingColumn": "The table \"{table}\" has no column \"{name}\". The numbers stay as they are.",
+  "data.missingRow": "The table \"{table}\" has no row \"{name}\". The numbers stay as they are.",
+  "data.noColumn": "Pick a column of the table.",
+  "data.noRows": "The table \"{table}\" has no rows yet.",
+  "data.kindChart": "chart",
+  "data.kindStats": "number cards",
+  "data.kindNumber": "number",
+  "data.kindBarRace": "bar race",
+  "data.kindDonut": "donut",
+  "data.kindFunnel": "funnel",
+  "data.kindPoll": "poll",
+  "data.kindLineDraw": "line",
+  "block.title": "Reusable blocks",
+  "block.name": "Block name",
+  "block.windowNote": "A reusable block is shared by every place that uses it, here called instances: each keeps its own position and the rest follows the block. Select an instance on a slide and use Update all to change the others.",
+  "block.empty": "No reusable blocks yet. Select an element (or a group) and choose Make reusable in its Element tab or the Arrange menu.",
+  "block.useOne": "1 use",
+  "block.useMany": "{count} uses",
+  "block.insertHere": "Insert on this slide",
+  "block.editMaster": "Edit master…",
+  "block.delete": "Delete block",
+  "block.masterNote": "The master's HTML. Applying it rewrites every instance (each keeps its position).",
+  "block.applyMaster": "Apply to all uses",
+  "block.masterOne": "The master must be exactly one element.",
+  "block.confirmDelete": "Delete the block \"{name}\"? Its {count} use(s) stay on the slides as ordinary elements.",
+  "block.historyMake": "Made \"{name}\" reusable",
+  "block.historyUpdate": "Updated all uses of \"{name}\"",
+  "block.historyDetach": "Detached from \"{name}\"",
+  "block.historyInsert": "Inserted block \"{name}\"",
+  "block.historyDelete": "Deleted block \"{name}\"",
+  "block.historyRename": "Renamed block \"{name}\" to \"{to}\"",
+  "block.historyMaster": "Edited the master of \"{name}\"",
+  "block.made": "\"{name}\" is a reusable block now. Insert it again from Insert › Reusable block…",
+  "block.updated": "Updated {count} use(s) of \"{name}\".",
+  "block.newName": "Block",
+  "block.alreadyOne": "This is already a reusable block. Use Update all to share your changes, or Detach.",
+  "block.groupFirst": "Group the elements first (Arrange › Group), then make the group reusable.",
+  "block.notOne": "Select an element that is a use of a reusable block.",
+  "block.section": "Reusable block",
+  "block.make": "Make reusable",
+  "block.makeTip": "Keep this element as a named block you can insert again; changes can then be shared",
+  "block.reusable": "Reusable: {name} ({count} uses)",
+  "block.unknown": "Reusable: {name} ({count} uses), but the block is not in this presentation. Detach it, or Update all to make it again.",
+  "block.partOf": "This is a part of that block: the buttons act on the whole block.",
+  "block.update": "Update all",
+  "block.updateTip": "Write this one over the other uses of the block (each keeps its position)",
+  "block.detach": "Detach",
+  "block.detachTip": "Make this use independent: it no longer follows the block",
+  "block.manage": "Reusable blocks…",
+  "cmd.dataTables": "Data tables… (shared numbers for charts and effects)",
+  "cmd.makeReusable": "Make reusable (keep as a block)",
+  "cmd.insertReusable": "Insert reusable block…",
+  "cmd.reusableBlocks": "Reusable blocks…",
+  "cmd.updateReusable": "Update all uses of this block",
+  "cmd.detachReusable": "Detach from reusable block",
   "fx.set.section": "Effect",
   "fx.set.tooFew": "Keep at least {min} lines here.",
   "fx.set.tooMany": "Only the first {max} lines were kept.",
@@ -10024,6 +10171,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      design has it). Only the editor uses this block; a style given to a text is written on that text as plain CSS. -->
 <script type="application/json" id="deckTextStyles">
 {}
+</script>
+
+<!-- ==================== DATA TABLES and REUSABLE BLOCKS (made in the editor) ====================
+     DATA TABLES: {"tables": [{"name": "sales 2026", "columns": ["Region", "Q1"], "rows": [["North", "12"]]}]}. A chart, numbers,
+     bar race, donut, funnel, poll or line-draw takes its numbers from one: data-from-table="sales 2026" data-from-column="Q1"
+     (a bar race: columns joined with |, none = all; one .count-up also data-from-row="North"). The slide always holds the
+     numbers itself (the editor writes them again when the table changes; the running page never reads the table).
+     REUSABLE BLOCKS: {"blocks": [{"name", "html", "own"}]}: the master HTML of an element; its uses on the slides carry
+     data-block="name" and keep their own --x / --y. Only the editor uses these two blocks. -->
+<script type="application/json" id="deckTables">
+{"tables": []}
+</script>
+<script type="application/json" id="deckBlocks">
+{"blocks": []}
 </script>
 
 <!-- ==================== BINARY DATA: fonts, images, videos (filled in by build.py) ====================
@@ -23427,6 +23588,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }));
       if (assetsChanged) writeAssetsOf(editor.model, assets);
       if (animationsChanged) editor.saveAnimations(definitions);
+      runSafely('data tables', () => editorTables.bringAlong([scene], other));   // its data tables and reusable blocks (round 19B)
     },
   };
 
@@ -24108,6 +24270,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'), optionalChapters: deckElement.getAttribute('data-optional-chapters'),   // (section 7; your guides, section 19)
         animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
         textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
+        dataTables: this.model.getElementById('deckTables') ? this.model.getElementById('deckTables').textContent : null, dataBlocks: this.model.getElementById('deckBlocks') ? this.model.getElementById('deckBlocks').textContent : null,   // the data tables and reusable blocks (round 19B)
         customCss: this.model.getElementById('deckCustomCss') ? this.model.getElementById('deckCustomCss').textContent : null,
         customJs: this.model.getElementById('deckCustomJs') ? this.model.getElementById('deckCustomJs').textContent : null,
         assets: this.model.getElementById('deckAssets') ? this.model.getElementById('deckAssets').textContent : '',
@@ -24133,6 +24296,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.model.getElementById('deckAnimations')) this.model.getElementById('deckAnimations').textContent = snapshot.animations;
       if (snapshot.textStyles !== null && snapshot.textStyles !== undefined) this.saveTextStyles(parseJsonOr(snapshot.textStyles, {}));
       else if (this.model.getElementById('deckTextStyles')) this.model.getElementById('deckTextStyles').textContent = '\n{}\n';   // made after that step
+      [['deckTables', snapshot.dataTables], ['deckBlocks', snapshot.dataBlocks]].forEach(([id, value]) => { if (typeof value === 'string') writeDataBlock(id, value); else if (this.model.getElementById(id)) writeDataBlock(id, '\n{}\n'); });   // the data tables and reusable blocks (round 19B)
       if (snapshot.customCss !== null && snapshot.customCss !== undefined) editorCode.saveDeckCss(snapshot.customCss);
       else if (this.model.getElementById('deckCustomCss')) editorCode.saveDeckCss('');
       if (snapshot.customJs !== null && snapshot.customJs !== undefined) editorCode.saveDeckJs(snapshot.customJs);
@@ -24781,6 +24945,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       copy.title = ui('editor.newTitle');
       copy.getElementById('deckAnimations').textContent = '\n{}\n';
+      ['deckTables', 'deckBlocks'].forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = '\n{}\n'; });   // (the data tables and reusable blocks of this presentation stay with it)
       copy.getElementById('deck').removeAttribute('data-talk-minutes'); copy.getElementById('deck').removeAttribute('data-optional-chapters');   // (the talk length belongs to this presentation)
       applyGlobalSettingsTo(copy);
       writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
@@ -25250,6 +25415,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         close: () => this.close(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
+        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),   // round 19B
         'command-palette': () => editorCommands.openPalette(),
         'export-clean': () => this.exportWithoutEditor(),
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
@@ -25282,6 +25448,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
       if (editorRoutes.isOpen()) editorRoutes.render();   // the Talk versions window too
       if (mediaInventory.isShown()) mediaInventory.render();   // and the Pictures and media window (after an undo or redo it shows the files as they are now)
+      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window (round 19B)
+      if (editorBlocks.isOpen()) editorBlocks.render();
     },
     renderStatus() {
       if (!this.element) return;
@@ -25523,14 +25691,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       goButton.addEventListener('click', () => {
         const picked = scenes.filter((scene, index) => chosen.has(index));
         this.closeDialog();
-        this.insertForeignSlides(picked, assets, animations);
+        this.insertForeignSlides(picked, assets, animations, other);
       });
       update();
       scaleThumbnails(grid);
     },
     /** The chosen slides of another file, after this slide, in their order: their files (pictures, videos, sounds) and
         animations come along; a name that is taken here by another file or animation gets a new one. */
-    insertForeignSlides(picked, foreignAssets, foreignAnimations) {
+    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument) {
       if (!picked.length) return;
       let first = null;
       this.nextLabel = ui('editor.historyImport', { count: picked.length });
@@ -25570,6 +25738,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         })));
         if (assetsChanged) writeAssetsOf(this.model, assets);
         if (animationsChanged) this.saveAnimations(definitions);
+        runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
       }, { render: false });
       this.nextLabel = null;
       this.select(first);
@@ -25907,6 +26076,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
         mediaInventory.panelHtml() +   // Pictures and media… (round 12A)
+        editorTables.panelHtml() +   // Data tables… and Reusable blocks… (round 19B)
         editorTools.findReplaceHtml() +
         editorTools.checkHtml() +   // ✓ Check the presentation
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.deckNote', { id: deckElement.getAttribute('data-deck-id') || '' })) + '</p>';
@@ -29486,6 +29656,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           field('editor.agendaUntil', '<select data-element-field="until">' + slideOptions(element.getAttribute('data-until') || '') + '</select>', ui('editor.agendaUntilNote'));
       }
       html += editorEffects.sectionHtml(element, disabled);   // an effect's own fields (Effect section)
+      html += editorTables.sectionHtml(element, disabled) + editorBlocks.sectionHtml(element, disabled);   // Data table and Reusable block (round 19B)
       const table = element.closest('table.data-table');   // a table (or a cell of it): rows and columns
       if (table && this.scene.contains(table)) {
         const tableButton = (action, label) => '<button data-action="' + action + '"' + disabled + ' data-ui="' + label + '"></button>';
@@ -29635,6 +29806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!element) return;
       if (input.dataset.keyframe !== undefined || input.dataset.animField) { this.changeAnimation(input); return; }
       if (input.dataset.fxSetting) { editorEffects.apply(input); return; }   // a field of the Effect section
+      if (input.dataset.tableField) { editorTables.onField(input); return; }   // a field of the Data table section (round 19B)
       const field = input.dataset.elementField;
       if (!field) return;
       if (['free', '--x', '--y', '--w', '--h'].includes(field) && editorLayers.refuses([element])) { editor.renderPanel(); return; }
@@ -30584,6 +30756,895 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.write(found.element, value)), { rerender: true });
     },
   };
+  /* ===========================================================================
+     19c. DATA TABLES AND REUSABLE BLOCKS (round 19B)
+       Two deck-level JSON blocks (script type application/json), kept in the editor's model and in its undo snapshot:
+       The deckTables block:  {"tables": [{"name": "sales 2026", "columns": ["Region", "Q1", "Q2"], "rows": [["North", "12", "15"]]}]}
+         The first column names the rows, the others hold the numbers (every cell is the text typed). A chart (.chart), numbers
+         (.stats, or one .count-up), bar race, donut, funnel, poll (.fx-poll-list) or line-draw is linked to a table with
+         data-from-table="sales 2026" and data-from-column="Q1" (a bar race: columns joined with |, none: all of them;
+         one .count-up also data-from-row="North"). The slide's HTML always holds the numbers (it is the end state and the
+         running page never reads the table); the editor writes them again when the table changes: ONE undo step.
+       The deckBlocks block:  {"blocks": [{"name": "Logo corner", "html": "<div data-block=…>", "own": {"--x": "40px"}}]}
+         A reusable block is the master HTML of an element. An instance is that element with data-block="Logo corner". It keeps
+         its own place (--x, --y), its order of appearing (--order, data-reveal-step) and its layer marks; everything else is
+         shared and written again by Update all. Detach takes data-block away.
+     =========================================================================== */
+
+  /** A number cell's text as the plain number a count-up keeps in data-to ("1,284" is "1284"; no number: "0"). */
+  function dataNumberText(text) {
+    const parsed = parseWrittenNumber(text);
+    return parsed.ok ? String(parsed.value) : '0';
+  }
+  /** JSON for a data block: a "<" is written <, so a block can never end its script early. */
+  function dataJson(value) { return JSON.stringify(value).replace(/</g, '\\u003c'); }
+  /** Writes the text of a deck-level data block of the model (made right after the TEXT STYLES block when it is not there yet). */
+  function writeDataBlock(id, text) {
+    let block = editor.model.getElementById(id);
+    if (!block) {
+      const anchor = [id === 'deckBlocks' ? 'deckTables' : '', 'deckTextStyles', 'deckAnimations'].map(name => name && editor.model.getElementById(name)).find(Boolean);
+      if (!anchor) return;
+      block = editor.model.createElement('script');
+      block.setAttribute('type', 'application/json');
+      block.id = id;
+      anchor.after(editor.model.createTextNode('\n'), block);
+    }
+    block.textContent = text;
+  }
+
+  /** What each kind of element reads from a table: `selector` finds it, `write(host, data)` writes the authored values
+      (data: { heading, columns, rows: [{ label, cells }] }); `max` rows are used; `many`: several columns; `single`: one cell. */
+  const DATA_KINDS = [
+    { id: 'chart', selector: '.chart', label: 'data.kindChart', max: 12,
+      write(host, data) {
+        let table = host.querySelector('table');
+        if (!table) { table = host.ownerDocument.createElement('table'); host.appendChild(table); }
+        let rows = Array.from(table.querySelectorAll('tr'));
+        if (!rows.length) { const row = host.ownerDocument.createElement('tr'); row.innerHTML = '<th></th><td></td>'; table.appendChild(row); rows = [row]; }
+        const before = rows.length;
+        fxWriteItems(rows, data.rows, (row, entry, index) => {
+          if (index >= before) row.classList.remove('is-highlight');   // (a new row is not the highlighted one)
+          fxSetText(row.querySelector('th'), entry.label);
+          fxSetText(row.querySelector('td'), entry.cells[0] || '0');
+        });
+      } },
+    { id: 'stats', selector: '.stats', label: 'data.kindStats', max: 6,
+      write(host, data) {
+        const old = Array.from(host.querySelectorAll(':scope > .stat'));
+        if (!old.length) return;
+        const order = old[0].style.getPropertyValue('--order') === '' ? null : parseFloat(old[0].style.getPropertyValue('--order'));
+        const step = old[0].hasAttribute('data-reveal-step') ? fxFirstStep(old) : 0;
+        const kept = fxWriteItems(old, data.rows, (card, entry, index) => {
+          if (index >= old.length) card.classList.remove('key-figure');
+          fxSetText(card.querySelector('.stat-label'), entry.label);
+          const number = card.querySelector('.count-up');
+          if (number) writeTextItem({ kind: 'number', element: number }, dataNumberText(entry.cells[0]));
+        });
+        if (order !== null && Number.isFinite(order)) kept.forEach((card, index) => card.style.setProperty('--order', String(order + index)));
+        if (step) fxNumberSteps(kept, step);
+      } },
+    { id: 'number', selector: '.count-up', label: 'data.kindNumber', single: true,
+      write(host, data) { if (data.rows[0]) writeTextItem({ kind: 'number', element: host }, dataNumberText(data.rows[0].cells[0])); } },
+    { id: 'bar-race', selector: '.fx-bar-race', label: 'data.kindBarRace', max: 12, many: true,
+      write(host, data) {
+        const lines = [[data.heading].concat(data.columns)].concat(data.rows.map(entry => [entry.label].concat(entry.cells)));
+        fxWriteItems(Array.from(host.querySelectorAll('table tr')), lines, (row, texts, index) => {
+          const cells = Array.from(row.children);
+          texts.forEach((text, column) => {
+            const tag = index === 0 || column === 0 ? 'th' : 'td';   // the first row and the first column are names
+            let cell = cells[column];
+            if (!cell || cell.tagName.toLowerCase() !== tag) {
+              const fresh = row.ownerDocument.createElement(tag);
+              if (cell) cell.replaceWith(fresh); else row.appendChild(fresh);
+              cell = fresh;
+            }
+            fxSetText(cell, text);
+          });
+          cells.slice(texts.length).forEach(cell => cell.remove());
+        });
+      } },
+    { id: 'donut', selector: '.fx-donut', label: 'data.kindDonut', max: 6,
+      write(host, data) {
+        fxWriteItems(Array.from(host.querySelectorAll('.fx-donut-data > li')), data.rows, (item, entry) => {
+          fxSetText(item.querySelector('b'), entry.label);
+          fxSetText(item.querySelector('span'), entry.cells[0] || '0');
+        });
+      } },
+    { id: 'funnel', selector: '.fx-funnel', label: 'data.kindFunnel', max: 6,
+      write(host, data) {
+        const old = Array.from(host.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
+        fxNumberSteps(fxWriteItems(old, data.rows, (item, entry) => {
+          fxSetText(item.querySelector('b'), entry.label);
+          fxSetText(item.querySelector('span'), entry.cells[0] || '0');
+        }), first);
+      } },
+    { id: 'poll', selector: '.fx-poll-list', label: 'data.kindPoll', max: 5,
+      write(host, data) {
+        fxWriteItems(Array.from(host.querySelectorAll(':scope > .fx-poll')), data.rows, (row, entry) => {
+          fxSetText(row.querySelector('.poll-label'), entry.label);
+          fxSetText(row.querySelector('.poll-votes'), String(Math.max(0, Math.round(parseWrittenNumber(entry.cells[0]).value))));
+        });
+      } },
+    { id: 'line-draw', selector: '.fx-line-draw', label: 'data.kindLineDraw', max: 16,
+      write(host, data) {
+        fxWriteItems(Array.from(host.querySelectorAll(':scope > ul > li')), data.rows, (item, entry) => {
+          fxSetText(item.querySelector('span'), entry.label);
+          fxSetText(item.querySelector('b'), entry.cells[0] || '0');
+        });
+      } },
+  ];
+
+  /* ---- Data tables (All slides › Data tables…; the Element tab's "Data table" section) ----
+     The window: a tab per table, a spreadsheet-like grid (type, Tab and Enter move, paste from Excel or a CSV file fills
+     from the cell), rename, delete, and the elements that use the table. Every change in it is one undo step that also
+     writes the numbers of every linked element again. */
+  const editorTables = {
+    MAX_ROWS: 200, MAX_COLUMNS: 20,
+    selected: '',      // the name of the table shown in the window
+    focus: null,       // { row, column }: the cell that gets the keyboard after the window is drawn again (row -1: the header)
+    quiet: false,      // a cell was typed in: the window is not drawn again (the keyboard stays in it)
+
+    /** The tables of the file: [{ name, columns, rows }], every row as long as the columns (a damaged block gives none). */
+    tables(documentNode) {
+      const block = (documentNode || editor.model).getElementById('deckTables');
+      const data = parseJsonOr(block && block.textContent, {});
+      const list = data && Array.isArray(data.tables) ? data.tables : [];
+      return list.filter(table => table && typeof table.name === 'string' && Array.isArray(table.columns) && Array.isArray(table.rows)).map(table => {
+        const columns = table.columns.map(String);
+        return { name: table.name, columns, rows: table.rows.map(row => columns.map((column, at) => (Array.isArray(row) && row[at] !== null && row[at] !== undefined ? String(row[at]) : ''))) };
+      });
+    },
+    /** Writes the tables into the model (the caller makes the undo step). */
+    save(tables) {
+      const lines = tables.map(table => '  {"name": ' + dataJson(table.name) + ', "columns": ' + dataJson(table.columns) + ', "rows": [' +
+        (table.rows.length ? '\n' + table.rows.map(row => '    ' + dataJson(row)).join(',\n') + '\n  ' : '') + ']}');
+      writeDataBlock('deckTables', '\n{"tables": [' + (lines.length ? '\n' + lines.join(',\n') + '\n' : '') + ']}\n');
+    },
+    /** The elements of the slides linked to the table `name`. */
+    usersOf(name) { return Array.from(editor.modelStage().querySelectorAll('[data-from-table]')).filter(element => element.getAttribute('data-from-table') === name); },
+    kindOf(node) { return DATA_KINDS.find(kind => node.matches(kind.selector)) || null; },
+
+    /** What the element `host` takes from its table: { heading, columns, rows, cut } or { problem } (a sentence for the Element tab). */
+    read(host, kind, tables) {
+      const name = host.getAttribute('data-from-table');
+      const table = tables.find(other => other.name === name);
+      if (!table) return { problem: ui('data.missingTable', { name }) };
+      const wanted = (host.getAttribute('data-from-column') || '').split('|').map(part => part.trim()).filter(Boolean);
+      const columns = kind.many ? (wanted.length ? wanted : table.columns.slice(1)) : wanted.slice(0, 1);
+      if (!columns.length) return { problem: ui('data.noColumn') };
+      const indexes = columns.map(column => table.columns.indexOf(column));
+      const gone = columns.find((column, at) => indexes[at] < 1);
+      if (gone !== undefined) return { problem: ui('data.missingColumn', { name: gone, table: name }) };
+      let rows = table.rows;
+      if (kind.single) {
+        const label = host.getAttribute('data-from-row') || '';
+        const row = rows.find(other => other[0] === label);
+        if (!row) return { problem: ui('data.missingRow', { name: label, table: name }) };
+        rows = [row];
+      }
+      if (!rows.length) return { problem: ui('data.noRows', { table: name }) };
+      const used = rows.slice(0, kind.max || rows.length);
+      return { heading: table.columns[0], columns, rows: used.map(row => ({ label: row[0], cells: indexes.map(at => row[at]) })), cut: rows.length - used.length };
+    },
+    /** Writes the numbers of the linked element `host` from its table; gives what was read (with `problem` when it could not). */
+    apply(host, tables) {
+      const kind = this.kindOf(host);
+      if (!kind) return { problem: '' };
+      const result = this.read(host, kind, tables);
+      if (!result.problem) runSafely('data table: ' + kind.id, () => kind.write(host, result));
+      return result;
+    },
+
+    /** The lines in All slides: how many tables and blocks there are, and the buttons of their two windows. */
+    panelHtml() {
+      return '<h4 data-ui="data.panelSection"></h4><p class="editor-note">' + escapeHtml(ui('data.panelNote', { tables: this.tables().length, blocks: editorBlocks.list().length })) + '</p>' +
+        '<div class="editor-buttons"><button data-action="data-tables" data-ui="cmd.dataTables"></button><button data-action="block-window" data-ui="cmd.reusableBlocks"></button></div>';
+    },
+
+    /* ---- The Element tab ---- */
+    /** The linkable element for the selection (itself, the nearest one around it, or the one it holds): { host, kind } or null. */
+    hostOf(element) {
+      const scene = editorCanvas.scene;
+      if (!element || !scene || !scene.contains(element)) return null;
+      for (let node = element; node && node !== scene; node = node.parentElement) {
+        const kind = this.kindOf(node);
+        if (kind && !(kind.single && node.closest('.stats[data-from-table]'))) return { host: node, kind };   // (a number in numbers that follow a table has no table of its own)
+      }
+      for (const child of element.children) {
+        const kind = this.kindOf(child);
+        if (kind && !kind.single) return { host: child, kind };
+      }
+      return null;
+    },
+    /** The "Data table" section: which table and column (or columns, or row) the element reads, Unlink, and the window's button. */
+    sectionHtml(element, disabled) {
+      const found = this.hostOf(element);
+      if (!found) return '';
+      const { host, kind } = found, tables = this.tables(), linked = host.getAttribute('data-from-table') || '';
+      const option = (value, text, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(text) + '</option>';
+      const button = (action, label) => '<button data-action="' + action + '"' + (action === 'data-unlink' ? disabled : '') + ' data-ui="' + label + '"></button>';
+      let html = '<h4 data-ui="data.section"></h4>';
+      if (!linked && !tables.length) return html + '<p class="editor-note is-tip" data-ui="data.noTables"></p><div class="editor-buttons">' + button('data-tables', 'cmd.dataTables') + '</div>';
+      const table = tables.find(other => other.name === linked);
+      html += editor.field('data.useTable', '<select data-table-field="table"' + disabled + '>' + option('', ui('data.typedIn'), linked) + tables.map(other => option(other.name, other.name, linked)).join('') +
+        (linked && !table ? option(linked, ui('data.missingOption', { name: linked }), linked) : '') + '</select>');
+      if (linked && table) {
+        const wanted = (host.getAttribute('data-from-column') || '').split('|').filter(Boolean);
+        if (kind.many) {
+          html += '<div class="editor-field"><span>' + escapeHtml(ui('data.columns')) + '</span>' + table.columns.slice(1).map(column =>
+            '<label class="editor-check"><input type="checkbox" data-table-field="columns" value="' + escapeHtml(column) + '"' + disabled + (!wanted.length || wanted.includes(column) ? ' checked' : '') + '><span>' + escapeHtml(column) + '</span></label>').join('') + '</div>';
+        } else {
+          html += editor.field('data.column', '<select data-table-field="column"' + disabled + '>' + table.columns.slice(1).map(column => option(column, column, wanted[0] || '')).join('') + '</select>');
+        }
+        if (kind.single) html += editor.field('data.row', '<select data-table-field="row"' + disabled + '>' + table.rows.map(row => option(row[0], row[0], host.getAttribute('data-from-row') || '')).join('') + '</select>');
+      }
+      if (linked) {
+        const result = table ? this.read(host, kind, tables) : { problem: ui('data.missingTable', { name: linked }) };
+        if (result.problem) html += '<p class="editor-note is-warning">' + escapeHtml(result.problem) + '</p>';
+        else if (result.cut > 0) html += '<p class="editor-note">' + escapeHtml(ui('data.cutRows', { count: result.rows.length })) + '</p>';
+        html += '<p class="editor-note is-tip">' + escapeHtml(ui('data.fromTable', { name: linked, count: this.usersOf(linked).length })) + '</p>';
+      }
+      return html + '<div class="editor-buttons">' + button('data-tables', 'data.editTable') + (linked ? button('data-unlink', 'data.unlink') : '') + '</div>';
+    },
+    /** A field of the section changed: the element is linked (or linked again, or unlinked) and its numbers written, in one undo step. */
+    onField(input) {
+      const found = this.hostOf(editorCanvas.selected);
+      if (!found || editorCanvas.locked() || editorLayers.refuses([found.host])) { editor.renderPanel(); return; }
+      const { host, kind } = found, tables = this.tables(), field = input.dataset.tableField;
+      let name = host.getAttribute('data-from-table') || '', column = host.getAttribute('data-from-column') || '', row = host.getAttribute('data-from-row') || '';
+      if (field === 'table') {
+        const previous = name;
+        name = input.value;
+        const table = tables.find(other => other.name === name);
+        if (!table) name = '';
+        else if (name !== previous) {
+          column = kind.many ? '' : (table.columns.slice(1).includes(column) ? column : table.columns[1] || '');
+          row = kind.single ? (table.rows.some(other => other[0] === row) ? row : (table.rows[0] || [''])[0]) : '';
+        }
+      } else if (field === 'column') column = input.value;
+      else if (field === 'row') row = input.value;
+      else if (field === 'columns') {
+        const boxes = Array.from(editor.element.querySelectorAll('[data-table-field="columns"]'));
+        const ticked = boxes.filter(box => box.checked).map(box => box.value);
+        if (!ticked.length) { showToast(ui('data.needColumn')); editor.renderPanel(); return; }
+        column = ticked.length === boxes.length ? '' : ticked.join('|');
+      }
+      this.link(host, name, column, row);
+    },
+    /** Links `host` to a table (or unlinks it: no name) and writes its numbers, as ONE undo step. */
+    link(host, name, column, row) {
+      editor.nextLabel = ui(name ? 'data.historyLink' : 'data.historyUnlink', { name });
+      try {
+        editorCanvas.change(() => {
+          ['data-from-table', 'data-from-column', 'data-from-row'].forEach(attribute => host.removeAttribute(attribute));
+          if (name) {
+            host.setAttribute('data-from-table', name);
+            if (column) host.setAttribute('data-from-column', column);
+            if (row) host.setAttribute('data-from-row', row);
+            this.apply(host, this.tables());
+          }
+          editorCanvas.selected = host;
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+    },
+    /** The numbers stay in the element; only the link goes. */
+    unlink() {
+      const found = this.hostOf(editorCanvas.selected);
+      if (found && !editorCanvas.locked() && !editorLayers.refuses([found.host])) this.link(found.host, '', '', '');
+    },
+
+    /* ---- Changes to a table: one undo step for the table and every slide that uses it ---- */
+    /** One change to the table `name` ('' for none: a new table): `change(table, tables)` edits the copies and may return what it
+        renamed or took out ({ columnRenames, rowRenames, removedColumns, removedRows, deleted, created }). The block and every linked
+        element are written again inside ONE undo step. False when nothing changed. */
+    edit(name, labelKey, vars, change, options) {
+      editorCanvas.finishTyping();
+      const tables = this.tables(), before = JSON.stringify(tables);
+      const table = tables.find(other => other.name === name);
+      const info = change(table, tables) || {};
+      if (JSON.stringify(tables) === before) return false;
+      info.was = name;
+      info.table = info.created || (table ? table.name : name);
+      editor.nextLabel = ui(labelKey, vars);
+      this.quiet = !!(options && options.quiet);
+      let unlinked = 0;
+      try { editor.edit(() => { this.save(tables); unlinked = this.follow(tables, info); }); } finally { editor.nextLabel = null; this.quiet = false; }
+      if (unlinked) showToast(ui('data.unlinkedSome', { count: unlinked }));
+      return true;
+    },
+    /** The linked elements follow a change of their table (renamed, columns or rows renamed or taken out, deleted), then take its numbers. Gives how many were unlinked. */
+    follow(tables, info) {
+      let unlinked = 0;
+      const touch = element => { const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); };
+      const unlink = element => { ['data-from-table', 'data-from-column', 'data-from-row'].forEach(attribute => element.removeAttribute(attribute)); unlinked++; touch(element); };
+      const table = tables.find(other => other.name === info.table);
+      const hosts = this.usersOf(info.was);
+      const mapped = (text, renames, removed) => (text.split('|').map(part => part.trim()).filter(Boolean)
+        .map(part => (renames && hasOwn(renames, part) ? renames[part] : part)).filter(part => !(removed || []).includes(part)));
+      hosts.forEach(element => {
+        if (info.deleted || !table) { unlink(element); return; }
+        if (info.table !== info.was) element.setAttribute('data-from-table', info.table);
+        if (element.hasAttribute('data-from-column')) {
+          const names = mapped(element.getAttribute('data-from-column'), info.columnRenames, info.removedColumns);
+          if (!names.length) { unlink(element); return; }
+          element.setAttribute('data-from-column', names.join('|'));
+        }
+        if (element.hasAttribute('data-from-row')) {
+          const label = element.getAttribute('data-from-row');
+          if ((info.removedRows || []).includes(label)) { unlink(element); return; }
+          if (info.rowRenames && hasOwn(info.rowRenames, label)) element.setAttribute('data-from-row', info.rowRenames[label]);
+        }
+        touch(element);
+      });
+      hosts.filter(element => element.hasAttribute('data-from-table')).forEach(element => this.apply(element, tables));
+      return unlinked;
+    },
+    /** Which columns and row names got other names between two copies of a table (only when the number of columns or rows is the same). */
+    diffRenames(old, now) {
+      const info = {};
+      if (old.columns.length === now.columns.length) {
+        const renames = {};
+        old.columns.forEach((column, at) => { if (at && column !== now.columns[at]) renames[column] = now.columns[at]; });
+        if (Object.keys(renames).length) info.columnRenames = renames;
+      }
+      if (old.rows.length === now.rows.length) {
+        const renames = {};
+        old.rows.forEach((row, at) => { if (row[0] !== now.rows[at][0] && row[0]) renames[row[0]] = now.rows[at][0]; });
+        if (Object.keys(renames).length) info.rowRenames = renames;
+      }
+      return info;
+    },
+    /** A table or column name: one line, no | (it separates columns in the file), at most 40 letters. */
+    cleanName(text) { return String(text || '').replace(/[|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); },
+    /** A table name nobody has: `wanted`, then "wanted 2", "wanted 3" … */
+    freshName(wanted, taken) {
+      const base = this.cleanName(wanted) || ui('data.newName');
+      let name = base;
+      for (let n = 2; taken.some(other => other.toLowerCase() === name.toLowerCase()); n++) name = base + ' ' + n;
+      return name;
+    },
+    /** Every column of the table has its own name (a second "Q1" becomes "Q1 2"), none is empty. */
+    uniqueColumns(table) {
+      const seen = [];
+      table.columns = table.columns.map((column, at) => {
+        const name = this.freshName(this.cleanName(column) || ui('data.columnName', { number: at + 1 }), seen);
+        seen.push(name);
+        return name;
+      });
+    },
+    /** The cells of pasted or typed text as lines of cells: tabs (from Excel), else ; or , (a CSV file; "quoted, text" stays whole). */
+    parseText(text) {
+      const clean = String(text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+      if (!clean.trim()) return [];
+      const first = clean.split('\n')[0];
+      const mark = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+      const rows = [];
+      let row = [], cell = '', quoted = false;
+      for (let at = 0; at < clean.length; at++) {
+        const char = clean[at];
+        if (quoted) {
+          if (char === '"' && clean[at + 1] === '"') { cell += '"'; at++; } else if (char === '"') quoted = false; else cell += char;
+        } else if (char === '"' && !cell) quoted = true;
+        else if (char === mark) { row.push(cell.trim()); cell = ''; }
+        else if (char === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+        else cell += char;
+      }
+      row.push(cell.trim());
+      rows.push(row);
+      return rows;
+    },
+    /** A table from lines of cells (the first line names the columns), cut to the sizes the window allows; null for nothing. */
+    fromLines(lines) {
+      const width = Math.min(this.MAX_COLUMNS, Math.max(0, ...lines.map(line => line.length)));
+      if (!lines.length || !width) return null;
+      const table = { columns: lines[0].concat(new Array(width).fill('')).slice(0, width), rows: lines.slice(1, this.MAX_ROWS + 1).map(line => line.concat(new Array(width).fill('')).slice(0, width)) };
+      this.uniqueColumns(table);
+      return table;
+    },
+
+    /** Slides imported from another file (`other`, its document): the tables and reusable blocks they use come along. A name this
+        file already has for other content gets a new name ("sales (imported)"); the slides follow. Inside the import's undo step. */
+    bringAlong(slides, other) {
+      if (!other) return;
+      const holders = attribute => slides.flatMap(slide => [slide].concat(Array.from(slide.querySelectorAll('[' + attribute + ']')))).filter(node => node.hasAttribute(attribute));
+      const ours = this.tables(), theirs = this.tables(other);
+      holders('data-from-table').forEach(node => {
+        const name = node.getAttribute('data-from-table'), source = theirs.find(table => table.name === name);
+        if (!source) return;
+        const same = table => JSON.stringify([table.columns, table.rows]) === JSON.stringify([source.columns, source.rows]);
+        let target = ours.find(same) || null;   // (the same numbers under another name here: use that)
+        if (!target && !ours.some(table => table.name === name)) { target = Object.assign({}, source); ours.push(target); }
+        if (!target) { target = Object.assign({}, source, { name: this.freshName(name + ' (' + ui('data.imported') + ')', ours.map(table => table.name)) }); ours.push(target); }
+        node.setAttribute('data-from-table', target.name);
+      });
+      const kept = editorBlocks.list(), foreign = editorBlocks.list(other);
+      holders('data-block').forEach(node => {
+        const name = node.getAttribute('data-block'), source = foreign.find(entry => entry.name === name);
+        if (!source) return;
+        let target = kept.find(entry => entry.name === name && entry.html === source.html);
+        if (!target && !kept.some(entry => entry.name === name)) { target = Object.assign({}, source); kept.push(target); }
+        if (!target) {
+          const fresh = this.freshName(name + ' (' + ui('data.imported') + ')', kept.map(entry => entry.name));
+          target = Object.assign({}, source, { name: fresh, html: source.html.replace(/data-block="[^"]*"/, 'data-block="' + escapeHtml(fresh) + '"') });
+          kept.push(target);
+        }
+        node.setAttribute('data-block', target.name);
+      });
+      this.save(ours);
+      editorBlocks.save(kept);
+    },
+
+    /* ---- The window ---- */
+    isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .data-box'); },
+    open(name) {
+      editorCanvas.finishTyping();
+      if (name) this.selected = name;
+      editor.openDialog(ui('data.title'), { done: true });
+      this.render();
+    },
+    /** The elements that use the table: how many, and where (a click goes to the slide). */
+    usesHtml(table) {
+      const uses = this.usersOf(table.name);
+      if (!uses.length) return '<p class="editor-note">' + escapeHtml(ui('data.usedNone')) + '</p>';
+      return '<p class="editor-note">' + escapeHtml(ui(uses.length === 1 ? 'data.usedOne' : 'data.usedMany', { count: uses.length })) + '</p><ul class="data-uses">' + uses.map(element => {
+        const scene = element.closest('section.scene'), kind = this.kindOf(element);
+        return '<li><button type="button" data-dt-go="' + escapeHtml(scene.getAttribute('data-name')) + '">' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) + '</button> <small>' +
+          escapeHtml((kind ? ui(kind.label) : '') + (element.getAttribute('data-from-column') ? ' · ' + element.getAttribute('data-from-column').replace(/\|/g, ', ') : '')) + '</small></li>';
+      }).join('') + '</ul>';
+    },
+    /** Draws the window: the tabs, the name, the grid, the elements that use the table, and the paste area. */
+    render() {
+      if (this.quiet) {   // (a cell was typed in: only the list of uses changes)
+        const uses = editor.element.querySelector('.data-box .data-uses-box'), table = this.tables().find(other => other.name === this.selected);
+        if (uses && table) uses.innerHTML = this.usesHtml(table);
+        return;
+      }
+      const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
+      const tables = this.tables();
+      const table = tables.find(other => other.name === this.selected) || tables[0] || null;
+      this.selected = table ? table.name : '';
+      const button = (act, label, extra) => '<button type="button" data-dt-act="' + act + '"' + (extra || '') + '>' + escapeHtml(ui(label)) + '</button>';
+      let html = '<p class="editor-note">' + escapeHtml(ui('data.windowNote')) + '</p><div class="data-tabs" role="tablist">' +
+        tables.map(other => '<button type="button" role="tab" data-dt-pick="' + escapeHtml(other.name) + '" aria-selected="' + (other === table) + '"><b>' + escapeHtml(other.name) + '</b><small>' +
+          escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length - 1 })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
+      if (table) {
+        const cellInput = (row, column, value) => '<input data-dt-cell data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(value) + '" aria-label="' + escapeHtml(table.columns[column] + ' ' + (row + 1)) + '">';
+        html += '<div class="data-head"><label class="editor-field"><span>' + escapeHtml(ui('data.name')) + '</span><input data-dt-name maxlength="40" value="' + escapeHtml(table.name) + '"></label>' +
+          '<span class="editor-buttons">' + button('add-row', 'data.addRow') + button('add-column', 'data.addColumn') + button('delete', 'data.deleteTable') + '</span></div>' +
+          '<div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
+          table.columns.map((column, at) => '<th><div class="data-colhead"><input data-dt-col="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
+            (at > 0 ? '<button type="button" data-dt-act="delete-column" data-c="' + at + '" title="' + escapeHtml(ui('data.deleteColumn')) + '" aria-label="' + escapeHtml(ui('data.deleteColumn') + ': ' + column) + '">×</button>' : '') + '</div></th>').join('') + '</tr></thead><tbody>' +
+          table.rows.map((row, at) => '<tr><th class="data-rownum"><button type="button" data-dt-act="delete-row" data-r="' + at + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row[0] || at + 1)) + '">×</button></th>' +
+            row.map((value, column) => '<td>' + cellInput(at, column, value) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+          '<div class="data-uses-box">' + this.usesHtml(table) + '</div>';
+      } else html += '<p class="editor-note is-tip">' + escapeHtml(ui('data.empty')) + '</p>';
+      html += '<details class="data-paste"' + (table ? '' : ' open') + '><summary>' + escapeHtml(ui('data.pasteTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('data.pasteNote')) + '</p>' +
+        '<textarea rows="5" data-dt-paste spellcheck="false" aria-label="' + escapeHtml(ui('data.pasteTitle')) + '"></textarea><div class="editor-buttons">' +
+        (table ? button('paste-replace', 'data.pasteReplace') : '') + button('paste-new', 'data.pasteNew') + '</div></details>';
+      const box = document.createElement('div');
+      box.className = 'data-box';
+      box.innerHTML = html;
+      box.addEventListener('click', event => runSafely('data tables', () => this.onClick(event)));
+      box.addEventListener('change', event => runSafely('data tables', () => this.onChange(event)));
+      box.addEventListener('paste', event => runSafely('data tables', () => this.onPaste(event)));
+      box.addEventListener('keydown', event => runSafely('data tables', () => this.onKey(event)));
+      grid.replaceChildren(box);
+      const at = this.focus;
+      this.focus = null;
+      const target = at && box.querySelector(at.row < 0 ? '[data-dt-col="' + at.column + '"]' : '[data-dt-cell][data-r="' + at.row + '"][data-c="' + at.column + '"]');
+      if (target) { target.focus({ preventScroll: false }); target.select(); }
+    },
+    current() { return this.tables().find(table => table.name === this.selected) || null; },
+    onClick(event) {
+      const go = event.target.closest('[data-dt-go]');
+      if (go) {
+        const scene = editor.modelScenes().find(other => other.getAttribute('data-name') === go.dataset.dtGo);
+        if (scene) { editor.closeDialog(); editor.select(scene); }
+        return;
+      }
+      const pick = event.target.closest('[data-dt-pick]');
+      if (pick) { this.selected = pick.dataset.dtPick; this.render(); return; }
+      const act = event.target.closest('[data-dt-act]');
+      if (!act) return;
+      const name = this.selected, at = Number(act.dataset.r), column = Number(act.dataset.c);
+      const kind = act.dataset.dtAct;
+      if (kind === 'new') {
+        const created = this.freshName(ui('data.newName'), this.tables().map(table => table.name));
+        this.edit('', 'data.historyNew', { name: created }, (table, tables) => {
+          tables.push({ name: created, columns: [ui('data.labelColumn'), ui('data.valueColumn')], rows: [['A', '10'], ['B', '20'], ['C', '30']] });
+          return { created };
+        });
+        this.selected = created;
+        this.focus = { row: 0, column: 0 };
+        this.render();
+      } else if (kind === 'delete') {
+        const uses = this.usersOf(name).length;
+        if (!askToConfirm(ui(uses ? 'data.confirmDeleteUsed' : 'data.confirmDelete', { name, count: uses }))) return;
+        this.edit(name, 'data.historyDelete', { name }, (table, tables) => { tables.splice(tables.indexOf(table), 1); return { deleted: true }; });
+        this.selected = '';
+        this.render();
+      } else if (kind === 'add-row') {
+        const rows = (this.current() || { rows: [] }).rows.length;
+        if (rows >= this.MAX_ROWS) { showToast(ui('data.tooManyRows', { max: this.MAX_ROWS })); return; }
+        this.focus = { row: rows, column: 0 };
+        this.edit(name, 'data.historyAddRow', { name }, table => { table.rows.push(table.columns.map(() => '')); });
+      } else if (kind === 'add-column') {
+        const columns = (this.current() || { columns: [] }).columns.length;
+        if (columns >= this.MAX_COLUMNS) { showToast(ui('data.tooManyColumns', { max: this.MAX_COLUMNS })); return; }
+        this.focus = { row: -1, column: columns };
+        this.edit(name, 'data.historyAddColumn', { name }, table => {
+          table.columns.push(this.freshName(ui('data.columnName', { number: table.columns.length + 1 }), table.columns));
+          table.rows.forEach(row => row.push(''));
+        });
+      } else if (kind === 'delete-row') {
+        this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
+      } else if (kind === 'delete-column') {
+        const table = this.current();
+        if (!table || table.columns.length <= 2) { showToast(ui('data.keepColumn')); return; }
+        this.edit(name, 'data.historyDeleteColumn', { name }, table2 => { const removed = table2.columns[column]; table2.columns.splice(column, 1); table2.rows.forEach(row => row.splice(column, 1)); return { removedColumns: [removed] }; });
+      } else if (kind === 'paste-replace' || kind === 'paste-new') {
+        const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
+        const made = this.fromLines(lines);
+        if (!made) { showToast(ui('data.pasteEmpty')); return; }
+        if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
+        else {
+          const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
+          this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
+          this.selected = created;
+        }
+        this.render();
+      }
+    },
+    onChange(event) {
+      const input = event.target;
+      const name = this.selected, table = this.current();
+      if (!table) return;
+      if (input.matches('[data-dt-name]')) {
+        const wanted = this.cleanName(input.value);
+        const taken = this.tables().filter(other => other.name !== name).map(other => other.name);
+        if (!wanted || taken.some(other => other.toLowerCase() === wanted.toLowerCase())) { showToast(ui(wanted ? 'data.nameTaken' : 'data.nameEmpty', { name: wanted })); input.value = name; return; }
+        this.selected = wanted;
+        this.edit(name, 'data.historyRename', { name, to: wanted }, current => { current.name = wanted; });
+        this.render();
+      } else if (input.matches('[data-dt-col]')) {
+        const at = Number(input.dataset.dtCol);
+        this.edit(name, 'data.historyColumn', { name }, (current, tables) => {
+          const old = JSON.parse(JSON.stringify(current));
+          current.columns[at] = input.value;
+          this.uniqueColumns(current);
+          input.value = current.columns[at];
+          return this.diffRenames(old, current);
+        }, { quiet: true });
+      } else if (input.matches('[data-dt-cell]')) {
+        const row = Number(input.dataset.r), column = Number(input.dataset.c);
+        this.edit(name, 'data.historyCell', { name }, current => {
+          const old = JSON.parse(JSON.stringify(current));
+          current.rows[row][column] = input.value.trim();
+          return column === 0 ? this.diffRenames(old, current) : {};
+        }, { quiet: true });
+      }
+    },
+    onKey(event) {
+      if (event.key !== 'Enter' || !event.target.matches('[data-dt-cell], [data-dt-col]')) return;
+      event.preventDefault();
+      const header = event.target.matches('[data-dt-col]');
+      const row = header ? -1 : Number(event.target.dataset.r), column = Number(header ? event.target.dataset.dtCol : event.target.dataset.c);
+      const next = editor.element.querySelector('.data-box [data-dt-cell][data-r="' + (row + 1) + '"][data-c="' + column + '"]');
+      if (next) next.focus(); else event.target.blur();   // (the one below, written first by its change; the last row stays)
+      if (next) next.select();
+    },
+    /** Pasted cells (several, from Excel or a CSV file) fill the grid from the cell they are pasted into (one undo step). */
+    onPaste(event) {
+      const input = event.target.closest('[data-dt-cell], [data-dt-col]');
+      if (!input) return;
+      const text = (event.clipboardData || window.clipboardData).getData('text');
+      if (!/[\t\n]/.test(text.replace(/\n+$/, ''))) return;   // (one value: the field takes it as usual)
+      event.preventDefault();
+      const lines = this.parseText(text);
+      if (!lines.length) return;
+      const header = input.matches('[data-dt-col]');
+      const row0 = header ? -1 : Number(input.dataset.r), column0 = Number(header ? input.dataset.dtCol : input.dataset.c);
+      this.edit(this.selected, 'data.historyPaste', { name: this.selected }, current => {
+        const old = JSON.parse(JSON.stringify(current));
+        const width = Math.min(this.MAX_COLUMNS, column0 + Math.max(...lines.map(line => line.length)));
+        while (current.columns.length < width) { current.columns.push(ui('data.columnName', { number: current.columns.length + 1 })); current.rows.forEach(row => row.push('')); }
+        lines.forEach((line, offset) => {
+          const at = row0 + offset;
+          if (at >= this.MAX_ROWS) return;
+          while (at >= 0 && current.rows.length <= at) current.rows.push(current.columns.map(() => ''));
+          line.forEach((value, step) => {
+            const column = column0 + step;
+            if (column >= current.columns.length) return;
+            if (at < 0) current.columns[column] = value; else current.rows[at][column] = value;
+          });
+        });
+        this.uniqueColumns(current);
+        return this.diffRenames(old, current);
+      });
+      this.focus = { row: Math.max(row0, 0), column: column0 };
+      this.render();
+    },
+  };
+
+  /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
+     The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.
+     Update all writes the selected instance over the others (one undo step), Detach makes one independent. */
+  const editorBlocks = {
+    OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
+    OWN_ATTRIBUTES: ['data-reveal-step', 'data-editor-locked', 'data-editor-hidden', 'data-editor-name'],   // … and its click and layer marks
+    opened: '',        // the block whose master is being edited in the window ('' none)
+
+    /** The blocks of the file: [{ name, html, own }]. */
+    list(documentNode) {
+      const block = (documentNode || editor.model).getElementById('deckBlocks');
+      const data = parseJsonOr(block && block.textContent, {});
+      const list = data && Array.isArray(data.blocks) ? data.blocks : [];
+      return list.filter(entry => entry && typeof entry.name === 'string' && typeof entry.html === 'string').map(entry => ({ name: entry.name, html: entry.html, own: entry.own && typeof entry.own === 'object' ? entry.own : {} }));
+    },
+    /** Writes the blocks into the model (the caller makes the undo step). */
+    save(list) {
+      writeDataBlock('deckBlocks', '\n{"blocks": [' + (list.length ? '\n' + list.map(entry => '  ' + dataJson({ name: entry.name, own: entry.own, html: entry.html })).join(',\n') + '\n' : '') + ']}\n');
+    },
+    /** The instances of the block `name` on the slides. */
+    usesOf(name) { return Array.from(editor.modelStage().querySelectorAll('[data-block]')).filter(element => element.getAttribute('data-block') === name); },
+    /** The instance for the selection: the selected element or the one around it that has data-block. */
+    instanceOf(element) {
+      const scene = editorCanvas.scene;
+      const node = element && scene && scene.contains(element) ? element.closest('[data-block]') : null;
+      return node && node !== scene ? node : null;
+    },
+    /** A model-ready copy of a canvas element (the editor's marks and what the script draws taken out). */
+    cleanOf(element) {
+      element.setAttribute('data-editor-pick', '');
+      let copy = null;
+      try { copy = editorCanvas.cleanCopy().querySelector('[data-editor-pick]'); } finally { element.removeAttribute('data-editor-pick'); }
+      if (copy) copy.removeAttribute('data-editor-pick');
+      return copy;
+    },
+    /** The master of an element: { html, own } with no ids, no glide name and nothing of its own place. */
+    masterOf(element, name) {
+      const copy = this.cleanOf(element);
+      if (!copy) return null;
+      copy.classList.remove('is-editor-selected');
+      [copy].concat(Array.from(copy.querySelectorAll('[id]'))).forEach(node => node.removeAttribute('id'));
+      [copy].concat(Array.from(copy.querySelectorAll('[data-morph]'))).forEach(node => node.removeAttribute('data-morph'));
+      editorLayers.unmark(copy);
+      const own = {};
+      ['--x', '--y'].forEach(property => { if (copy.style.getPropertyValue(property)) own[property] = copy.style.getPropertyValue(property); });
+      this.OWN_STYLE.forEach(property => copy.style.removeProperty(property));
+      this.OWN_ATTRIBUTES.forEach(attribute => copy.removeAttribute(attribute));
+      if (!copy.getAttribute('style')) copy.removeAttribute('style');
+      if (!copy.getAttribute('class')) copy.removeAttribute('class');
+      copy.setAttribute('data-block', name);
+      return { html: copy.outerHTML, own };
+    },
+    /** A new element from a block's master. `old`: the instance it takes the place of (its own place, order and marks carry over);
+        none: a new instance (the place of the original, the order after the others). */
+    instantiate(entry, old) {
+      const holder = (old ? old.ownerDocument : document).createElement('template');
+      holder.innerHTML = entry.html;
+      const element = holder.content.firstElementChild;
+      if (!element) return null;
+      element.setAttribute('data-block', entry.name);
+      if (old) {
+        this.OWN_STYLE.forEach(property => { if (old.style.getPropertyValue(property)) element.style.setProperty(property, old.style.getPropertyValue(property)); });
+        this.OWN_ATTRIBUTES.forEach(attribute => { if (old.hasAttribute(attribute)) element.setAttribute(attribute, old.getAttribute(attribute)); else element.removeAttribute(attribute); });
+        if (element.hasAttribute('data-reveal-step')) { element.classList.remove('reveal'); element.style.removeProperty('--order'); }   // (a click and the rise-in never both)
+      } else {
+        Object.keys(entry.own).forEach(property => element.style.setProperty(property, entry.own[property]));
+      }
+      return element;
+    },
+    /** Every instance of the block is written again from its master (in the model); gives how many. */
+    rewrite(entry) {
+      let count = 0;
+      this.usesOf(entry.name).forEach(old => {
+        if (!old.isConnected) return;   // (inside an instance that was replaced just before)
+        const fresh = this.instantiate(entry, old);
+        if (!fresh) return;
+        old.replaceWith(fresh);
+        const scene = fresh.closest('section.scene');
+        if (scene) editor.changedNodes.add(scene);
+        count++;
+      });
+      return count;
+    },
+    /** ONE undo step on the model named `labelKey`: `work` changes the blocks and the slides; the slide is drawn again with the same element selected. */
+    edit(labelKey, vars, work) {
+      editorCanvas.finishTyping();
+      const instance = this.instanceOf(editorCanvas.selected);
+      editorCanvas.selectedPath = instance ? editorCanvas.pathOf(instance) : (editorCanvas.selected ? editorCanvas.pathOf(editorCanvas.selected) : null);
+      editor.nextLabel = ui(labelKey, vars);
+      try { editor.edit(work); } finally { editor.nextLabel = null; }
+    },
+
+    /* ---- The commands ---- */
+    /** Make reusable: the selected element becomes the master of a new block and its first instance. */
+    make() {
+      const element = editorCanvas.selected;
+      if (!element || editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (this.instanceOf(element)) { showToast(ui('block.alreadyOne')); return; }
+      if (editorTools.group.length > 1) { showToast(ui('block.groupFirst')); return; }
+      editorCanvas.finishTyping();
+      const list = this.list();
+      const own = editorLayers.cleanName(element.getAttribute('data-editor-name')) || editorTools.labelOf(element).replace(/[“”]/g, '');
+      const name = editorTables.freshName(own.length > 24 ? own.slice(0, 24) : own || ui('block.newName'), list.map(entry => entry.name));
+      const master = this.masterOf(element, name);
+      if (!master) return;
+      editor.nextLabel = ui('block.historyMake', { name });
+      try {
+        editorCanvas.change(() => {
+          list.push({ name, html: master.html, own: master.own });
+          this.save(list);
+          element.setAttribute('data-block', name);
+          editorCanvas.selected = element;
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+      editor.panelTab = 'element';
+      editor.renderPanel();
+      showToast(ui('block.made', { name }));
+    },
+    /** Update all: the selected instance (with the changes made to it) becomes the master; every other instance follows. */
+    updateAll() {
+      editorCanvas.finishTyping();
+      const instance = this.instanceOf(editorCanvas.selected);
+      if (!instance) { showToast(ui('block.notOne')); return; }
+      if (editorCanvas.locked()) return;
+      const name = instance.getAttribute('data-block'), list = this.list(), entry = list.find(other => other.name === name);
+      const master = this.masterOf(instance, name);
+      if (!master) return;
+      if (entry) { entry.html = master.html; } else list.push({ name, html: master.html, own: master.own });
+      const target = entry || list[list.length - 1];
+      let count = 0;
+      this.edit('block.historyUpdate', { name }, () => { this.save(list); count = this.rewrite(target); });
+      showToast(ui('block.updated', { name, count }));
+    },
+    /** Detach: the selected instance is an ordinary element again. */
+    detach() {
+      const instance = this.instanceOf(editorCanvas.selected);
+      if (!instance) { showToast(ui('block.notOne')); return; }
+      if (editorCanvas.locked() || editorLayers.refuses([instance])) return;
+      const name = instance.getAttribute('data-block');
+      editor.nextLabel = ui('block.historyDetach', { name });
+      try { editorCanvas.change(() => { instance.removeAttribute('data-block'); editorCanvas.selected = instance; }, { rerender: true }); } finally { editor.nextLabel = null; }
+    },
+    /** Insert: a new instance of the block `name` on the slide (after the selected element, or free where the master was). */
+    insert(name) {
+      const entry = this.list().find(other => other.name === name);
+      if (!entry || editorCanvas.locked()) return;
+      const probe = this.instantiate(entry, null);
+      if (!probe) return;
+      const free = probe.classList.contains('is-free');
+      const anchor = free ? null : editorCanvas.insertAnchor();
+      if (!free && editorLayers.refusesInto(anchor, false)) return;
+      editor.closeDialog();
+      editor.nextLabel = ui('block.historyInsert', { name });
+      try {
+        editorCanvas.change(() => {
+          const block = this.instantiate(entry, null);
+          if (block.classList.contains('reveal')) block.style.setProperty('--order', String(editorCanvas.nextOrder()));
+          editorCanvas.placeBlock(block, free ? null : editorCanvas.insertAnchor());
+          resolveAssets(block, editor.modelAssets());
+          if (free) editorTools.moveOffOthers(block);
+          editorCanvas.selected = block;
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+      editor.panelTab = 'element';
+      editor.renderPanel();
+    },
+
+    /* ---- The Element tab ---- */
+    /** The "Reusable block" section: the block's name and uses, Update all and Detach; or the Make reusable button. */
+    sectionHtml(element, disabled) {
+      if (!element || element === editorCanvas.scene) return '';
+      const instance = this.instanceOf(element);
+      const button = (action, label, tip) => '<button data-action="' + action + '"' + disabled + ' data-ui="' + label + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + '></button>';
+      if (!instance) return '<h4 data-ui="block.section"></h4><div class="editor-buttons">' + button('block-make', 'block.make', 'block.makeTip') + '</div>';
+      const name = instance.getAttribute('data-block'), known = this.list().some(entry => entry.name === name);
+      return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, count: this.usesOf(name).length })) + '</p>' +
+        (instance !== element ? '<p class="editor-note is-tip">' + escapeHtml(ui('block.partOf')) + '</p>' : '') +
+        '<div class="editor-buttons">' + button('block-update', 'block.update', 'block.updateTip') + button('block-detach', 'block.detach', 'block.detachTip') + button('block-window', 'block.manage') + '</div>';
+    },
+
+    /* ---- The window ---- */
+    isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .block-box'); },
+    open() {
+      editorCanvas.finishTyping();
+      this.opened = '';
+      editor.openDialog(ui('block.title'), { done: true });
+      this.render();
+    },
+    /** The words of a master, for its line in the window. */
+    excerptOf(entry) {
+      const holder = document.createElement('template');
+      holder.innerHTML = entry.html;
+      const text = (holder.content.textContent || '').replace(/\s+/g, ' ').trim();
+      return text.length > 70 ? text.slice(0, 69) + '…' : text;
+    },
+    /** Draws the window: a line per block (uses, Insert here, Edit master, Rename, Delete), and the master's HTML when it is being edited. */
+    render() {
+      const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
+      const list = this.list();
+      const row = entry => {
+        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name);
+        return '<li class="block-row" data-block-name="' + nameAttribute + '"><label class="editor-field"><span>' + escapeHtml(ui('block.name')) + '</span><input data-bl-name maxlength="40" value="' + nameAttribute + '"></label>' +
+          '<small>' + escapeHtml(ui(uses === 1 ? 'block.useOne' : 'block.useMany', { count: uses })) + (this.excerptOf(entry) ? ' · ' + escapeHtml(this.excerptOf(entry)) : '') + '</small>' +
+          '<span class="editor-buttons"><button type="button" data-bl-act="insert">' + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master">' + escapeHtml(ui('block.editMaster')) + '</button>' +
+          '<button type="button" data-bl-act="delete">' + escapeHtml(ui('block.delete')) + '</button></span>' +
+          (this.opened === entry.name ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
+            '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>' : '') + '</li>';
+      };
+      const box = document.createElement('div');
+      box.className = 'block-box';
+      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : '<p class="editor-note is-tip">' + escapeHtml(ui('block.empty')) + '</p>');
+      box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
+      box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
+      grid.replaceChildren(box);
+    },
+    onClick(event) {
+      const act = event.target.closest('[data-bl-act]');
+      if (!act) return;
+      const name = act.closest('[data-block-name]').getAttribute('data-block-name'), kind = act.dataset.blAct;
+      if (kind === 'insert') this.insert(name);
+      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.render(); }
+      else if (kind === 'cancel') { this.opened = ''; this.render(); }
+      else if (kind === 'apply') this.applyMaster(name, act.closest('.block-row').querySelector('[data-bl-html]').value);
+      else if (kind === 'delete') {
+        const uses = this.usesOf(name).length;
+        if (!askToConfirm(ui('block.confirmDelete', { name, count: uses }))) return;
+        this.edit('block.historyDelete', { name }, () => {
+          this.usesOf(name).forEach(element => { element.removeAttribute('data-block'); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
+          this.save(this.list().filter(entry => entry.name !== name));
+        });
+        this.render();
+      }
+    },
+    onChange(event) {
+      const input = event.target;
+      if (!input.matches('[data-bl-name]')) return;
+      const name = input.closest('[data-block-name]').getAttribute('data-block-name');
+      const wanted = editorTables.cleanName(input.value);
+      const list = this.list();
+      if (!wanted || list.some(entry => entry.name !== name && entry.name.toLowerCase() === wanted.toLowerCase())) { showToast(ui(wanted ? 'data.nameTaken' : 'data.nameEmpty', { name: wanted })); input.value = name; return; }
+      if (wanted === name) return;
+      this.edit('block.historyRename', { name, to: wanted }, () => {
+        const entry = this.list().find(other => other.name === name);
+        const all = this.list();
+        all.forEach(other => { if (other.name === name) { other.name = wanted; other.html = other.html.replace(/data-block="[^"]*"/, 'data-block="' + escapeHtml(wanted) + '"'); } });
+        this.usesOf(name).forEach(element => { element.setAttribute('data-block', wanted); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
+        this.save(all);
+        return entry;
+      });
+      this.render();
+    },
+    /** The master's HTML from the window: one element; every instance is written again from it (one undo step). */
+    applyMaster(name, html) {
+      const holder = editor.model.createElement('template');
+      holder.innerHTML = html;
+      if (holder.content.children.length !== 1 || holder.content.firstElementChild.matches('section, script, style')) { showToast(ui('block.masterOne')); return; }
+      const element = holder.content.firstElementChild;
+      element.setAttribute('data-block', name);
+      const own = {};
+      ['--x', '--y'].forEach(property => { if (element.style.getPropertyValue(property)) own[property] = element.style.getPropertyValue(property); });
+      this.OWN_STYLE.forEach(property => element.style.removeProperty(property));
+      this.OWN_ATTRIBUTES.forEach(attribute => element.removeAttribute(attribute));
+      if (!element.getAttribute('style')) element.removeAttribute('style');
+      let count = 0;
+      this.edit('block.historyMaster', { name }, () => {
+        const list = this.list();
+        const entry = list.find(other => other.name === name);
+        if (!entry) return;
+        entry.html = element.outerHTML;
+        if (Object.keys(own).length) entry.own = own;
+        this.save(list);
+        count = this.rewrite(entry);
+      });
+      this.opened = '';
+      this.render();
+      showToast(ui('block.updated', { name, count }));
+    },
+  };
+
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)
        A window with a search box and a grid of line icons: the built-in Lucide
@@ -37153,6 +38214,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'transition', nth: 0 })],
     ['talk-versions', 'cmd.talkVersions', '', () => editorRoutes.open()],   // All slides › Talk versions… (section 17 editorRoutes)
     ['slide-in-versions', 'cmd.slideInVersions', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'talk-versions', nth: 0 })],
+    ['data-tables', 'cmd.dataTables', '', () => editorTables.open()],   // All slides › Data tables… (js 19c, round 19B)
+    ['make-reusable', 'cmd.makeReusable', '', () => editorBlocks.make(), 'element'],   // Arrange › Make reusable
+    ['insert-reusable', 'cmd.insertReusable', '', () => editorBlocks.open()],   // Insert › Reusable block…
+    ['reusable-blocks', 'cmd.reusableBlocks', '', () => editorBlocks.open()],   // All slides › Reusable blocks…
+    ['update-reusable', 'cmd.updateReusable', '', () => editorBlocks.updateAll(), 'element'],   // Arrange › Update all uses of this block
+    ['detach-reusable', 'cmd.detachReusable', '', () => editorBlocks.detach(), 'element'],   // Arrange › Detach from reusable block
     ['view-form', 'cmd.viewForm', '', () => editorForm.toggle()],   // the form view (section 20g)
     ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
@@ -37248,6 +38315,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'insert-slide-number': 'page number slide number numbering footer', 'insert-footer': 'footer bottom text every slide name date',
     'print-handout': 'print handout notes paper speaker notes',
     'shortcuts': 'keyboard shortcuts keys hotkeys key list', 'accent': 'accent highlight colour color amber stand out', 'bold': 'bold strong heavy thick fat', 'pen-help': 'pen draw drawing highlighter annotate mark ink write on slide presenting',
+    'data-tables': 'data table tables numbers spreadsheet excel csv paste shared chart values linked update all slides', 'make-reusable': 'reusable block component symbol master instance keep reuse same everywhere', 'insert-reusable': 'reusable block component instance insert master reuse', 'reusable-blocks': 'reusable blocks components masters instances manage edit master', 'update-reusable': 'update all reusable block instances share changes master', 'detach-reusable': 'detach reusable block instance independent unlink',
     'slide-backup': 'backup extra spare slide hidden appendix only when asked questions',
     'insert-link': 'link hyperlink url website web address internet page button go to slide',
     'check-spelling': 'spelling spell check typos mistakes proofread words dictionary',

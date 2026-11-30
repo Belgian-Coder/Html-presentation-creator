@@ -27,7 +27,7 @@ Slides are named by `data-name` (`numbers`), not by title: run `deck.py slides F
 
 ```
 read:    info F | slides F | show-slide F S | notes F S | texts F [--slide S] [--json] | templates F | assets F
-         block F themes|animations|text-styles|ui-texts|custom-css|custom-js | validate F
+         block F themes|animations|text-styles|tables|blocks|ui-texts|custom-css|custom-js | validate F
 slides:  add-slide F (--template T | --file f.html) [--name N] [--title T] [--after S | --before S | --first]
          duplicate-slide F S | delete-slide F S | move-slide F S (--after S2 | --before S2 | --first | --last)
          replace-slide F S --file f.html | set-slide F S attr=value ... [--remove attr ...] | set-notes F S --text "..."
@@ -52,6 +52,7 @@ options: --dry-run (write nothing) | --out other.html (write elsewhere) | --forc
    - Image, video, sound -> `add-asset F NAME PATH`, then `data-asset="NAME"` on the element, or
      `set-slide F S data-asset-background=NAME`. Never write `src="data:..."` or a web URL in a slide.
    - Theme colour -> `set-theme-color`. Whole data block -> `block F NAME` to read, `set-block F NAME --file x.json` to write.
+   - Shared numbers: the `tables` block + `data-from-table` / `data-from-column` on a chart or effect; reusable blocks: the `blocks` block + `data-block` (file-format.md 7.4b). Change the block and the slides together.
    - Unsure? Add `--dry-run`, or work on a copy with `--out`.
 3. **Validate after every change** (`validate F`), then render check after layout, block, slide or style changes:
    `node scripts/render_check.mjs F [outDir] [--slide NAME]`. Look at the screenshots of the slides you changed: the

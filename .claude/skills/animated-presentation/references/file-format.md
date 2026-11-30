@@ -18,7 +18,7 @@ In this order: short comment and `<title>` (it sits in `<body>`, fine) - main `<
 `deckCustomCss` and `deckCustomJs` - `<div class="deck" id="deck" data-deck-id="...">` - `<div class="stage" id="stage">`
 (logo, spotlight, slides with banners, `END OF THE SLIDES`) - `<template id="slideTemplates">` (EDITOR-ONLY) - controls bar
 and settings panel, then `</div>` closing `#deck` - JSON scripts `deckThemes`, `deckUiTexts` (about 2000 keys),
-`deckAnimations`, `deckTextStyles` - `deckFonts` and `deckAssets` (`BINARY DATA`) - main `<script>` (`MAIN SCRIPT`).
+`deckAnimations`, `deckTextStyles`, `deckTables`, `deckBlocks` - `deckFonts` and `deckAssets` (`BINARY DATA`) - main `<script>` (`MAIN SCRIPT`).
 
 Orientation: `grep -n 'id="deck\|SLIDE [0-9]\|END OF THE SLIDES\|id="slideTemplates"' file`.
 
@@ -148,6 +148,29 @@ Example: `{ "big-quote": { "name": "Big quote", "values": { "font-size": "150%",
 Only the editor's Style chips use it; applying one writes plain inline CSS. Allowed properties: `font-family`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-transform`,
 `color` (`""` = as designed). Values with `; { } \ < >`, `url(` or `@`, or that `CSS.supports` rejects, are ignored.
 
+### 7.4b `deckTables` and `deckBlocks` (editor data; the slides hold the end state)
+
+`deckTables`: `{"tables": [{"name": "sales 2026", "columns": ["Region", "Q1", "Q2"], "rows": [["North", "12", "15"], ["South", "30", "25"]]}]}`.
+`columns[0]` names the rows; every other column holds numbers; every cell is a text; a row has as many cells as the table has
+columns; names are unique (a column name has no `|`). Elements follow a table with attributes on the element itself:
+
+| Element | Attributes | What the editor writes from the table |
+|---|---|---|
+| `figure.chart` | `data-from-table`, `data-from-column` | the rows of its `<table>` (label, value) |
+| `.stats` | the same | one `.stat` per row: `.stat-label`, the `.count-up` (`data-to`, text); at most 6 |
+| one `.count-up` | also `data-from-row="North"` (a row name) | `data-to` and its text |
+| `.fx-bar-race` | `data-from-column="2023\|2024"` (none: all columns) | its whole `<table>` (header row = the columns) |
+| `.fx-donut`, `.fx-funnel`, `.fx-poll-list`, `.fx-line-draw` | `data-from-table`, `data-from-column` | its list items (name, number); 6, 6, 5, 16 rows at most |
+
+The numbers stay in the slide (it is the end state; the running page never reads the table). After changing a table by hand,
+write the same numbers into every element that names it. `validate` errors: a table, column or row that does not exist.
+
+`deckBlocks`: `{"blocks": [{"name": "Logo corner", "html": "<div class=\"is-free\" data-block=\"Logo corner\">…</div>", "own": {"--x": "40px", "--y": "20px"}}]}`.
+`html` is exactly one element (no ids, no `data-morph`, none of its own place); `own` is the place a new use starts at. A use on a
+slide is that element with `data-block="Logo corner"`; it keeps its own `--x`, `--y`, `--order`, `data-reveal-step` and
+`data-editor-name/-locked/-hidden`. Update all or Edit master (editor) rewrite the uses; by hand edit the master and the uses
+together. `validate` errors: a `data-block` that names no block.
+
 ### 7.5 `deckCustomCss`
 
 `<style id="deckCustomCss">` comes after the main `<style>`, so it wins. Global CSS; use `.scene ...` selectors for slides only.
@@ -261,7 +284,7 @@ Do:
 
 What breaks the file:
 
-- Invalid JSON in `deckAnimations`, `deckAssets` or `deckTextStyles`: the block silently becomes `{}` (all animations or images gone). In `deckThemes`: a message and fallback colours.
+- Invalid JSON in `deckAnimations`, `deckAssets`, `deckTextStyles`, `deckTables` or `deckBlocks`: the block silently becomes `{}` (all animations or images gone). In `deckThemes`: a message and fallback colours.
 - `</script` inside a script block: the rest of the page is read as HTML and the main script may not run.
 - Removing `id="deck"`, `id="stage"`, a control id or the main script: the presentation does not start.
 - A duplicate `data-name`: links, navigation and saved settings hit the wrong slide.
