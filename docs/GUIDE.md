@@ -228,7 +228,7 @@ Swipe a drawer towards its edge to close it (the settings sheet: swipe its top d
 - **Replace an image:** select it and click **Replace the image…**. Or drag a file from Windows Explorer onto it.
 - **New image:** drag a picture file onto the slide. It becomes an image block. A pasted screenshot works too. Anything pasted is selected, with its settings in the Element tab (Ctrl+Z: *Paste*).
 - **Video:** select it and click **Replace the video…**. It can play with the slide or on a click. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*.
-- **Pictures and media…** (File menu, or the **All slides** tab): every picture, video and sound in the file with its size, biggest first, and the slides that use it (click one to go there). **Merge duplicates**, **Remove unused** and **Replace everywhere…** are each one undo step.
+- **Pictures and media…** (File menu, or the **All slides** tab): every picture, video and sound in the file with its size, biggest first, and the slides that use it (click one to go there). **Merge duplicates**, **Remove unused** and **Replace everywhere…** are each one undo step. A file the slides name that is not in the presentation gets its own red row at the top, with every place that uses it linked to its slide; **Relink…** picks a file for all of them in one undo step.
 - **Without the editor:** in the presenter view, drag an image file onto an image of the large slide. Or open the Texts drawer (T), tab **Images**, and click **Replace…**.
 
 ![Images tab](presenter-images.png)

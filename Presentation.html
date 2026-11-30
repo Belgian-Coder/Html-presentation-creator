@@ -3816,6 +3816,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .media-flag { font-size: .8rem; justify-self: start; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
 .media-flag.is-unused { color: var(--color-rose); }
 .media-flag.is-same { color: var(--color-accent-text, var(--color-accent)); }
+.media-row.is-missing { border-color: var(--color-rose); }   /* (a file the slides name that is not in the presentation) */
+.media-row.is-missing .media-icon { color: var(--color-rose); }
+.media-flag.is-missing { color: var(--color-rose); }
+.editor-template-grid .media-row .media-relink { margin-left: auto; }
 .editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
 .editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: .8rem; overflow-wrap: anywhere; }
 .editor-template-grid .media-row .media-replace { margin-left: auto; }
@@ -9346,6 +9350,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "media.historyMerge": "Merge duplicate files",
   "media.historyRemove": "Remove unused files",
   "media.historyReplace": "Replace a file everywhere",
+  "media.missingFlag": "Missing: the slides name this file, but it is not in the presentation",
+  "media.missingNote": "Missing files (named on the slides, not in the presentation): {count}. Relink… chooses a file for all the places that name it.",
+  "media.relink": "Relink…",
+  "media.relinkTooltip": "Choose a file: every place that names this missing file shows it (one undo step)",
+  "media.nthOf": "({n} of {total})",
+  "media.relinked": "{name} relinked ({count} places). Undo with Ctrl+Z.",
+  "media.historyRelink": "Relink a missing file",
   "editor.chooseStarter": "New presentation: start blank or from a starter",
   "editor.starterBlank": "Blank",
   "editor.starterBlankInfo": "One title slide",
@@ -26077,14 +26088,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const assets = editor.modelAssets();
       const stageElement = editor.modelStage();
       const scenesNow = editor.modelScenes();
-      const uses = new Map(Object.keys(assets).map(name => [name, { slides: [], logo: false, elsewhere: false, templates: false }]));
-      const useOf = name => { if (!uses.has(name)) uses.set(name, { slides: [], logo: false, elsewhere: false, templates: false, missing: true }); return uses.get(name); };
+      const uses = new Map(Object.keys(assets).map(name => [name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false }]));
+      const useOf = name => { if (!uses.has(name)) uses.set(name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false, missing: true }); return uses.get(name); };   // (a name no file in the ASSETS block has: missing)
       const selector = this.ATTRIBUTES.map(name => '[' + name + ']').join(', ');
       const namesOf = element => this.ATTRIBUTES.map(attribute => element.getAttribute(attribute)).filter(Boolean);
-      editor.model.querySelectorAll(selector).forEach(element => namesOf(element).forEach(name => {
+      editor.model.querySelectorAll(selector).forEach(element => this.ATTRIBUTES.forEach(attribute => {
+        const name = element.getAttribute(attribute);
+        if (!name) return;
         const use = useOf(name);
+        use.kinds.add(this.expectedKind(element, attribute));
         const scene = stageElement.contains(element) ? element.closest('section.scene') : null;
-        if (scene) { const index = scenesNow.indexOf(scene); if (index >= 0 && !use.slides.includes(index)) use.slides.push(index); }
+        if (scene) { const index = scenesNow.indexOf(scene); if (index >= 0) { use.hits.push(index); if (!use.slides.includes(index)) use.slides.push(index); } }
         else if (stageElement.contains(element) && element.closest('.logo')) use.logo = true;
         else use.elsewhere = true;
       }));
@@ -26095,6 +26109,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const groups = Array.from(byData.values()).filter(list => list.length > 1);
       return { assets, uses, groups };
     },
+    /** What kind of file an element wants from its asset attribute: 'image', 'video', 'audio' or '' (any). */
+    expectedKind(element, attribute) {
+      if (attribute !== 'data-asset') return 'image';   // (a poster or a slide background is a picture)
+      const tag = element.tagName.toLowerCase();
+      return tag === 'img' ? 'image' : tag === 'video' ? 'video' : tag === 'audio' ? 'audio' : '';
+    },
+    /** The names the slides, layouts or logo use that no file in the ASSETS block has. */
+    missingNames(uses) { return Array.from(uses.keys()).filter(name => uses.get(name).missing); },
     isUnused(use) { return !use.slides.length && !use.logo && !use.elsewhere && !use.templates; },
     /** The copies a merge changes, as [name, the name it keeps]: a copy on the slides, or one nothing else needs. */
     mergeable(groups, uses) {
@@ -26126,6 +26148,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.observer) this.observer.disconnect();
       const { assets, uses, groups } = this.scan();
       const scenesNow = editor.modelScenes();
+      const missing = this.missingNames(uses);
       const fontsBlock = editor.model.getElementById('deckFonts');
       const fontsText = fontsBlock ? fontsBlock.textContent : '';
       const fontFamilies = new Set((fontsText.match(/font-family:\s*['"]?[^;'"]+/g) || []).map(found => found.replace(/font-family:\s*['"]?/, '')));
@@ -26139,8 +26162,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const { kind, format } = this.kindOf(assets[name]);
         const use = uses.get(name);
         const icon = kind === 'video' ? '▶' : kind === 'audio' ? '♪' : kind === 'image' ? '' : '•';
-        const slides = use.slides.map(index => '<button type="button" class="media-go" data-go="' + index + '" title="' + escapeHtml(ui('media.goTo', { number: index + 1 })) + '">' +
-          escapeHtml((index + 1) + '. ' + (scenesNow[index].getAttribute('data-title') || scenesNow[index].getAttribute('data-name'))) + '</button>').join('');
+        const slides = this.slideButtons(use, scenesNow);
         const where = [slides, use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
           use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
         return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
@@ -26152,8 +26174,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
           (use.slides.length || use.logo ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
       };
+      // a file the slides name that is not in the presentation: its own row, each occurrence linked to its slide, and Relink…
+      const missingHtml = name => {
+        const use = uses.get(name);
+        const where = [this.slideButtons(use, scenesNow, true), use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
+          use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
+        return '<li class="media-row is-missing" data-name="' + escapeHtml(name) + '">' +
+          '<span class="media-thumb" aria-hidden="true"><span class="media-icon">⚠</span></span>' +
+          '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
+          '<span class="media-flag is-missing">' + escapeHtml(ui('media.missingFlag')) + '</span>' +
+          (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') + '</div>' +
+          '<button type="button" class="media-relink" title="' + escapeHtml(ui('media.relinkTooltip')) + '">' + escapeHtml(ui('media.relink')) + '</button></li>';
+      };
       const fontsRow = fontsText.length ? { name: '', size: fontsText.length, fonts: true } : null;
-      const list = rows.concat(fontsRow ? [fontsRow] : []).sort((a, b) => b.size - a.size).map(row => row.fonts ?
+      const list = missing.map(missingHtml).join('') + rows.concat(fontsRow ? [fontsRow] : []).sort((a, b) => b.size - a.size).map(row => row.fonts ?
         '<li class="media-row is-fonts"><span class="media-thumb" aria-hidden="true"><span class="media-icon">Aa</span></span><div class="media-text"><b class="media-name">' + escapeHtml(ui('media.fonts')) + '</b>' +
         '<span class="media-meta">' + escapeHtml(ui('media.fontsMeta', { count: fontFamilies.size, size: this.kilobytes(row.size) })) + '</span></div></li>' : rowHtml(row)).join('');
       this.grid.innerHTML = '<div class="media-box">' +
@@ -26161,7 +26195,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons media-actions">' +
         (merges.length ? '<button type="button" class="media-merge" title="' + escapeHtml(ui('media.mergeTooltip')) + '">' + escapeHtml(ui('media.merge', { count: merges.length })) + '</button>' : '') +
         (unused.length ? '<button type="button" class="media-remove" title="' + escapeHtml(ui('media.removeTooltip')) + '">' + escapeHtml(ui('media.remove', { count: unused.length })) + '</button>' : '') + '</div>' +
-        (rows.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : '<p class="editor-note">' + escapeHtml(ui('media.none')) + '</p>') +
+        (missing.length ? '<p class="editor-note is-warning">' + escapeHtml(ui('media.missingNote', { count: missing.length })) + '</p>' : '') +
+        (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : '<p class="editor-note">' + escapeHtml(ui('media.none')) + '</p>') +
         '<ul class="media-list">' + list + '</ul></div>';
       const box = this.grid.querySelector('.media-box');
       box.addEventListener('click', event => this.onClick(event));
@@ -26184,6 +26219,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         canvases.forEach(canvas => this.observer.observe(canvas));
       }
     },
+    /** One button per place on the slides that uses the file (a slide that uses it twice gets two: "3. Title (2 of 2)" when `each`), a click goes there. */
+    slideButtons(use, scenesNow, each) {
+      const places = each ? use.hits : use.slides;
+      return places.map((index, position) => {
+        const nth = each ? use.hits.slice(0, position).filter(other => other === index).length : 0;
+        const total = each ? use.hits.filter(other => other === index).length : 1;
+        const label = (index + 1) + '. ' + (scenesNow[index].getAttribute('data-title') || scenesNow[index].getAttribute('data-name')) + (total > 1 ? ' ' + ui('media.nthOf', { n: nth + 1, total }) : '');
+        return '<button type="button" class="media-go" data-go="' + index + '" data-nth="' + nth + '" title="' + escapeHtml(ui('media.goTo', { number: index + 1 })) + '">' + escapeHtml(label) + '</button>';
+      }).join('');
+    },
     /** A small picture of a picture file on its row's canvas (drawn at a reduced size where the browser can). */
     async drawThumbnail(canvas, dataUrl) {
       try {
@@ -26202,20 +26247,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onClick(event) {
       const go = event.target.closest('.media-go');
       const row = event.target.closest('.media-row');
-      if (go) this.goTo(Number(go.dataset.go), row.dataset.name);
+      if (go) this.goTo(Number(go.dataset.go), row.dataset.name, Number(go.dataset.nth) || 0);
+      else if (event.target.closest('.media-relink')) this.pickRelink(row.dataset.name);
       else if (event.target.closest('.media-replace')) this.pickReplacement(row.dataset.name);
       else if (event.target.closest('.media-merge')) this.mergeDuplicates();
       else if (event.target.closest('.media-remove')) this.removeUnused();
     },
     /** A slide that uses the file: the window closes, the slide opens with the element that shows it selected. */
-    goTo(index, name) {
+    goTo(index, name, nth) {
       const scene = editor.modelScenes()[index];
       if (!scene) return;
       editor.closeDialog();
       editor.select(scene);
       const canvasScene = editorCanvas.scene;
       if (!canvasScene) return;
-      const target = [canvasScene].concat(Array.from(canvasScene.querySelectorAll('*'))).find(element => this.ATTRIBUTES.some(attribute => element.getAttribute(attribute) === name));
+      const found = [canvasScene].concat(Array.from(canvasScene.querySelectorAll('*'))).filter(element => this.ATTRIBUTES.some(attribute => element.getAttribute(attribute) === name));
+      const target = found[Math.min(nth || 0, found.length - 1)];   // (the nth place on that slide)
       if (target && target !== canvasScene) { editorCanvas.selectElement(target); editor.panelTab = 'element'; editor.renderPanel(); }
     },
     /** Every element on the slides and the logo that names `from` names `to` instead; returns how many. */
@@ -26273,6 +26320,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (accept && !String(file.type).startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
         editorCanvas.readFile(file, dataUrl => this.replaceEverywhere(name, dataUrl));
       });
+    },
+    /** Relink…: a file is chosen for a name the slides use that has no file; every place that names it shows the file (one undo step). */
+    pickRelink(name) {
+      const kinds = Array.from(this.scan().uses.get(name).kinds);
+      const kind = kinds.length === 1 ? kinds[0] : '';   // (a name used as picture and as video: any file)
+      const accept = kind ? kind + '/*' : 'image/*,video/*,audio/*';
+      editorCanvas.pickFile(accept, file => {
+        if (kind && !String(file.type).startsWith(kind + '/')) { showToast(ui('media.wrongKind', { kind: ui('media.kind_' + kind) })); return; }
+        editorCanvas.readFile(file, dataUrl => this.relink(name, dataUrl));
+      });
+    },
+    /** The file is kept under the missing name itself, so every reference (slides, logo, layouts of + Slide) is whole again with no markup changed. */
+    relink(name, dataUrl) {
+      const places = this.change(ui('media.historyRelink'), () => {
+        const { assets, uses } = this.scan();
+        const use = uses.get(name);
+        if (!use || !use.missing) return 0;
+        assets[name] = dataUrl;
+        this.repoint(name, name);   // (the canvas and the page put the file in from the name: stale copies go from the slides)
+        writeAssetsOf(editor.model, assets);
+        return use.hits.length + (use.logo ? 1 : 0) + (use.templates ? 1 : 0) + (use.elsewhere ? 1 : 0);
+      });
+      showToast(ui('media.relinked', { name, count: places }));
     },
     replaceEverywhere(name, dataUrl) {
       const places = this.change(ui('media.historyReplace'), () => {
