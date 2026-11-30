@@ -186,7 +186,8 @@ try {
   })()`;
   // the picture is the slide's end state: the check waits until the slide has settled (at most 8 s; 10 s without --fast).
   // The file says when (window.__deckSettled: no finite animation running, numbers counted up, effects finished such as a
-  // spinning wheel or a donut, the slide's own script done); an older file without it: its finite animations have ended
+  // spinning wheel or a donut, decoration beside the slide such as confetti planned or still falling (at most a few seconds),
+  // the slide's own script done); an older file without it: its finite animations have ended
   // (endless ones never do). A box caught half-way would look cut off (code-diff folds its red lines away).
   const SETTLED = `(() => { if (typeof window.__deckSettled === 'function') return window.__deckSettled(); const scene = document.querySelector('#stage > section.scene.is-active'); return !scene || !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && scene.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime)); })()`;
   // a slide whose own script still plays and takes the next Next (the flow): Next is pressed, as a presenter would

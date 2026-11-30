@@ -49,6 +49,8 @@ Some slides need extra clicks before they move on, for example the car on slide 
 
 ![Slide 7](slide-07-road.png)
 
+**Click items and screen readers.** A click item that is hidden before its click (and one that fades away or leaves after it) is also hidden from screen readers and skipped by Tab until it is on screen again, forward and back. Emphasis effects such as Highlight or Underline are visible from the start and stay readable.
+
 **Change a number while presenting.** Point at a counter, timer, gauge or poll: a small **− value +** bar appears. Click − or +, or click the value and type a new one. The effect starts again from its first click. The audience window follows. The file keeps its own number.
 
 ## 3. Presenter view
@@ -228,7 +230,7 @@ Swipe a drawer towards its edge to close it (the settings sheet: swipe its top d
 - **Replace an image:** select it and click **Replace the image…**. Or drag a file from Windows Explorer onto it.
 - **New image:** drag a picture file onto the slide. It becomes an image block. A pasted screenshot works too. Anything pasted is selected, with its settings in the Element tab (Ctrl+Z: *Paste*).
 - **Video:** select it and click **Replace the video…**. It can play with the slide or on a click. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*.
-- **Pictures and media…** (File menu, or the **All slides** tab): every picture, video and sound in the file with its size, biggest first, and the slides that use it (click one to go there). **Merge duplicates**, **Remove unused** and **Replace everywhere…** are each one undo step.
+- **Pictures and media…** (File menu, or the **All slides** tab): every picture, video and sound in the file with its size, biggest first, and the slides that use it (click one to go there). **Merge duplicates**, **Remove unused** and **Replace everywhere…** are each one undo step. A file the slides name that is not in the presentation gets its own red row at the top, with every place that uses it linked to its slide; **Relink…** picks a file for all of them in one undo step.
 - **Without the editor:** in the presenter view, drag an image file onto an image of the large slide. Or open the Texts drawer (T), tab **Images**, and click **Replace…**.
 
 ![Images tab](presenter-images.png)
@@ -254,7 +256,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view.
 |---|---|
 | ![Light theme](theme-light.png) | ![High contrast theme](theme-high-contrast.png) |
 
-**Projector check** shows your slides as a washed-out projector does: lower contrast, greyer blacks, a little blur as seen from the back of the room, and the edges a projector may cut off (texts there get a red outline). Step through the slides with the arrow keys; each gets a readability score from the same measures as *Check my slides*, worked out again when you switch an option off. A text counts as near the edge by its words, not by its box. It is only a preview: nothing is saved.
+**Projector check** shows your slides as a washed-out projector does: lower contrast, greyer blacks, a little blur as seen from the back of the room, and the edges a projector may cut off (texts there get a red outline). Step through the slides with the arrow keys; each gets a *size and contrast* score from the same measures as *Check my slides* (only the washed-out option changes it; the blur and the edge marks change the preview and the edge count, not the score). A text counts as near the edge by its words, not by its box. It is only a preview: nothing is saved.
 
 **Export and import** are at the bottom of the panel.
 
@@ -300,9 +302,9 @@ In the editor, open **File › Export without editor…**. You get `<name>-prese
 
 Give that file to others. Keep the file with the editor for yourself.
 
-**File › Save a reading version…** makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description, and the numbers of each chart as a table. Tick *Include the speaker notes* to add them.
+**File › Save a reading version…** makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description, and the numbers of each chart as a table. Tick *Include the speaker notes* to add them. Choose first which slides go in: the whole talk or one talk version, with or without the backup slides; the list of slides is shown before anything is saved. Slide background pictures come as figures, drawings keep their labels and descriptions, tables keep their head, groups, spans and foot, polls and numbers are counted the way the slides count them, and each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture that is not in the file).
 
-*Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. The other copies keep your notes.
+*Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. A window asks which slides go in (the whole talk, or one talk version, with or without the backups) and lists them; slides left out, and the pictures only they use, are not in the file. The other copies keep your notes.
 
 ## 9. Tips and good to know
 
