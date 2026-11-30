@@ -10146,7 +10146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       validateStepIndex: 7,                           // "Validate" (harness lane)
     },
     typing: { startDelayMs: 900, perCharacterMs: 55, caretVisibleAfterMs: 900 },   // slide 9
-    presenter: { refreshMs: 500, connectTimeoutMs: 4000, qaMaxResults: 12 },   // qaMaxResults: matches the private search (Ctrl+F) lists
+    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
       notRespondingAfterMs: 4000,                     // no answer for this long: "not responding"
@@ -10835,9 +10835,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- A reload of the presenting window keeps the talk's place ----
      The window you present from, when it is reloaded (F5, a crash of the page): the slide's click, where each video is and
-     whether it plays, and the break timers' end times are kept in this tab's session storage as the page goes, and put back
-     at start-up. So the videos and the break countdown go on (they do not start again) and the audience window, which is
-     told by the snapshot, keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
+     whether it plays, the break timers' end times, whether the presenter view is open and whether the screen is black are
+     kept in this tab's session storage when the page is left and every few seconds meanwhile (CONFIG.presenter.placeSaveMs:
+     a crash gives no last word), and put back at start-up. So the videos and the break countdown go on (they do not start
+     again), the presenter view is there again and the audience window, which is told by the snapshot (the black screen
+     too), keeps its screen as it was. A place older than half an hour, or of another slide, is not used. */
   const talkResume = {
     key() { return DECK_ID + '-deck.talkPlace'; },
     /** As the page goes: the slide, click, media places and running break timers. */
@@ -10845,10 +10847,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
-    /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break): { step, media }, else null. */
+    /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
+        the presenter view open, a black screen): { step, media, presenter, blank }, else null. */
     take(index) {
       let place = null;
       try { place = parseJsonOr(sessionStorage.getItem(this.key()), null); sessionStorage.removeItem(this.key()); } catch (e) { return null; }
@@ -10859,7 +10862,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
       const step = Math.max(0, Math.round(Number(place.step) || 0));
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running ? { step, media } : null;
+      const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank } : null;
     },
   };
 
@@ -19835,6 +19839,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     routeChanged: reorderChapterList,
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
+    restore: () => { if (!sync.isAudience && !presenter.panel) buildPresenterPanel(); },   // after a reload of the presenting window: the view again, without opening a window
     refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up (round 17B)
     printCuesFromAddress: address => cueSheet.fromAddress(address),
     printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
@@ -41627,6 +41632,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
+    setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)
     if (sync.isAudience) setUpAudienceWindow();
 
     keepScreenAwake();
@@ -41642,6 +41648,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
+    if (keptPlace && keptPlace.presenter) presenterView.restore();   // (the presenter view that was open; its audience window finds it again by itself)
+    if (keptPlace && keptPlace.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
     boothMode.setUp();             // ?booth=20 starts it at once
     reopenEditorAfterSave();
     // turn on the logo transition only after the first paint
