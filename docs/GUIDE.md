@@ -49,6 +49,8 @@ Some slides need extra clicks before they move on, for example the car on slide 
 
 ![Slide 7](slide-07-road.png)
 
+**Click items and screen readers.** A click item that is hidden before its click (and one that fades away or leaves after it) is also hidden from screen readers and skipped by Tab until it is on screen again, forward and back. Emphasis effects such as Highlight or Underline are visible from the start and stay readable.
+
 **Change a number while presenting.** Point at a counter, timer, gauge or poll: a small **− value +** bar appears. Click − or +, or click the value and type a new one. The effect starts again from its first click. The audience window follows. The file keeps its own number.
 
 ## 3. Presenter view
@@ -300,9 +302,9 @@ In the editor, open **File › Export without editor…**. You get `<name>-prese
 
 Give that file to others. Keep the file with the editor for yourself.
 
-**File › Save a reading version…** makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description, and the numbers of each chart as a table. Tick *Include the speaker notes* to add them.
+**File › Save a reading version…** makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description, and the numbers of each chart as a table. Tick *Include the speaker notes* to add them. Choose first which slides go in: the whole talk or one talk version, with or without the backup slides; the list of slides is shown before anything is saved. Slide background pictures come as figures, drawings keep their labels and descriptions, tables keep their head, groups, spans and foot, polls and numbers are counted the way the slides count them, and each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture that is not in the file).
 
-*Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. The other copies keep your notes.
+*Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. A window asks which slides go in (the whole talk, or one talk version, with or without the backups) and lists them; slides left out, and the pictures only they use, are not in the file. The other copies keep your notes.
 
 ## 9. Tips and good to know
 

@@ -3799,6 +3799,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory; round 12A) ==== */
 .reading-box, .media-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .reading-box .editor-note, .media-box .editor-note { margin: 0; }
+/* which slides go in a shared copy (17 exportScope; round 16B) */
+.scope-box { margin: 0; padding: 8px 10px; display: grid; gap: 6px; border: 1px solid var(--color-line); border-radius: 8px; min-width: 0; }
+.scope-box legend { padding: 0 6px; font-weight: 600; }
+.scope-box .editor-check { margin: 0; }
+.scope-count { margin: 4px 0 0; font-weight: 600; }
+.scope-list { margin: 0; padding-left: 1.6em; max-height: 220px; overflow: auto; font-size: .9rem; display: grid; gap: 2px; }
+.scope-tag { font-size: .75rem; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; color: var(--color-text-muted); }
 .media-summary { margin: 0; display: grid; gap: 2px; }
 .media-summary span { color: var(--color-text-muted); font-size: .9rem; }
 .media-actions:empty { display: none; }
@@ -7988,7 +7995,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "projector.blur": "Back of the room (preview only)",
   "projector.edges": "Edges that may be cut off (marked, not scored)",
   "projector.score": "Size and contrast {score}",
-  "projector.scoreHint": "The score counts text size and contrast (with the washed-out projector when it is on). Blur and the edges change the preview and the edge count, not the score.",
   "projector.verdict_good": "reads well",
   "projector.verdict_fair": "hard at the back",
   "projector.verdict_poor": "hard to read",
@@ -9279,6 +9285,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.playsSound": "plays the sound",
   "toast.soundBlocked": "The browser held back the sound: click once in this window, then show the slide again.",
   "cmd.importSlides": "Add slides from another presentation file (.html)…",
+  "media.missingFlag": "Missing: the slides name this file, but it is not in the presentation",
+  "media.missingNote": "Missing files (named on the slides, not in the presentation): {count}. Relink… chooses a file for all the places that name it.",
+  "media.relink": "Relink…",
+  "media.relinkTooltip": "Choose a file: every place that names this missing file shows it (one undo step)",
+  "media.nthOf": "({n} of {total})",
+  "media.relinked": "{name} relinked ({count} places). Undo with Ctrl+Z.",
+  "media.historyRelink": "Relink a missing file",
+  "projector.scoreHint": "The score counts text size and contrast (with the washed-out projector when it is on). Blur and the edges change the preview and the edge count, not the score.",
+  "scope.legend": "Which slides go in the file?",
+  "scope.whole": "The whole talk ({count} slides)",
+  "scope.version": "{name} ({count} slides, {time})",
+  "scope.backups": "Include the backup slides ({count})",
+  "scope.count": "Slides in the file: {count}",
+  "scope.empty": "No slides to save: this choice leaves nothing in the file.",
+  "scope.backupTag": "backup",
+  "scope.skipTag": "marked Skip",
+  "scope.skippedLeft": "Slides marked Skip are left out: {count}.",
+  "scope.media": "Pictures, videos and sounds kept: {kept} of {total} ({size}). A file that only left-out slides use is removed.",
+  "scope.linksCut": "Links to slides that are left out are cut: {count}.",
+  "scope.titleSlides": "Save a copy with the slides only",
+  "scope.introSlides": "A copy for an audience: no editor, no presenter view, no speaker notes. Choose which slides go in it, check the list, then save.",
+  "scope.saveSlides": "Save the copy",
+  "reading.notIncluded": "Not in this version: {list}.",
+  "reading.gap_embedded": "embedded content (a frame or a canvas)",
+  "reading.gap_media": "videos and sounds (they play only in the presentation)",
+  "reading.gap_drawing": "a drawing without a description",
+  "reading.gap_picture": "a picture that is not in the file",
+  "reading.gap_effect": "an animated effect that has no words",
+  "reading.backgroundOf": "Background picture: {description}",
+  "reading.backgroundNone": "Background picture (no description)",
+  "reading.drawing": "Drawing: {description}",
+  "reading.drawingWords": "Words in the drawing: {words}",
+  "reading.winner": "most votes",
   "cmd.readingVersion": "Save a reading version…",
   "cmd.mediaInventory": "Pictures and media…",
   "reading.title": "Save a reading version",
@@ -9350,13 +9389,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "media.historyMerge": "Merge duplicate files",
   "media.historyRemove": "Remove unused files",
   "media.historyReplace": "Replace a file everywhere",
-  "media.missingFlag": "Missing: the slides name this file, but it is not in the presentation",
-  "media.missingNote": "Missing files (named on the slides, not in the presentation): {count}. Relink… chooses a file for all the places that name it.",
-  "media.relink": "Relink…",
-  "media.relinkTooltip": "Choose a file: every place that names this missing file shows it (one undo step)",
-  "media.nthOf": "({n} of {total})",
-  "media.relinked": "{name} relinked ({count} places). Undo with Ctrl+Z.",
-  "media.historyRelink": "Relink a missing file",
   "editor.chooseStarter": "New presentation: start blank or from a starter",
   "editor.starterBlank": "Blank",
   "editor.starterBlankInfo": "One title slide",
@@ -20200,6 +20232,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     copy.getElementById('deck').setAttribute('data-deck-id', baseId + '-copy-' + Date.now().toString(36));
   }
 
+  /** Narrows a copy of the file to the slides named in `names`, in that order (version: the file then presents one talk
+      version, so its list of versions goes). The other slides leave with their banner comments, links to them (data-goto,
+      data-until) are cut, and the versions list loses their names. Returns how many links were cut. */
+  function narrowToSlides(copy, names, version) {
+    const stageElement = copy.getElementById('stage');
+    if (!stageElement) return 0;
+    const keep = new Set(names);
+    const all = Array.from(stageElement.querySelectorAll(':scope > section.scene'));
+    const bannerOf = scene => {
+      let node = scene.previousSibling;
+      while (node && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) node = node.previousSibling;
+      return node && node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data) && !/END OF THE SLIDES/.test(node.data) ? node : null;
+    };
+    const end = Array.from(stageElement.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
+    const byName = new Map(all.map(scene => [scene.getAttribute('data-name'), scene]));
+    all.forEach(scene => {
+      if (keep.has(scene.getAttribute('data-name'))) return;
+      const banner = bannerOf(scene);
+      if (banner) banner.remove();
+      scene.remove();
+    });
+    names.forEach(name => {   // the kept slides in the asked order, each with its banner, before the end marker
+      const scene = byName.get(name);
+      if (!scene) return;
+      const banner = bannerOf(scene);
+      if (banner) stageElement.insertBefore(banner, end);
+      stageElement.insertBefore(scene, end);
+    });
+    let cut = 0;
+    stageElement.querySelectorAll('[data-goto], [data-until]').forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
+      const target = node.getAttribute(attribute);
+      if (target !== null && !keep.has(target)) { node.removeAttribute(attribute); cut++; }
+    }));
+    const deckElement = copy.getElementById('deck');
+    const routes = parseJsonOr(deckElement.getAttribute('data-routes'), []);
+    if (version || !Array.isArray(routes)) deckElement.removeAttribute('data-routes');
+    else {
+      const left = routes.map(route => Object.assign({}, route, { slides: (route.slides || []).filter(name => keep.has(name)) })).filter(route => route.slides.length);
+      if (left.length) deckElement.setAttribute('data-routes', JSON.stringify(left)); else deckElement.removeAttribute('data-routes');
+    }
+    return cut;
+  }
+
   /** The document as the text of an HTML file. */
   function serializeDocument(copy) {
     if (!copy.querySelector('meta[charset]')) {   // make sure "·", "≈" and accents survive
@@ -23297,10 +23372,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The model as an HTML file: themes, spotlight and interface texts of this browser written in,
         numbered slide banners, unused assets dropped. */
     serialize(options) {
-      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes } = options || {};
+      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope } = options || {};
       const asNewFile = newFile || previewCopy;
       const copy = this.model.cloneNode(true);
       applyGlobalSettingsTo(copy);
+      if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go below
+      if (withoutEditor) copy.querySelectorAll('template#slideTemplates').forEach(templates => templates.remove());   // (the layouts of + Slide leave with the editor: so do the pictures only they use)
       if (savedAt) copy.getElementById('deck').setAttribute('data-saved-at', savedAt);   // to check after the reload
       if (previewCopy) copy.getElementById('deck').setAttribute('data-preview-copy', '');   // "Play from here": no editor there
       renumberSlideBanners(copy);
@@ -23578,12 +23655,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const name = currentFileName().replace(/\.html?$/i, '') + '-presentation.html';
       await this.writeNewFile(name, this.serialize({ withoutEditor: true }));
     },
-    /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen. */
+    /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen.
+        parts.scope: { names, version, label } narrows it to those slides (exportScope); label goes into the file name. */
     async exportWithout(parts) {
       editorCanvas.finishTyping();
       const slidesOnly = parts.editor && parts.presenter;
-      const name = currentFileName().replace(/\.html?$/i, '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
-      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly }));
+      const name = currentFileName().replace(/\.html?$/i, '') + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
+      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }));
     },
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
@@ -24160,7 +24238,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'command-palette': () => editorCommands.openPalette(),
         'export-clean': () => this.exportWithoutEditor(),
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
-        'export-slides-only': () => this.exportWithout({ editor: true, presenter: true }),
+        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first (round 16B)
         'add-template': () => {
           const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
           if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
@@ -25707,6 +25785,112 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      description ("No description" where there is none), charts and data effects as tables made from their own numbers,
      other effects named in words ("Wheel with: …"), the speaker notes when asked. No scripts; light and dark follow the
      reader's system; a print style. Skipped slides are left out; backup slides come last. */
+  /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…; round 16B) ----
+     The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
+     file, shown before anything is written. A slide that is left out takes its notes, its links and the pictures only it
+     uses with it (narrowToSlides, pruneAssetsOf). */
+  const exportScope = {
+    /** The slides (model scenes) in presentation order: choice '' = the whole talk in the file's order, else the number of a talk version. */
+    scenesFor(choice, backups) {
+      const all = editor.modelScenes();
+      const route = choice === '' ? null : editorRoutes.routes()[Number(choice)];
+      if (!route) return all.filter(scene => backups || !scene.hasAttribute('data-backup'));
+      return editorRoutes.scenesOf(route).concat(backups ? all.filter(scene => scene.hasAttribute('data-backup')) : []);
+    },
+    /** "10-minute-version": a file name part from a version's name. */
+    slugOf(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); },
+    /** The choice's markup: whole talk / each version, the backup tick, the count and the list. */
+    html() {
+      const talk = editorRoutes.talkScenes(), backups = editor.modelScenes().length - talk.length;
+      const versions = editorRoutes.routes().map((route, number) => {
+        const scenes = editorRoutes.playedOf(route), seconds = scenes.reduce((sum, scene) => sum + editorRoutes.secondsOf(scene), 0);
+        return '<label class="editor-check"><input type="radio" name="scope" value="' + number + '"><span>' + escapeHtml(ui('scope.version', { name: route.name || ui('route.newName', { number: number + 1 }), count: scenes.length, time: formatMinutesSeconds(seconds) })) + '</span></label>';
+      }).join('');
+      return '<fieldset class="scope-box"><legend>' + escapeHtml(ui('scope.legend')) + '</legend>' +
+        '<label class="editor-check"><input type="radio" name="scope" value="" checked><span>' + escapeHtml(ui('scope.whole', { count: talk.length })) + '</span></label>' + versions +
+        (backups ? '<label class="editor-check scope-backups-row"><input type="checkbox" class="scope-backups" checked><span>' + escapeHtml(ui('scope.backups', { count: backups })) + '</span></label>' : '') +
+        '<p class="scope-count" aria-live="polite"></p><ol class="scope-list"></ol><p class="editor-note scope-extra"></p></fieldset>';
+    },
+    /** Wires the choice inside `box` (markup from html()); options.left: the slides marked Skip are left out of the file;
+        options.extra(scenes): one more line under the list; options.onChange(picked). Returns { picked() }. */
+    bind(box, options) {
+      const opts = options || {};
+      const picked = () => {
+        const choice = (box.querySelector('input[name="scope"]:checked') || { value: '' }).value;
+        const backupBox = box.querySelector('.scope-backups');
+        const backups = backupBox ? backupBox.checked : false;
+        const all = this.scenesFor(choice, backups);
+        const scenes = opts.left ? all.filter(scene => !scene.hasAttribute('data-skip')) : all;
+        const route = choice === '' ? null : editorRoutes.routes()[Number(choice)];
+        return { choice, backups, scenes, route, skipped: all.length - scenes.length };
+      };
+      const draw = () => {
+        const now = picked();
+        box.querySelector('.scope-count').textContent = now.scenes.length ? ui('scope.count', { count: now.scenes.length }) : ui('scope.empty');
+        box.querySelector('.scope-list').innerHTML = now.scenes.map((scene, index) => '<li>' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
+          (scene.hasAttribute('data-backup') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.backupTag')) + '</span>' : '') +
+          (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + '</li>').join('');
+        const extra = [now.skipped ? ui('scope.skippedLeft', { count: now.skipped }) : '', opts.extra ? opts.extra(now) : ''].filter(Boolean).join(' ');
+        box.querySelector('.scope-extra').textContent = extra;
+        box.querySelector('.scope-extra').hidden = !extra;
+        if (opts.onChange) opts.onChange(now);
+      };
+      box.querySelectorAll('input[name="scope"]').forEach(input => input.addEventListener('change', () => {
+        const backupBox = box.querySelector('.scope-backups');
+        if (backupBox) backupBox.checked = input.value === '';   // (a version: its own slides; the backups are one tick away)
+        draw();
+      }));
+      const backupBox = box.querySelector('.scope-backups');
+      if (backupBox) backupBox.addEventListener('change', draw);
+      draw();
+      return { picked, draw };
+    },
+    /** The pictures, videos and sounds these slides (and the logo) use, of all the files: how many are kept. */
+    mediaKept(scenes) {
+      const assets = editor.modelAssets(), total = Object.keys(assets).length;
+      const used = new Set();
+      const collect = container => container.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(element => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => { if (element.getAttribute(attribute)) used.add(element.getAttribute(attribute)); }));
+      const kept = new Set(scenes);
+      scenes.forEach(scene => { collect(scene); if (scene.getAttribute('data-asset-background')) used.add(scene.getAttribute('data-asset-background')); });
+      Array.from(editor.modelStage().children).forEach(child => { if (!(child.matches && child.matches('section.scene')) && child.querySelectorAll) collect(child); });   // (the logo and other parts of the stage)
+      const kept2 = Object.keys(assets).filter(name => used.has(name));
+      return { kept: kept2.length, total, size: kept2.reduce((sum, name) => sum + String(assets[name]).length, 0), all: Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0), scenes: kept.size };
+    },
+    /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('scope.titleSlides'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button></div></div>';
+      const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save');
+      box.querySelector('.editor-note').textContent = ui('scope.introSlides');
+      go.textContent = ui('scope.saveSlides');
+      const scope = this.bind(box, { extra: picked => {
+        const media = this.mediaKept(picked.scenes);
+        const cut = this.linksCut(picked.scenes);
+        return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
+      }, onChange: picked => { go.disabled = !picked.scenes.length; } });
+      go.addEventListener('click', () => {
+        const picked = scope.picked();
+        if (!picked.scenes.length) return;
+        editor.closeDialog();
+        const names = picked.scenes.map(scene => scene.getAttribute('data-name'));
+        const whole = !picked.route && picked.backups;   // (everything: the file as it is)
+        editor.exportWithout({ editor: true, presenter: true, scope: whole ? null : { names, version: !!picked.route, label: picked.route ? this.slugOf(picked.route.name) : '' } });
+      });
+    },
+    /** How many links (agenda buttons, links to a slide) in these slides point to a slide that is left out. */
+    linksCut(scenes) {
+      const keep = new Set(scenes.map(scene => scene.getAttribute('data-name')));
+      let count = 0;
+      scenes.forEach(scene => [scene].concat(Array.from(scene.querySelectorAll('[data-goto], [data-until]'))).forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
+        const target = node.getAttribute(attribute);
+        if (target !== null && !keep.has(target)) count++;
+      })));
+      return count;
+    },
+  };
+
   const readingVersion = {
     PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
@@ -25721,20 +25905,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('reading.title'));
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html() +
         '<label class="editor-check"><input type="checkbox" class="reading-notes"><span></span></label>' +
         '<div class="editor-buttons"><button type="button" class="is-primary reading-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), notes = box.querySelector('.reading-notes'), go = box.querySelector('.reading-save');
+      const scope = exportScope.bind(box, { left: true, onChange: picked => { go.disabled = !picked.scenes.length; } });   // (the slides marked Skip are not in a reading version)
       box.querySelector('.editor-note').textContent = ui('reading.intro');
-      box.querySelector('.editor-check span').textContent = ui('reading.withNotes');
+      notes.nextElementSibling.textContent = ui('reading.withNotes');
       notes.checked = this.withNotes;
       go.textContent = ui('reading.save');
       go.addEventListener('click', () => {
+        const picked = scope.picked();
+        if (!picked.scenes.length) return;
         this.withNotes = notes.checked;
         go.disabled = true;
         go.textContent = ui('reading.saving');
-        this.build({ notes: notes.checked }).then(html => {
-          const fileName = currentFileName().replace(/\.html?$/i, '') + '-reading.html';
+        this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
+          const fileName = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-reading.html';
           downloadFile(fileName, html, 'text/html;charset=utf-8');
           editor.closeDialog();
           showToast(ui('reading.saved', { file: fileName }));
@@ -25750,18 +25937,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async build(options) {
       const model = editor.model;
       const assets = editor.modelAssets();
-      const included = editor.modelScenes().filter(scene => !scene.hasAttribute('data-skip'));
+      const included = (options && options.scenes ? options.scenes : editor.modelScenes()).filter(scene => !scene.hasAttribute('data-skip'));   // (options.scenes: the slides chosen in the window)
       const ordered = included.filter(scene => !scene.hasAttribute('data-backup')).concat(included.filter(scene => scene.hasAttribute('data-backup')));
       const anchors = new Map(ordered.map((scene, index) => [scene.getAttribute('data-name'), 'slide-' + (index + 1)]));
       // the pictures first (scaled down once each), so the rest is written in one go
       const pictures = new Map();
       for (const scene of ordered) {
-        for (const image of scene.querySelectorAll('img')) {
-          const url = this.pictureUrl(image, assets);
-          if (url && !pictures.has(url)) pictures.set(url, await this.shrinkPicture(url));
-        }
+        const sources = Array.from(scene.querySelectorAll('img')).map(image => this.pictureUrl(image, assets));
+        [scene].concat(Array.from(scene.querySelectorAll('[data-asset-background]'))).forEach(element => { if (element.getAttribute('data-asset-background')) sources.push(String(assetUrl(element.getAttribute('data-asset-background'), assets))); });   // (slide backgrounds too)
+        for (const url of sources) if (url && !pictures.has(url)) pictures.set(url, await this.shrinkPicture(url));
       }
-      const context = { assets, pictures, anchors, notes: !!(options && options.notes) };
+      const context = { assets, pictures, anchors, notes: !!(options && options.notes), gaps: new Set() };
       // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
       const chapters = [];
       ordered.forEach((scene, index) => {
@@ -25801,6 +25987,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'img { display: block; max-width: 100%; height: auto; border-radius: 4px; }',
         'figure { margin: 1rem 0; } figcaption { font-size: .95rem; margin-top: .3rem; }',
         '.no-description { font-style: italic; }',
+        '.not-included { color: var(--muted); font-size: .95rem; font-style: italic; margin: .75rem 0; }',
+        'figure.background { border-left: 4px solid var(--line); padding-left: .75rem; }',
+        'tfoot td, tfoot th { font-weight: 600; background: var(--soft); }',
         'table { border-collapse: collapse; width: 100%; margin: .75rem 0 1.25rem; font-variant-numeric: tabular-nums; }',
         'caption { text-align: left; font-weight: 600; padding-bottom: .35rem; }',
         'th, td { border: 1px solid var(--line); padding: .35rem .6rem; text-align: left; vertical-align: top; }',
@@ -25819,7 +26008,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const title = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(heading => !heading.closest(this.SKIP) && this.text(heading));
       const heading = title ? this.text(title, true) : (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
       context.title = title || null;
-      const content = Array.from(scene.childNodes).map(node => this.nodeHtml(node, context)).join('');
+      context.gaps = new Set();   // what this slide has that the reading version cannot show (one short note at its end)
+      scene.querySelectorAll('iframe, canvas').forEach(frame => { if (!(frame.parentElement && frame.parentElement.closest(this.SKIP))) context.gaps.add('embedded'); });
+      const content = this.backgroundHtml(scene, context) + Array.from(scene.childNodes).map(node => this.nodeHtml(node, context)).join('');
       let notes = '';
       const aside = scene.querySelector(':scope > .speaker-notes');
       if (context.notes && aside) {
@@ -25827,8 +26018,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!lines.length && this.text(aside)) lines.push(escapeHtml(this.text(aside)));
         if (lines.length) notes = '<div class="notes">\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
       }
+      const gaps = context.gaps.size ? '<p class="not-included">' + escapeHtml(ui('reading.notIncluded', { list: Array.from(context.gaps).map(gap => ui('reading.gap_' + gap)).join(', ') })) + '</p>\n' : '';
       return '<section class="slide" aria-labelledby="' + context.anchors.get(scene.getAttribute('data-name')) + '">\n<h3 id="' + context.anchors.get(scene.getAttribute('data-name')) + '">' +
-        escapeHtml((index + 1) + '. ' + heading) + '</h3>\n' + content + notes + '</section>';
+        escapeHtml((index + 1) + '. ' + heading) + '</h3>\n' + content + gaps + notes + '</section>';
     },
 
     /** The words of an element, spaces tidied (spaced: also a word break between elements side by side and at a line break, for headings). */
@@ -25861,7 +26053,54 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     childrenHtml(element, context) { return Array.from(element.childNodes).map(node => this.nodeHtml(node, context)).join(''); },
     hasBlocks(element) { return !!element.querySelector(this.BLOCKS); },
 
+    /** An element with a background picture (a slide, or a block): the picture as a figure with its description, before its content. */
     elementHtml(element, context) {
+      const background = element.hasAttribute('data-asset-background') ? this.backgroundHtml(element, context) : '';
+      return background + this.elementBody(element, context);
+    },
+    /** The background picture of an element (data-asset-background) as a figure: description from data-background-alt, else marked as having none. */
+    backgroundHtml(element, context) {
+      const name = element.getAttribute('data-asset-background');
+      if (!name) return '';
+      const small = context.pictures.get(String(assetUrl(name, context.assets)));
+      if (!small) { context.gaps.add('picture'); return ''; }
+      const alt = (element.getAttribute('data-background-alt') || '').replace(/\s+/g, ' ').trim();
+      return '<figure class="background"><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '"><figcaption' + (alt ? '' : ' class="no-description"') + '>' + escapeHtml(alt ? ui('reading.backgroundOf', { description: alt }) : ui('reading.backgroundNone')) + '</figcaption></figure>\n';
+    },
+    /** The words a drawing (svg) says: its label, its title and description, the words drawn in it; '' for an icon or decoration. */
+    svgWords(svg) {
+      const words = [];
+      const label = (svg.getAttribute('aria-label') || '').trim();
+      if (label) words.push(label);
+      const byId = (svg.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map(id => { const target = svg.ownerDocument.getElementById(id); return target ? target.textContent.replace(/\s+/g, ' ').trim() : ''; }).filter(Boolean);
+      words.push(...byId);
+      ['title', 'desc'].forEach(name => { const node = svg.querySelector(':scope > ' + name); if (node && node.textContent.trim()) words.push(node.textContent.replace(/\s+/g, ' ').trim()); });
+      const drawn = Array.from(svg.querySelectorAll('text')).map(node => node.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      return { described: Array.from(new Set(words)), drawn };
+    },
+    /** A drawing: what it says (label, title, description), the words drawn in it; without any of these only a note when it is a real drawing, not an icon. */
+    svgHtml(svg, context) {
+      const { described, drawn } = this.svgWords(svg);
+      if (!described.length && !drawn.length) {
+        const box = String(svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+        const width = box.length === 4 ? box[2] : Number(svg.getAttribute('width')) || 0;
+        if (width >= 60 && !svg.closest('.shape, .icon-art, .logo, button')) context.gaps.add('drawing');   // (an icon or a shape is decoration; a big drawing is content)
+        return '';
+      }
+      return (described.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawing', { description: described.join('. ') })) + '</p>\n' : '') +
+        (drawn.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawingWords', { words: drawn.join(', ') })) + '</p>\n' : '');
+    },
+    /** A figure: its content, then its caption as the figure's own caption. */
+    figureHtml(figure, context) {
+      const caption = figure.querySelector(':scope > figcaption');
+      const image = figure.querySelector(':scope > img');
+      if (image && !figure.querySelector(':scope > :not(img):not(figcaption)')) return this.pictureHtml(image, context, caption ? this.inlineHtml(caption) : '');   // (a picture with its caption: one figure)
+      const inner = Array.from(figure.childNodes).filter(node => node !== caption).map(node => this.nodeHtml(node, context)).join('');
+      const words = caption ? this.inlineHtml(caption) : '';
+      return inner || words ? '<figure>' + inner + (words ? '<figcaption>' + words + '</figcaption>' : '') + '</figure>\n' : '';
+    },
+    /** An element's reading by its kind (a poll, an effect, a drawing, a list, a table, a picture, a container). */
+    elementBody(element, context) {
       const tag = element.tagName;
       if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
       if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
@@ -25870,10 +26109,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const reader = this.EFFECT_READERS[effect.name];
         const made = reader ? reader.call(this, element, effectTitle(effect), context) : '';
         if (made) return made;
-        if (!this.QUIET.has(effect.name)) return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: effectTitle(effect) })) + '</p>\n' + this.blockHtml(element, context);
+        if (!this.QUIET.has(effect.name)) {
+          const words = this.blockHtml(element, context);
+          if (!words) { context.gaps.add('effect'); return ''; }   // (an effect with no words in it: nothing to read)
+          return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: effectTitle(effect) })) + '</p>\n' + words;
+        }
       }
       if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
-      if (tag === 'svg') return '';
+      if (tag === 'svg' || tag === 'SVG') return this.svgHtml(element, context);
+      if (tag === 'FIGURE') return this.figureHtml(element, context);
       if (/^H[1-6]$/.test(tag)) return element === context.title || !this.text(element) ? '' : '<h4>' + this.inlineHtml(element) + '</h4>\n';
       if (tag === 'UL' || tag === 'OL') {
         const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !item.matches(this.SKIP)).map(item => this.hasBlocks(item) ? this.childrenHtml(item, context) : this.inlineHtml(item)).filter(Boolean);
@@ -25883,6 +26127,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tag === 'TABLE') return this.tableHtml(element);
       if (tag === 'IMG') return this.pictureHtml(element, context);
       if (tag === 'VIDEO' || tag === 'AUDIO') {
+        context.gaps.add('media');
         const name = element.getAttribute('aria-label') || element.getAttribute('title') || String(element.getAttribute('data-asset') || '').split('/').pop() || '';
         return '<p>' + escapeHtml(ui(tag === 'VIDEO' ? 'reading.video' : 'reading.sound', { name })) + '</p>\n';
       }
@@ -25907,7 +26152,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let html = '', afterElement = false, afterTag = '';
       element.childNodes.forEach(node => {
         if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
-        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || node.tagName === 'svg') return;
+        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || node.tagName.toLowerCase() === 'svg') return;
         if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
         const inner = this.inlineHtml(node);
         if (!inner) return;
@@ -25953,26 +26198,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return null;
       }
     },
-    pictureHtml(image, context) {
+    pictureHtml(image, context, caption) {
       const small = context.pictures.get(this.pictureUrl(image, context.assets));
       const alt = (image.getAttribute('alt') || '').replace(/\s+/g, ' ').trim();
-      if (!small) return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n';
-      return '<figure><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '">' + (alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
+      if (!small) { context.gaps.add('picture'); return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n'; }
+      return '<figure><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '">' + (caption ? '<figcaption>' + caption + '</figcaption>' : alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
     },
 
     /* ---- Tables ---- */
-    /** A table as it is, with headers: a first row without any header cell becomes the header row. */
+    /** A table with its structure: head, body groups and foot as written, column and row spans, header scopes. A table with
+        no head and no header cell at all gets its first row as the header row (a row that is all header cells too). */
     tableHtml(table, caption) {
-      const rows = Array.from(table.rows).filter(row => !row.matches(this.SKIP) && row.cells.length);
-      if (!rows.length) return '';
-      const hasHeaders = rows.some(row => Array.from(row.cells).some(cell => cell.tagName === 'TH'));
-      const headRow = rows[0];
-      const headIsHeader = Array.from(headRow.cells).every(cell => cell.tagName === 'TH') || !hasHeaders;
-      const cell = (node, header, scope) => '<' + (header ? 'th scope="' + scope + '"' : 'td') + (node.colSpan > 1 ? ' colspan="' + node.colSpan + '"' : '') + '>' + this.inlineHtml(node) + '</' + (header ? 'th' : 'td') + '>';
-      const head = headIsHeader ? '<thead>\n<tr>' + Array.from(headRow.cells).map(node => cell(node, true, 'col')).join('') + '</tr>\n</thead>\n' : '';
-      const bodyRows = (headIsHeader ? rows.slice(1) : rows).map(row => '<tr>' + Array.from(row.cells).map(node => cell(node, node.tagName === 'TH', 'row')).join('') + '</tr>');
+      const usable = rows => Array.from(rows).filter(row => !row.matches(this.SKIP) && row.cells.length);
+      let head = table.tHead ? usable(table.tHead.rows) : [];
+      let bodies = Array.from(table.tBodies).map(body => usable(body.rows)).filter(rows => rows.length);
+      const foot = table.tFoot ? usable(table.tFoot.rows) : [];
+      const loose = usable(Array.from(table.children).filter(child => child.tagName === 'TR'));   // (rows outside any group)
+      if (loose.length) bodies.unshift(loose);
+      if (!head.length && bodies.length) {
+        const first = bodies[0][0], hasHeaders = Array.from(table.querySelectorAll('th')).length > 0;
+        if (Array.from(first.cells).every(cell => cell.tagName === 'TH') || !hasHeaders) { head = [first]; bodies[0] = bodies[0].slice(1); }
+      }
+      bodies = bodies.filter(rows => rows.length);
+      if (!head.length && !bodies.length && !foot.length) return '';
+      const cell = (node, inHead) => {
+        const header = node.tagName === 'TH' || inHead;
+        const given = (node.getAttribute('scope') || '').toLowerCase();
+        const scope = ['row', 'col', 'rowgroup', 'colgroup'].includes(given) ? given : inHead ? (node.colSpan > 1 ? 'colgroup' : 'col') : (node.rowSpan > 1 ? 'rowgroup' : 'row');
+        const tag = header ? 'th' : 'td';
+        return '<' + tag + (header ? ' scope="' + scope + '"' : '') + (node.colSpan > 1 ? ' colspan="' + node.colSpan + '"' : '') + (node.rowSpan > 1 ? ' rowspan="' + node.rowSpan + '"' : '') + '>' + this.inlineHtml(node) + '</' + tag + '>';
+      };
+      const rowHtml = (row, inHead) => '<tr>' + Array.from(row.cells).map(node => cell(node, inHead)).join('') + '</tr>';
       const tableCaption = caption || this.text(table.querySelector('caption'));
-      return '<table>' + (tableCaption ? '<caption>' + escapeHtml(tableCaption) + '</caption>' : '') + '\n' + head + (bodyRows.length ? '<tbody>\n' + bodyRows.join('\n') + '\n</tbody>\n' : '') + '</table>\n';
+      return '<table>' + (tableCaption ? '<caption>' + escapeHtml(tableCaption) + '</caption>' : '') + '\n' +
+        (head.length ? '<thead>\n' + head.map(row => rowHtml(row, true)).join('\n') + '\n</thead>\n' : '') +
+        bodies.map(rows => '<tbody>\n' + rows.map(row => rowHtml(row, false)).join('\n') + '\n</tbody>\n').join('') +
+        (foot.length ? '<tfoot>\n' + foot.map(row => rowHtml(row, false)).join('\n') + '\n</tfoot>\n' : '') + '</table>\n';
     },
     /** A table from rows of plain values: columns (the header), rows ([first cell (a row header), other cells]). */
     dataTableHtml(caption, columns, rows) {
@@ -25997,8 +26258,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
-      const total = rows.reduce((sum, row) => sum + chartNumber(row[1]), 0);
-      return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')], rows.map(row => row.concat([this.shareText(chartNumber(row[1]), total)])));
+      const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
+      return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
+        rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], figures.percents[index] + '%']));
     },
     /** One number with its label (waffle, gauge, odometer): a table of one row. */
     oneValueHtml(name, label, value) {
@@ -26010,8 +26272,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     EFFECT_READERS: {
       donut(element, name) {
         const rows = Array.from(element.querySelectorAll('.fx-donut-data li')).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
-        const total = rows.reduce((sum, row) => sum + chartNumber(row[1]), 0);
-        return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.map(row => row.concat([this.shareText(chartNumber(row[1]), total)])));
+        const total = rows.reduce((sum, row) => sum + effectNumber(row[1]), 0);   // (the ring's own numbers: effectNumber)
+        return this.dataTableHtml(this.text(element.querySelector('.fx-donut-caption')) || name, [ui('reading.colItem'), ui('reading.colValue'), ui('reading.colShare')], rows.map(row => row.concat([this.shareText(effectNumber(row[1]), total)])));
       },
       'bar-race'(element, name) {
         const table = element.querySelector('table');
@@ -26026,8 +26288,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       },
       funnel(element, name) {
         const rows = Array.from(element.querySelectorAll('li')).map(item => [this.text(item.querySelector('b')), this.text(item.querySelector('span'))]);
-        const first = rows.length ? chartNumber(rows[0][1]) : 0;
-        return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfFirst')], rows.map(row => row.concat([this.shareText(chartNumber(row[1]), first)])));
+        const first = rows.length ? effectNumber(rows[0][1]) : 0;
+        return this.dataTableHtml(name, [ui('reading.colStage'), ui('reading.colValue'), ui('reading.colOfFirst')], rows.map(row => row.concat([this.shareText(effectNumber(row[1]), first)])));
       },
       heatmap(element, name) {
         const levels = String(element.getAttribute('data-levels') || '').replace(/[^0-9]/g, '');
