@@ -294,6 +294,8 @@ In Settings, under **Print, handout and PDF**:
 
 In the print window, choose **Save as PDF** as the printer. Leave *Background graphics* on. Every slide prints finished. Tip: the Light theme saves ink.
 
+**Cue sheet** (Settings › *Print a cue sheet…*, or in the editor **File › Print a cue sheet…**): a compact printout without slide pictures, several slides a page. Per slide it lists its number and title, what each click does (the words of the presenter view's next-click line), the notes, the planned time and when it should be done: the clock time when you fill in a *Start time*, else the time since the start. *With small pictures* adds a picture column. It follows the talk version chosen (in the editor you pick it in the window).
+
 | Handout page | Slides page |
 |---|---|
 | ![Handout page](handout-page.png) | ![Slides page](slides-page.png) |

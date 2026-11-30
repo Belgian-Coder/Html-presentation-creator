@@ -3222,6 +3222,28 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
 .qa-layer .qa-return button { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
 .qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
+/* ==== Cue sheet (js 10b cueSheet; round 17B): the printout per slide with its clicks, notes and time; shown only while printing ==== */
+.cue-sheet { font-family: var(--font-body); color: #111; font-size: 9.5pt; line-height: 1.3; }
+.cue-head h1 { margin: 0 0 1mm; font-family: var(--font-display); font-size: 15pt; line-height: 1.15; }
+.cue-head p { margin: 0 0 4mm; color: #444; font-size: 9.5pt; }
+.cue-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cue-table thead { display: table-header-group; }
+.cue-table th { padding: 0 2mm 1mm; border-bottom: .4mm solid #111; text-align: left; font-family: var(--font-mono); font-size: 7.5pt; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #555; }
+.cue-table td { padding: 1.6mm 2mm; border-bottom: .2mm solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
+.cue-table tr { break-inside: avoid; }
+.cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
+.cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; }
+.cue-title { font-weight: 700; }
+.cue-clicks ol { margin: 0; padding: 0; list-style: none; }
+.cue-clicks li { margin: 0 0 1mm; }
+.cue-clicks li b { display: inline-block; min-width: 4mm; font-family: var(--font-mono); font-size: 8pt; }
+.cue-notes { font-size: 9pt; }
+.cue-notes p, .cue-notes ul { margin: 0 0 1.2mm; }
+.cue-none { color: #888; font-style: italic; }
+.cue-time { text-align: right; white-space: nowrap; font-family: var(--font-mono); font-size: 9pt; }
+.cue-time b { display: block; font-size: 10pt; }
+.cue-time span { display: block; color: #555; font-size: 8pt; }
+.cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -6861,6 +6883,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
           <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
         </div>
+        <!-- PRESENTER-ONLY-START -->
+        <div class="settings-actions cue-settings">
+          <button id="btnPrintCues" data-ui="settings.printCues"></button>
+          <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
+          <label class="check-field"><input type="checkbox" id="cueThumbs"><span data-ui="settings.cueThumbs"></span></label>
+        </div>
+        <!-- PRESENTER-ONLY-END -->
       </section>
       <section>
         <h3 data-ui="settings.fileHeading"></h3>
@@ -9345,6 +9374,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.playsSound": "plays the sound",
   "toast.soundBlocked": "The browser held back the sound: click once in this window, then show the slide again.",
   "cmd.importSlides": "Add slides from another presentation file (.html)…",
+  "cmd.printCues": "Print a cue sheet…",
+  "settings.printCues": "Print a cue sheet…",
+  "settings.cueStart": "Start time",
+  "settings.cueThumbs": "With small pictures",
+  "cuesheet.title": "Print a cue sheet",
+  "cuesheet.intro": "One line per slide: what each click does, the notes, the planned time and when it should be done. Print it, or choose Save as PDF.",
+  "cuesheet.version": "Talk version",
+  "cuesheet.startLabel": "Start time (optional)",
+  "cuesheet.withPictures": "With a small picture of each slide",
+  "cuesheet.print": "Print the cue sheet",
+  "cuesheet.noPresenterView": "This file has no presenter view, so it cannot print a cue sheet.",
+  "cuesheet.planned": "planned {time}",
+  "cuesheet.startEnd": "starts {start}, ends {end}",
+  "cuesheet.slide": "Slide",
+  "cuesheet.clicks": "Clicks",
+  "cuesheet.notes": "Notes",
+  "cuesheet.time": "Time",
+  "cuesheet.noClicks": "No clicks",
+  "cuesheet.by": "by {time}",
   "media.missingFlag": "Missing: the slides name this file, but it is not in the presentation",
   "media.missingNote": "Missing files (named on the slides, not in the presentation): {count}. Relink… chooses a file for all the places that name it.",
   "media.relink": "Relink…",
@@ -10070,7 +10118,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { landscapeWidthMm: 277, portraitWidthMm: 190 },  // slide width on an A4 page with 10 mm margins
+    print: { landscapeWidthMm: 277, portraitWidthMm: 190, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
     toastMs: 7000,
     storageKeys: {                                    // settings saved in this browser (localStorage);
       colors: 'colors',                               //   each key gets the deck id in front, e.g. "talk-deck.colors",
@@ -10085,6 +10133,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       captions: 'captions',
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
+      cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
     },
     exportFilePrefix: 'presentation',                 // exported files are named presentation-time-plan-<date>.json etc.
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"
@@ -18865,19 +18914,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const slideCue = behaviour.nextCue ? runSafely(slideLabel(scene, 'cue'), () => behaviour.nextCue(scene), null) : null;
     if (slideCue) return slideCue;
     if (state.step >= stepsOf(scene) && agenda.cue()) return agenda.cue();
-    const waiting = state.step < stepsOf(scene) ? effectWaitingFor(scene, state.step + 1) : null;
-    if (waiting) return effectStartCue(waiting);
-    if (state.step < stepsOf(scene)) {
-      const nextStep = state.step + 1;
-      const usesOwnStep = behaviour.stepLabel && (behaviour === revealStepsBehaviour || nextStep <= ownStepsOf(scene));
-      const what = runSafely(slideLabel(scene, 'step label'), () =>
-        (usesOwnStep ? behaviour.stepLabel(nextStep, scene) : revealStepsBehaviour.stepLabel(nextStep, scene)), '');
-      return ui(stepCueKey(scene, nextStep), { what });
-    }
+    if (state.step < stepsOf(scene)) return stepClickCue(scene, state.step + 1);
     const nextIndex = nextSlideIndex(state.currentIndex);
     return nextIndex < 0 ? '' : ui('cue.goesTo', { number: slideNumberText(nextIndex), title: titleOf(scenes[nextIndex]) });
   }
 
+  /** What click number `step` of a slide does ("shows the second card", "plays the gauge"): the same words as the presenter's cue. */
+  function stepClickCue(scene, step) {
+    const waiting = effectWaitingFor(scene, step);
+    if (waiting) return effectStartCue(waiting);
+    const behaviour = behaviourOf(scene);
+    const usesOwnStep = behaviour.stepLabel && (behaviour === revealStepsBehaviour || step <= ownStepsOf(scene));
+    const what = runSafely(slideLabel(scene, 'step label'), () =>
+      (usesOwnStep ? behaviour.stepLabel(step, scene) : revealStepsBehaviour.stepLabel(step, scene)), '');
+    return ui(stepCueKey(scene, step), { what });
+  }
   /** The cue for a click that starts an effect: its own words ("rolls the number to 1,284"), or "plays the gauge". */
   function effectStartCue([effect, element]) {
     const target = effectTarget(effect, element);
@@ -18897,6 +18948,115 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const effectKeys = { 'fade-out': 'cue.hides', leave: 'cue.hides', highlight: 'cue.highlights', strike: 'cue.strikes', underline: 'cue.underlines', shake: 'cue.shakes', circled: 'cue.circles', tick: 'cue.ticks', glow: 'cue.glows', pulse: 'cue.pulses', jump: 'cue.jumps' };
     return (element && effectKeys[element.getAttribute('data-reveal-effect')]) || 'cue.shows';
   }
+
+  /* ---- Cue sheet (Settings › Print a cue sheet…, editor File › Print a cue sheet…; round 17B) ----
+     A compact printout of the talk being presented (the chosen talk version): per slide its number, title, what each click
+     does (the presenter view's own cue words), the speaker notes, the planned time and the time it should be done by (the
+     clock time when a start time is given, else the time since the start). Several slides a page, no slide pictures
+     (an optional small picture column). Print gives the PDF as well ("Save as PDF" as the printer). */
+  const cueSheet = {
+    /** "09:12" from seconds after midnight (to the minute, round the clock). */
+    clockText(seconds) {
+      const minutes = Math.round(seconds / 60) % 1440;
+      return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+    },
+    /** Seconds after midnight of "09:30" (from a time field), or null. */
+    startSeconds(text) {
+      const match = /^(\d{1,2}):(\d{2})$/.exec(String(text || '').trim());
+      return match && Number(match[1]) < 24 && Number(match[2]) < 60 ? (Number(match[1]) * 60 + Number(match[2])) * 60 : null;
+    },
+    /** What Settings remembers in this browser: { start: '09:30' or '', thumbs: bool }. */
+    saved() {
+      const saved = storage.read(CONFIG.storageKeys.cueSheet) || {};
+      return { start: typeof saved.start === 'string' && this.startSeconds(saved.start) !== null ? saved.start : '', thumbs: saved.thumbs === true };
+    },
+    save(options) { storage.write(CONFIG.storageKeys.cueSheet, { start: options.start || '', thumbs: !!options.thumbs }); },
+    /** The slides of the cue sheet in the order of the talk being presented (no backup slides, none marked Skip), each with
+        its click cues, notes (HTML), planned seconds and the seconds from the start until it is done. */
+    rows() {
+      let done = 0;
+      return talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !scenes[index].hasAttribute('data-skip')).map(index => {
+        const scene = scenes[index], seconds = timePlan.seconds[index] || 0;
+        done += seconds;
+        const clicks = [];
+        for (let step = 1; step <= stepsOf(scene); step++) clicks.push(stepClickCue(scene, step));
+        return { index, scene, number: slideNumberText(index), title: titleOf(scene), clicks, notes: notesOf(scene), seconds, doneAt: done };
+      });
+    },
+    /** The printout as an element for .print-pages. options: { start: '09:30' or '', thumbs: bool }. */
+    build(options) {
+      const rows = this.rows(), start = this.startSeconds(options.start), thumbs = !!options.thumbs;
+      const total = rows.reduce((sum, row) => sum + row.seconds, 0);
+      const sheet = document.createElement('section');
+      sheet.className = 'cue-sheet';
+      const version = talkRoutes.active ? talkRoutes.active.name : ui('route.fullTalk');
+      const summary = [version, ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) })];
+      if (start !== null) summary.push(ui('cuesheet.startEnd', { start: this.clockText(start), end: this.clockText(start + total) }));
+      sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header><table class="cue-table"><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>';
+      sheet.querySelector('h1').textContent = DEFAULT_TITLE;
+      sheet.querySelector('.cue-head p').textContent = summary.join(' · ');
+      const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
+      sheet.querySelector('colgroup').innerHTML = columns.map(([name]) => '<col class="' + name + '-col">').join('');
+      sheet.querySelector('thead tr').innerHTML = columns.map(([name, label]) => '<th class="' + name + '">' + escapeHtml(label) + '</th>').join('');
+      const body = sheet.querySelector('tbody');
+      rows.forEach(row => {
+        const line = document.createElement('tr');
+        const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="cue-none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>';
+        const by = start !== null ? this.clockText(start + row.doneAt) : formatMinutesSeconds(row.doneAt);
+        line.innerHTML = '<td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') +
+          '<td class="cue-title">' + escapeHtml(row.title) + '</td><td class="cue-clicks">' + clicks + '</td>' +
+          '<td class="cue-notes">' + (row.notes || '<span class="cue-none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
+          '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: by })) + '</span></td>';
+        if (thumbs) line.querySelector('.cue-thumb-cell').appendChild(this.thumbnail(row.index));
+        body.appendChild(line);
+      });
+      return sheet;
+    },
+    /** A small picture of slide `index` (the end state, as in the handout). */
+    thumbnail(index) {
+      const widthMm = CONFIG.print.cueThumbnailMm;
+      const slide = document.createElement('div');
+      slide.className = 'print-slide still-slide cue-thumb';
+      slide.style.setProperty('--print-width', widthMm + 'mm');
+      slide.style.setProperty('--print-scale', widthMm * 96 / 25.4 / CONFIG.stage.width);
+      const printStage = document.createElement('div');
+      printStage.className = 'print-stage';
+      printStage.dataset.slide = scenes[index].dataset.name;
+      const logo = stage.querySelector('.logo');
+      if (logo) printStage.appendChild(logo.cloneNode(true));
+      const copy = makeStillCopy(index);
+      if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      printStage.appendChild(copy);
+      slide.appendChild(printStage);
+      return slide;
+    },
+    /** The editor's File › Print a cue sheet: this copy prints it by itself, as the address says (#print-cues?route=id&start=09:30&thumbs=1). */
+    fromAddress() {
+      const query = new URLSearchParams(location.hash.split('?')[1] || '');
+      talkRoutes.use(talkRoutes.find(query.get('route')));
+      this.print({ start: query.get('start') || '', thumbs: query.get('thumbs') === '1' });
+    },
+    /** Opens the print window with the cue sheet (A4 portrait). */
+    print(options) {
+      if (window.top !== window) { showToast(ui('toast.printNeedsFile')); return; }
+      document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());
+      const pages = document.createElement('div');
+      pages.className = 'print-pages cue-pages';
+      pages.appendChild(this.build(options));
+      const pageStyle = document.createElement('style');
+      pageStyle.className = 'print-page-size';
+      pageStyle.textContent = '@page { size: A4 portrait; margin: 10mm; }';
+      document.head.appendChild(pageStyle);
+      document.body.appendChild(pages);
+      root.classList.add('is-printing');
+      const cleanUp = () => { pages.remove(); pageStyle.remove(); root.classList.remove('is-printing'); };
+      window.addEventListener('afterprint', cleanUp, { once: true });
+      settingsPanel.close();
+      setTimeout(() => {   // a moment for the pictures to lay out
+        try { window.print(); } catch (e) { cleanUp(); showToast(ui('toast.printNotAllowed')); }
+      }, 150);
+    },
+  };
 
   /** The small preview of slide `index`; -1 shows "End of the presentation" (or "Last backup slide"). */
   function renderNextSlidePreview(index) {
@@ -19318,6 +19478,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     routeChanged: reorderChapterList,
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
+    printCuesFromAddress: () => cueSheet.fromAddress(),
+    printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
+    cueOptions: () => cueSheet.saved(),
+    saveCueOptions: options => cueSheet.save(options),
   };
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
@@ -20544,6 +20708,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // presentation file
       onClick('btnPrintSlides', () => printSlides(false));
       onClick('btnPrintHandout', () => printSlides(true));
+      if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
+        const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
+        ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
+        onClick('btnPrintCues', () => presenterView.printCues(cueOptions()));
+      }
       onClick('btnSaveCopy', () => {
         try {
           downloadFile(CONFIG.copyFileName, buildPresentationCopy(), 'text/html');
@@ -20700,6 +20869,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderSource();
       this.renderSpotlight();
       this.renderBoothAndCaptions();
+      if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
     },
     renderBoothAndCaptions() {
@@ -24105,6 +24275,43 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!opened) showToast(ui('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
       setTimeout(() => URL.revokeObjectURL(url), 60000);
+    },
+
+    /** File › Print a cue sheet… (round 17B): the talk version, an optional start time and the picture column; then the cue sheet of
+        the work as it is now (also unsaved) opens in a new tab that prints it (#print-cues, section 23). It follows the version chosen. */
+    printCueSheet() {
+      editorCanvas.finishTyping();
+      if (!hasPresenterView()) { showToast(ui('cuesheet.noPresenterView')); return; }
+      const dialog = this.openDialog(ui('cuesheet.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      const saved = presenterView.cueOptions();
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
+        '<label class="editor-field"><span class="cue-version-label"></span><select class="cue-version"></select></label>' +
+        '<label class="editor-field"><span class="cue-start-label"></span><input type="time" class="cue-start"></label>' +
+        '<label class="editor-check"><input type="checkbox" class="cue-thumbs"><span></span></label>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary cue-go"></button></div></div>';
+      const box = grid.querySelector('.reading-box'), version = box.querySelector('.cue-version'), start = box.querySelector('.cue-start'), thumbs = box.querySelector('.cue-thumbs');
+      box.querySelector('.editor-note').textContent = ui('cuesheet.intro');
+      box.querySelector('.cue-version-label').textContent = ui('cuesheet.version');
+      box.querySelector('.cue-start-label').textContent = ui('cuesheet.startLabel');
+      thumbs.nextElementSibling.textContent = ui('cuesheet.withPictures');
+      version.replaceChildren(new Option(ui('route.fullTalk'), ''), ...editorRoutes.routes().map(route => new Option(route.name, route.id)));
+      if (editorRoutes.selected && Array.from(version.options).some(option => option.value === editorRoutes.selected)) version.value = editorRoutes.selected;
+      start.value = saved.start;
+      thumbs.checked = saved.thumbs;
+      const go = box.querySelector('.cue-go');
+      go.textContent = ui('cuesheet.print');
+      go.addEventListener('click', () => {
+        const options = { start: start.value, thumbs: thumbs.checked };
+        presenterView.saveCueOptions(options);
+        const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
+        const address = '#print-cues?route=' + encodeURIComponent(version.value) + '&start=' + encodeURIComponent(options.start) + '&thumbs=' + (options.thumbs ? '1' : '0');
+        const opened = window.open(url + address, '_blank');
+        this.closeDialog();
+        showToast(ui(opened ? 'editor.exportPdfNote' : 'toast.popupBlockedTab'));
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+      version.focus();
     },
 
     /* ---- Slides ---- */
@@ -36114,6 +36321,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['insert-footer', 'cmd.insertFooter', '', () => editorCommands.showFooter('text')],
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
+    ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],   // File › Print a cue sheet… (round 17B)
     ['reading-version', 'cmd.readingVersion', '', () => readingVersion.open()],   // File › Save a reading version… (round 12A)
     ['media-inventory', 'cmd.mediaInventory', '', () => mediaInventory.open()],   // File › Pictures and media… (round 12A)
     ['reset-layout', 'cmd.resetLayout', '', () => editorCanvas.resetLayout()],
@@ -40558,6 +40766,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     if (deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress()), 600));   // (the editor's cue sheet, round 17B)
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
