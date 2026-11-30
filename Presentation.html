@@ -4197,6 +4197,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-check-item.is-sample, .editor-check-item.is-title, .editor-check-item.is-empty { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
 .editor-check-item p { margin: 0 0 5px; font-size: .8rem; line-height: 1.35; }
+.editor-check-lines { margin: 0 0 6px; padding-left: 18px; font-size: .8rem; line-height: 1.35; }
 .editor .editor-check-item button { font-size: .75rem; padding: 3px 9px; }
 /* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */
 .editor-fit-warning { margin: 8px 0; padding: 6px 8px; border-left: 3px solid var(--color-rose); border-radius: 4px; background: color-mix(in srgb, var(--color-rose) 10%, transparent); }
@@ -4470,10 +4471,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor:not(.is-touch) .layout-tile-tools button { opacity: 0; transition: opacity .12s; }
   .editor:not(.is-touch) .layout-tile:is(:hover, :focus-within, .is-previewing) .layout-tile-tools button, .editor:not(.is-touch) .layout-tile-tools .layout-fav.is-on { opacity: 1; }
 }
-/* + Slide on a phone: the two buttons in a row of their own under the picture, name and + Add (never over the picture) */
-.editor.is-phone .editor-template-grid .layout-tile > button { padding-bottom: 58px; }
-.editor.is-phone .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
-.editor.is-phone .editor-template-grid .layout-tile-tools button { position: static; }
+/* + Slide with a finger (phone or tablet): the two buttons in a row of their own under the picture, name and + Add (never over the picture) */
+.editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 58px; }
+.editor.is-touch .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
+.editor.is-touch .editor-template-grid .layout-tile-tools button { position: static; }
 .editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); border: 1px solid currentColor; }
 /* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
 .editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
@@ -8772,7 +8773,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkNote": "comment: {note}",
   "editor.checkRoute": "The talk version \"{name}\" names slides that are not in the talk (deleted, renamed or backup slides): {slides}.",
   "editor.checkRouteEmpty": "The talk version \"{name}\" has no slide to present (its slides are missing, backup slides or marked Skip), so it is not offered. Fix it in All slides, Talk versions.",
-  "editor.checkGroupRoute": "{count} talk versions name slides that are not in the talk",
+  "editor.checkGroupRoute": "{count} talk versions have slides that are not in the talk, or nothing to present:",
+  "editor.checkRouteLine": "\"{name}\": {slides}",
+  "editor.checkRouteLineEmpty": "no slide to present",
   "editor.checkLink": "links to \"{name}\", a slide that is not there",
   "editor.checkAlt": "an image without a description (for screen readers)",
   "editor.checkPlaceholder": "still says \"{text}\"",
@@ -9948,7 +9951,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
     },
-    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, helloAgainMs: 2000, presenceEveryMs: 4000 },
+    audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
       spotlightSizePercent: 20,                       // start radius of the circle, % of the slide height (Settings can change it)
       minSpotlightSizePercent: 8, maxSpotlightSizePercent: 50,   // also the limits for the mouse wheel and + / −
@@ -10370,7 +10373,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        move                   { left, top, width, height }  presenter -> audience: move to the projector
        pointer                { spotlight, followVisible, zoom, x, y, spotlightRadius, dimPercent, zoomLevel, version }  spotlight
                               and zoom (version counts its changes: an older state than the window's own is ignored)
-       presence               audience -> presenter, every few seconds while nothing came from the presenter lately: "I am here"
+       presence               audience -> presenter, every 2 seconds while nothing came from the presenter for 2 seconds: "I am here"
                               (a presenter that was reloaded and forgot its audience window links it again and sends the snapshot)
        ping                   presenter -> audience, every second: "are you there?"
        pong                   { slideIndex, step, isFullscreen }  audience -> presenter: the answer (check row)
@@ -30526,6 +30529,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const lists = Array.from(scene.querySelectorAll('ul, ol')).filter(list => this.splitListOf(list) === list);
       return lists.sort((a, b) => b.children.length - a.children.length)[0] || null;
     },
+    /** One short line for a talk version of the group row: its name and the slides it names that are not there (and "no slide to present" for an empty one). */
+    routeLine(entry) {
+      const missing = entry.missing.length ? ui('editor.checkRouteLine', { name: entry.route.name, slides: entry.missing.join(', ') }) : '"' + entry.route.name + '"';
+      return entry.empty ? missing + (entry.missing.length ? '; ' : ': ') + ui('editor.checkRouteLineEmpty') : missing;
+    },
     deckFindings() {
       const scenes = editor.modelScenes(), names = new Set(scenes.map(scene => scene.getAttribute('data-name')));
       const findings = [];
@@ -30534,7 +30542,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const deckElement = editor.model.getElementById('deck'), target = parseFloat(deckElement && deckElement.getAttribute('data-talk-minutes')) || 0;
       const planned = scenes.filter(scene => !scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup')).reduce((sum, scene) => sum + (parseInt(scene.getAttribute('data-estimate'), 10) || 0), 0);
       if (target > 0 && planned > target * 60) findings.push([null, null, ui('editor.checkTime', { time: formatMinutesSeconds(planned), target: formatMinutesSeconds(target * 60) }), [], 'time']);
-      editorRoutes.problems().forEach(entry => findings.push([null, null, entry.empty ? ui('editor.checkRouteEmpty', { name: entry.route.name }) : ui('editor.checkRoute', { name: entry.route.name, slides: entry.missing.join(', ') }), [], 'route']));   // (talk versions with slides that are not there)
+      editorRoutes.problems().forEach(entry => findings.push([null, null, entry.empty ? ui('editor.checkRouteEmpty', { name: entry.route.name }) : ui('editor.checkRoute', { name: entry.route.name, slides: entry.missing.join(', ') }), [], 'route', this.routeLine(entry)]));   // (talk versions with slides that are not there)
       scenes.forEach(scene => {
         (measured.get(scene) || []).forEach(([element, text, fixes, kind]) => findings.push([scene, element, text, fixes, kind]));
         if (!(scene.getAttribute('data-title') || '').trim()) findings.push([scene, null, ui('editor.checkNoTitle'), [], 'title']);
@@ -30618,7 +30626,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const firstSample = group.kind === 'sample' && (index === 0 || groups[index - 1].kind !== 'sample');
         const atHalf = group.kind === 'fit' && group.items.every(item => (item[3] || []).includes('minimum'));   // (all its texts are at half size: no Shrink button, this instead)
         return (firstSample ? '<p class="editor-check-heading">' + escapeHtml(ui('editor.checkSamplesHeading')) + '</p>' : '') +
-          '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + '</p>' +
+          '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml((group.scene.getAttribute('data-title') || '').trim() || group.scene.getAttribute('data-name')) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + (group.kind === 'route' && group.items.length > 1 ? '<ul class="editor-check-lines">' + group.items.map(item => '<li>' + escapeHtml(item[5]) + '</li>').join('') + '</ul>' : '') +'</p>' +
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(this.countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
@@ -39613,9 +39621,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setTimeout(waitForPresenter, CONFIG.audience.snapshotWaitMs);
     // a presenter that was reloaded has forgotten this window: while nothing comes from it, this window says it is here
     // every few seconds, and the presenter links it again (no touching this window)
+    let lastPresenceAt = -Infinity;
     setInterval(() => {
-      if (performance.now() - sync.lastFromPresenterAt > CONFIG.audience.presenceEveryMs) sendToPeer('presence');
-    }, CONFIG.audience.presenceEveryMs);
+      const now = performance.now();
+      if (now - sync.lastFromPresenterAt <= CONFIG.audience.presenceEveryMs || now - lastPresenceAt < CONFIG.audience.presenceEveryMs - 100) return;   // (linked: the presenter's pings come every second)
+      lastPresenceAt = now;
+      sendToPeer('presence');
+    }, CONFIG.audience.presenceCheckMs);
   }
 
   /** No snapshot in time: with no presenter window behind it the slides show; with one (slow, or reloading) the screen
