@@ -18213,7 +18213,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pointerTools.endZoom();                                  // both windows do this themselves (no message)
     paceTracker.onSlideChange(state.currentIndex, index);   // book the time spent on the slide we leave
     presenterTimer.onSlideChange(index);
-    presenterTimer.onSlideChange(index);
     logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)
     clearSlideTimeouts();
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
@@ -19212,7 +19211,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-checks button')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-checks button, .review-bar button, .review-pin')) return;
     // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return;
     if (textEditor.isTyping()) {
@@ -19258,7 +19257,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       updatePresenterView();
       return;
     }
-    if (event.shiftKey && event.key === 'H' && !sync.isAudience) {   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
+    if (event.shiftKey && event.key === 'H' && !sync.isAudience && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
       event.preventDefault();
       if (!event.repeat) holdAudience();
       return;
@@ -19392,7 +19391,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.waitingForFirstAdvance = false;
       this.paused = false;
       this.startedAt = Date.now();
-      paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
       paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
       logPresenterEvent('timer', 'resume');   // (the presenter view's log, round 23A)
       this.render();
@@ -20507,7 +20505,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (settingsPanel.isOpen()) settingsPanel.renderRealized();
     checkRow.render(panel);
     qaPreview.render();   // the way back after Show to audience (section 11b)
-    qaPreview.render();   // the way back after Show to audience (section 11b)
     presenterLog.render();   // (round 23A)
   }
 
@@ -21316,7 +21313,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     onAnswer(payload) {
       this.lastAnswerAt = performance.now();
-      this.answer = payload;
       this.answer = payload;
       audienceHold.onAnswer(payload);   // (round 23A)
       // the same slide, click and black screen as here (an older audience window sends no click or black screen)
@@ -29302,8 +29298,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const row = document.createElement('li');
       row.className = 'capedit-row';
       row.innerHTML = '<b class="capedit-number"></b>' +
-        '<label class="capedit-time"><span data-t="start"></span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-field="start"></label>' +
-        '<label class="capedit-time"><span data-t="end"></span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-field="end"></label>' +
+        '<label class="capedit-time"><span data-t="start"></span><input type="text" inputmode="text" autocomplete="off" spellcheck="false" data-field="start"></label>' +
+        '<label class="capedit-time"><span data-t="end"></span><input type="text" inputmode="text" autocomplete="off" spellcheck="false" data-field="end"></label>' +
         '<label class="capedit-words"><span data-t="words"></span><textarea rows="2" maxlength="' + mediaCaptions.MAX_CHARS + '" data-field="text"></textarea></label>' +
         '<div class="capedit-actions"><button type="button" data-cap="play"></button><button type="button" data-cap="delete"></button></div>' +
         '<p class="capedit-error" role="alert" hidden></p>';
@@ -29969,7 +29965,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const text = comment && typeof comment.text === 'string' ? comment.text.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
         const scene = comment ? byName.get(comment.slide) : null;
         if (!text || !scene) return;
-        const id = /^[\w-]{1,60}$/.test(String(comment.id)) ? String(comment.id) : 'h' + this.codeOf(name + '|' + comment.slide + '|' + text);
+        const id = typeof comment.id === 'string' && /^[\w-]{1,60}$/.test(comment.id) ? comment.id : 'h' + this.codeOf(name + '|' + comment.slide + '|' + text);
         if (seen.has(id)) return;
         seen.add(id);
         fresh.push({ id, scene, comment, text });
@@ -31736,7 +31732,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (list && this.scene.contains(list)) html += '<h4 data-ui="editor.sectionList"></h4>' + field('editor.bullets', '<select data-element-field="bullets"' + disabled + '>' +
         LIST_BULLETS.map(value => option(value, ui('editor.bullets_' + (value || 'square')), list.getAttribute('data-bullets') || '')).join('') + '</select>', ui('editor.bulletsNote'));
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
-      const moreHtml = '<h4 data-ui="editor.sectionMore"></h4>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="1000" data-element-field="authorNote"' + disabled + ' placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
+      const moreHtml = '<h4 data-ui="editor.sectionMore"></h4>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote"' + disabled + ' placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
       html += editorTools.styleSectionHtml(element, disabled);
       // how it appears
       html += '<h4 data-ui="editor.sectionAppear"></h4>' +
@@ -31934,7 +31930,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           time.textContent = String(minutes).padStart(2, '0') + ':00';
         },
         goto: () => { if (value) element.setAttribute('data-goto', value); else element.removeAttribute('data-goto'); },
-        authorNote: () => { const text = String(value).trim().slice(0, 1000); if (text) element.setAttribute('data-editor-note', text); else element.removeAttribute('data-editor-note'); },   // (editor only)
+        authorNote: () => { const text = String(value).trim().slice(0, 20000); if (text) element.setAttribute('data-editor-note', text); else element.removeAttribute('data-editor-note'); },   // (editor only)
         linkSlide: () => { if (value) { element.setAttribute('data-goto', value); element.removeAttribute('data-href'); } else { element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back'); } },
         linkUrl: () => {   // a web address (or mail) instead of a slide (checked above: never javascript: and the like)
           if (!linkAddress) { element.removeAttribute('data-href'); return; }
@@ -45158,6 +45154,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const x = Math.round((event.clientX - box.left) / box.width * 1000) / 10, y = Math.round((event.clientY - box.top) / box.height * 1000) / 10;
       if (x < 0 || x > 100 || y < 0 || y > 100) return;
       this.placing = { x, y, target: this.describe(scene, event.target) };
+      event.stopPropagation();   // (pinning on a link, agenda item or quiz answer must not also press it)
+      stage.addEventListener('click', click => { click.stopPropagation(); click.preventDefault(); }, { capture: true, once: true });
       this.refresh();
     },
     onPanelKey(event) {
