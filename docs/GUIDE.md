@@ -33,7 +33,7 @@ Keep the original safe. **Make a copy of the file for each talk** and work in th
 | E | Editor |
 | Esc | End spotlight and zoom; close the presenter view |
 
-A presenter clicker works as it is: its Next and Back buttons move through the talk.
+A presenter clicker works as it is: its Next and Back buttons move through the talk. If yours sends other keys, use **Settings › Set up a clicker** (section 6).
 
 Back always shows the earlier slide **finished**, so no animation replays.
 
@@ -254,6 +254,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view.
 | Talk version | The version of the talk to present (made in the editor, below): Next, the counter, the chapter bar, the times and the print follow it |
 | Time per slide | Type `1:30` or `90`. The total shows under the list |
 | Spotlight | Circle size and darkness |
+| Clicker | **Set up a clicker**: press the remote's Next, Back and Black screen buttons once each; the keys are kept in this browser and used by the presenter and audience windows. **Test the buttons** shows which command each press triggers (nothing else happens meanwhile); **Reset to defaults** goes back to the standard keys |
 | Save a copy with these settings | A new file with your theme, times and texts written into it |
 
 | Light | High contrast |

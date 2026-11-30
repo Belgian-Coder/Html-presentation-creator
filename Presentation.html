@@ -3307,6 +3307,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .estimate-list .realized-time.is-over-time { color: var(--color-rose); }
 .settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+/* ==== Clicker set-up (Settings › Set up a clicker, js 9 clicker; round 17B) ==== */
+.clicker-keys { display: grid; gap: 4px; margin: 0 0 8px; }
+.clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; }
+.clicker-row.is-asked { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.clicker-keys-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.clicker-keys-list kbd { padding: 1px 7px; border: 1px solid var(--color-line); border-radius: 6px; font-family: var(--font-mono); font-size: .85rem; background: var(--color-surface); }
+.clicker-row small { color: var(--color-text-muted); }
+.clicker-status { color: var(--color-text); font-weight: 600; }
 /* ==== Rehearsals (Settings › Rehearsals and the editor's Rehearsals…, js 10 rehearsals): per slide the plan and the last runs as small bars ==== */
 .rehearsal-view { display: grid; gap: 10px; min-width: 0; }
 .rehearsal-view p { margin: 0; }
@@ -6892,6 +6900,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
       <section>
+        <h3 data-ui="settings.clickerHeading"></h3>
+        <p class="settings-note" data-ui="settings.clickerNote"></p>
+        <div class="clicker-keys" id="clickerKeys"></div>
+        <div class="settings-actions">
+          <button id="btnClickerSetup" data-ui="settings.clickerSetup"></button>
+          <button id="btnClickerTest" data-ui="settings.clickerTest"></button>
+          <button id="btnClickerReset" data-ui="settings.clickerReset"></button>
+        </div>
+        <div class="settings-actions" id="clickerLearnButtons" hidden>
+          <button id="btnClickerSkip" data-ui="clicker.skip"></button>
+          <button id="btnClickerCancel" data-ui="clicker.cancel"></button>
+        </div>
+        <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section>
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
@@ -9430,6 +9453,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fit.applied": "\"{name}\": {count} slides, {time}.",
   "fit.historyMarks": "Chapters that can be left out",
   "fit.historyApply": "Fit the talk to its time slot",
+  "settings.clickerHeading": "Clicker",
+  "settings.clickerNote": "Press the buttons of your remote once each, so this deck knows which keys it sends. Kept in this browser; both windows use it.",
+  "settings.clickerSetup": "Set up a clicker",
+  "settings.clickerTest": "Test the buttons",
+  "settings.clickerReset": "Reset to defaults",
+  "clicker.skip": "Skip this button",
+  "clicker.cancel": "Stop",
+  "clicker.stopTest": "Stop testing",
+  "clicker.name.next": "Next",
+  "clicker.name.back": "Back",
+  "clicker.name.blank": "Black screen",
+  "clicker.press": "Press the {action} button on your clicker ({number} of {count}).",
+  "clicker.got": "{action} is {key}.",
+  "clicker.done": "Done. Use Test the buttons to check them.",
+  "clicker.testing": "Press any button: it shows which command it triggers. Nothing else happens meanwhile.",
+  "clicker.testResult": "{key}: {action}",
+  "clicker.testNothing": "{key}: no command",
+  "clicker.taken": "{key} already does \"{action}\". Press another button.",
+  "clicker.noModifiers": "Keys held with Ctrl, Alt or Cmd are not used by clickers. Press the button on its own.",
+  "clicker.resetDone": "Back to the standard keys.",
+  "clicker.fromSetup": "from the set-up (standard keys work too)",
+  "clicker.default": "standard keys",
+  "clicker.notSaved": "(This browser did not allow saving: it holds until this page closes.)",
   "media.missingFlag": "Missing: the slides name this file, but it is not in the presentation",
   "media.missingNote": "Missing files (named on the slides, not in the presentation): {count}. Relink… chooses a file for all the places that name it.",
   "media.relink": "Relink…",
@@ -17947,7 +17993,155 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
   };
-  const isKey = (event, action) => KEYS[action].includes(event.key);
+  const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
+
+  /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
+     A remote sends whatever keys it was made with. Here the person presses its Next, Back and Black screen buttons once
+     each; the keys are kept in this browser (localStorage, one answer for every deck) and used by KEYS in both windows
+     (the other window hears of a change through the storage event). A test mode shows which command a press triggers;
+     Reset goes back to the keys above. While it listens (a capture handler on the window) no press reaches the talk. */
+  const clicker = {
+    ACTIONS: ['next', 'back', 'blank'],
+    STORE: 'html-presentation.clicker',
+    SPECIAL_NAMES: { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫' },
+    defaults: {},     // the key lists as written in KEYS, to start again from
+    learned: {},      // action -> its keys from the set-up
+    mode: '',         // '' (not listening), 'learn' or 'test'
+    step: 0,          // the button asked for in 'learn' (index in ACTIONS)
+    status: '',       // the line under the buttons
+    saveFailed: false,
+
+    /** At start-up: remembers the keys as written, then applies what was learned. */
+    init() {
+      this.ACTIONS.forEach(action => { this.defaults[action] = KEYS[action].slice(); });
+      window.addEventListener('keydown', event => this.onKey(event), true);
+      window.addEventListener('keyup', event => this.onKey(event), true);
+      this.load();
+    },
+    /** The learned keys of this browser (checked: only lists of texts for the three actions). */
+    read() {
+      try {
+        const data = JSON.parse(localStorage.getItem(this.STORE) || 'null');
+        const result = {};
+        this.ACTIONS.forEach(action => { if (data && Array.isArray(data[action])) result[action] = data[action].filter(key => typeof key === 'string' && key).slice(0, 4); });
+        return result;
+      } catch (e) { return this.saveFailed ? this.learned : {}; }   // (storage blocked: what was learned in this window stays)
+    },
+    load() { this.learned = this.read(); this.apply(); },
+    save() {
+      this.saveFailed = false;
+      try {
+        if (Object.keys(this.learned).some(action => this.learned[action].length)) localStorage.setItem(this.STORE, JSON.stringify(this.learned)); else localStorage.removeItem(this.STORE);
+      } catch (e) { this.saveFailed = true; }
+    },
+    /** KEYS = the written keys plus the learned ones; a learned key leaves the other two actions. */
+    apply() {
+      this.ACTIONS.forEach(action => { KEYS[action] = this.defaults[action].slice(); });
+      this.ACTIONS.forEach(action => (this.learned[action] || []).forEach(key => {
+        this.ACTIONS.forEach(other => { if (other !== action) KEYS[other] = KEYS[other].filter(known => known !== key); });
+        if (!KEYS[action].includes(key)) KEYS[action].push(key);
+      }));
+      if (hasPresenterView()) presenterView.refreshKeys();
+      if (settingsPanel.isOpen()) this.render();
+    },
+    /** The key of a press, as kept: its name, or its code when the remote sends no name. */
+    nameOf(event) { return event.key && event.key !== 'Unidentified' && event.key !== 'Dead' ? event.key : 'code:' + event.code; },
+    /** A key as people read it ("PgDn", "Space", "KeyX"). */
+    labelOf(key) { return this.SPECIAL_NAMES[key] || (key.startsWith('code:') ? key.slice(5) : (key.length === 1 ? key.toUpperCase() : key)); },
+    /** What a press does: the interface texts of the commands that use it ("Next", "Black screen", "Spotlight"), or []. */
+    commandsOf(event) {
+      return Object.keys(KEYS).filter(action => isKey(event, action)).map(action => (this.ACTIONS.includes(action) ? ui('clicker.name.' + action) : ui('keys.' + action)));
+    },
+    /** The name of a button asked for. */
+    nameOfAction(action) { return ui('clicker.name.' + action); },
+
+    /** Set up: asks for Next, then Back, then Black screen. */
+    start() {
+      this.mode = 'learn';
+      this.step = 0;
+      this.ask();
+    },
+    ask() {
+      this.status = ui('clicker.press', { action: this.nameOfAction(this.ACTIONS[this.step]), number: this.step + 1, count: this.ACTIONS.length });
+      this.render();
+    },
+    /** Skip this button (keeps what it had), or Cancel (stops; what was learned stays). */
+    skip() { this.step++; this.step < this.ACTIONS.length ? this.ask() : this.finish(); },
+    cancel() { this.mode = ''; this.status = ''; this.render(); },
+    finish() {
+      this.mode = '';
+      this.status = ui('clicker.done');
+      this.render();
+    },
+    /** Test: shows which command each press triggers; nothing reaches the talk. */
+    toggleTest() {
+      this.mode = this.mode === 'test' ? '' : 'test';
+      this.status = this.mode === 'test' ? ui('clicker.testing') : '';
+      this.render();
+    },
+    reset() {
+      this.learned = {};
+      this.mode = '';
+      this.save();
+      this.apply();
+      this.status = ui('clicker.resetDone');
+      this.render();
+    },
+    /** The capture handler: while listening, a press is learned or shown and goes no further. */
+    onKey(event) {
+      if (!this.mode) return;
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead'].includes(event.key)) return;   // (these do nothing alone: left to the page)
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type !== 'keydown' || event.repeat) return;
+      if (event.ctrlKey || event.altKey || event.metaKey) { this.status = ui('clicker.noModifiers'); this.render(); return; }
+      const key = this.nameOf(event), label = this.labelOf(key);
+      if (this.mode === 'test') {
+        const commands = this.commandsOf(event);
+        this.status = commands.length ? ui('clicker.testResult', { key: label, action: commands.join(', ') }) : ui('clicker.testNothing', { key: label });
+        this.render();
+        return;
+      }
+      const action = this.ACTIONS[this.step];
+      const owner = Object.keys(KEYS).find(other => !this.ACTIONS.includes(other) && isKey(event, other));   // (a key of another command is not taken from it)
+      if (owner) { this.status = ui('clicker.taken', { key: label, action: ui('keys.' + owner) }); this.render(); return; }
+      this.ACTIONS.forEach(other => { if (other !== action && this.learned[other]) this.learned[other] = this.learned[other].filter(known => known !== key); });
+      this.learned[action] = [key];
+      this.save();
+      this.apply();
+      this.step++;
+      if (this.step < this.ACTIONS.length) { this.status = ui('clicker.got', { key: label, action: this.nameOfAction(action) }) + ' ' + ui('clicker.press', { action: this.nameOfAction(this.ACTIONS[this.step]), number: this.step + 1, count: this.ACTIONS.length }); this.render(); }
+      else { this.status = ui('clicker.got', { key: label, action: this.nameOfAction(action) }) + ' ' + ui('clicker.done'); this.mode = ''; this.render(); }
+    },
+
+    /** Wires the buttons of the Settings section (once). */
+    setUp() {
+      byId('btnClickerSetup').addEventListener('click', () => this.start());
+      byId('btnClickerTest').addEventListener('click', () => this.toggleTest());
+      byId('btnClickerSkip').addEventListener('click', () => this.skip());
+      byId('btnClickerCancel').addEventListener('click', () => this.cancel());
+      byId('btnClickerReset').addEventListener('click', () => this.reset());
+    },
+    /** Draws the Settings section: the keys now, the buttons that fit the mode, the status line. */
+    render() {
+      const rows = this.ACTIONS.map(action => {
+        const own = this.learned[action] || [];
+        const keys = own.length ? own : this.defaults[action].slice(0, 3);
+        return '<div class="clicker-row' + (this.mode === 'learn' && this.ACTIONS[this.step] === action ? ' is-asked' : '') + '"><span>' + escapeHtml(this.nameOfAction(action)) + '</span><span class="clicker-keys-list">' +
+          [...new Set(keys.map(key => this.labelOf(key)))].map(label => '<kbd>' + escapeHtml(label) + '</kbd>').join('') + '</span><small>' + escapeHtml(ui(own.length ? 'clicker.fromSetup' : 'clicker.default')) + '</small></div>';
+      }).join('');
+      byId('clickerKeys').innerHTML = rows;
+      const listening = this.mode !== '';
+      byId('btnClickerSetup').disabled = listening;
+      byId('btnClickerTest').textContent = ui(this.mode === 'test' ? 'clicker.stopTest' : 'settings.clickerTest');
+      byId('btnClickerTest').disabled = this.mode === 'learn';
+      byId('btnClickerReset').disabled = listening || !Object.keys(this.learned).some(action => this.learned[action].length);
+      byId('clickerLearnButtons').hidden = this.mode !== 'learn';
+      const status = byId('clickerStatus');
+      status.textContent = this.status + (this.saveFailed ? ' ' + ui('clicker.notSaved') : '');
+      status.hidden = !status.textContent;
+    },
+  };
 
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
@@ -19515,6 +19709,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     routeChanged: reorderChapterList,
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
+    refreshKeys: () => { if (presenter.panel) presenter.panel.querySelector('.presenter-keys').innerHTML = keyListHtml(); },   // the key list after a clicker set-up (round 17B)
     printCuesFromAddress: address => cueSheet.fromAddress(address),
     printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
     cueOptions: () => cueSheet.saved(),
@@ -19575,7 +19770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
     const rows = KEY_HELP.filter(action => action !== 'editor' || hasEditor()).map(action => {   // a copy without the editor: no E row
       // "l" and "L" show as one key; letters in capitals
-      const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key)))];
+      const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key.replace(/^code:/, ''))))];
       return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
     });
     rows.push('<div><span>' + escapeHtml(ui('keys.wheel')) + '</span><span class="keys-list"><kbd>' + escapeHtml(ui('keys.mouseWheel')) + '</kbd></span></div>');
@@ -20772,6 +20967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         location.href = url.href;
       });
 
+      clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
@@ -20906,6 +21102,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderSource();
       this.renderSpotlight();
       this.renderBoothAndCaptions();
+      clicker.render();
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
     },
@@ -21117,6 +21314,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A setting changed in the other window (or another tab with this file). */
   function handleStorageChange(event) {
     if (event.key) storage.forget(event.key);
+    if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker (round 17B)
     const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
@@ -40963,6 +41161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     themeLibrary.load();
     colorSettings.init();          // theme and saved colours first, so the first paint already uses them
     timePlan.load();
+    clicker.init();                // the keys of this browser's clicker set-up (round 17B)
     settingsPanel.build();
     window.addEventListener('storage', handleStorageChange);
     setUpAutoHide();
