@@ -254,7 +254,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view.
 |---|---|
 | ![Light theme](theme-light.png) | ![High contrast theme](theme-high-contrast.png) |
 
-**Projector check** shows your slides as a washed-out projector does: lower contrast, greyer blacks, a little blur as seen from the back of the room, and the edges a projector may cut off (texts there get a red outline). Step through the slides with the arrow keys; each gets a readability score from the same measures as *Check my slides*, worked out again when you switch an option off. A text counts as near the edge by its words, not by its box. It is only a preview: nothing is saved.
+**Projector check** shows your slides as a washed-out projector does: lower contrast, greyer blacks, a little blur as seen from the back of the room, and the edges a projector may cut off (texts there get a red outline). Step through the slides with the arrow keys; each gets a *size and contrast* score from the same measures as *Check my slides* (only the washed-out option changes it; the blur and the edge marks change the preview and the edge count, not the score). A text counts as near the edge by its words, not by its box. It is only a preview: nothing is saved.
 
 **Export and import** are at the bottom of the panel.
 

@@ -655,9 +655,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .is-dimmed.is-dimmed { transition: opacity .5s var(--ease-out), filter .5s var(--ease-out); }
 .scene.has-focus .is-dimmed { opacity: calc(.38 * var(--element-opacity, 1)) !important; filter: saturate(.6) var(--image-look, ) var(--element-shadow, ) !important; }
 .still-slide .is-dimmed { filter: var(--image-look, ) var(--element-shadow, ) !important; }
-/* a quiz (.quiz-answers): after the reveal the other answers stay readable (only a little fainter) and the right one keeps
-   its ✓ Correct label (hidden until its click; still copies and the editor show it, so it can be typed over) */
-.scene.has-focus .quiz-answers .is-dimmed { opacity: calc(.8 * var(--element-opacity, 1)) !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
+/* a quiz (.quiz-answers): after the reveal the other answers keep their full strength (no fading, so their words stay as readable
+   in every theme) and the result is marked only on the right one: its ✓ Correct badge, an accent border and a surface tint
+   (the label is hidden until its click; still copies and the editor show it, so it can be typed over) */
+.scene.has-focus .quiz-answers .is-dimmed { opacity: var(--element-opacity, 1) !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
+.scene .quiz-answers [data-reveal-step][data-reveal-effect="highlight"] { transition: color var(--duration-medium) var(--ease-out), background-color var(--duration-medium) var(--ease-out), border-color var(--duration-medium) var(--ease-out); }
+.scene .quiz-answers [data-reveal-step].is-revealed { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
 .quiz-answers .quiz-correct { justify-self: start; padding: 4px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); border: 2px solid var(--color-accent); }
 .scene .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden; }
@@ -7970,7 +7973,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "qa.backTooltip": "Both windows go back to that slide and click",
   "qa.forget": "Forget the way back",
   "settings.projectorHeading": "Projector check",
-  "settings.projectorNote": "See your slides as a washed-out projector shows them, with a readability score per slide and the edges a projector may cut off. Only a preview: nothing is changed or saved.",
+  "settings.projectorNote": "See your slides as a washed-out projector shows them, with a size-and-contrast score per slide and the edges a projector may cut off. Only a preview: nothing is changed or saved.",
   "settings.projectorCheck": "Open projector check",
   "projector.title": "Projector check",
   "projector.note": "Simulated · nothing is saved",
@@ -7978,9 +7981,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "projector.previous": "Previous slide (←)",
   "projector.next": "Next slide (→)",
   "projector.washed": "Washed-out projector",
-  "projector.blur": "Back of the room",
-  "projector.edges": "Edges that may be cut off",
-  "projector.score": "Readability {score}",
+  "projector.blur": "Back of the room (preview only)",
+  "projector.edges": "Edges that may be cut off (marked, not scored)",
+  "projector.score": "Size and contrast {score}",
+  "projector.scoreHint": "The score counts text size and contrast (with the washed-out projector when it is on). Blur and the edges change the preview and the edge count, not the score.",
   "projector.verdict_good": "reads well",
   "projector.verdict_fair": "hard at the back",
   "projector.verdict_poor": "hard to read",
@@ -11354,6 +11358,56 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Click items and assistive technology: what the cue hides, nobody reads or tabs to ----
+     A click item that is invisible (opacity 0) before its click, or after the click when it fades or leaves, is also
+     taken out of the accessibility tree and the Tab order: `inert` plus aria-hidden="true", derived from the cue state
+     (is-revealed, as a click, Back, Q&A or a resync sets it) by one observer, so every way of changing the cue is covered.
+     Emphasis effects (highlight, strike, underline, shake, pulse, jump, circled, glow, tick) are visible before their
+     click and stay readable. data-cue-hidden remembers what was added ("inert", or "inert aria") so it is taken off
+     again exactly, and never reaches a saved file or a still copy (cleanCopy, makeStillCopy). */
+  const cueAccess = {
+    observer: null,
+    /** Whether the cue state of this click item hides it from the eye right now. */
+    hides(element) {
+      if (!element.hasAttribute('data-reveal-step')) return false;
+      if (!element.classList.contains('is-revealed')) return !element.matches(SHOWN_BEFORE_CLICK);   // not clicked yet: hidden, unless it is there before its click
+      return element.matches('[data-reveal-effect="leave"], [data-reveal-effect="fade-out"]');   // clicked: these two go away
+    },
+    /** Sets or clears the marks on one click item to match its cue state. */
+    apply(element) {
+      const hide = this.hides(element), mark = element.getAttribute('data-cue-hidden');
+      if (hide && mark === null) {
+        const aria = !element.hasAttribute('aria-hidden');
+        element.inert = true;
+        if (aria) element.setAttribute('aria-hidden', 'true');
+        element.setAttribute('data-cue-hidden', aria ? 'inert aria' : 'inert');
+      } else if (!hide && mark !== null) {
+        element.inert = false;
+        if (mark.includes('aria')) element.removeAttribute('aria-hidden');
+        element.removeAttribute('data-cue-hidden');
+      }
+    },
+    /** Every click item inside `root` (a slide). */
+    syncAll(root) { root.querySelectorAll('[data-reveal-step]').forEach(element => this.apply(element)); },
+    /** Takes the marks off a copy of a slide (a saved file, a still copy): its own state is set by whoever shows it. */
+    strip(copy) {
+      copy.querySelectorAll('[data-cue-hidden]').forEach(element => {
+        element.removeAttribute('inert');
+        if (element.getAttribute('data-cue-hidden').includes('aria')) element.removeAttribute('aria-hidden');
+        element.removeAttribute('data-cue-hidden');
+      });
+    },
+    /** Marks every slide now, then follows the cue: a class change on a click item, a slide added to the stage. */
+    start() {
+      this.syncAll(stage);
+      this.observer = new MutationObserver(records => records.forEach(record => {
+        if (record.type === 'attributes') { if (record.target.hasAttribute && record.target.hasAttribute('data-reveal-step')) this.apply(record.target); }
+        else record.addedNodes.forEach(node => { if (node.nodeType === Node.ELEMENT_NODE) { this.apply(node); this.syncAll(node); } });   // (a slide, or a click item, added while it runs)
+      }));
+      this.observer.observe(stage, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+    },
+  };
+
   /** Dim the rest on this click (data-focus on a click item): while its click is the newest one, everything else on the
       slide dims (.is-dimmed on the other branches from the item up to the slide; the CSS dims them only while the slide
       has .has-focus, so they brighten again smoothly on the next click; the marks go once that is done). Click items not
@@ -11391,7 +11445,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // measured once it is in its place: after its click effect has moved it in, or after Zoom in on this click has glided there
     // (opener: the click item that brings it on, itself or one it sits in)
     const wait = opener.hasAttribute('data-zoom-in') ? CONFIG.stepZoomMs : CONFIG.confetti.settleMs;
-    setTimeout(() => runSafely('confetti', () => { if (shownByItsClicks(element)) burstConfettiNow(element); }), wait);
+    const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * 1.3);   // (a check waits for the burst and its fall)
+    setTimeout(() => { slideDecoration.release(planned); runSafely('confetti', () => { if (shownByItsClicks(element)) burstConfettiNow(element); }); }, wait);
   }
   /** 🎉 for elements that come in with the slide (data-confetti, no click of their own): once each has risen in, at the
       slide's pace (its place in the order, the time between items, the wait before the first). Not when the slide is
@@ -11402,7 +11457,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const cssMs = name => { const value = getComputedStyle(element).getPropertyValue(name).trim(); return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
       const stagger = cssMs('--reveal-stagger'), enter = cssMs('--scene-enter-delay');
       const wait = revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : 130) + (Number.isFinite(enter) ? enter : 300) + CONFIG.confetti.withSlideMs;
-      slideTimeout(() => { if (scene.classList.contains('is-active') && scene.classList.contains('is-visible')) burstConfettiNow(element); }, wait);   // (cleared when the slide changes: no burst from an earlier visit)
+      const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * 1.3);
+      slideTimeout(() => { slideDecoration.release(planned); if (scene.classList.contains('is-active') && scene.classList.contains('is-visible')) burstConfettiNow(element); }, wait);   // (cleared when the slide changes: no burst from an earlier visit)
     });
   }
   function burstConfettiNow(element) {
@@ -11416,6 +11472,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     layer.className = 'confetti-layer' + (glyphs ? ' is-glyphs' : '');
     layer.setAttribute('aria-hidden', 'true');
     stageBox.appendChild(layer);
+    slideDecoration.track(CONFIG.confetti.durationMs * 1.3, layer);   // (until the layer is gone)
     const colours = ['--color-accent', '--color-teal', '--color-rose', '--color-violet', '--color-text'];
     for (let index = 0; index < CONFIG.confetti.pieces; index++) {
       const piece = document.createElement('span');
@@ -11763,6 +11820,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
     clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
     return parseFloat(clean) || 0;
+  }
+
+  /** A number written in an effect's text, the way the live effects read it (first number, never below 0); the reading version reads it the same way. */
+  function effectNumber(text) { return Math.max(0, parseWrittenNumber(text).value); }
+  /** The vote count written in a poll row (a whole number, never below 0). */
+  function pollVotes(text) { return Math.max(0, Math.round(parseWrittenNumber(text).value)); }
+  /** The figures of a poll from its vote counts: share of all votes (0 to 1, bar and label alike), whole percent, and which rows win. */
+  function pollFigures(counts) {
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const best = Math.max(0, ...counts);
+    return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
 
   function drawChart(figure) {
@@ -12490,7 +12558,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Settled: has the shown slide stopped moving? (for checking tools: render_check waits for it before its picture) ----
      window.__deckSettled() is true when no finite animation or transition runs on the shown slide (endless ones do not
-     count), every number has counted up, no effect still plays and the slide's own script is not busy. An effect tells
+     count), every number has counted up, no effect still plays, no decoration beside the slide (confetti, slideDecoration)
+     is planned or on screen for this visit and the slide's own script is not busy. An effect tells
      with its settled(el) when it has one; otherwise it is still playing while its el._fx has a frame loop (raf), a spin,
      a message on its way (pending) or a run (running). window.__deckBusy() is true when the slide's own script still
      plays and takes the next Next (the flow): a check presses Next there, as a presenter would. */
@@ -12499,6 +12568,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const behaviour = scene && behaviourOf(scene);
     return !!(behaviour && typeof behaviour.busy === 'function' && runSafely(slideLabel(scene, 'busy'), () => behaviour.busy(scene), false));
   }
+  /** Decoration that lives beside the slide, not in it (the confetti layer on the stage), tracked per slide visit for
+      deckSettled. Policy: a burst that is planned (pending) or on screen (a layer) counts as moving until it has run its
+      course, but never longer than CAP_MS past its own length (a stuck one cannot hold a check up); a decoration that
+      loops without end (continuous: true) never counts, like an endless animation in the slide; a new visit of the
+      slide (enterScene) forgets what the earlier one planned. */
+  const slideDecoration = {
+    CAP_MS: 4000,
+    visit: 0,
+    entries: new Set(),   // { visit, until, layer }
+    /** A slide comes on: what an earlier visit planned no longer counts. */
+    newVisit() { this.visit++; this.entries.clear(); },
+    /** Something is planned or shown for `ms` (a burst waiting for its moment, or a layer on screen); returns its entry. */
+    track(ms, layer, continuous) {
+      if (continuous) return null;
+      const entry = { visit: this.visit, until: performance.now() + ms + this.CAP_MS, layer: layer || null };
+      this.entries.add(entry);
+      return entry;
+    },
+    /** It has started, or it was cancelled: no longer waited for. */
+    release(entry) { if (entry) this.entries.delete(entry); },
+    /** True while a decoration of this visit is planned or still on screen (and inside its cap). */
+    busy() {
+      const now = performance.now();
+      let busy = false;
+      this.entries.forEach(entry => {
+        if (entry.visit !== this.visit || now > entry.until || (entry.layer && !entry.layer.isConnected)) this.entries.delete(entry);
+        else busy = true;
+      });
+      return busy;
+    },
+  };
   /** True when this effect element has finished playing (see above). */
   function effectSettled(effect, element) {
     if (typeof effect.settled === 'function') return runSafely('effect ' + effect.name + ' (settled)', () => effect.settled(element), true) !== false;
@@ -12509,7 +12609,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function deckSettled() {
     const scene = currentScene();
     if (!scene) return true;
-    if (deckBusy()) return false;
+    if (deckBusy() || slideDecoration.busy()) return false;   // (a slide script still plays, or decoration beside the slide: confetti)
     // (a slow drift that ends more than SLOW_DRIFT_MS after it starts, such as a picture's slow zoom or a mock page that
     // scrolls slowly, is the slide as people see it: not counted)
     const moving = document.getAnimations().some(animation => animation.playState === 'running' && animation.effect && animation.effect.target &&
@@ -15408,7 +15508,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selector: '.fx-poll',
     adjust: {
       /** The vote count written in the row. */
-      read(el) { const node = el.querySelector('.poll-votes'); return Math.max(0, Math.round(parseWrittenNumber(node && node.textContent).value)); },
+      read(el) { const node = el.querySelector('.poll-votes'); return pollVotes(node && node.textContent); },
       /** Writes a new vote count; the other rows of the poll are refreshed (percent, bar length, winner). */
       write(el, value) {
         const node = el.querySelector('.poll-votes');
@@ -15440,19 +15540,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Sets bar length, percent and winner of every row of the poll that is built. */
     refreshRows(el) {
       const rows = this.rowsOf(el);
-      const counts = rows.map(row => this.votes(row));
-      const total = counts.reduce((sum, count) => sum + count, 0);
-      const best = Math.max(0, ...counts);
+      const figures = pollFigures(rows.map(row => this.votes(row)));   // (bar length and label share one basis: the share of all votes)
       rows.forEach((row, i) => {
         const track = row.querySelector(':scope > .poll-track');
         const percent = row.querySelector(':scope > .poll-percent');
         if (!track || !percent) return;
-        track.style.setProperty('--w', best ? String(counts[i] / best) : '0');
+        track.style.setProperty('--w', String(figures.shares[i]));
         track.style.setProperty('--i', String(i));
         percent.style.setProperty('--i', String(i));
-        percent.textContent = (total ? Math.round(counts[i] / total * 100) : 0) + '%';
-        track.classList.toggle('is-winner', best > 0 && counts[i] === best);   // the mark sits on a run-time part, never on the authored row
-        percent.classList.toggle('is-winner', best > 0 && counts[i] === best);
+        percent.textContent = figures.percents[i] + '%';
+        track.classList.toggle('is-winner', figures.winners[i]);   // the mark sits on a run-time part, never on the authored row
+        percent.classList.toggle('is-winner', figures.winners[i]);
       });
     },
     enter(el, scene, info) {
@@ -16871,6 +16969,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       or sounds again; the slide's own hooks get one enter and one step (as after Back). */
   function enterScene(scene, showEndState, restoring) {
     const seenBefore = !!showEndState || !!restoring;
+    slideDecoration.newVisit();   // (what an earlier visit planned beside the slide no longer counts for __deckSettled)
     animateCountUps(scene, seenBefore);
     runSafely('confetti', () => celebrateWithSlide(scene, seenBefore));   // 🎉 for what comes in with the slide (section 6)
     revealStepsBehaviour.showingEnd = !!showEndState;   // (its click items' numbers show their end too, section 6)
@@ -18441,6 +18540,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     copy.querySelectorAll('.count-up').forEach(element => {   // the final number, also when it is still counting
       element.textContent = countUpText(element, parseFloat(element.dataset.to));
     });
+    cueAccess.strip(copy);   // (the copy is aria-hidden as a whole)
     copy.inert = true;
     copy.setAttribute('aria-hidden', 'true');
     const behaviour = behaviourOf(scenes[index]);
@@ -20408,7 +20508,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Projector check (Settings › Projector check): the slides as a washed-out projector shows them ----
      Lower contrast and raised blacks (a CSS filter on a still copy), a slight blur as seen from the back of the room,
-     and the edges a projector may cut off (overscan). With the editor in the file each slide gets a readability score
+     and the edges a projector may cut off (overscan). With the editor in the file each slide gets a size-and-contrast score
      from Check my slides' own contrast and size measures (editorTools.readingOf), worked out for the washed-out
      colours. Purely a preview: nothing is saved and nothing reaches the audience window. */
   const projectorCheck = {
@@ -20537,7 +20637,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       found.forEach(element => element.classList.add('is-at-projector-edge'));
       return found;
     },
-    /** Readability 0-100 from Check my slides' measures of each text (size, and contrast on the projector), and why. */
+    /** Size-and-contrast score 0-100 from Check my slides' measures of each text (size, and contrast on the projector), and why. */
     scoreOf(copy) {
       if (!hasEditor()) return null;
       const adjust = colour => this.options.washed ? this.projected(colour) : colour;   // (washed out off: the colours as they are)
@@ -20556,7 +20656,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return { score: Math.round(100 * total / weight), smallest: Math.round(smallest), lowest };
     },
-    /** "Readability 78 · hard at the back · smallest text 18 px · lowest contrast 2.9:1 · 1 text near the edge". */
+    /** "Size and contrast 78 · hard at the back · smallest text 18 px · lowest contrast 2.9:1 · 1 text near the edge". */
     renderScore(copy) {
       const box = this.element.querySelector('.projector-check-score');
       const atEdge = this.textsAtEdge(copy).length;
@@ -20574,6 +20674,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (atEdge) parts.push(escapeHtml(ui(atEdge === 1 ? 'projector.edgeOne' : 'projector.edgeMany', { count: atEdge })));
       box.innerHTML = parts.join(' · ');
+      box.title = ui('projector.scoreHint');   // (what the number counts: size and contrast only)
     },
     /** Keys while it is open: arrows and a remote's buttons step through the slides, Esc closes; nothing reaches the slides. */
     onKey(event) {
@@ -26560,6 +26661,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const copy = this.scene.cloneNode(true);
       copy.classList.remove('is-active');
       copy.removeAttribute('inert');
+      cueAccess.strip(copy);   // (click items out of the accessibility tree while presenting: not part of the slide)
       copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // canvas-only spans
       copy.querySelectorAll(':scope > .slide-footer').forEach(footer => footer.remove());   // the footer is written when the page opens
       copy.querySelectorAll('[contenteditable]').forEach(element => { element.removeAttribute('contenteditable'); element.removeAttribute('spellcheck'); });
@@ -39719,6 +39821,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (behaviour.init) runSafely('slide "' + name + '" (start-up)', () => behaviour.init());
     });
     customCode.start();            // your own scripts give their hooks (section 16b; ?safe=1: off)
+    cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     goToSlide(slideIndexFromHash());
     boothMode.setUp();             // ?booth=20 starts it at once
     reopenEditorAfterSave();
