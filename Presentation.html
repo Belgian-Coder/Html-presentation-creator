@@ -3600,6 +3600,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-stage [contenteditable="true"]:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-teal) 60%, transparent); }
 .editor-stage [contenteditable="true"]:focus { box-shadow: 0 0 0 2px var(--color-teal); }
 .editor-stage .agenda-item, .editor-stage video { pointer-events: auto; }
+.editor-stage .fx-kanban .fx-card { pointer-events: auto; }   /* (a card's words are typed in place: a click lands on the card, not on its lane) */
 .editor-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
 /* an effect on the canvas (18 drawEffectHints): a faint outline and a small label; the effect itself plays when presenting */
 .editor-fx-hint { position: absolute; box-sizing: border-box; border: calc(1.5px / var(--editor-scale, 1)) dashed color-mix(in srgb, var(--color-violet) 55%, transparent); border-radius: 8px; pointer-events: none; }
