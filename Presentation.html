@@ -3753,6 +3753,21 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-route-slide.is-drop-after { box-shadow: 0 3px 0 var(--color-teal); }
 .editor-route-grip { width: 1em; color: var(--color-text-muted); }
 .editor-route-heading { margin-top: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml; round 17B): the window's block under the versions ==== */
+.editor-fit { margin: 4px 0 0; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--color-line); border-radius: 10px; }
+.editor-fit legend { padding: 0 6px; font-weight: 600; }
+.editor-fit-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
+.editor-fit-head .editor-field { width: 110px; }
+.editor-fit-chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.editor-fit-chapters li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.editor-fit-chapters label { min-width: 0; }
+.editor-fit-chapters label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-fit-chapters small { flex: none; font-family: var(--font-mono); color: var(--color-text-muted); }
+.editor-fit-result { display: grid; gap: 6px; padding: 8px 10px; border-left: 3px solid var(--color-teal); background: var(--color-background); border-radius: 6px; }
+.editor-fit-total { margin: 0; font-family: var(--font-mono); }
+.editor-fit-total.is-over { color: var(--color-rose); }
+.editor-fit-cuts { margin: 0; padding-left: 18px; font-size: .9rem; }
+.editor-fit-result .editor-buttons { align-items: flex-end; }
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 /* Earlier versions › Compare with now (17 editorVersions.renderCompare): then | now per slide, matched by name */
@@ -9393,6 +9408,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cuesheet.time": "Time",
   "cuesheet.noClicks": "No clicks",
   "cuesheet.by": "by {time}",
+  "fit.title": "Fit to a time slot",
+  "fit.intro": "Say how many minutes you have. Mark the chapters that can be left out; Fit proposes which ones to leave out, from your rehearsal times if you have them, else the planned times. Nothing changes until you apply it.",
+  "fit.minutes": "Minutes",
+  "fit.useRehearsals": "Use my rehearsal times where I have them",
+  "fit.planned": "(planned {time})",
+  "fit.optionalNote": "Can be left out:",
+  "fit.propose": "Propose a version",
+  "fit.total": "From {from} to {to} (of {target})",
+  "fit.cut": "Leave out: {title} ({time})",
+  "fit.fitsAlready": "The whole talk already fits: nothing needs to be left out.",
+  "fit.nothingToCut": "Nothing is marked as one that can be left out.",
+  "fit.stillOver": "Still {time} too long with every optional chapter left out: mark more chapters that can be left out.",
+  "fit.changes": "Version \"{name}\" changes from {from} to {to} slides.",
+  "fit.applyTo": "Write it to",
+  "fit.newVersion": "A new version",
+  "fit.create": "Make this version",
+  "fit.update": "Update this version",
+  "fit.newName": "{minutes}-minute version",
+  "fit.newNameAgain": "{minutes}-minute version {number}",
+  "fit.applied": "\"{name}\": {count} slides, {time}.",
+  "fit.historyMarks": "Chapters that can be left out",
+  "fit.historyApply": "Fit the talk to its time slot",
   "media.missingFlag": "Missing: the slides name this file, but it is not in the presentation",
   "media.missingNote": "Missing files (named on the slides, not in the presentation): {count}. Relink… chooses a file for all the places that name it.",
   "media.relink": "Relink…",
@@ -19031,8 +19068,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return slide;
     },
     /** The editor's File › Print a cue sheet: this copy prints it by itself, as the address says (#print-cues?route=id&start=09:30&thumbs=1). */
-    fromAddress() {
-      const query = new URLSearchParams(location.hash.split('?')[1] || '');
+    fromAddress(address) {
+      const query = new URLSearchParams(String(address).split('?')[1] || '');
       talkRoutes.use(talkRoutes.find(query.get('route')));
       this.print({ start: query.get('start') || '', thumbs: query.get('thumbs') === '1' });
     },
@@ -19478,7 +19515,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     routeChanged: reorderChapterList,
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
-    printCuesFromAddress: () => cueSheet.fromAddress(),
+    printCuesFromAddress: address => cueSheet.fromAddress(address),
     printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
@@ -23065,6 +23102,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
+    fit: { minutes: null, rehearsed: true, shown: false, target: null },   // Fit to a time slot (round 17B): the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
     deckElement() { return editor.model.getElementById('deck'); },
     /** The versions of the editor's file. */
@@ -23169,6 +23207,148 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
     },
 
+    /* ---- Fit to a time slot (round 17B) ----
+       The chapters (slides in a row with the same data-title) marked "can be left out" are kept on #deck (data-optional-chapters,
+       a list of titles). Fit proposes which of them to leave out so the full talk fits the minutes asked, using the times of
+       the rehearsals (their averages) where there are any, else the planned times. It shows the cuts and the totals; Apply
+       writes the slides into a talk version (a new one, or the one chosen) as ONE undo step. Nothing else changes. */
+    /** The titles of the chapters marked "can be left out". */
+    optionalTitles() {
+      const list = parseJsonOr(this.deckElement().getAttribute('data-optional-chapters'), []);
+      return Array.isArray(list) ? list.filter(title => typeof title === 'string') : [];
+    },
+    /** The chapters of the talk that is played: [{ title, scenes }], slides in a row with the same title together. */
+    chapters() {
+      const list = [];
+      this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).forEach(scene => {
+        const title = scene.getAttribute('data-title') || scene.getAttribute('data-name');
+        const last = list[list.length - 1];
+        if (last && last.title === title) last.scenes.push(scene); else list.push({ title, scenes: [scene] });
+      });
+      return list;
+    },
+    /** The seconds a slide takes in a proposal: its rehearsal average when asked and there is one, else its planned time. */
+    fitSeconds(scene, averages) {
+      const name = scene.getAttribute('data-name');
+      return averages && hasOwn(averages, name) ? averages[name] : this.secondsOf(scene);
+    },
+    /** The proposal for `minutes`: { chapters: [{ title, scenes, seconds, optional, cut }], total, kept (slides), after, target, stillOver (seconds) }.
+        The chapters left out are the optional ones that cover the excess with the least to spare (later chapters first when it is level). */
+    fitPlan(minutes, useRehearsals) {
+      const averages = useRehearsals ? rehearsals.averages(rehearsals.saved()) : null;
+      const optional = new Set(this.optionalTitles());
+      const chapters = this.chapters().map(chapter => ({ title: chapter.title, scenes: chapter.scenes, seconds: chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, averages), 0), optional: optional.has(chapter.title), cut: false }));
+      const total = chapters.reduce((sum, chapter) => sum + chapter.seconds, 0), target = Math.round(minutes * 60);
+      const excess = total - target;
+      let stillOver = 0;
+      if (excess > 0) {
+        const candidates = chapters.filter(chapter => chapter.optional && chapter.seconds > 0);
+        const best = new Map([[0, []]]);   // sum of seconds left out -> the chapters that make it (from the last chapter backwards: the later ones win when level)
+        candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
+        const enough = Array.from(best.keys()).filter(sum => sum >= excess).sort((a, b) => a - b)[0];
+        const cuts = enough !== undefined ? best.get(enough) : candidates;
+        cuts.forEach(chapter => { chapter.cut = true; });
+        stillOver = enough !== undefined ? 0 : excess - candidates.reduce((sum, chapter) => sum + chapter.seconds, 0);
+      }
+      const kept = chapters.filter(chapter => !chapter.cut);
+      return { chapters, total, target, after: kept.reduce((sum, chapter) => sum + chapter.seconds, 0), kept: kept.reduce((list, chapter) => list.concat(chapter.scenes), []), stillOver, rehearsed: !!averages && Object.keys(averages).length > 0 };
+    },
+    /** The minutes asked: what was typed, else the version shown in the window, else the talk length of Check my slides. */
+    fitMinutes(route) {
+      if (this.fit.minutes !== null) return this.fit.minutes;
+      return (route && route.minutes) || parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0;
+    },
+    /** The id of the version Apply writes to: the one chosen, else the one shown in the window; '' is a new version. */
+    fitTarget(route) { return this.fit.target !== null ? this.fit.target : (route ? route.id : ''); },
+    /** The window's "Fit to a time slot" block (markup). */
+    fitHtml(route) {
+      const chapters = this.chapters();
+      if (!chapters.length) return '';
+      const minutes = this.fitMinutes(route), routes = this.routes();
+      const averages = rehearsals.averages(rehearsals.saved());
+      const haveRehearsed = this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name')));
+      const useRehearsals = this.fit.rehearsed && haveRehearsed;
+      const optional = new Set(this.optionalTitles());
+      const rows = chapters.map((chapter, at) => {
+        const own = chapter.scenes.reduce((sum, scene) => sum + this.secondsOf(scene), 0), shown = chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, useRehearsals ? averages : null), 0);
+        return '<li><label class="editor-check"><input type="checkbox" data-fit-optional="' + at + '"' + (optional.has(chapter.title) ? ' checked' : '') + '><span>' + escapeHtml(chapter.title) + '</span></label>' +
+          '<small>' + formatMinutesSeconds(shown) + (useRehearsals && shown !== own ? ' ' + escapeHtml(ui('fit.planned', { time: formatMinutesSeconds(own) })) : '') + '</small></li>';
+      }).join('');
+      let html = '<fieldset class="editor-fit"><legend>' + escapeHtml(ui('fit.title')) + '</legend><p class="editor-note">' + escapeHtml(ui('fit.intro')) + '</p>' +
+        '<div class="editor-fit-head"><label class="editor-field"><span>' + escapeHtml(ui('fit.minutes')) + '</span><input type="number" min="1" max="600" step="1" data-fit-field="minutes" value="' + (minutes || '') + '"></label>' +
+        (haveRehearsed ? '<label class="editor-check"><input type="checkbox" data-fit-field="rehearsed"' + (useRehearsals ? ' checked' : '') + '><span>' + escapeHtml(ui('fit.useRehearsals')) + '</span></label>' : '') + '</div>' +
+        '<p class="editor-note">' + escapeHtml(ui('fit.optionalNote')) + '</p><ul class="editor-fit-chapters">' + rows + '</ul>' +
+        '<div class="editor-buttons"><button type="button" data-fit-act="propose"' + (minutes > 0 ? '' : ' disabled') + '>' + escapeHtml(ui('fit.propose')) + '</button></div>';
+      if (this.fit.shown && minutes > 0) {
+        const plan = this.fitPlan(minutes, useRehearsals), cuts = plan.chapters.filter(chapter => chapter.cut);
+        const spare = plan.target - plan.after;
+        const target = routes.find(other => other.id === this.fitTarget(route)) || null;
+        const options = '<option value="">' + escapeHtml(ui('fit.newVersion')) + '</option>' + routes.map(other => '<option value="' + escapeHtml(other.id) + '"' + (target && other.id === target.id ? ' selected' : '') + '>' + escapeHtml(other.name) + '</option>').join('');
+        html += '<div class="editor-fit-result" role="status"><p class="editor-fit-total' + (plan.after > plan.target ? ' is-over' : '') + '"><b>' + escapeHtml(ui('fit.total', { from: formatMinutesSeconds(plan.total), to: formatMinutesSeconds(plan.after), target: formatMinutesSeconds(plan.target) })) + '</b> · ' +
+          escapeHtml(plan.after > plan.target ? ui('route.over', { time: formatMinutesSeconds(plan.after - plan.target) }) : ui('route.spare', { time: formatMinutesSeconds(spare) })) + '</p>' +
+          (cuts.length ? '<ul class="editor-fit-cuts">' + cuts.map(chapter => '<li>' + escapeHtml(ui('fit.cut', { title: chapter.title, time: formatMinutesSeconds(chapter.seconds) })) + '</li>').join('') + '</ul>' : '<p class="editor-note">' + escapeHtml(ui(plan.total <= plan.target ? 'fit.fitsAlready' : 'fit.nothingToCut')) + '</p>') +
+          (plan.stillOver > 0 ? '<p class="editor-note is-warn">' + escapeHtml(ui('fit.stillOver', { time: formatMinutesSeconds(plan.stillOver) })) + '</p>' : '') +
+          (target ? '<p class="editor-note">' + escapeHtml(ui('fit.changes', { name: target.name, from: this.playedOf(target).length, to: plan.kept.length })) + '</p>' : '') +
+          '<div class="editor-buttons"><label class="editor-field"><span>' + escapeHtml(ui('fit.applyTo')) + '</span><select data-fit-field="target">' + options + '</select></label>' +
+          '<button type="button" class="is-primary" data-fit-act="apply">' + escapeHtml(ui(target ? 'fit.update' : 'fit.create')) + '</button></div></div>';
+      }
+      return html + '</fieldset>';
+    },
+    /** A click in the Fit block: Propose, or Apply. True when it was one. */
+    onFitClick(event) {
+      const act = event.target.closest('[data-fit-act]');
+      if (!act) return false;
+      if (act.dataset.fitAct === 'propose') { this.fit.shown = true; this.focusAfter = '[data-fit-act="apply"] || [data-fit-act="propose"]'; this.render(); }
+      else if (act.dataset.fitAct === 'apply') this.applyFit();
+      return true;
+    },
+    /** A change in the Fit block: the minutes, the rehearsal times, where it goes, or a chapter's "can be left out". True when it was one. */
+    onFitChange(event) {
+      const input = event.target;
+      if (input.matches('[data-fit-optional]')) {
+        const chapter = this.chapters()[Number(input.getAttribute('data-fit-optional'))];
+        if (!chapter) return true;
+        const titles = this.optionalTitles().filter(title => title !== chapter.title);
+        if (input.checked) titles.push(chapter.title);
+        editor.nextLabel = ui('fit.historyMarks');
+        try {
+          editor.edit(() => { if (titles.length) this.deckElement().setAttribute('data-optional-chapters', JSON.stringify(titles)); else this.deckElement().removeAttribute('data-optional-chapters'); });
+        } finally { editor.nextLabel = null; }
+        return true;
+      }
+      if (!input.matches('[data-fit-field]')) return false;
+      const field = input.dataset.fitField;
+      if (field === 'minutes') this.fit.minutes = clamp(Math.round(Number(input.value) || 0), 0, 600);
+      else if (field === 'rehearsed') this.fit.rehearsed = input.checked;
+      else if (field === 'target') this.fit.target = input.value;
+      this.render();
+      return true;
+    },
+    /** Apply: the proposed slides into the chosen talk version, or a new one named after the minutes (ONE undo step). */
+    applyFit() {
+      const { route } = this.current();
+      const minutes = this.fitMinutes(route);
+      if (!(minutes > 0)) return;
+      const averages = rehearsals.averages(rehearsals.saved());
+      const plan = this.fitPlan(minutes, this.fit.rehearsed && this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name'))));
+      if (!plan.kept.length) return;
+      const names = plan.kept.map(scene => scene.getAttribute('data-name'));
+      const routes = this.routes();
+      let target = routes.find(other => other.id === this.fitTarget(route)) || null;
+      if (target) Object.assign(target, { slides: names, order: false, minutes });
+      else {
+        let name = ui('fit.newName', { minutes }), count = 1;
+        while (routes.some(other => other.name.toLowerCase() === name.toLowerCase())) name = ui('fit.newNameAgain', { minutes, number: ++count });
+        target = { id: talkRoutes.makeId(name, new Set(routes.map(other => other.id.toLowerCase()))), name, slides: names, order: false, minutes };
+        routes.push(target);
+      }
+      this.selected = target.id;
+      this.fit.target = target.id;
+      this.fit.shown = false;
+      this.save(routes, 'fit.historyApply');
+      showToast(ui('fit.applied', { name: target.name, count: names.length, time: formatMinutesSeconds(plan.after) }));
+    },
+
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
     open() {
@@ -23217,12 +23397,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
           (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
       }
+      html += this.fitHtml(route);   // Fit to a time slot (round 17B)
       const box = document.createElement('div');
       box.className = 'editor-routes';
       box.innerHTML = html;
       box.addEventListener('click', event => runSafely('talk versions', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('talk versions', () => this.onChange(event)));
-      box.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-route-field]')) event.target.blur(); });   // (Enter puts the name in)
+      box.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-route-field], [data-fit-field="minutes"]')) event.target.blur(); });   // (Enter puts the name in)
       ['dragstart', 'dragover', 'dragleave', 'drop', 'dragend'].forEach(type => box.addEventListener(type, event => this.onDrag(event)));
       grid.replaceChildren(box);
       const focus = this.focusAfter && this.focusAfter.split(' || ').map(selector => box.querySelector(selector)).find(Boolean);   // (the first of these that is there)
@@ -23235,6 +23416,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
     onClick(event) {
+      if (this.onFitClick(event)) return;
       const pick = event.target.closest('[data-route-pick]');
       if (pick) { this.selected = pick.getAttribute('data-route-pick'); this.focusAfter = '[aria-selected="true"]'; this.render(); return; }
       const act = event.target.closest('[data-route-act]'), move = event.target.closest('[data-route-move]');
@@ -23280,6 +23462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.save(routes, 'route.historyOrder');
     },
     onChange(event) {
+      if (this.onFitChange(event)) return;
       const input = event.target;
       const { routes, route, number } = this.current();
       if (!route) return;
@@ -23571,7 +23754,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         title: this.model.title,
         deckStyle: deckElement.getAttribute('style'),
         routes: deckElement.getAttribute('data-routes'),   // the talk versions (editorRoutes)
-        footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'),   // (section 7; your guides, section 19)
+        footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'), optionalChapters: deckElement.getAttribute('data-optional-chapters'),   // (section 7; your guides, section 19)
         animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
         textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
         customCss: this.model.getElementById('deckCustomCss') ? this.model.getElementById('deckCustomCss').textContent : null,
@@ -23589,7 +23772,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const deckElement = this.model.getElementById('deck');
       if (snapshot.deckStyle === null) deckElement.removeAttribute('style'); else deckElement.setAttribute('style', snapshot.deckStyle);
       if (typeof snapshot.routes === 'string') deckElement.setAttribute('data-routes', snapshot.routes); else deckElement.removeAttribute('data-routes');   // the talk versions (editorRoutes)
-      [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
+      [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes], ['data-optional-chapters', snapshot.optionalChapters]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);
@@ -24247,7 +24430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       copy.title = ui('editor.newTitle');
       copy.getElementById('deckAnimations').textContent = '\n{}\n';
-      copy.getElementById('deck').removeAttribute('data-talk-minutes');   // (the talk length belongs to this presentation)
+      copy.getElementById('deck').removeAttribute('data-talk-minutes'); copy.getElementById('deck').removeAttribute('data-optional-chapters');   // (the talk length belongs to this presentation)
       applyGlobalSettingsTo(copy);
       writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       giveNewDeckId(copy);
@@ -40766,7 +40949,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     if (deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first)
-    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress()), 600));   // (the editor's cue sheet, round 17B)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) {   // (the editor's cue sheet, round 17B; the address is read now: the first slide changes it)
+      const cueAddress = location.hash;
+      document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(cueAddress)), 600));
+    }
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
