@@ -4465,6 +4465,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-child { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+/* + Slide with a mouse: ▶ Preview and ☆ Favourite show when the pointer is on the tile or the keyboard is in it (a starred ☆ stays), so they never hide a picture's corner */
+@media (hover: hover) and (pointer: fine) {
+  .editor:not(.is-touch) .layout-tile-tools button { opacity: 0; transition: opacity .12s; }
+  .editor:not(.is-touch) .layout-tile:is(:hover, :focus-within, .is-previewing) .layout-tile-tools button, .editor:not(.is-touch) .layout-tile-tools .layout-fav.is-on { opacity: 1; }
+}
+/* + Slide on a phone: the two buttons in a row of their own under the picture, name and + Add (never over the picture) */
+.editor.is-phone .editor-template-grid .layout-tile > button { padding-bottom: 58px; }
+.editor.is-phone .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
+.editor.is-phone .editor-template-grid .layout-tile-tools button { position: static; }
 .editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); border: 1px solid currentColor; }
 /* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
 .editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
@@ -7338,6 +7347,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.planPreview": "The plan your rehearsals propose (visits under {seconds} s left out). Nothing changes until you press the button.",
   "rehearse.planChange": "{slide}: {from} → {to}",
   "rehearse.writePlan": "Use this plan for {count} slides",
+  "rehearse.writePlan1": "Use this plan for 1 slide",
   "editor.formPeek": "Show the slide's picture again",
   "versions.comparePicturesChanged": "A picture changed (same name, another picture).",
   "versions.compareAnimationsChanged": "An animation it uses changed.",
@@ -18180,7 +18190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       const button = numbers.querySelector('button');
       button.dataset.rehearsal = inFile ? 'write' : 'here';
-      button.textContent = ui(inFile ? 'rehearse.writePlan' : 'rehearse.useHere', { count: changes.length });
+      button.textContent = ui(inFile ? (changes.length === 1 ? 'rehearse.writePlan1' : 'rehearse.writePlan') : 'rehearse.useHere', { count: changes.length });
       button.addEventListener('click', () => (inFile ? this.writePlan(box, averages) : this.usePlanHere(averages)));
       numbers.hidden = false;
       button.focus();
@@ -25213,15 +25223,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clean(text) {
       return String(text || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|`)/g, '').replace(/(^|\s)[*_]([^*_\s][^*_]*)[*_](?=\s|$|[.,;:!?])/g, '$1$2').replace(/\s+/g, ' ').trim();
     },
-    /** "42% fewer errors", "$1.2M saved", "3x faster", "12,5% faster", "-3% lower": { text, prefix, value (as written),
+    /** "42% fewer errors", "$1.2M saved", "3x faster", "12,5% faster", "-3% lower", "12 500 users" (a space as thousands sign): { text, prefix, value (as written),
         to, decimals, mark, group (read the way the slides read numbers: parseWrittenNumber), suffix, label }; else null. */
     numberOf(text) {
-      const found = /^([€$£¥]?)\s?([-\u2212]?\d(?:[\d.,]*\d)?)(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/u.exec(text);
+      const found = /^([€$£¥]?)\s?([-\u2212]?\d(?:[\d.,]*\d)?(?:[ \u00a0\u202f]\d{3}(?!\d)(?:[.,]\d+)?)*)(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/u.exec(text);
       if (!found || !/\p{L}/u.test(found[4]) || found[4].length > 80) return null;
       const number = parseWrittenNumber(found[2]);
       if (!number.ok) return null;
       if (!found[1] && !found[3] && !number.decimals && !number.group && !number.negative) return null;   // a whole number with words and no unit ("2024 goals", "3 reasons why") is a sentence
-      return { text, prefix: found[1], value: found[2].replace('\u2212', '-'), to: String(number.value), decimals: number.decimals, mark: number.mark, group: number.group, suffix: (found[3] || '').trim(), label: found[4] };
+      return { text, prefix: found[1], value: found[2].replace('\u2212', '-').replace(/[ \u00a0]/g, '\u202f'), to: String(number.value), decimals: number.decimals, mark: number.mark, group: number.group, suffix: (found[3] || '').trim(), label: found[4] };
     },
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
