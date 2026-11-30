@@ -485,7 +485,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
-.chart-bar.is-highlight, .chart-dot.is-highlight { fill: var(--color-accent); }
+.chart-bar.is-highlight, .chart-dot.is-highlight, .chart-hbar.is-highlight { fill: var(--color-accent); }
+/* horizontal bars (data-chart="hbar", round 22B): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
+.chart-hbar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 0 50%; }
+.chart-hbar.is-negative { transform-origin: 100% 50%; }
+.chart-value.is-start { text-anchor: start; }
+.chart-value.is-end { text-anchor: end; }
+.chart-label.is-row { text-anchor: end; }
 .chart-line { fill: none; stroke: var(--color-teal); stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 1; }
 .chart-dot { fill: var(--color-teal); }
 .chart-slice { stroke: var(--color-background); stroke-width: 4; transform-box: view-box; transform-origin: 200px 200px; }   /* a ring (data-chart="pie") */
@@ -495,11 +501,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-value.is-highlight { fill: var(--color-accent); }
 .chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
 .scene.is-visible .chart-bar { animation: chart-grow .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
+.scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .7s + var(--i, 0) * 110ms); }
 .scene.is-visible .chart-line { animation: chart-draw 1.2s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s); }
 /* a chart waits for the click that shows it (not in an item that is there from the start: fade-out, leave, highlight, strike) */
-.scene [data-reveal-step]:not(.is-revealed):not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) :is(.chart-bar, .chart-line) { animation-play-state: paused; }
+.scene [data-reveal-step]:not(.is-revealed):not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) :is(.chart-bar, .chart-hbar, .chart-line) { animation-play-state: paused; }
 @keyframes chart-grow { from { transform: scaleY(0); } }
+@keyframes chart-grow-x { from { transform: scaleX(0); } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
@@ -5538,7 +5546,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </div>
     </section>
 
-    <!-- TEMPLATE · chart from a table. data-chart="bar" or "line"; data-unit is added after each value.
+    <!-- TEMPLATE · chart from a table. data-chart="bar", "hbar" (horizontal bars) or "line"; data-unit is added after each value.
          Change the rows of the table (or the numbers in the Texts drawer); class="is-highlight" = amber. -->
     <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth" data-title="Template: chart" data-estimate="40">
       <div class="content">
@@ -7528,6 +7536,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.chartBarsH": "Horizontal bars",
+  "editor.chartLabelsTight": "Some labels are long for this many columns, so they are set smaller or shortened. Horizontal bars give each label room.",
   "editor.captionsPlace": "Caption place",
   "editor.captionsPlaceAuto": "Below the media when it fits",
   "editor.captionsPlaceBelow": "Below the media",
@@ -12451,12 +12461,108 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
   }
 
+  /* ---- Chart labels (round 22B) ----
+     A label is measured against its column (canvas text measuring, in chart units), wrapped onto at most 2 lines, and all
+     labels shrink together from 24 down to a floor of 18 when that is not enough; at the floor what still does not fit ends
+     with an ellipsis (the table keeps the whole word, a tooltip shows it). Horizontal bars (data-chart="hbar") give labels a column of
+     their own and are the answer for many or long categories. */
+  const CHART_LABEL = { size: 24, floor: 18, lines: 2, gap: 14, lineHeight: 1.18, margin: 1.05 };
+  let chartMeasureContext = null;
+  /** The width of a text in chart units at a font size (the figure's body font; 5% wider than measured, as a font that loads later can differ). */
+  function chartTextWidth(text, size, figure) {
+    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
+    const family = (figure && getComputedStyle(figure).getPropertyValue('--font-body').trim()) || 'sans-serif';
+    chartMeasureContext.font = size + 'px ' + family;
+    return chartMeasureContext.measureText(text).width * CHART_LABEL.margin;
+  }
+  /** The most of `text` (with an ellipsis) that fits `room` at this size. */
+  function chartEllipsis(text, size, room, figure) {
+    let cut = text;
+    while (cut.length > 1 && chartTextWidth(cut + '…', size, figure) > room) cut = cut.slice(0, -1);
+    return cut.trim() + '…';
+  }
+  /** How the labels are set within `room` each: { size, lines (one list per label), maxLines, tight (shortened, or at the smallest size) }. */
+  function chartLabelLayout(figure, labels, room, maxLines = CHART_LABEL.lines) {
+    const fit = (text, size) => {   // the label on 1 to maxLines lines at this size (by words), or null
+      if (chartTextWidth(text, size, figure) <= room) return [text];
+      const lines = [];
+      let line = '';
+      text.split(/\s+/).filter(Boolean).forEach(word => {
+        const next = line ? line + ' ' + word : word;
+        if (!line || chartTextWidth(next, size, figure) <= room) line = next; else { lines.push(line); line = word; }
+      });
+      lines.push(line);
+      return lines.length <= maxLines && lines.every(item => chartTextWidth(item, size, figure) <= room) ? lines : null;
+    };
+    const lineSets = size => labels.map(label => fit(label, size));
+    for (let size = CHART_LABEL.size; size >= CHART_LABEL.floor; size -= 2) {
+      const sets = lineSets(size);
+      if (sets.every(Boolean)) return { size, lines: sets, maxLines: Math.max(1, ...sets.map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
+    }
+    const size = CHART_LABEL.floor;   // not even there: each label as far as it goes, then …
+    const lines = lineSets(size).map((set, index) => {
+      if (set) return set;
+      const words = labels[index].split(/\s+/).filter(Boolean);
+      let first = '';
+      while (words.length && chartTextWidth(first ? first + ' ' + words[0] : words[0], size, figure) <= room) first = first ? first + ' ' + words.shift() : words.shift();
+      if (maxLines < 2 || !first && !words.length) return [chartEllipsis(first ? first + ' ' + words.join(' ') : words.join(' '), size, room, figure)];
+      return first ? [first, chartEllipsis(words.join(' '), size, room, figure)] : [chartEllipsis(words.join(' '), size, room, figure)];
+    });
+    return { size, lines, maxLines: Math.max(1, ...lines.map(set => set.length)), tight: true };
+  }
+  /** The labels of a column chart, laid out for its width (the editor asks whether they are tight). */
+  function chartColumnLabels(figure, rows) {
+    const columnWidth = CHART_SIZE.width / Math.max(1, rows.length);
+    return chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
+  }
+  /** Text as SVG: one <tspan> a line, the first at y, the next ones a line height lower; the whole label as a tooltip when it was cut. */
+  function chartLabelSvg(className, x, y, size, lines, full) {
+    const lineHeight = Math.round(size * CHART_LABEL.lineHeight);
+    const cut = lines.some(line => line.endsWith('…')) && lines.join(' ') !== full;
+    return '<text class="' + className + '"' + (size !== CHART_LABEL.size ? ' style="font-size:' + size + 'px"' : '') + ' x="' + x + '" y="' + y + '">' + (cut ? '<title>' + escapeHtml(full) + '</title>' : '') +
+      lines.map((line, index) => '<tspan x="' + x + '"' + (index ? ' dy="' + lineHeight + '"' : '') + '>' + escapeHtml(line) + '</tspan>').join('') + '</text>';
+  }
+  /** Horizontal bars (data-chart="hbar"): a label column, bars from the zero line (negative ones go left), values at the bar ends. */
+  function drawHorizontalBars(figure, rows, unit) {
+    const { width } = CHART_SIZE;
+    const shown = rows.map(row => unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit);
+    const valueSize = 30;
+    const valueRoom = Math.min(280, Math.max(60, ...shown.map(text => chartTextWidth(text, valueSize, figure))) + 22);
+    const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
+    const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
+    const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
+    const values = rows.map(row => row.value);
+    const low = Math.min(0, ...values), high = Math.max(1, ...values);
+    const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
+    const scale = (right - left) / (high - low), zero = left - low * scale;
+    const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
+    const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
+    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
+    svg += '<line class="chart-axis" x1="' + zero.toFixed(1) + '" x2="' + zero.toFixed(1) + '" y1="' + top + '" y2="' + (height - top) + '"/>';
+    rows.forEach((row, i) => {
+      const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
+      const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
+      const lines = labels.lines[i];
+      svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
+      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
+      svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
+    });
+    svg += '</svg>';
+    const old = figure.querySelector('.chart-drawing');
+    if (old) old.remove();
+    figure.insertAdjacentHTML('beforeend', svg);
+  }
+
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = figure.getAttribute('data-unit') || '';
+    if (figure.getAttribute('data-chart') === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars: their own layout)
     const isLine = figure.getAttribute('data-chart') === 'line';
-    const { width, height, labelSpace, valueSpace } = CHART_SIZE;
-    const plotHeight = height - labelSpace - valueSpace;
+    const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const labelSet = figure.getAttribute('data-chart') === 'pie' ? null : chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
+    const height = baseHeight + (labelSet ? (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight) : 0);
+    const plotHeight = baseHeight - labelSpace - valueSpace;
     const maximum = Math.max(1, ...rows.map(row => row.value));
     const columnWidth = width / Math.max(1, rows.length);
     const yOf = value => valueSpace + plotHeight - (Math.max(0, value) / maximum) * plotHeight;
@@ -12488,6 +12594,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value)).join(' ');
       svg += '<polyline class="chart-line" pathLength="1" points="' + points + '"/>';
     }
+    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit, 30, figure))))));   // (the values shrink to their column too)
     rows.forEach((row, i) => {
       const centerX = columnWidth * (i + .5);
       const top = yOf(row.value);
@@ -12499,8 +12606,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         svg += '<rect class="chart-bar' + highlight + '" style="--i:' + i + '" x="' + (centerX - barWidth / 2) + '" y="' + top + '" width="' + barWidth + '" height="' + (valueSpace + plotHeight - top) + '" rx="6"/>';
       }
       const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;   // "42%" with data-unit="%" stays "42%"
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + '" x="' + centerX + '" y="' + (top - 12) + '">' + escapeHtml(shown) + '</text>';
-      svg += '<text class="chart-label" x="' + centerX + '" y="' + (height - 12) + '">' + escapeHtml(row.label) + '</text>';
+      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + (top - 12) + '">' + escapeHtml(shown) + '</text>';
+      svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
     });
     svg += '</svg>';
     const old = figure.querySelector('.chart-drawing');
@@ -28110,7 +28217,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = chartRowsOf(figure);
       const unit = figure.getAttribute('data-unit') || '';
       const kind = figure.getAttribute('data-chart') || 'bar';
-      const kindName = ui(kind === 'line' ? 'editor.chartLine' : kind === 'pie' ? 'editor.chartPie' : 'editor.chartBar');
+      const kindName = ui(kind === 'line' ? 'editor.chartLine' : kind === 'pie' ? 'editor.chartPie' : kind === 'hbar' ? 'editor.chartBarsH' : 'editor.chartBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + row.value, 0);
       const columns = [ui('reading.colItem'), ui('reading.colValue') + (unit ? ' (' + unit + ')' : '')].concat(kind === 'pie' ? [ui('reading.colShare')] : []);
@@ -30273,7 +30380,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } else if (kind === 'chart') {
         const rows = chartRowsOf(element).map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n');
         html += '<h4 data-ui="editor.sectionChart"></h4>' +
-          field('editor.chartType', '<select data-element-field="chartType">' + option('bar', ui('editor.chartBar'), element.getAttribute('data-chart') || 'bar') + option('line', ui('editor.chartLine'), element.getAttribute('data-chart')) + option('pie', ui('editor.chartPie'), element.getAttribute('data-chart')) + '</select>') +
+          field('editor.chartType', '<select data-element-field="chartType">' + option('bar', ui('editor.chartBar'), element.getAttribute('data-chart') || 'bar') + option('hbar', ui('editor.chartBarsH'), element.getAttribute('data-chart')) + option('line', ui('editor.chartLine'), element.getAttribute('data-chart')) + option('pie', ui('editor.chartPie'), element.getAttribute('data-chart')) + '</select>', ['bar', 'line', ''].includes(element.getAttribute('data-chart') || '') && chartColumnLabels(element, chartRowsOf(element)).tight ? ui('editor.chartLabelsTight') : undefined) +
           field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
           field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(rows) + '</textarea>', ui('editor.chartRowsNote'));
       } else if (kind === 'qr') {
@@ -30477,7 +30584,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         countDuration: () => { const ms = clamp(parseInt(value, 10) || 0, 0, 20000); if (ms && ms !== CONFIG.countUp.durationMs) numberElement.setAttribute('data-duration', String(ms)); else numberElement.removeAttribute('data-duration'); },
         countStyle: () => { if (value === 'roll') numberElement.setAttribute('data-count-style', 'roll'); else numberElement.removeAttribute('data-count-style'); },
         countSeparator: () => { if ([',', ' ', '.'].includes(value)) numberElement.setAttribute('data-separator', value); else numberElement.removeAttribute('data-separator'); numberElement.textContent = countUpText(numberElement, parseFloat(numberElement.dataset.to)); },
-        chartType: () => element.setAttribute('data-chart', ['bar', 'line', 'pie'].includes(value) ? value : 'bar'),
+        chartType: () => element.setAttribute('data-chart', ['bar', 'hbar', 'line', 'pie'].includes(value) ? value : 'bar'),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
         chartRows: () => this.writeChartRows(element, value),
         animTrigger: () => {   // its own animation: with the slide or on a click (an animation that others use too gets a copy of its own)
