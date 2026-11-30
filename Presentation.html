@@ -9476,6 +9476,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.slideDeleted": "Slide \"{title}\" deleted. Ctrl+Z brings it back.",
   "cmd.insertLink": "Link to a website or slide…",
   "cmd.linkHow": "Select a few words on the slide (or an element), then Link.",
+  "editor.checkCoverTitle": "has a cover title that is too long: it stays too big even at its smallest size",
   "editor.checkOverflow": "has content that runs off the edge of the slide",
   "editor.chartPie": "Ring (parts of a whole)",
   "editor.freeLeavesLayout": "Placed freely: it stays where it was, but no longer takes room in the layout, so the blocks around it close up. Drag it where you want it (Ctrl+Z undoes).",
@@ -16650,16 +16651,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* EDITOR-ONLY-END */
 
   /* ---- The cover's big title (.hero h1): its size fits the room ----
-     The CSS size (17rem) is the most it takes. A longer title gets smaller until it takes at most 490 px of the
-     slide's height (two lines at full size: the tagline and the byline keep their room below) and no word runs wider
-     than its column; never below 96 px (a word still too long then breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
+     The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
+     (heroTitleRoom: the slide's height less a margin and the height of what the cover holds besides the title, the
+     eyebrow, tagline and byline, as they are now; at most 560 px, two lines at full size with some slack) and no
+     word runs wider than its column; never below 96 px (a word still too long then breaks). The size is a run-time
+     --title-fit on the title: the editor never saves it. */
+  const HERO_TITLE_FLOOR = 96;
+  /** The height (px) a cover title may take: the slide less 110 px of margin and what else the cover holds (its own size does not change that). */
+  function heroTitleRoom(title) {
+    const scene = title.closest('.scene'), content = title.parentElement;
+    if (!scene || !scene.clientHeight || !content) return 491;
+    return Math.max(200, Math.min(560, scene.clientHeight - 110 - (content.offsetHeight - title.offsetHeight)));
+  }
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
     title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');
-    const fits = () => title.offsetHeight <= 491 && title.scrollWidth <= title.clientWidth + 1;   // (its lines' height; a word wider than the column)
+    const room = heroTitleRoom(title);
+    const fits = () => title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;   // (its lines' height; a word wider than the column)
     if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
-    let low = 96, high = parseFloat(getComputedStyle(title).fontSize) || 272;
+    let low = HERO_TITLE_FLOOR, high = parseFloat(getComputedStyle(title).fontSize) || 272;
     for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)
       const middle = (low + high) / 2;
       title.style.setProperty('--title-fit', middle + 'px');
@@ -16667,6 +16678,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     title.style.setProperty('--title-fit', Math.floor(low) + 'px');
     if (!fits()) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
+  }
+  /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */
+  function heroTitleTooBig(title) {
+    return title.isConnected && title.clientWidth > 0 && parseFloat(getComputedStyle(title).fontSize) <= HERO_TITLE_FLOOR + 1 && title.offsetHeight > heroTitleRoom(title);
   }
   /** Every cover title in `container` (a slide, the stage, a list of pictures) fitted again. */
   function fitHeroTitles(container) {
@@ -29894,6 +29909,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             const model = twin(block);
             const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
             found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
+          });
+          // a cover title that stays too big at its smallest size (a very long title): it does not fit the room the slide leaves it
+          copy.querySelectorAll('.hero h1').forEach(title => {
+            const model = twin(title);
+            if (heroTitleTooBig(title) && !found.some(([other]) => other && other === model)) found.push([model, ui('editor.checkCoverTitle'), [], 'fit']);
           });
           // anything else of the layout past an edge of the slide (a picture, a chart): as before, without a Fix
           if (content && !found.length) {
