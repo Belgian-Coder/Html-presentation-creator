@@ -22,6 +22,7 @@ Keep the original safe. **Make a copy of the file for each talk** and work in th
 | Home / End | First / last slide |
 | F | Full screen |
 | B | Black screen (press again to return) |
+| Shift+H | Hold screen for the audience (in the presenter view; press again to return) |
 | P | Presenter view |
 | L | Spotlight: dark except a circle around the mouse |
 | Z | Zoom around the mouse |
@@ -82,6 +83,10 @@ A row of small dots at the bottom checks the audience window, full screen, secon
 When the audience window is opened again or reloaded, it starts black and then shows exactly where the talk is, in one step: the slide and click, each video or sound where it is (playing or paused), the break countdown, the numbers you changed and the talk version (still black if you blacked out the screen with B). It takes nothing else until then, and its slide is shown as it is, not played in front of the audience. Your own slide does not start again. Play, pause or move a video or sound in the presenter window and the audience window does the same at once. If you reload the presenter window (or it crashes), it goes on where the talk was, as kept a few seconds earlier: the click, each video where it is (playing or paused), the break countdown, the presenter view itself and the black screen. If the presenter window is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note; a click or black screen that did not arrive there is put right within a few seconds.
 
 ![Checks](presenter-checks.png)
+
+**Hold the audience.** Press **Shift+H** (or click **Hold audience**) and the audience window shows a hold screen: the title of the talk and a short message you type in the field under the buttons. No slide shows. You keep going in your own window. The audience window takes no clicks, slides or videos until you press **Shift+H** again; it then jumps to the slide you are on. The black screen (**B**) works as before. Nothing of this is saved.
+
+**Event log.** Click **Log** to see what happened while you presented: each slide you reached, the hold, the black screen, timer pauses and captions on or off, with the clock time and the time elapsed. **Export log** saves it as a text (`.txt`) or table (`.csv`) file; **Clear** forgets it. The log stays in this browser tab, so a reload keeps it. It is never saved into the presentation file.
 
 Four drawers hide at the edges. Point at a tab to open it, or press its key to keep it open.
 

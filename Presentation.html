@@ -3272,6 +3272,27 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .cue-time b { display: block; font-size: 10pt; }
 .cue-time span { display: block; color: #555; font-size: 8pt; }
 .cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
+/* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog; round 23A) ==== */
+.hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 2.5vmin; padding: 6vmin; text-align: center; background: var(--color-background); color: var(--color-text); }
+.hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: anywhere; }
+.hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+.hold-message[hidden] { display: none; }
+.presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
+.presenter-hold-note[hidden], .presenter-log[hidden] { display: none; }
+.presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
+.presenter-log .presenter-label { margin: 0; font-size: .85rem; }
+.presenter-log-list { list-style: none; margin: 0; padding: 0; max-height: 9.5em; overflow: auto; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .78rem; }
+.presenter-log-list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; }
+.presenter-log-list time { color: var(--color-text-muted); }
+.presenter-log-elapsed { color: var(--color-accent-text, var(--color-accent)); }
+.presenter-log-empty { display: block !important; color: var(--color-text-muted); }
+.presenter-log-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
+.presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -11056,6 +11077,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
+       hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone (round 23A)
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
   const sync = {
@@ -11085,6 +11107,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
+    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong') return;   // (the hold screen is up: this window says nothing about its own slide)
     const other = peerWindow();
     if (!other) return;
     try { other.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
@@ -11113,7 +11136,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     if (message.type === 'ping') {   // the audience window answers where it is
-      if (sync.isAudience) sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow() });
+      if (sync.isAudience) sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow() });
       return;
     }
     if (message.type === 'pong') {
@@ -11123,6 +11146,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
     // it would be applied to a slide that is about to be replaced, or twice)
     if (sync.isAudience && sync.waitingForSnapshot && message.type !== 'snapshot' && message.type !== 'move') return;
+    // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'mediacaptions', 'motion'].includes(message.type)) return;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return;
@@ -11149,7 +11174,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           }
           break;
         case 'blank':
+          if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)
           deck.classList.toggle('is-blank', !!payload.on);
+          break;
+        case 'hold':   // the hold screen of the audience window (round 23A)
+          if (sync.isAudience) applyAudienceHold(payload);
           break;
         case 'snapshot':
           if (sync.isAudience) applySnapshot(payload);
@@ -11209,7 +11238,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!scene) return;
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeId(),
+      blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeId(),
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
@@ -11222,6 +11251,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function applySnapshot(payload) {
     sync.snapshotApplied = true;
     sync.waitingForSnapshot = false;
+    applyAudienceHold(payload.hold || { on: false });   // (the hold screen, round 23A: up or gone as the presenter's is)
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
     if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
@@ -11238,6 +11268,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     deck.classList.toggle('is-blank', !!payload.blank);
     showAudienceWaiting(false);
+    keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
   }
 
@@ -12995,6 +13026,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     toggle() { this.setOn(!this.on); },
     /** Shows or hides the captions and remembers it (fromPeer: the other window said so). */
     setOn(on, fromPeer) {
+      if (this.on !== !!on) logPresenterEvent('captions', !!on);   // (the presenter view's log, round 23A)
       this.on = !!on;
       storage.write(CONFIG.storageKeys.mediaCaptions, this.on);
       if (!fromPeer) sendToPeer('mediacaptions', { on: this.on });
@@ -18050,6 +18082,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pointerTools.endZoom();                                  // both windows do this themselves (no message)
     paceTracker.onSlideChange(state.currentIndex, index);   // book the time spent on the slide we leave
     presenterTimer.onSlideChange(index);
+    presenterTimer.onSlideChange(index);
+    logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)
     clearSlideTimeouts();
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
@@ -18415,6 +18449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function isBlank() { return deck.classList.contains('is-blank'); }
 
   function setBlank(on) {
+    if (isBlank() !== !!on && !sync.isAudience) logPresenterEvent('blank', !!on);   // (the presenter view's log, round 23A)
     deck.classList.toggle('is-blank', on);
     sendToPeer('blank', { on });
   }
@@ -18871,6 +18906,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chapters: ['c', 'C'],                // presenter view: keep the chapter list open
     mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
     chaptersShift: ['Shift+C'],          // presenter view: the chapter list also with Shift+C (the way to it on a slide whose C is captions; checked by hand, not by isKey)
+    hold: ['Shift+H'],                   // the audience window shows a hold screen; again: the current slide (checked by hand: H alone is the highlighter)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
     slideGrid: ['g', 'G'],               // presenter view: keep the Slides drawer (all slides as pictures) open
     texts: ['t', 'T'],                   // presenter view: keep the Texts drawer open
@@ -19039,6 +19075,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
+    if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
@@ -19046,12 +19083,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const active = document.activeElement;
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-checks button')) return;
     // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return;
     if (textEditor.isTyping()) {
       if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return; }
       if (!['PageDown', 'PageUp'].includes(event.key)) return;
       textEditor.leaveField();
     }
+    if (presenterFieldKey(event)) return;   // the hold message and the log's file type keep their keys (round 23A)
     // While the panel is open: Esc closes it, Tab stays inside it, clicker keys close it and act,
     // and other keys belong to the panel while it has focus.
     if (settingsPanel.isOpen()) {
@@ -19087,6 +19125,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       event.preventDefault();
       setBlank(!isBlank());
       updatePresenterView();
+      return;
+    }
+    if (event.shiftKey && event.key === 'H' && !sync.isAudience) {   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
+      event.preventDefault();
+      if (!event.repeat) holdAudience();
       return;
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
@@ -19204,11 +19247,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.accumulatedMs += Date.now() - this.startedAt;
         this.paused = true;
       }
+      logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log, round 23A)
       this.render();
     },
     reset() {
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
+      logPresenterEvent('timer', 'reset');   // (the presenter view's log, round 23A)
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
     },
     onSlideChange(index) {
@@ -19217,6 +19262,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paused = false;
       this.startedAt = Date.now();
       paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
+      paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
+      logPresenterEvent('timer', 'resume');   // (the presenter view's log, round 23A)
       this.render();
     },
     /** Pause button text and timer colour. */
@@ -19974,6 +20021,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
   /** The private Q&A search and preview (Ctrl+F or /) take their keys first: true when a key was theirs. */
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
+  /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
+  function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
+  function applyAudienceHold(payload) { if (hasPresenterView()) audienceHold.apply(payload); }
+  /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
+  function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
+  function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
+  function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
+  /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
+  function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
+  /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view). */
+  function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
      10b. PRESENTER VIEW (press P)
@@ -20318,6 +20376,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (settingsPanel.isOpen()) settingsPanel.renderRealized();
     checkRow.render(panel);
     qaPreview.render();   // the way back after Show to audience (section 11b)
+    qaPreview.render();   // the way back after Show to audience (section 11b)
+    presenterLog.render();   // (round 23A)
   }
 
   function chapterListButtons() {
@@ -20390,7 +20450,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
           '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
           '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
-          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
+          '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen (round 23A)
+          '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
+                    '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
           '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip"></button>' +
           '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
           '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
@@ -20398,6 +20460,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
           '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
         '</div>' +
+        '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
+          '<span class="presenter-hold-note" hidden data-ui="hold.note"></span></div>' +   // (round 23A)
+        '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
+          '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
+          '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
             '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
@@ -20480,6 +20547,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-rehearse', () => rehearsals.toggle());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
+    onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen (round 23A)
+    onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
+    audienceHold.setUp(panel);
+    presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
     onToolClick('.notes-smaller', () => notesView.changeSize(-1));
@@ -20501,6 +20572,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       audienceConnection.ping();
       updatePresenterView();
     }, CONFIG.presenter.refreshMs);
+    presenterLog.add('view', 'open');   // (round 23A)
     fitStageToWindow();
     updatePresenterView();
   }
@@ -20575,6 +20647,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   function hidePresenterView() {
     if (!presenter.panel) return;
+    presenterLog.add('view', 'close');   // (round 23A)
+    if (audienceHold.on) audienceHold.set(false);   // (the audience is never left on a hold screen the presenter can no longer see)
     if (pointerTools.isOn()) pointerTools.turnOff();   // spotlight and zoom end with the presenter view
     clearInterval(presenter.refreshTimer);
     presenter.refreshTimer = null;
@@ -20654,7 +20728,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
-    'slideGrid', 'texts', 'search', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions', 'chaptersShift'];
+    'slideGrid', 'texts', 'search', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions', 'chaptersShift', 'hold'];
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
@@ -21112,9 +21186,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onAnswer(payload) {
       this.lastAnswerAt = performance.now();
       this.answer = payload;
+      this.answer = payload;
+      audienceHold.onAnswer(payload);   // (round 23A)
       // the same slide, click and black screen as here (an older audience window sends no click or black screen)
-      const same = payload.slideIndex === state.currentIndex && (typeof payload.step !== 'number' || payload.step === state.step) &&
-        (typeof payload.blank !== 'boolean' || payload.blank === isBlank()) && !payload.waiting;
+      const same = payload.held === true || (payload.slideIndex === state.currentIndex && (typeof payload.step !== 'number' || payload.step === state.step) &&
+        (typeof payload.blank !== 'boolean' || payload.blank === isBlank()) && !payload.waiting);   // (a held audience window waits on its slide on purpose)
       this.otherSlideCount = same ? 0 : this.otherSlideCount + 1;
       // out of step for a few answers in a row (a message lost, a slow reload): put right at once, this slide not restarted
       if (this.otherSlideCount && this.otherSlideCount % CONFIG.checks.outOfSyncAfterAnswers === 0) this.resync(payload);
@@ -21232,6 +21308,240 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (html === this.lastHtml) return;
       this.lastHtml = html;
       panel.querySelector('.presenter-checks').innerHTML = html;
+    },
+  };
+  /* ===========================================================================
+     12b. HOLD SCREEN AND EVENT LOG (round 23A)
+     Shift+H, or the Hold audience button, puts the audience window on a hold screen: the title of the talk and a short
+     message the presenter types, in the theme colours, no slide content. The presenter keeps going privately; the audience
+     window takes no slide, click or video meanwhile (it also pauses what plays). The same key again ends the hold and the
+     audience window jumps to the slide the talk is at now (the presenter sends its snapshot). B, the black screen, is another
+     thing and works as before. Nothing of this is saved.
+     The event log lists what happened while the presenter view was open: slides reached, the hold, the black screen, timer
+     pauses and the captions, each with the clock time and the time elapsed. It is kept in this browser tab (session storage)
+     so a reload keeps it, never in the file, and the Log panel exports it as a .txt or .csv file.
+     =========================================================================== */
+  const audienceHold = {
+    MAX_MESSAGE: 80,
+    on: false,         // presenter window: the audience is held; audience window: the hold screen is up
+    message: '',       // the words under the title
+    box: null,         // audience window: the hold screen
+    quietTimer: 0,     // audience window: stops a video or sound that starts under the hold screen
+
+    payload() { return { on: this.on, message: this.message }; },
+    /** A message as it is shown: one line, short. */
+    clean(value) { return String(value || '').replace(/\s+/g, ' ').trim().slice(0, this.MAX_MESSAGE); },
+
+    /** Presenter window: puts the audience on hold, or shows it the slide again. */
+    toggle() {
+      if (sync.isAudience) return;
+      if (!presenter.panel && !peerWindow()) { showToast(ui('hold.needsPresenter')); return; }
+      this.set(!this.on);
+    },
+    /** Presenter window: the hold screen on or off; going off brings the audience window to the slide the talk is at. */
+    set(on) {
+      this.on = !!on;
+      sendToPeer('hold', this.payload());
+      if (!this.on) sendSnapshot();
+      logPresenterEvent('hold', this.on);
+      this.render();
+      if (this.on && !peerWindow()) showToast(ui('hold.noAudience'));
+      updatePresenterView();
+    },
+    /** Presenter window: the message was typed (a hold screen that is up shows the new words at once). */
+    setMessage(value) {
+      this.message = this.clean(value);
+      if (this.on) sendToPeer('hold', this.payload());
+    },
+    /** Presenter window: the message field and the button. */
+    setUp(panel) {
+      const input = panel.querySelector('.presenter-hold-message');
+      input.value = this.message;
+      input.addEventListener('input', () => this.setMessage(input.value));
+      this.render();
+    },
+    /** Presenter window: the button and the note show whether the audience is held. */
+    render() {
+      const panel = presenter.panel;
+      if (!panel) return;
+      const button = panel.querySelector('.presenter-hold');
+      button.classList.toggle('is-on', this.on);
+      button.setAttribute('aria-pressed', String(this.on));
+      button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
+      button.textContent = ui(button.dataset.ui);
+      panel.querySelector('.presenter-hold-note').hidden = !this.on;
+    },
+    /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */
+    onAnswer(payload) {
+      if (typeof payload.held !== 'boolean' || payload.held === this.on) return;
+      sendToPeer('hold', this.payload());
+      if (!this.on) sendSnapshot();
+    },
+    /** Keys while the message field or the log's file type has the keyboard: Esc and Enter leave the field, a remote's PageDown and PageUp still move the talk. */
+    fieldKey(event) {
+      const active = document.activeElement;
+      if (!active || !active.matches('.presenter-hold-message, .presenter-log-format')) return false;
+      if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
+      if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message'))) { event.preventDefault(); active.blur(); }
+      return true;
+    },
+
+    /** Audience window: the hold screen up or gone (from the presenter's message or snapshot). */
+    apply(payload) {
+      this.on = !!(payload && payload.on);
+      this.message = this.clean(payload && payload.message);
+      if (this.on) {
+        this.draw();
+        if (!this.quietTimer) this.quietTimer = setInterval(() => this.silence(), 400);
+        this.silence();
+      } else {
+        clearInterval(this.quietTimer);
+        this.quietTimer = 0;
+        if (this.box) { this.box.remove(); this.box = null; }
+      }
+    },
+    /** Audience window: the hold screen with the title of the talk and the message. */
+    draw() {
+      if (!this.box) {
+        this.box = document.createElement('div');
+        this.box.className = 'hold-screen';
+        this.box.setAttribute('role', 'status');
+        this.box.innerHTML = '<div class="hold-title"></div><div class="hold-message"></div>';
+        deck.appendChild(this.box);
+      }
+      this.box.querySelector('.hold-title').textContent = DEFAULT_TITLE;
+      const message = this.box.querySelector('.hold-message');
+      message.textContent = this.message;
+      message.hidden = !this.message;
+    },
+    /** Audience window: every video and sound stops (the hold ends with the presenter's snapshot, which says what plays). */
+    silence() {
+      document.querySelectorAll('video, audio').forEach(media => { if (!media.paused) media.pause(); });
+    },
+  };
+
+  const presenterLog = {
+    MAX: 3000,         // the oldest lines go first
+    entries: [],       // { at (ms), elapsed (ms of the timer), kind, text }
+    loaded: false,
+    shown: -1,         // how many lines the list on screen has
+
+    key() { return DECK_ID + '-deck.presenterLog'; },
+    /** Reads the lines kept in this tab (once). */
+    load() {
+      if (this.loaded) return;
+      this.loaded = true;
+      try {
+        const saved = parseJsonOr(sessionStorage.getItem(this.key()), []);
+        if (Array.isArray(saved)) this.entries = saved.filter(item => item && typeof item.at === 'number' && typeof item.kind === 'string' && typeof item.text === 'string').slice(-this.MAX);
+      } catch (e) { /* no session storage: the log stays in memory */ }
+    },
+    save() {
+      try { sessionStorage.setItem(this.key(), JSON.stringify(this.entries)); } catch (e) { /* no session storage */ }
+    },
+    /** The words of an event for its kind: slide (detail: its index), hold / blank / captions (on or off), timer ('pause', 'resume', 'reset'), view ('open', 'close'). */
+    detailOf(kind, detail) {
+      switch (kind) {
+        case 'slide': return scenes[detail] ? slideNumberText(detail) + '. ' + titleOf(scenes[detail]) : '';
+        case 'hold': return detail ? (audienceHold.message ? ui('log.heldWith', { message: audienceHold.message }) : ui('log.on')) : ui('log.off');
+        case 'blank': case 'captions': return ui(detail ? 'log.on' : 'log.off');
+        case 'timer': return ui(detail === 'pause' ? 'log.timerPause' : detail === 'reset' ? 'log.timerReset' : 'log.timerResume');
+        case 'view': return detail === 'open' ? ui('log.viewOpen', { number: slideNumberText(state.currentIndex) }) : ui('log.viewClose');
+        default: return '';
+      }
+    },
+    /** Adds a line (only in the presenter window, while its view is open). */
+    add(kind, detail) {
+      if (sync.isAudience || !presenter.panel) return;
+      this.load();
+      const text = this.detailOf(kind, detail);
+      if (!text) return;
+      this.entries.push({ at: Date.now(), elapsed: Math.max(0, Math.round(presenterTimer.elapsedMs())), kind, text });
+      if (this.entries.length > this.MAX) this.entries.splice(0, this.entries.length - this.MAX);
+      this.save();
+      this.render();
+    },
+    /** "14:32:05" */
+    clockOf(at) {
+      const date = new Date(at), two = number => String(number).padStart(2, '0');
+      return two(date.getHours()) + ':' + two(date.getMinutes()) + ':' + two(date.getSeconds());
+    },
+    /** "2026-11-30" */
+    dayOf(at) {
+      const date = new Date(at), two = number => String(number).padStart(2, '0');
+      return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate());
+    },
+    /** The panel's buttons. */
+    setUp(panel) {
+      this.shown = -1;
+      const box = panel.querySelector('.presenter-log');
+      box.querySelector('.presenter-log-export').addEventListener('click', event => { event.currentTarget.blur(); this.exportLog(box.querySelector('.presenter-log-format').value); });
+      box.querySelector('.presenter-log-clear').addEventListener('click', event => { event.currentTarget.blur(); this.clear(); });
+      box.querySelector('.presenter-log-format').addEventListener('change', event => event.currentTarget.blur());
+    },
+    /** The Log button: the panel opens or closes. */
+    togglePanel() {
+      const panel = presenter.panel, box = panel && panel.querySelector('.presenter-log');
+      if (!box) return;
+      box.hidden = !box.hidden;
+      const button = panel.querySelector('.presenter-log-toggle');
+      button.classList.toggle('is-on', !box.hidden);
+      button.setAttribute('aria-expanded', String(!box.hidden));
+      this.shown = -1;
+      this.render();
+    },
+    /** The list in the panel (only when it is open and has changed). */
+    render() {
+      const panel = presenter.panel, box = panel && panel.querySelector('.presenter-log');
+      if (!box || box.hidden) return;
+      this.load();
+      if (this.shown === this.entries.length) return;
+      this.shown = this.entries.length;
+      const list = box.querySelector('.presenter-log-list');
+      if (!this.entries.length) {
+        const empty = document.createElement('li');
+        empty.className = 'presenter-log-empty';
+        empty.textContent = ui('log.empty');
+        list.replaceChildren(empty);
+        return;
+      }
+      list.replaceChildren(...this.entries.map(entry => {
+        const line = document.createElement('li'), time = document.createElement('time'), elapsed = document.createElement('span'), words = document.createElement('span');
+        time.textContent = this.clockOf(entry.at);
+        elapsed.className = 'presenter-log-elapsed';
+        elapsed.textContent = formatDuration(entry.elapsed);
+        words.textContent = ui('log.kind.' + entry.kind) + ': ' + entry.text;
+        line.append(time, elapsed, words);
+        return line;
+      }));
+      list.scrollTop = list.scrollHeight;
+    },
+    /** The whole log forgotten (asked first). */
+    clear() {
+      this.load();
+      if (!this.entries.length || !askToConfirm(ui('log.confirmClear'))) return;
+      this.entries = [];
+      this.save();
+      this.shown = -1;
+      this.render();
+    },
+    /** Downloads the log as a text file or as a table (.csv: one cell in quotes; a cell that starts like a formula gets a ' first). */
+    exportLog(format) {
+      this.load();
+      if (!this.entries.length) { showToast(ui('log.empty')); return; }
+      const csv = format === 'csv';
+      let content;
+      if (csv) {
+        const cell = value => { let words = String(value); if (/^[=+\-@\t\r]/.test(words)) words = "'" + words; return '"' + words.replace(/"/g, '""') + '"'; };
+        const head = [ui('log.colTime'), ui('log.colElapsed'), ui('log.colEvent'), ui('log.colDetails')].map(cell).join(',');
+        content = '\ufeff' + [head].concat(this.entries.map(entry => [this.dayOf(entry.at) + ' ' + this.clockOf(entry.at), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
+      } else {
+        content = ui('log.fileHead', { title: DEFAULT_TITLE, date: this.dayOf(this.entries[0].at) }) + '\r\n\r\n' +
+          this.entries.map(entry => this.clockOf(entry.at) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
+      }
+      const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
+      downloadFile(name, content, csv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');
+      showToast(ui('log.exported', { file: name }));
     },
   };
 /* PRESENTER-ONLY-END */
