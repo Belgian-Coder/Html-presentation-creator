@@ -77,7 +77,7 @@ Each slide has a planned time (see *Settings*). The chapter list shows the real 
 
 A row of small dots at the bottom checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
 
-When the audience window is opened again or reloaded, it starts black and then shows exactly the slide and click you are on (still black if you blacked out the screen with B). Your own slide does not start again. If the presenter window is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note; a click or black screen that did not arrive there is put right within a few seconds.
+When the audience window is opened again or reloaded, it starts black and then shows exactly where the talk is, in one step: the slide and click, each video or sound where it is (playing or paused), the break countdown, the numbers you changed and the talk version (still black if you blacked out the screen with B). It takes nothing else until then, and its slide is shown as it is, not played in front of the audience. Your own slide does not start again. If the presenter window is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note; a click or black screen that did not arrive there is put right within a few seconds.
 
 ![Checks](presenter-checks.png)
 
@@ -102,7 +102,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
 
-**Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find**) and type a few words: every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it, the audience keeps the current slide. **Show to audience** puts it on the projector as it starts, before its first click (a quiz keeps its answer), and **Show it finished** with all its clicks done; **↩ Back to where I was** brings both windows back to the slide and click you left, also after you showed more slides on the way; a video or sound there goes on from where it was, and nothing plays again.
+**Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find**) and type a few words: every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it, the audience keeps the current slide. **Show to audience** puts it on the projector as it starts, before its first click (a quiz keeps its answer), and **Show it finished** with all its clicks done; **↩ Back to where I was** brings both windows back to the slide and click you left, also after you showed more slides on the way; a video or sound there goes on from where it was, clicks you already made are not played again (no confetti, sounds or counting) and the slide's own animations are done at once. Effects that run by script (a rolling number, typed text) and your own code (`show.onEnter`, `show.onStep`) run once as the slide comes back; their second argument has `restored: true` so a script can skip a one-off sound.
 
 ## 4. Edit
 

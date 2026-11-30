@@ -10361,8 +10361,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      audience window it opened. Whatever happens in one is sent to the other
      with postMessage, as one of these message types:
        hello                  audience -> presenter: "I just loaded" (the presenter answers with a snapshot)
-       snapshot               { slideIndex, step, showEndState, blank, agendaReturn, motion, seed }  presenter -> audience: where
-                              the talk is; the audience window (black until then) shows it, the presenter's slide goes on
+       snapshot               { slideIndex, step, showEndState, blank, agendaReturn, motion, seed, route, media, breaks, values }  presenter -> audience:
+                              where the talk is, in one message (first connect, a reload, Resync): slide, click, each video's place and
+                              play or pause, the break timers' end times, the numbers changed on slides, the wheel seed and the talk
+                              version. The audience window (black until then, and deaf to other messages) shows it quietly; the
+                              presenter's slide goes on
        go                     { slideIndex, showEndState }  go to a slide
        step                   { slideName, step }      show a step of a slide with data-steps
        timeline-start         slide 3: start the car
@@ -10392,6 +10395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     helloReceived: false,
     helloSent: false,            // audience window: nothing goes to the presenter before its hello (also after a reload)
     snapshotApplied: false,      // audience window: the presenter's snapshot came (until then the screen stays black)
+    waitingForSnapshot: false,   // audience window: black and waiting for it; other messages of the presenter are ignored meanwhile
     lastFromPresenterAt: 0,      // audience window: when the last message of the presenter came (performance.now())
   };
 
@@ -10446,6 +10450,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!sync.isAudience && hasPresenterView()) audienceConnection.onAnswer(message.payload || {});
       return;
     }
+    // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
+    // it would be applied to a slide that is about to be replaced, or twice)
+    if (sync.isAudience && sync.waitingForSnapshot && message.type !== 'snapshot' && message.type !== 'move') return;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return;
@@ -10518,16 +10525,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
   }
 
-  /** Presenter: tells the audience window (after its hello, or P while it is open) where the talk is, in one message:
-      slide, click, black screen, the way back to an agenda, animations forced on; with the numbers changed on the
-      slides before it, and the spotlight and the drawn lines after it. Only the audience window moves. */
+  /** Presenter: tells the audience window (after its hello, or P while it is open, or Resync) where the talk is, in one message:
+      slide, click, each video's place, black screen, the way back to an agenda, animations forced on, break timers, the changed
+      numbers, the wheel seed and the talk version; the spotlight and the drawn lines follow it. Only the audience window moves. */
   function sendSnapshot() {
     const scene = currentScene();
     if (!scene) return;
-    adjustableValues.sendAll();   // numbers changed on the slides (section 7): the slide there starts with them
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeName() });
+      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeName(),
+      media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
+      breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
+      values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }
@@ -10536,24 +10545,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       black screen it started with stays only while the presenter's screen is black. */
   function applySnapshot(payload) {
     sync.snapshotApplied = true;
-    showAudienceWaiting(false);
+    sync.waitingForSnapshot = false;
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
     if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeName()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
     agenda.returnTo = payload.agendaReturn || null;
-    if (payload.slideIndex === state.currentIndex) {   // the same slide: it starts again here (a video from the beginning)
+    (Array.isArray(payload.values) ? payload.values : []).forEach(value => adjustableValues.receive(value));   // (before the slide: it starts with them)
+    (Array.isArray(payload.breaks) ? payload.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from the presenter's end time)
+    if (payload.slideIndex === state.currentIndex) {   // the same slide: it starts again here
       runSafely('slide components', () => slideComponents.leave(currentScene()));
       state.currentIndex = -1;
     }
-    goToSlide(payload.slideIndex, payload.showEndState);
-    const scene = currentScene();
-    if (scene && payload.step > 0 && !payload.showEndState) {
-      state.step = payload.step;
-      revealStepsBehaviour.quiet = true;   // (no confetti: nobody clicked)
-      try { showStepOf(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
-    }
+    // the slide comes as it is there (a click, the videos where they are): nothing is played again, and its animations are done
+    // at once; the black screen goes only after that (and only when the presenter's screen is not black)
+    goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     deck.classList.toggle('is-blank', !!payload.blank);
+    showAudienceWaiting(false);
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
   }
 
@@ -11859,6 +11867,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   const breakTimers = {
+    /** The end times of the break timers that still run, for a new audience window ({ slideName, endsAt }, in the snapshot). */
+    endTimes() {
+      const ends = [];
+      scenes.forEach(scene => {
+        const timer = Array.from(scene.querySelectorAll('.break-timer')).find(item => item.breakEndsAt > Date.now());
+        if (timer) ends.push({ slideName: scene.dataset.name, endsAt: timer.breakEndsAt });
+      });
+      return ends;
+    },
     /** The presenter window's end time for a break slide (message "break"). */
     apply(payload) {
       const scene = scenes.find(candidate => candidate.dataset.name === payload.slideName);
@@ -12600,11 +12617,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const pair = effectsIn(scene).filter(([effect]) => effect.adjust)[payload.index];
       if (pair) this.set(pair[0], pair[1], payload.value, false);
     },
-    /** A new audience window: every changed number again. */
-    sendAll() {
-      this.changed.forEach((value, key) => {
+    /** Every number changed in this window ({ slideName, index, value }), for a new audience window (the snapshot). */
+    changedList() {
+      return Array.from(this.changed, ([key, value]) => {
         const cut = key.lastIndexOf('|');
-        sendToPeer('fx-value', { slideName: key.slice(0, cut), index: Number(key.slice(cut + 1)), value });
+        return { slideName: key.slice(0, cut), index: Number(key.slice(cut + 1)), value };
       });
     },
   };
@@ -16859,10 +16876,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (restore) state.step = clamp(Math.round(Number(restore.step) || 0), 0, stepsOf(scene));
     if (restore) slideComponents.resumeMedia(scene, restore.media);   // (its videos go on from where they were, below)
     enterScene(scene, showEndState, !!restore);
+    if (restore) finishQuietly(scene);   // (back to a cue seen before: the slide's own animations are done at once, nothing replays)
     selfRunning.schedule();   // a slide that moves on by itself (below)
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
+  }
+
+  /** Puts every finite CSS animation and transition of a slide at its end at once: a quiet arrival (a snapshot, Back to where I was). */
+  function finishQuietly(scene) {
+    try {
+      scene.getAnimations({ subtree: true }).forEach(animation => {
+        try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch (error) { /* it cannot be finished: it plays */ }
+      });
+    } catch (error) { /* no getAnimations: the animations play */ }
   }
 
   /** "4 / 16", or "Backup 1 / 2" on a backup slide. */
@@ -16894,8 +16921,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     revealStepsBehaviour.showingEnd = false;
     revealStepsBehaviour.restoring = false;
     runSafely('slide components', () => slideComponents.enter(scene, showEndState));   // break timers, agenda marks, effects (section 7)
-    customCode.enter(scene);   // your own scripts (section 16b; they catch their own errors)
-    if (state.step > 0 && currentScene() === scene) customCode.step(scene, state.step);   // reached with Back: at its last click
+    customCode.enter(scene, undefined, !!restoring);   // your own scripts (section 16b; they catch their own errors; `restored` tells them it is a quiet return)
+    if (state.step > 0 && currentScene() === scene) customCode.step(scene, state.step, !!restoring);   // reached with Back: at its last click
   }
 
   /** Shows step `step` of a slide: its own behaviour, plus any data-reveal-step elements on it. */
@@ -19589,10 +19616,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Brings the audience window to this window's slide and step, without restarting this window's slide. */
   function resyncAudienceWindow() {
-    const scene = currentScene();
-    const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
-    sendToPeer('go', { slideIndex: state.currentIndex, showEndState: isAtEnd || scene.classList.contains('is-finished') });
-    if (state.step > 0 && !isAtEnd) sendToPeer('step', { slideName: scene.dataset.name, step: state.step, quiet: true });   // (quiet: no confetti, nobody clicked)
+    sendSnapshot();   // (the one message that says where the talk is: slide, click, videos, timers)
   }
 
   /* ---- The check row ---- */
@@ -21528,10 +21552,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                      slide. "text/plain": the browser does not run them by itself; this
                      section does, with a helper called show (the editor's Code tab
                      writes both, with snippets).
-     WHAT IT GETS    show.onEnter(fn)  fn(slide, { name }) each time a slide comes on (the
+     WHAT IT GETS    show.onEnter(fn)  fn(slide, { name, restored }) each time a slide comes on (the
                                       presentation's script: every slide; a slide's
-                                      script: that slide)
-                     show.onStep(fn)   fn(step, slide) at each click
+                                      script: that slide). restored is true when it comes
+                                      back to a click seen before (Q&A: Back to where I was,
+                                      a reopened audience window): skip a one-off sound or
+                                      animation then
+                     show.onStep(fn)   fn(step, slide, { restored }) at each click
                      show.onLeave(fn)  fn(slide) when it goes
                      show.after(ms, fn), show.every(ms, fn), show.on(target, type, fn),
                      show.add(element[, parent])   timers, listeners and added elements
@@ -21616,21 +21643,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Called by navigation (section 8) ---- */
-    enter(scene, hooks) {
+    enter(scene, hooks, restored) {
       if (!this.ready && !hooks) return;
       this.leave();
       const where = ui('code.whereSlide', { name: scene.dataset.name });
       const run = this.current = { scene, cleanups: [], deckHooks: hooks ? hooks.deck : this.deckHooks, slideHooks: null };
       run.slideHooks = hooks ? hooks.slide : this.hooksOf(scene);
       // a hook that goes to another slide ends this slide's turn: the hooks after it are not run for it
-      for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name }], ui('code.wherePresentation')); }
-      for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name }], where); }
+      for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], ui('code.wherePresentation')); }
+      for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], where); }
     },
-    step(scene, step) {
+    step(scene, step, restored) {
       const run = this.current;
       if (!run || run.scene !== scene) return;
-      for (const fn of run.deckHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene], ui('code.wherePresentation')); }
-      for (const fn of run.slideHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene], ui('code.whereSlide', { name: scene.dataset.name })); }
+      for (const fn of run.deckHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.wherePresentation')); }
+      for (const fn of run.slideHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.whereSlide', { name: scene.dataset.name })); }
     },
     leave() {
       const run = this.current;
@@ -39662,7 +39689,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     document.addEventListener('keydown', hideFullscreenHint);
     window.addEventListener('resize', () => { if (window.innerHeight >= screen.height - 2) hideFullscreenHint(); });   // F11 full screen
     // black until the presenter's snapshot (it may be black there: reopening never shows the slide by mistake)
-    if (peerWindow()) deck.classList.add('is-blank');
+    if (peerWindow()) { deck.classList.add('is-blank'); sync.waitingForSnapshot = true; }
     setTimeout(() => sendToPeer('hello'), CONFIG.audience.helloDelayMs);
     setTimeout(waitForPresenter, CONFIG.audience.snapshotWaitMs);
     // a presenter that was reloaded has forgotten this window: while nothing comes from it, this window says it is here
@@ -39677,13 +39704,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       comes. B or Next in this window shows the slides anyway. */
   function waitForPresenter() {
     if (sync.snapshotApplied) return;
-    if (!peerWindow()) { deck.classList.remove('is-blank'); return; }
+    if (!peerWindow()) { deck.classList.remove('is-blank'); sync.waitingForSnapshot = false; return; }
     showAudienceWaiting(true);
     const timer = setInterval(() => {
       const done = sync.snapshotApplied || !peerWindow() || !isBlank();   // (snapshot, presenter gone, or shown by hand)
       if (!done) { sendToPeer('hello'); return; }
       clearInterval(timer);
       showAudienceWaiting(false);
+      sync.waitingForSnapshot = false;   // (shown by hand, or the presenter is gone: the messages that come are taken)
       if (!sync.snapshotApplied) deck.classList.remove('is-blank');
     }, CONFIG.audience.helloAgainMs);
   }
