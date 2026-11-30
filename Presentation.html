@@ -8511,6 +8511,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.transImported": "Imported {count} translations. {same} were the same, {skipped} did not match a text of this presentation.",
   "editor.transImportNothing": "Nothing to import: no text of the file matched this presentation.",
   "editor.transImportBad": "This file is not a translations export (CSV or XLIFF).",
+  "editor.transUpToDate": "Already up to date: every text of the file is the same as in this presentation.",
+  "editor.transImportLanguage": "This file is for the language {code}, which this presentation does not have. Add that language first, then import again.",
+  "editor.transImportOther": "This file is for {file}, but the table shows {shown}. Import it into {file}?",
   "editor.transProgress": "{done} of {total} texts ({percent}%)",
   "editor.transShown": "{count} texts shown.",
   "editor.transRowLabel": "Translation of text {number}",
@@ -18451,6 +18454,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fitHeroTitles(stage);   // (the still copies take the size along)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHeroTitles(stage));   // (the fonts came: other widths)
       agenda.setUp();
+      scenes.forEach(scene => runSafely('quiet slide', () => quietHiddenSlide(scene, true)));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
     enter(scene, showEndState) {
       runSafely('progress line', () => progressLine.show(scene));
@@ -18501,6 +18505,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const active = scene.classList.contains('is-active');
         if (active) runEffects(scene, 'leave', scene);   // (its timers stop before it is built again)
         runEffects(scene, 'build');
+        if (!active) quietHiddenSlide(scene, true);   // (built again while not shown: its endless loops wait for the next visit)
         if (active) {
           scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene)));
           runEffects(scene, 'enter', scene, effectInfo(state.step > 0));
@@ -18592,11 +18597,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const pausedInHiddenSlides = new WeakMap();
   /** A slide that has left and been reset: every animation still running in it (a slow scroll, an endless loop) is paused, so a slide
       nobody sees keeps no animation going (box shadows and widths would repaint the page for nothing). */
-  function quietHiddenSlide(scene) {
-    const paused = [];
+  function quietHiddenSlide(scene, endlessOnly) {
+    const paused = pausedInHiddenSlides.get(scene) || [];   // (what it paused before stays paused too)
     try {
       scene.getAnimations({ subtree: true }).forEach(animation => {
-        try { if (animation.playState === 'running') { animation.pause(); paused.push(animation); } } catch (error) { /* it plays on */ }
+        try { if (animation.playState === 'running' && (!endlessOnly || animation.effect.getComputedTiming().endTime === Infinity)) { animation.pause(); paused.push(animation); } } catch (error) { /* it plays on */ }
       });
     } catch (error) { /* no getAnimations */ }
     pausedInHiddenSlides.set(scene, paused);
@@ -27597,6 +27602,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (assetsChanged) writeAssetsOf(this.model, assets);
         if (animationsChanged) this.saveAnimations(definitions);
         runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
+        runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
       }, { render: false });
       this.nextLabel = null;
       this.select(first);
@@ -30107,8 +30113,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     rowList: [],      // the rows of the window as they are now: { scene, element, kind, id }
     signature: '',    // what the rows were made from (a redraw is needed when it changes)
     TAG_TEST: /<[a-z!/]/i,
+    INLINE_TAG_TEST: /<\/?(?:b|i|em|strong|span|a|br|u|s|sup|sub|mark|code|small)\b[^>]*>/i,   // (a real formatting tag: "x<y" is only words)
     // not texts to translate: drawings, code, the parts a script makes, the counted numbers, the QR codes
-    SKIP: 'svg, style, script, template, [hidden], [data-no-edit], .count-up, [data-edit-attr], .break-timer time, .qr-code, [data-fx-runtime], .slide-footer, [data-editor-wrap]',
+    // (a [hidden] text, like the click-step texts of the mindset slide, is a text: it is translated too)
+    SKIP: 'svg, style, script, template, [data-no-edit], .count-up, [data-edit-attr], .break-timer time, .qr-code, [data-fx-runtime], .slide-footer, [data-editor-wrap]',
 
     /* ---- The model's languages ---- */
     /** The language of the slides as written. */
@@ -30136,6 +30144,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // (a heading made of formatted parts, like the letters of "IDEA", is one text: its words are in its parts)
       if (!/\p{L}/u.test(own) && !(/^H[1-6]$/.test(element.tagName) && element.children.length && /\p{L}/u.test(element.textContent))) return false;
       return Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]'));
+    },
+    /** Slides brought in from another file: each language they hold translations in joins this deck's list (with the name the other file gave it). */
+    bringAlong(scenes, foreignDocument) {
+      const used = new Set();
+      scenes.forEach(scene => [scene].concat(Array.from(scene.querySelectorAll('*'))).forEach(node => Array.from(node.attributes).forEach(attribute => {
+        const found = /^data-tr-(.+)$/.exec(attribute.name);
+        if (found && found[1] !== 'orig' && deckLanguages.PATTERN.test(found[1])) used.add(found[1]);
+      })));
+      const list = this.list(), theirs = deckLanguages.parse(foreignDocument && foreignDocument.getElementById('deck'));
+      let added = false;
+      used.forEach(code => {
+        if (code === this.originalCode() || list.some(entry => entry.code === code)) return;
+        const entry = theirs.find(item => item.code === code);
+        list.push({ code, name: entry ? entry.name : LANGUAGE_NAMES[code] || code });
+        added = true;
+      });
+      if (added) this.writeList(list);
     },
     /** Change layout…: the translations of a text go with its words to the element that now holds them. */
     carry(from, to) {
@@ -30201,15 +30226,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (kind === 'title' || kind === 'alt') return value.replace(/\s+/g, ' ').trim();
       if (kind === 'notes') return this.notesHtml(value);
       const line = value.replace(/\s*\n\s*/g, ' ').trim();
-      return this.TAG_TEST.test(line) ? this.cleanHtml(line) : escapeHtml(line);
+      return this.INLINE_TAG_TEST.test(line) ? this.cleanHtml(line) : escapeHtml(line);
     },
-    /** HTML without scripts, frames and event attributes (a translation comes from a file or a field). */
+    /** HTML a translation may hold (it comes from a file or a field): formatting and links to http(s), mailto and slides (#name).
+        No scripts, frames, pictures, videos, forms, outside files, event attributes or style with url(). */
     cleanHtml(html) {
       const box = document.createElement('template');
       box.innerHTML = html;
-      box.content.querySelectorAll('script, style, iframe, object, embed, link, meta, base, form, input, svg, math').forEach(element => element.remove());
+      box.content.querySelectorAll('script, style, noscript, iframe, frame, frameset, object, embed, applet, link, meta, base, form, input, button, textarea, select, svg, math, img, picture, video, audio, source, track, canvas, template').forEach(element => element.remove());
       box.content.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => {
-        if (/^on/i.test(attribute.name) || (/^(href|src|action|xlink:href)$/i.test(attribute.name) && /^\s*(javascript|data):/i.test(attribute.value))) element.removeAttribute(attribute.name);
+        const name = attribute.name.toLowerCase();
+        const value = attribute.value.replace(/[\u0000-\u0020\u007f-\u009f\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, '');   // (the parser decoded &#9; and the like: what is left is what the browser reads)
+        const unsafe = /^on/.test(name) || /^(src|srcset|poster|background|action|formaction|data|ping|srcdoc|xlink:href)$/.test(name)
+          || (name === 'href' && !/^(https?:|mailto:|#)/i.test(value))
+          || (name === 'style' && /url\(|expression|@import|javascript:|\\|\/\*/i.test(value));
+        if (unsafe) element.removeAttribute(attribute.name);
       }));
       return box.innerHTML;
     },
@@ -30237,6 +30268,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const normal = html => { box.innerHTML = html; return box.innerHTML; };
       return normal(a) === normal(b);
     },
+    /** True when two pieces of HTML read the same: non-breaking and normal spaces, runs of spaces and spaces between tags do not count
+        (cleanCopy writes normal spaces where a text had &nbsp;). */
+    sameShown(a, b) {
+      const box = document.createElement('template');
+      const normal = html => { box.innerHTML = html; return box.innerHTML.replace(/&nbsp;|\u00a0/g, ' ').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim(); };
+      return normal(a) === normal(b);
+    },
     /** Writes (or, for no words, removes) a translation on a model element. True when it changed. */
     store(element, code, value) {
       const attribute = 'data-tr-' + code, before = element.getAttribute(attribute);
@@ -30262,13 +30300,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** cleanCopy: what was typed in the language shown becomes data-tr-<code>; the words as written come back. */
     restoreFromCanvas(copy) {
       const code = this.code();
-      copy.querySelectorAll('.is-untranslated').forEach(element => { element.classList.remove('is-untranslated'); if (!element.getAttribute('class')) element.removeAttribute('class'); });
-      copy.querySelectorAll('[data-tr-orig]').forEach(element => {
+      const within = selector => (copy.matches && copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // (a copied element itself too)
+      within('.is-untranslated').forEach(element => { element.classList.remove('is-untranslated'); if (!element.getAttribute('class')) element.removeAttribute('class'); });
+      within('[data-tr-orig]').forEach(element => {
         const original = element.getAttribute('data-tr-orig');
         element.removeAttribute('data-tr-orig');
         if (!code) return;
         const shown = deckLanguages.readUnit(element), before = deckLanguages.translationOf(element, code);
-        const asBefore = element.tagName === 'IMG' ? shown === (before !== null ? before : original) : this.sameHtml(shown, before !== null ? before : original);
+        const asBefore = element.tagName === 'IMG' ? shown.replace(/[\s\u00a0]+/g, ' ').trim() === (before !== null ? before : original).replace(/[\s\u00a0]+/g, ' ').trim() : this.sameShown(shown, before !== null ? before : original);
         if (!asBefore) {
           const words = element.tagName === 'IMG' ? shown.trim() : this.textOnly(shown) ? shown.trim() : '';
           if (words) element.setAttribute('data-tr-' + code, words); else element.removeAttribute('data-tr-' + code);
@@ -30298,8 +30337,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A copy of the document with one language written into its slides and every other language (and the list) taken out. */
     bake(copy, code) {
       const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
-      if (code && code !== original) deckLanguages.showIn(copy.getElementById('stage'), code);
-      copy.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      const shown = !!code && code !== original;
+      if (shown) deckLanguages.showIn(copy.getElementById('stage'), code);
+      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      strip(copy);
+      // the layouts of + Slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
+      copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });
+      const blocksNode = copy.getElementById('deckBlocks'), blocks = blocksNode && parseJsonOr(blocksNode.textContent, null);
+      if (blocks && Array.isArray(blocks.blocks) && blocks.blocks.some(entry => entry && typeof entry.html === 'string' && entry.html.includes('data-tr-'))) {
+        blocks.blocks.forEach(entry => {
+          if (!entry || typeof entry.html !== 'string' || !entry.html.includes('data-tr-')) return;
+          const holder = document.createElement('template');
+          holder.innerHTML = entry.html;
+          if (shown) deckLanguages.showIn(holder.content, code);
+          holder.content.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
+          entry.html = holder.innerHTML;
+        });
+        blocksNode.textContent = '\n{"blocks": [\n' + blocks.blocks.map(entry => '  ' + dataJson(entry)).join(',\n') + '\n]}\n';
+      }
+      const tablesNode = copy.getElementById('deckTables');
+      if (tablesNode && tablesNode.textContent.includes('data-tr-')) tablesNode.textContent = tablesNode.textContent.replace(/\s?data-tr-[a-z0-9-]+=\\"(?:[^"\\]|\\[^"])*\\"/gi, '');
       copy.getElementById('deck').removeAttribute('data-languages');
       copy.documentElement.setAttribute('lang', code || original);
     },
@@ -30663,7 +30720,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (xml.querySelector('parsererror')) return null;
         const file = xml.querySelector('file'), units = Array.from(xml.querySelectorAll('trans-unit'));
         if (!units.length) return null;
-        return { code: file ? (file.getAttribute('target-language') || '').toLowerCase() : '', entries: units.map(unit => {
+        return { code: file ? (file.getAttribute('target-language') || '').toLowerCase().replace(/_/g, '-') : '', entries: units.map(unit => {
           const id = unit.getAttribute('id') || '', source = unit.querySelector('source'), target = unit.querySelector('target');
           return { id, slide: id.split('#')[0], original: source ? source.textContent : undefined, text: target ? target.textContent : '' };
         }) };
@@ -30678,7 +30735,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (at < 0) at = header.length - 1;
       const idColumn = column('id'), slideColumn = column('slide'), originalColumn = column('original');
       if (at < 0 || (idColumn < 0 && originalColumn < 0)) return null;
-      return { code: known.includes(header[at]) ? header[at] : '', entries: table.slice(1).map(line => {
+      // the language a column names, even when this deck does not have it (the code of an export; not the words id or translation)
+      const named = known.includes(header[at]) ? header[at] : (at > 0 && header[at] !== 'id' && deckLanguages.PATTERN.test(header[at].replace(/_/g, '-')) ? header[at].replace(/_/g, '-') : '');
+      return { code: named, entries: table.slice(1).map(line => {
         const id = idColumn >= 0 ? (line[idColumn] || '').trim() : '';
         return { id, slide: slideColumn >= 0 ? (line[slideColumn] || '').trim() : id.split('#')[0], original: originalColumn >= 0 ? line[originalColumn] : undefined, text: line[at] || '' };
       }) };
@@ -30689,7 +30748,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!data) { showToast(ui('editor.transImportBad')); return; }
       let code = this.target;
       const named = this.list().find(entry => entry.code === data.code || (data.code && entry.code.split('-')[0] === data.code.split('-')[0]));
-      if (named) code = named.code;
+      if (data.code && !named) { const words = ui('editor.transImportLanguage', { code: data.code }); this.say(words); showToast(words); return; }   // (its language is not in this presentation: never into another one)
+      if (named) {
+        if (named.code !== this.target && !askToConfirm(ui('editor.transImportOther', { file: named.name, shown: this.nameOf(this.target) }))) return;
+        code = named.code;
+      }
       if (!code) return;
       const rows = this.rows(), used = new Set(), changes = [];
       let skipped = 0, same = 0;
@@ -30701,10 +30764,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!String(entry.text).trim()) return;   // (no words: what is there stays)
         const value = this.fromText(row.kind, entry.text);
         if (!value) return;
-        if ((deckLanguages.translationOf(row.element, code) || '') === value) { same++; return; }
+        const before = deckLanguages.translationOf(row.element, code) || '';
+        if (before === value || (before && (this.sameShown(before, value) || this.sameShown(this.cleanHtml(before), value)))) { same++; return; }   // (written the same way after cleaning: nothing to change)
         changes.push([row, value]);
       });
-      if (!changes.length) { const words = ui(skipped ? 'editor.transImported' : 'editor.transImportNothing', { count: 0, skipped, same }); this.say(words); showToast(words); return; }
+      if (!changes.length) { const words = ui(skipped ? 'editor.transImported' : same ? 'editor.transUpToDate' : 'editor.transImportNothing', { count: 0, skipped, same }); this.say(words); showToast(words); return; }
       this.target = code;
       editor.nextLabel = ui('editor.historyTranslationImport');
       try { editor.edit(() => changes.forEach(([row, value]) => { this.store(row.element, code, value); editor.changedNodes.add(row.scene); })); } finally { editor.nextLabel = null; }
@@ -38259,10 +38323,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     copyHtml(element, assets, files) {
       const copy = element.cloneNode(true);
       copy.classList.remove('is-editor-selected');
-      copy.querySelectorAll('[contenteditable]').forEach(node => { node.removeAttribute('contenteditable'); node.removeAttribute('spellcheck'); });
+      [copy].concat(Array.from(copy.querySelectorAll('[contenteditable]'))).forEach(node => { node.removeAttribute('contenteditable'); node.removeAttribute('spellcheck'); });   // (a text selected on the canvas is itself editable)
       copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));
       copy.querySelectorAll('.chart-drawing').forEach(drawing => drawing.remove());
       copy.querySelectorAll('.qr-code').forEach(node => { node.innerHTML = ''; });
+      editorLanguages.restoreFromCanvas(copy);   // another language shown: the words as written, what was typed kept as its translation (data-tr-<code>)
+      [copy].concat(Array.from(copy.querySelectorAll('[class=""]'))).forEach(node => { if (node.getAttribute('class') === '') node.removeAttribute('class'); });
       copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
       copy.removeAttribute('id');
       editorCode.carryRules(copy);   // its rules (Code tab) go along, inside it, until it is pasted (section 20e)

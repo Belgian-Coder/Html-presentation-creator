@@ -598,7 +598,7 @@ def validate(deck):
                 translated[code] = translated.get(code, 0) + 1
             if not value:
                 warnings.append('%s: <%s %s=""> is empty (an empty translation shows the original: remove it)' % (where, node.tag, attribute))
-            elif re.search(r'<\s*(script|iframe|object|embed)\b|\bon[a-z]+\s*=', html.unescape(value) if node.tag != 'img' else '', re.I):
+            elif re.search(r'<\s*(script|iframe|object|embed)\b|<[^>]*[\s/"\']on[a-z]+\s*=', html.unescape(value) if node.tag != 'img' else '', re.I):
                 errors.append('%s: %s holds a script or an event handler' % (where, attribute))
             elif node.tag not in ('img', 'section') and not (node.tag == 'aside' and 'speaker-notes' in node.classes()) and not re.sub(r'<[^>]*>', '', deck.inner(node)).strip():
                 warnings.append('%s: <%s> has %s but no text of its own to translate' % (where, node.tag, attribute))
