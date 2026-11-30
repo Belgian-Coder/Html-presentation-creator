@@ -3647,6 +3647,19 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .quickbar-count { padding: 0 8px; font-size: .78rem; color: var(--color-text-muted); white-space: nowrap; }
 .editor-align-menu { width: auto; min-width: 220px; }
 
+/* the question about unsaved work (js 17 askAboutDraft) */
+.draft-ask { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
+.draft-ask-card { width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; display: grid; gap: 14px; background: var(--color-presenter-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 14px; font-family: var(--font-body); font-size: .95rem; }
+.draft-ask-card p { margin: 0; line-height: 1.45; }
+.draft-ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.draft-ask button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; }
+.draft-ask button:hover { border-color: var(--color-accent); }
+.draft-ask button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.draft-ask button.is-primary { border-color: var(--color-accent); font-weight: 600; }
+/* a save write that hangs (js 17 showSaveStalled) */
+.save-stalled { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 12px; background: var(--color-presenter-background); color: var(--color-text); border: 1px solid var(--color-rose); padding: 10px 16px; border-radius: 10px; font-family: var(--font-body); font-size: 1rem; white-space: nowrap; }
+.save-stalled button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .9rem; font-weight: 600; }
+.save-stalled button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* the template picker */
 .editor-dialog { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
@@ -7586,7 +7599,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.badNumber": "That is not a number (use a point for decimals, e.g. 52.5).",
   "editor.confirmDelete": "Delete the slide \"{title}\"? (Undo brings it back.)",
   "editor.newTitle": "New presentation",
-  "editor.restoreDraft": "There are editor changes from {time} that were not saved. Continue with them? (Cancel starts from the file.)",
+  "editor.draftAsk": "There are editor changes from {time} that were not saved.",
+  "editor.draftAskOlder": "{count} older unsaved versions are kept as well.",
+  "editor.draftAskOlder1": "1 older unsaved version is kept as well.",
+  "editor.draftRestore": "Continue with them",
+  "editor.draftLater": "Not now",
+  "editor.draftDiscard": "Discard them",
+  "editor.draftDiscardAll": "Discard all",
   "editor.closedWithDraft": "Your changes are kept as a draft in this browser. Open the editor (E) and Save to put them in the file.",
   "editor.draftWaiting": "There are unsaved editor changes. Press E to continue with them.",
   "editor.pickThisFile": "In the window that opens, choose this file, {file}, and confirm that it may be replaced. The browser remembers it afterwards.",
@@ -7849,7 +7868,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "versions.pinFailed": "This version could not be kept (the browser's storage did not allow it).",
   "versions.keepHint": "Keep this version pins one with a name and a note, so it is never dropped.",
   "editor.statusSaving": "Saving…",
-  "editor.restoreDraftOther": "There is more unsaved work of this file, from another tab or an earlier visit ({time}). Continue with that one instead? (Cancel keeps it for later.)",
+  "editor.saveStalled": "Still saving…",
+  "editor.saveCancelled": "you cancelled it, so the save is not done (your work is kept as a draft)",
   "editor.pickedOtherContent": "{file} holds another version or another presentation, not the one open here. Replace it with your work?",
   "editor.savedCopyNewPlace": "Saved a separate copy as {file} in the folder you chose. This file is not changed yet: Save again and choose this file to save into it.",
   "controls.slideList": "All slides: pick one to go there",
@@ -9862,6 +9882,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       escapeAgainMs: 3000,                            // Esc with nothing left to close: a second Esc within this time closes the editor
       undoSteps: 60,                                  // how many changes Undo can take back
       draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change
+      saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key
       transitionPreviewMs: 3200,                      // Slide tab, ▶ Preview: how long the slide's entrance plays on the canvas
@@ -21632,6 +21653,44 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
   }
+  /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
+  function askAboutDraft(time, older) {
+    return new Promise(resolve => {
+      const box = document.createElement('div');
+      box.className = 'draft-ask';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      const card = document.createElement('div');
+      card.className = 'draft-ask-card';
+      const text = document.createElement('p');
+      text.textContent = ui('editor.draftAsk', { time }) + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
+      const buttons = document.createElement('div');
+      buttons.className = 'draft-ask-buttons';
+      const choices = [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']];
+      const made = choices.map(([choice, key]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = ui(key);
+        if (choice === 'restore') button.className = 'is-primary';
+        button.addEventListener('click', () => { box.remove(); resolve(choice); });
+        buttons.appendChild(button);
+        return button;
+      });
+      // the keyboard stays in the question: Tab cycles, Escape keeps the drafts for later, no shortcut of the slides fires
+      box.addEventListener('keydown', event => {
+        event.stopPropagation();
+        if (event.key === 'Escape') { event.preventDefault(); box.remove(); resolve('later'); return; }
+        if (event.key !== 'Tab') return;
+        const at = made.indexOf(document.activeElement);
+        event.preventDefault();
+        made[(at + (event.shiftKey ? made.length - 1 : 1)) % made.length].focus();
+      });
+      card.append(text, buttons);
+      box.appendChild(card);
+      deck.appendChild(box);
+      made[0].focus();
+    });
+  }
   /** Removes drafts of other file versions (and the old shared 'draft' key) older than CONFIG.editor.draftKeepDays. */
   async function pruneDrafts() {
     const keys = (await editorDrafts.keys()) || [];
@@ -22737,7 +22796,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.isOpen()) this.titleBefore = document.title;
       if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
       boothMode.stop();
-      if (!this.model) await this.loadModel();
+      if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
       this.takeBrowserSettings();
       // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
       if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
@@ -22770,24 +22829,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
       if (this.dirty) showToast(ui(this.draftFailed ? 'editor.draftFailed' : 'editor.closedWithDraft'));
     },
-    /** The file as it was opened, or a draft kept from before (only a draft of this same file version). With several
-        (two tabs on one file, a reload), each is offered, newest first; the ones not taken stay for next time. */
+    /** The file as it was opened, or a draft kept from before (only a draft of this same file version). One question about
+        the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
+        for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
     async loadModel() {
       this.model = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
-      for (const [number, { key, draft }] of drafts.entries()) {
-        const time = formatClockTime(new Date(draft.at));
-        if (!askToConfirm(number === 0 ? ui('editor.restoreDraft', { time }) : ui('editor.restoreDraftOther', { time, count: drafts.length }))) continue;
-        this.model = new DOMParser().parseFromString(draft.html, 'text/html');
-        this.dirty = true;
-        // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
-        if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
-        // this draft is this page's own now (under its key: it goes when the work is back to the file or saved)
-        if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
-        this.wroteDraft = true;
-        break;
-      }
+      if (!drafts.length) return;
+      const { key, draft } = drafts[0];
+      const choice = await askAboutDraft(formatClockTime(new Date(draft.at)), drafts.length - 1);
+      if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
+      if (choice !== 'restore') { this.declinedDrafts = drafts.map(old => old.key); return; }
+      this.model = new DOMParser().parseFromString(draft.html, 'text/html');
+      this.dirty = true;
+      // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
+      if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
+      // this draft is this page's own now (under its key: it goes when the work is back to the file or saved)
+      if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
+      this.wroteDraft = true;
+      this.declinedDrafts = drafts.slice(1).map(old => old.key);   // (the older ones stay for later; they go with the next draft this page writes)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
@@ -22969,7 +23030,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.wroteDraft = true;
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
-      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftWritten(result !== undefined); });
+      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
+    },
+    /** The drafts that were offered and not taken ("Not now") are older than the work this page now keeps: removed. */
+    dropDeclinedDrafts() {
+      const keys = this.declinedDrafts;
+      this.declinedDrafts = null;
+      if (keys) keys.filter(key => key !== draftKey()).forEach(key => editorDrafts.remove(key));
     },
     /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
     draftWritten(ok) {
@@ -23008,6 +23075,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // slides only (for the audience): the speaker notes go too, so nobody reads your cues in the file
       if (withoutNotes) copy.querySelectorAll('.speaker-notes').forEach(notes => notes.remove());
       if (withoutNotes) copy.querySelectorAll('[data-note-step]').forEach(line => line.removeAttribute('data-note-step'));
+      // example-text marks only matter to the editor (Check my slides): view-only and slides-only copies, and the Play-from-here copy, do not carry them
+      if (withoutEditor || withoutNotes || previewCopy) copy.querySelectorAll('[data-sample]').forEach(element => element.removeAttribute('data-sample'));
       let html = serializeDocument(copy);
       if (withoutEditor) html = html.replace(markedPart('EDITOR'), '');
       if (withoutPresenter) html = html.replace(markedPart('PRESENTER'), '');
@@ -23058,11 +23127,44 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return false;
       }
     },
+    /** Writes `html` into the file. A write that does not finish (a locked or offline drive) shows "Still saving… Cancel" after
+        CONFIG.editor.saveStallMs; Cancel gives the editor back and the save counts as not done (the draft keeps the work). */
     async writeFile(handle, html) {
-      const writable = await handle.createWritable();
-      await writable.write(new Blob([html], { type: 'text/html' }));
-      await writable.close();
+      const write = (async () => {
+        const writable = await handle.createWritable();
+        await writable.write(new Blob([html], { type: 'text/html' }));
+        await writable.close();
+      })();
+      write.catch(() => {});   // (a write that fails after Cancel is of no interest)
+      let cancel;
+      const cancelled = new Promise((resolve, reject) => { cancel = () => reject(new Error(ui('editor.saveCancelled'))); });
+      cancelled.catch(() => {});
+      const timer = setTimeout(() => this.showSaveStalled(cancel), CONFIG.editor.saveStallMs);
+      try {
+        await Promise.race([write, cancelled]);
+      } finally {
+        clearTimeout(timer);
+        this.hideSaveStalled();
+      }
     },
+    /** "Still saving… [Cancel]": outside the editor (which is inert while saving); Cancel or Escape calls `cancel`. */
+    showSaveStalled(cancel) {
+      this.hideSaveStalled();
+      const notice = document.createElement('div');
+      notice.className = 'save-stalled';
+      notice.setAttribute('role', 'alert');
+      const text = document.createElement('span');
+      text.textContent = ui('editor.saveStalled');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = ui('editor.cancel');
+      button.addEventListener('click', cancel);
+      notice.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); cancel(); } });
+      notice.append(text, button);
+      deck.appendChild(notice);
+      button.focus();
+    },
+    hideSaveStalled() { deck.querySelectorAll('.save-stalled').forEach(notice => notice.remove()); },
     /** Save (Ctrl+S): one at a time (runSave), into this file (Chrome / Edge), or as a download where the browser cannot write files. */
     save() { return this.runSave(() => this.saveNow()); },
     /** Runs one save after the one before has finished. While it runs, the work cannot change (blockEdits): what is
@@ -23087,7 +23189,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.saving = on;
       const types = ['keydown', 'keypress', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'];
       if (on && !this.blockEvent) {
-        this.blockEvent = event => { event.preventDefault(); event.stopImmediatePropagation(); };
+        this.blockEvent = event => { if (event.target instanceof Element && event.target.closest('.save-stalled')) return; event.preventDefault(); event.stopImmediatePropagation(); };   // (the Cancel of a save that hangs works)
         types.forEach(type => window.addEventListener(type, this.blockEvent, true));
       } else if (!on && this.blockEvent) {
         types.forEach(type => window.removeEventListener(type, this.blockEvent, true));
@@ -29698,14 +29800,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Example text: what Insert and the layouts put in until you type over it ("Topic", "How it works", "Point 3").
         The canvas underlines it (dotted) and Check the presentation lists it. A layout's text is an example only while it
         carries data-sample (set when the layout was added, gone once you type in it): the same words typed on purpose are
-        yours. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
+        yours. A slide without any data-sample (the stock deck, deck.py, older editors) is matched by the layout words instead. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
     isSampleElement(element) {
       const text = element ? element.textContent.trim() : '';
       if (!text) return false;
       if (element.closest('[data-sample]')) return true;
       const marked = Array.from(element.querySelectorAll('[data-sample]')).map(node => node.textContent).join('').replace(/\s+/g, '');
       if (marked && marked === text.replace(/\s+/g, '')) return true;   // (all its words are examples)
-      return this.isSampleText(text, true);
+      // a slide with no data-sample at all (the stock deck, deck.py, an older editor): matched by words, as before;
+      // a slide that has marks: only its marks (and Insert's place-holders) count
+      const scene = element.closest('section.scene');
+      return this.isSampleText(text, !!scene && !!scene.querySelector('[data-sample]'));
     },
     /** Whether a text is an example: one of Insert's place-holders, or (`patternsOnly` false) also a layout's words. */
     isSampleText(text, patternsOnly) {

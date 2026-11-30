@@ -789,6 +789,8 @@ def main(argv):
             changes['data-title'] = title
         tag_end = node.open_end
         fragment = start_tag_with_text(fragment[:tag_end], changes) + fragment[tag_end:]
+        if '--template' in options:
+            fragment = mark_samples(fragment)   # (the layout's example texts: examples until typed over, as the editor marks them)
         fragment = re.sub(r'(<[a-zA-Z][^<>]*?)\sid="[^"]*"', r'\1', fragment)   # (ids must stay unique: a copy has none, as in the editor)
         fragment = re.sub(r'\sdata-category="[^"]*"', '', fragment)   # (only the layouts in + Slide have a category)
         fragment = re.sub(r'\sdata-keywords="[^"]*"', '', fragment)   # (nor search words)
@@ -944,6 +946,25 @@ def ancestors(node):
     while node is not None:
         yield node
         node = node.parent
+
+
+def mark_samples(fragment):
+    """The layout's example texts of a slide made from a template get data-sample, as the editor marks them (Check my slides lists them until typed over)."""
+    scene = parse_section(fragment)[0]
+    fragment = fragment.strip()
+    starts = []
+    for node in walk(scene):
+        if node.children or node.tag in VOID or 'data-sample' in node.attrs:
+            continue
+        chain = list(ancestors(node))
+        if any(n.tag in ('svg', 'script', 'style') or 'speaker-notes' in n.classes() for n in chain):
+            continue
+        words = html.unescape(re.sub(r'<!--.*?-->', '', fragment[node.open_end:node.close_start], flags=re.S)).strip()
+        if len(words) >= 3 and not re.fullmatch(r'[\d\s.,:%+-]+', words):
+            starts.append(node.open_end - 2 if fragment[node.open_end - 2:node.open_end] == '/>' else node.open_end - 1)
+    for at in sorted(starts, reverse=True):
+        fragment = fragment[:at] + ' data-sample=""' + fragment[at:]
+    return fragment
 
 
 def start_tag_with_text(raw_tag, changes):
