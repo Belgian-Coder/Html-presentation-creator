@@ -9169,7 +9169,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "media.title": "Pictures and media",
   "media.section": "Pictures and media",
   "media.panelNote": "{count} files in this presentation · {size}",
-  "media.total": "File size: {size}",
+  "media.total": "File size when saved: {size}",
   "media.parts": "Pictures, videos and sounds: {size} in {count} files · Fonts: {fonts} (used by the themes)",
   "media.intro": "Biggest first. Click a slide to go to it with the file selected.",
   "media.none": "This presentation has no pictures, videos or sounds of its own yet.",
@@ -25034,7 +25034,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const text = block ? block.textContent : '';
       const count = (text.match(/"data:/g) || []).length;
       return '<h4 data-ui="media.section"></h4><p class="editor-note">' + escapeHtml(ui('media.panelNote', { count, size: this.megabytes(text.length) })) + '</p>' +
-        '<div class="editor-buttons"><button data-action="media-inventory" data-ui="cmd.mediaInventory"></button><button data-action="reading-version" data-ui="cmd.readingVersion"></button></div>';
+        '<div class="editor-buttons"><button data-action="media-inventory" data-ui="cmd.mediaInventory"></button></div>';
     },
 
     /** Who uses which file: { assets, uses: name -> { slides: [scene index …], logo, elsewhere, templates }, groups (same data) }. */
@@ -35515,7 +35515,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runAction(action, button) {
       if (editorTouch.runAction(action, button)) return true;   // the compact top bar, ✎ Edit text (20f)
       if (action === 'media-inventory') { mediaInventory.open(); return true; }   // All slides › Pictures and media… (round 12A)
-      if (action === 'reading-version') { readingVersion.open(); return true; }   // All slides › Save a reading version… (round 12A)
       if (action === 'pin-left' || action === 'pin-right') { this.pin(action.slice(4)); return true; }   // 📌 on a dock
       if (action === 'toggle-tips') { this.showTips(!this.tipsShown()); showToast(ui(this.tipsShown() ? 'editor.tipsOn' : 'editor.tipsOff')); return true; }
       if (action === 'text-italic') { editorCanvas.formatSelection('i'); this.hideTextBar(); return true; }

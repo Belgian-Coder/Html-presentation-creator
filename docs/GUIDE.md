@@ -224,6 +224,7 @@ Swipe a drawer towards its edge to close it (the settings sheet: swipe its top d
 - **Replace an image:** select it and click **Replace the image…**. Or drag a file from Windows Explorer onto it.
 - **New image:** drag a picture file onto the slide. It becomes an image block. A pasted screenshot works too. Anything pasted is selected, with its settings in the Element tab (Ctrl+Z: *Paste*).
 - **Video:** select it and click **Replace the video…**. It can play with the slide or on a click. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*.
+- **Pictures and media…** (File menu, or the **All slides** tab): every picture, video and sound in the file with its size, biggest first, and the slides that use it (click one to go there). **Merge duplicates**, **Remove unused** and **Replace everywhere…** are each one undo step.
 - **Without the editor:** in the presenter view, drag an image file onto an image of the large slide. Or open the Texts drawer (T), tab **Images**, and click **Replace…**.
 
 ![Images tab](presenter-images.png)
@@ -293,6 +294,8 @@ In the print window, choose **Save as PDF** as the printer. Leave *Background gr
 In the editor, open **File › Export without editor…**. You get `<name>-presentation.html`. It keeps the presenter view and settings, but has no editor, and it is about a third smaller.
 
 Give that file to others. Keep the file with the editor for yourself.
+
+**File › Save a reading version…** makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. It has headings, the texts in order, every picture with its description, and the numbers of each chart as a table. Tick *Include the speaker notes* to add them.
 
 *Save a copy with the slides only* (Ctrl+K) leaves out the editor, the presenter view and the speaker notes: a file for the audience. The other copies keep your notes.
 
