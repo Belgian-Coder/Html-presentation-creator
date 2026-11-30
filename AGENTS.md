@@ -50,12 +50,14 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
 ```
 
 - `data-name`: the slide's id (URL `#numbers`). Keep it: six names have code in JS section 6
-  (`timeline`, `product`, `mindset`, `flow`, `docs`, `reuse`).
+  (`timeline`, `product`, `mindset`, `flow`, `docs`, `reuse`), and talk versions name slides by it.
 - `data-title`: the chapter title. `data-estimate`: planned seconds. `data-backup`: a backup slide.
 - `class="reveal" style="--order:2"`: rises in with the slide. `data-reveal-step="1"`: appears on click 1.
   Never both on one element.
 - Pictures: `<img data-asset="img/name.png">`, with the data in the `ASSETS` JSON block.
 - Notes: `<aside class="speaker-notes"><p>…</p></aside>`; `data-note-step="2"` lights up on click 2.
+- Talk versions (routes such as a 10-minute version): `data-routes` on `#deck`, a JSON list of `{"name", "slides": [data-name, …], "order", "minutes"}`
+  (JS section 10 `talkRoutes` presents them, section 17 `editorRoutes` edits them; `?route=name` picks one).
 - `data-empty-text`: a text emptied by Check my slides; the editor keeps it editable ("Type here").
 - `data-check-quiet`: faded on purpose (the small print of a mock screen); Check my slides leaves its contrast alone.
 

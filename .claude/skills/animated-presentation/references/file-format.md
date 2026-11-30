@@ -37,6 +37,7 @@ Deck settings are attributes on `<div class="deck" id="deck">`. `deck.py set-dec
 | `data-font-text` | `display`, `mono`, `serif`, `system` (absent = body font) | Font of text |
 | `data-text-scale` | `bigger` (zoom 1.12), `biggest` (1.25) | Text size |
 | `data-talk-minutes` | whole minutes, 1-600 | Talk length: the editor's Check my slides says when the planned times add up to more |
+| `data-routes` | JSON list: `[{"name":"10-minute version","slides":["title","numbers","thanks"],"order":true,"minutes":10}]` | Talk versions (routes through the talk). `slides`: data-names of slides of the talk (not backup slides); `order: true` presents them in this order, else in file order; `minutes`: planned length (optional). Presented with Settings › Talk version, the presenter view or `?route=name`. Unknown names are ignored. `deck.py set-deck 'data-routes=[...]'` |
 | `style="--reveal-stagger: 130ms; --scene-enter-delay: 300ms"` | ms, 0-3000 | Time between `.reveal` items; wait before the first |
 | `data-spotlight` | `{"sizePercent":20,"dimPercent":78,"followEnabled":false}` | Spotlight defaults (L key). Size 8-50, dim 0-95. |
 | `data-editor-guides`, `data-saved-at`, `data-preview-copy` | `x800 y450`; ISO time; boolean | Editor guide lines; set by editor Save; marks a temporary copy (Play from here, PDF) that the editor will not open |
@@ -44,7 +45,7 @@ Deck settings are attributes on `<div class="deck" id="deck">`. `deck.py set-dec
 
 Not on `#deck`: theme (themes block), interface language (interface texts), time per slide (`data-estimate` on the slide).
 URL flags, not stored: `#slide-name` opens a slide, `?templates=1` appends the templates as slides, `?safe=1` turns custom
-JS off, `?booth=20` starts booth mode.
+JS off, `?booth=20` starts booth mode, `?route=10-minute-version` presents a talk version (its name, any case, spaces as dashes).
 
 ## 4. The stage: logo, slides, banners
 

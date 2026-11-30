@@ -201,6 +201,8 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 ![Earlier versions](editor-versions.png)
 
+**Talk versions.** One file can hold several routes through the talk, such as a *10-minute version*, the *Full talk* and a *Workshop*. Make them in **All slides › Talk versions…**: tick the slides of each version, drag them into an order of their own, and give it a length to see its planned time against it. The Slide tab shows *In versions:* with a tick per version. Present one with **Settings › Talk version**, the version list in the presenter view (both windows follow), or `?route=10-minute-version` after the file's address. Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print follow it; the slides it leaves out stay in the slide lists, marked *Not in this version*. With no version chosen you present the full talk.
+
 **Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing; once the field's value is in, it undoes the editor's last change. Typing that changed nothing (typed, then deleted or undone) leaves no step behind.
 
 **Find anything.** Press **Ctrl+K** and type a few letters of what you want, for example *new slide* or *border*. **?** shows all editor keys.
@@ -240,6 +242,7 @@ Press **S**, click the gear, or click **Settings** in the presenter view.
 |---|---|
 | Theme | Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch |
 | Colours | Change single colours. **Save as theme** keeps them |
+| Talk version | The version of the talk to present (made in the editor, below): Next, the counter, the chapter bar, the times and the print follow it |
 | Time per slide | Type `1:30` or `90`. The total shows under the list |
 | Spotlight | Circle size and darkness |
 | Save a copy with these settings | A new file with your theme, times and texts written into it |

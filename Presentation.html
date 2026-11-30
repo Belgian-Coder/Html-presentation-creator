@@ -2876,6 +2876,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chapter-bar { flex: 1; display: flex; gap: 4px; align-items: center; height: 40px; }
 .controls .chapter-bar button { all: unset; cursor: pointer; position: relative; flex: 1; width: auto; height: 100%; border: 0; background: none; border-radius: 0; display: grid; align-items: center; }
 .controls .chapter-bar button:hover { border: 0; }
+/* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
+.controls .chapter-bar button.is-off-route { display: none; }
+:is(.slide-jump button, .estimate-list label).is-off-route { opacity: .55; }
 .chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: var(--color-line); transition: background var(--duration-fast) ease, height var(--duration-fast) ease; }
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }
 .chapter-bar button.is-current::before { background: var(--color-accent); }
@@ -3035,6 +3038,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .deck[data-pace="well-behind"] { --pace-color: var(--color-rose); }
 .presenter-pace { font-family: var(--font-mono); font-size: 1rem; color: var(--color-text-muted); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); }
+/* ==== Talk versions (js 10 talkRoutes): the route picker of the presenter view; a slide the chosen route leaves out is
+   faint in its lists (the chapter bar and the slide list: css/08) ==== */
+.presenter-route { display: flex; gap: 8px; align-items: center; font-size: .9rem; color: var(--color-text-muted); }
+.presenter-route[hidden] { display: none; }
+.presenter-route select { flex: 1; min-width: 0; font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 6px; }
+:is(.presenter-chapters button, .slide-card).is-off-route { opacity: .55; }
 
 /* chapter list: title, then the estimate (or for past slides the time it really took) */
 .presenter-chapters { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; }
@@ -3665,6 +3674,35 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-version-text { flex: 1 1 180px; display: grid; gap: 2px; min-width: 0; }
 .editor-version-text b { font-family: var(--font-heading); }
 .editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }
+/* ==== Talk versions (17 editorRoutes): the Slide tab's ticks, All slides › Talk versions, and its window ==== */
+.editor-route-ticks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.editor-route-ticks > span { color: var(--color-text-muted); font-size: .85rem; }
+.editor-route-summary { margin: 0 0 8px; padding-left: 18px; font-size: .85rem; color: var(--color-text-muted); }
+.editor-route-summary b { color: var(--color-text); }
+.editor-route-summary .is-over, .editor-route-total.is-over, .editor-route-tabs .is-over small { color: var(--color-rose); }
+.editor-routes { grid-column: 1 / -1; display: grid; gap: 12px; }
+.editor-route-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.editor-route-tabs button { display: grid; gap: 2px; text-align: left; }
+.editor-route-tabs button small { color: var(--color-text-muted); font-size: .8rem; }
+.editor-route-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
+.editor-route-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.editor-route-head .editor-field { min-width: 160px; }
+.editor-route-total { font-family: var(--font-mono); padding-bottom: 8px; }
+.editor-route-slides { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.editor-route-slide { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.editor-route-slide label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.editor-route-slide label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-route-slide input { flex: none; width: auto; margin: 0; accent-color: var(--color-accent); }
+.editor-route-slide button { flex: none; min-width: 2.2em; }
+.editor-route-slide label b { min-width: 2.5ch; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); text-align: right; }
+.editor-route-slide small { font-family: var(--font-mono); color: var(--color-text-muted); }
+.editor-route-slide.is-out { opacity: .65; }
+.editor-route-slide[draggable="true"] { cursor: grab; }
+.editor-route-slide.is-dragging { opacity: .4; }
+.editor-route-slide.is-drop-before { box-shadow: 0 -3px 0 var(--color-teal); }
+.editor-route-slide.is-drop-after { box-shadow: 0 3px 0 var(--color-teal); }
+.editor-route-grip { width: 1em; color: var(--color-text-muted); }
+.editor-route-heading { margin-top: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 /* Earlier versions › Compare with now (17 editorVersions.renderCompare): then | now per slide, matched by name */
@@ -6640,6 +6678,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <button id="btnResetColors" data-ui="settings.resetColours"></button>
         </div>
       </section>
+      <section id="routeSection" hidden>
+        <h3 data-ui="route.heading"></h3>
+        <p class="settings-note" data-ui="route.note"></p>
+        <div class="settings-actions">
+          <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
+        </div>
+      </section>
       <section>
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
@@ -7717,6 +7762,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "route.heading": "Talk version",
+  "route.note": "Present a shorter or another version of the talk (made in the editor: All slides › Talk versions). Next and Back, the counter, the times, the presenter view and the print follow it; the other slides stay in the slide lists.",
+  "route.label": "Version",
+  "route.fullTalk": "Full talk",
+  "route.oneSlide": "1 slide",
+  "route.slides": "{count} slides",
+  "route.ofPlanned": "of {time}",
+  "route.leftOutNumber": "–",
+  "route.leftOutHeading": "Not in this version",
+  "route.unknown": "There is no talk version called \"{name}\": the full talk is shown.",
+  "route.title": "Talk versions",
+  "route.inVersions": "In versions:",
+  "route.manage": "Talk versions…",
+  "route.make": "Make a shorter version…",
+  "route.deckNone": "No talk versions yet: a 10-minute version or a workshop from the same slides, each with its own order and time.",
+  "route.windowNote": "A talk version is a route through your slides, such as a 10-minute version or a workshop. Tick its slides, drag them into an order of their own, and compare its time with its length. Present it with Settings › Talk version, in the presenter view, or with ?route=name after the file's address.",
+  "route.fullNote": "The full talk: every slide except the ones marked Skip, in the slide order. It is presented when no version is chosen.",
+  "route.newVersion": "+ New version",
+  "route.newName": "Version {number}",
+  "route.name": "Name",
+  "route.minutes": "Length (minutes)",
+  "route.spare": "{time} to spare",
+  "route.over": "{time} too long",
+  "route.fileOrder": "Back to the slide order",
+  "route.delete": "Delete this version",
+  "route.confirmDelete": "Delete the talk version \"{name}\"? Its slides stay in the presentation.",
+  "route.nameTaken": "There is already a talk version with that name.",
+  "route.nameEmpty": "A talk version needs a name.",
+  "route.dragHint": "Drag a slide, or use ↑ and ↓, to give this version its own order. Untick a slide to leave it out.",
+  "route.earlier": "Earlier in this version",
+  "route.later": "Later in this version",
+  "route.historyAdd": "Add the slide to a talk version",
+  "route.historyRemove": "Take the slide out of a talk version",
+  "route.historyOrder": "Change the order of a talk version",
+  "route.historyNew": "New talk version",
+  "route.historyDelete": "Delete a talk version",
+  "route.historyRename": "Rename a talk version",
+  "route.historyMinutes": "Change the length of a talk version",
+  "route.historyFileOrder": "Talk version in the slide order",
+  "cmd.talkVersions": "Talk versions… (a 10-minute version, a workshop)",
+  "cmd.slideInVersions": "Which talk versions have this slide",
   "editor.statusSaving": "Saving…",
   "editor.restoreDraftOther": "There is more unsaved work of this file, from another tab or an earlier visit ({time}). Continue with that one instead? (Cancel keeps it for later.)",
   "editor.pickedOtherContent": "{file} holds another version or another presentation, not the one open here. Replace it with your work?",
@@ -10237,6 +10323,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'break':
           breakTimers.apply(payload);
           break;
+        case 'route':   // a talk version chosen in the other window
+          talkRoutes.choose(payload.name || '', true);
+          break;
         case 'caption':
           liveCaptions.display(payload.text);
           break;
@@ -10260,7 +10349,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     adjustableValues.sendAll();   // numbers changed on the slides (section 7): the slide there starts with them
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value });
+      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeName() });
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }
@@ -10271,6 +10360,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     sync.snapshotApplied = true;
     showAudienceWaiting(false);
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
+    if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeName()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
     agenda.returnTo = payload.agendaReturn || null;
@@ -12121,8 +12211,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     show(scene) {
       if (!this.bar) return;
       const index = scenes.indexOf(scene);
-      this.bar.hidden = index < 0 || isBackupSlide(index);
-      if (!this.bar.hidden) this.bar.style.setProperty('--deck-progress', String((index + 1) / mainSlideCount));
+      this.bar.hidden = index < 0 || isBackupSlide(index) || talkRoutes.isLeftOut(index);
+      if (!this.bar.hidden) this.bar.style.setProperty('--deck-progress', String((talkPosition(index) + 1) / talkLength()));   // (along the route when one is chosen)
     },
   };
 
@@ -16585,6 +16675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** "4 / 16", or "Backup 1 / 2" on a backup slide. */
   function slideCounterText(index) {
     if (isBackupSlide(index)) return ui('counter.backup', { number: index - mainSlideCount + 1, total: scenes.length - mainSlideCount });
+    if (talkRoutes.sequence) return slideNumberText(index) + ' / ' + talkLength();   // a route: its own numbers
     return (index + 1) + ' / ' + mainSlideCount;
   }
 
@@ -16820,7 +16911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The keyboard on the chapter bar: arrows, Home and End move along the segments (Enter or Space goes there).
       PageDown / PageUp (a remote) still change the slide. */
   function onChapterBarKey(event) {
-    const buttons = chapterBarButtons();
+    const buttons = talkRoutes.sequence ? talkRoutes.sequence.map(index => chapterBarButtons()[index]) : chapterBarButtons();   // (a route: its segments, in its order)
     const at = buttons.indexOf(document.activeElement);
     if (at < 0 || event.ctrlKey || event.altKey || event.metaKey) return;
     const target = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
@@ -16838,7 +16929,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The chapter titles in the bar (again after a title was changed in the Texts drawer). */
   function updateChapterBarTitles() {
     chapterBarButtons().forEach((button, index) => {
-      button.setAttribute('aria-label', (index + 1) + '. ' + titleOf(scenes[index]));
+      button.setAttribute('aria-label', slideNumberText(index) + '. ' + titleOf(scenes[index]));
       button.querySelector('.chapter-tip span').textContent = titleOf(scenes[index]);
     });
   }
@@ -16846,13 +16937,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function updateChapterBar() {
     chapterBarButtons().forEach((button, index) => {
       button.classList.toggle('is-current', index === state.currentIndex);
-      button.classList.toggle('is-past', index < state.currentIndex);
+      button.classList.toggle('is-past', talkPosition(index) < talkPosition(state.currentIndex));   // (along the route when one is chosen)
       button.setAttribute('aria-selected', index === state.currentIndex ? 'true' : 'false');
     });
     // the Tab stop follows the slide (a backup slide has no segment: the last one), unless the keyboard is on the bar
     const buttons = chapterBarButtons();
     if (buttons.length && !chapterBar.contains(document.activeElement)) {
-      const stop = Math.min(Math.max(state.currentIndex, 0), buttons.length - 1);
+      const sequence = talkRoutes.sequence, stop = sequence ? (talkRoutes.positions.has(state.currentIndex) ? state.currentIndex : sequence[clamp(Math.floor(talkPosition(state.currentIndex)), 0, sequence.length - 1)]) : Math.min(Math.max(state.currentIndex, 0), buttons.length - 1);
       buttons.forEach((button, index) => { button.tabIndex = index === stop ? 0 : -1; });
     }
   }
@@ -17279,10 +17370,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.element.setAttribute('aria-label', ui('controls.slideList'));
       const list = document.createElement('ol');
-      scenes.forEach((scene, index) => {
+      talkRoutes.listOrder().forEach(index => {   // (a route: its slides first, then the ones it leaves out, faint)
+        const scene = scenes[index];
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
+        button.classList.toggle('is-off-route', talkRoutes.isLeftOut(index));
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
         button.querySelector('span').textContent = titleOf(scene);
@@ -17563,7 +17656,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     durationMs(index) { return this.seconds[index] * 1000; },
     /** Planned time from the start of the deck until slide `index` begins. */
-    startMs(index) { return this.seconds.slice(0, index).reduce((sum, value, at) => sum + (scenes[at].hasAttribute('data-skip') ? 0 : value), 0) * 1000; },   // (a skipped slide is not part of the plan)
+    startMs(index) {
+      if (talkRoutes.sequence) return talkRoutes.sequence.slice(0, Math.max(0, Math.ceil(talkPosition(index)))).reduce((sum, at) => sum + this.seconds[at], 0) * 1000;   // a route: its slides before this one
+      return this.seconds.slice(0, index).reduce((sum, value, at) => sum + (scenes[at].hasAttribute('data-skip') ? 0 : value), 0) * 1000;   // (a skipped slide is not part of the plan)
+    },
     totalMs() { return this.startMs(mainSlideCount); },   // backup slides are not part of the plan
   };
 
@@ -17590,7 +17686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const now = presenterTimer.elapsedMs();
       this.spentMs[previousIndex] += now - this.enteredAtMs;
       this.enteredAtMs = now;
-      if (nextIndex === nextSlideIndex(previousIndex) && !isBackupSlide(nextIndex)) this.furthestIndex = Math.max(this.furthestIndex, nextIndex);
+      if (nextIndex === nextSlideIndex(previousIndex) && !isBackupSlide(nextIndex)) this.furthestIndex = laterInTalk(this.furthestIndex, nextIndex);
     },
     /** Planned time from the timer start to the end of the deck. */
     plannedTotalMs() { return timePlan.totalMs() - timePlan.startMs(this.startIndex); },
@@ -17604,7 +17700,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     deviationMs() {
       const elapsed = presenterTimer.elapsedMs();
       // on a backup slide the plan goes on from the furthest slide of the talk
-      const slide = isBackupSlide(state.currentIndex) ? this.furthestIndex : Math.max(state.currentIndex, this.furthestIndex);
+      const slide = isBackupSlide(state.currentIndex) ? this.furthestIndex : laterInTalk(state.currentIndex, this.furthestIndex);
       const plannedStart = this.plannedStartMs(slide);
       const plannedEnd = plannedStart + timePlan.durationMs(slide);
       if (elapsed > plannedEnd) return elapsed - plannedEnd;      // should already be on a later slide
@@ -17973,9 +18069,152 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return Math.max(0, stepsOf(scene) - state.step) + 1;
   }
 
+  /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
+     data-routes='[{"name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route names
+     its slides (data-name); "order": true plays them in the listed order, else in the file's order; "minutes" is the
+     length planned for it (optional). Settings, the presenter view or ?route=name in the address pick the route that is
+     presented: Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print
+     follow it; the other slides stay reachable from the slide lists ("not in this version"). Backup slides stay backup
+     slides. No route chosen: the full talk, exactly as without routes. Both windows present the same route ('route'). */
+  const talkRoutes = {
+    list: [],               // the routes in the file: [{ name, slides, order, minutes }]
+    active: null,           // the route presented now, or null (the full talk)
+    sequence: null,         // its slides as indexes in `scenes`, in the order presented (null: the full talk)
+    positions: new Map(),   // index in scenes -> place in the sequence
+
+    /** The routes written on a deck element (the page's, or the editor's model): checked, never throws. */
+    parse(element) {
+      const data = parseJsonOr(element && element.getAttribute('data-routes'), []);
+      if (!Array.isArray(data)) return [];
+      const seen = new Set();
+      return data.filter(route => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(route => ({
+        name: route.name.trim().slice(0, 60), slides: route.slides.filter(name => typeof name === 'string'), order: route.order === true,
+        minutes: Number.isFinite(route.minutes) && route.minutes > 0 ? Math.min(600, route.minutes) : 0,
+      })).filter(route => !seen.has(route.name.toLowerCase()) && seen.add(route.name.toLowerCase()));
+    },
+    /** The route called `name` (any case, or as written in an address: "10-minute-version"), or null. */
+    find(name) {
+      const slug = text => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+      const wanted = slug(name || '');
+      return wanted ? this.list.find(route => slug(route.name) === wanted) || null : null;
+    },
+    /** The indexes in `scenes` of a route's slides in the order presented (slides of the talk only, each once). */
+    sequenceOf(route) {
+      const byName = new Map(scenes.slice(0, mainSlideCount).map((scene, index) => [scene.dataset.name, index]));
+      const indexes = [];
+      route.slides.forEach(name => { if (byName.has(name) && !indexes.includes(byName.get(name))) indexes.push(byName.get(name)); });
+      return route.order ? indexes : indexes.sort((a, b) => a - b);
+    },
+    /** At start-up: the routes of the file, and the one named in the address (?route=name). */
+    init() {
+      this.list = this.parse(deck);
+      let wanted = '';
+      try { wanted = new URLSearchParams(location.search).get('route') || ''; } catch (e) { /* no address */ }
+      if (wanted && !this.find(wanted)) showToast(ui('route.unknown', { name: wanted }));
+      this.use(this.find(wanted));
+    },
+    use(route) {
+      const sequence = route ? this.sequenceOf(route) : [];
+      this.active = route && sequence.length ? route : null;   // (a route without slides of the talk: the full talk)
+      this.sequence = this.active ? sequence : null;
+      this.positions = new Map((this.sequence || []).map((index, at) => [index, at]));
+    },
+    activeName() { return this.active ? this.active.name : ''; },
+    /** True for a slide of the talk that the chosen route leaves out. */
+    isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
+    /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
+    choose(name, fromPeer) {
+      this.use(this.find(name));
+      if (!fromPeer) sendToPeer('route', { name: this.activeName() });
+      if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
+        try {
+          const url = new URL(location.href);
+          if (this.active) url.searchParams.set('route', this.active.name); else url.searchParams.delete('route');
+          history.replaceState(null, '', url.href);
+        } catch (e) { /* the address cannot be changed here */ }
+      }
+      this.refresh();
+    },
+    /** Everything that shows the order again: footers, counter, chapter bar, progress line, presenter view, settings. */
+    refresh() {
+      runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
+      this.paintBar();
+      if (state.currentIndex >= 0) {
+        slideCounter.textContent = slideCounterText(state.currentIndex);
+        progressLine.show(currentScene());
+        updateChapterBar();
+      }
+      slideJump.close(true);
+      if (hasPresenterView()) presenterView.routeChanged();
+      if (settingsPanel.isOpen()) settingsPanel.render();
+      updatePresenterView();
+    },
+    /** The chapter bar: only the route's segments, in its order, numbered along it. */
+    paintBar() {
+      chapterBarButtons().forEach((button, index) => {
+        button.classList.toggle('is-off-route', this.isLeftOut(index));
+        button.style.order = this.sequence && this.positions.has(index) ? String(this.positions.get(index)) : '';
+        button.querySelector('.chapter-tip b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
+      });
+      updateChapterBarTitles();
+    },
+    /** The slides in the order the lists show them: the route's, then the ones it leaves out, then the backup slides. */
+    listOrder() {
+      const all = scenes.map((scene, index) => index);
+      if (!this.sequence) return all;
+      return this.sequence.concat(all.filter(index => this.isLeftOut(index)), all.slice(mainSlideCount));
+    },
+    /** Print and handout: the route's slides in its order, then the backup slides (the full talk: every slide). */
+    printOrder() { return this.listOrder().filter(index => !this.isLeftOut(index)); },
+    /** CSS order of a slide's row in a list kept in file order (the presenter view's chapter list): '' without route. */
+    rowOrder(index) {
+      if (!this.sequence) return '';
+      if (index >= mainSlideCount) return String(200001 + index);
+      return String(this.positions.has(index) ? this.positions.get(index) : 100001 + index);
+    },
+    /** Planned seconds of a route (all of the talk's slides when null) and how many slides it has. */
+    summary(route) {
+      const indexes = route ? this.sequenceOf(route) : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !scenes[index].hasAttribute('data-skip'));
+      return { slides: indexes.length, seconds: indexes.reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) };
+    },
+    /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers. */
+    label(route) {
+      const { slides, seconds } = this.summary(route);
+      const time = formatMinutesSeconds(seconds) + (route && route.minutes ? ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(route.minutes * 60) }) : '');
+      return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + ' · ' + time;
+    },
+    /** Fills a route picker (Settings, presenter view): hidden while the file has no routes. */
+    fillPicker(select, holder) {
+      holder.hidden = !this.list.length;
+      if (!this.list.length) return;
+      if (select === document.activeElement) return;   // (never while it is being used)
+      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.name)));
+      select.value = this.activeName();
+    },
+  };
+  /** A slide's place in the talk being presented: its index for the full talk; in a route its place there (a slide the
+      route leaves out sits just after the route's slide before it in the file; backup slides come after the end). */
+  function talkPosition(index) {
+    const sequence = talkRoutes.sequence;
+    if (!sequence || index < 0) return index;
+    if (index >= mainSlideCount) return sequence.length + index - mainSlideCount;
+    if (talkRoutes.positions.has(index)) return talkRoutes.positions.get(index);
+    let before = -1;   // the route's slide that comes last in the file before it
+    sequence.forEach((other, at) => { if (other < index && (before < 0 || other > sequence[before])) before = at; });
+    return before + .5;
+  }
+  /** Of two slides, the one later in the talk being presented (the first when level). */
+  function laterInTalk(first, second) { return talkPosition(second) > talkPosition(first) ? second : first; }
+  /** How many slides the talk being presented has (backup slides not counted). */
+  function talkLength() { return talkRoutes.sequence ? talkRoutes.sequence.length : mainSlideCount; }
+
   /** The slide Next goes to after slide `index`, or -1 at the end of the talk or of the backup slides.
       A slide of the talk with data-skip (Skip this slide, editor) is passed over; it can still be opened (Slides drawer, chapter list). */
   function nextSlideIndex(index) {
+    if (talkRoutes.sequence && index < mainSlideCount) {   // a route: its next slide (from one it leaves out: the next after where it sits)
+      const at = index < 0 ? -1 : Math.floor(talkPosition(index));
+      return at + 1 < talkRoutes.sequence.length ? talkRoutes.sequence[at + 1] : -1;
+    }
     if (index === mainSlideCount - 1 || index >= scenes.length - 1) return -1;
     if (index >= mainSlideCount) return index + 1;   // the backup slides: one after another
     for (let next = index + 1; next < mainSlideCount; next++) if (!scenes[next].hasAttribute('data-skip')) return next;
@@ -17986,12 +18225,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function lastSlideOfTalk() { const last = previousSlideIndex(mainSlideCount); return last < 0 ? mainSlideCount - 1 : last; }
   /** The slide Back goes to before slide `index` of the talk (skipped ones passed over), or -1 at its start. */
   function previousSlideIndex(index) {
+    if (talkRoutes.sequence) {   // a route: its slide before (from one it leaves out: the route's slide it follows)
+      const sequence = talkRoutes.sequence, position = index >= mainSlideCount ? sequence.length : talkPosition(index);
+      const at = Number.isInteger(position) ? position - 1 : Math.floor(position);
+      return at >= 0 ? sequence[at] : -1;
+    }
     for (let previous = Math.min(index, mainSlideCount) - 1; previous >= 0; previous--) if (!scenes[previous].hasAttribute('data-skip')) return previous;
     return -1;
   }
 
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
+    if (talkRoutes.sequence && !isBackupSlide(index)) return talkRoutes.positions.has(index) ? String(talkRoutes.positions.get(index) + 1) : ui('route.leftOutNumber');   // (numbered along the route)
     return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
   }
 
@@ -18035,7 +18280,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pages.style.setProperty('--print-width', widthMm + 'mm');
     pages.style.setProperty('--print-scale', widthMm * pixelsPerMm / CONFIG.stage.width);
     const logo = stage.querySelector('.logo');
-    scenes.forEach((scene, index) => {
+    talkRoutes.printOrder().forEach(index => {   // (a route: its slides in its order, then the backup slides)
+      const scene = scenes[index];
       const page = document.createElement('section');
       page.className = 'print-page';
       if (withNotes) page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(titleOf(scene)) + '</p>';
@@ -18111,7 +18357,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const planTotal = escapeHtml(ui('pace.planTotal', { time: formatMinutesSeconds(paceTracker.plannedTotalMs() / 1000) }));
     let text;
     // the timer starts on slide 2, so the plan shown here leaves out the opening slide
-    if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: formatMinutesSeconds((timePlan.totalMs() - timePlan.startMs(firstSlideOfTalk() + 1)) / 1000) }));
+    if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: formatMinutesSeconds((timePlan.totalMs() - timePlan.startMs(talkRoutes.sequence ? (talkRoutes.sequence.length > 1 ? talkRoutes.sequence[1] : mainSlideCount) : firstSlideOfTalk() + 1)) / 1000) }));
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b> · ' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b> · ' + planTotal;
     panel.querySelector('.presenter-pace').innerHTML = text;
@@ -18254,7 +18500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      The total of the time plan (from the slide where the timer started) minus the
      timer. Below zero it counts up in rose: the talk runs over. */
   function plannedTimeLeftMs() {
-    if (presenterTimer.waitingForFirstAdvance) return timePlan.totalMs() - timePlan.startMs(firstSlideOfTalk() + 1);   // the timer starts on slide 2
+    if (presenterTimer.waitingForFirstAdvance) return timePlan.totalMs() - timePlan.startMs(talkRoutes.sequence ? (talkRoutes.sequence.length > 1 ? talkRoutes.sequence[1] : mainSlideCount) : firstSlideOfTalk() + 1);   // the timer starts on slide 2
     return paceTracker.plannedTotalMs() - presenterTimer.elapsedMs();
   }
 
@@ -18310,7 +18556,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
     chapterListButtons().forEach((button, buttonIndex) => {
       button.classList.toggle('is-current', buttonIndex === index);
-      button.classList.toggle('is-past', buttonIndex < index && !isBackupSlide(buttonIndex));
+      button.classList.toggle('is-past', talkPosition(buttonIndex) < talkPosition(index) && !isBackupSlide(buttonIndex));   // (along the route when one is chosen)
     });
     updatePace(panel);
     slidesDrawer.markCurrent();
@@ -18385,6 +18631,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
         '<div class="presenter-pace"></div>' +
+        '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
         '<div class="presenter-tools">' +
           '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
           '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
@@ -18458,6 +18705,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       chapterList.appendChild(button);
     });
     updateChapterListTitles();
+    panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
+    reorderChapterList();
     textEditor.build(panel.querySelector('.texts-editor'));
 
     presenterTimer.init();
@@ -18533,6 +18782,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
+  /** A talk version chosen (section 10 talkRoutes): the chapter list shows its slides first, in its order and numbered
+      along it, then the ones it leaves out under their own heading (faint), then the backup slides; the route picker
+      follows, and the Slides drawer and the next-slide preview are drawn again. */
+  function reorderChapterList() {
+    const panel = presenter.panel;
+    if (!panel) return;
+    const list = panel.querySelector('.presenter-chapters');
+    let heading = list.querySelector('.is-left-out-heading');
+    if (!heading) {
+      heading = document.createElement('div');
+      heading.className = 'presenter-chapters-heading is-left-out-heading';
+      heading.dataset.ui = 'route.leftOutHeading';
+      heading.textContent = ui('route.leftOutHeading');
+      list.appendChild(heading);
+    }
+    heading.hidden = !scenes.some((scene, index) => talkRoutes.isLeftOut(index));
+    heading.style.order = talkRoutes.sequence ? '100000' : '';
+    const backupHeading = list.querySelector('.presenter-chapters-heading:not(.is-left-out-heading)');
+    if (backupHeading) backupHeading.style.order = talkRoutes.sequence ? '200000' : '';
+    chapterListButtons().forEach((button, index) => {
+      button.style.order = talkRoutes.rowOrder(index);
+      button.classList.toggle('is-off-route', talkRoutes.isLeftOut(index));
+      button.querySelector('b').textContent = slideNumberText(index);
+    });
+    talkRoutes.fillPicker(panel.querySelector('.presenter-route select'), panel.querySelector('.presenter-route'));
+    slidesDrawer.markOutOfDate();
+    const drawer = slidesDrawer.element();
+    if (drawer && drawer.classList.contains('is-open')) slidesDrawer.render();
+    panel.dataset.previewFor = '';   // (the next slide may be another one now)
+  }
+
   function retitleChapterList() {
     chapterListButtons().forEach((button, index) => {
       button.querySelector('.chapter-title').textContent = titleOf(scenes[index]);
@@ -18573,6 +18853,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     close: hidePresenterView,
     applyTexts: translatePresenterView,
     updateChapterTitles: retitleChapterList,
+    routeChanged: reorderChapterList,
     scalePreview: scaleNextSlidePreview,
     searchKey: event => qaPreview.onKey(event),
   };
@@ -18659,7 +18940,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!grid || this.isDrawn) return;
       this.isDrawn = true;
       grid.innerHTML = '';
-      scenes.forEach((scene, index) => {
+      let leftOutShown = false;
+      talkRoutes.listOrder().forEach(index => {   // (a route: its slides first, then the ones it leaves out, then the backup slides)
+        const scene = scenes[index];
+        if (talkRoutes.isLeftOut(index) && !leftOutShown) {
+          leftOutShown = true;
+          const heading = document.createElement('div');
+          heading.className = 'slide-grid-heading';
+          heading.textContent = ui('route.leftOutHeading');
+          grid.appendChild(heading);
+        }
         if (index === mainSlideCount) {
           const heading = document.createElement('div');
           heading.className = 'slide-grid-heading';
@@ -18668,6 +18958,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         const card = document.createElement('button');
         card.className = 'slide-card';
+        card.classList.toggle('is-off-route', talkRoutes.isLeftOut(index));
         card.dataset.index = index;
         const picture = document.createElement('div');
         picture.className = 'slide-card-picture still-slide';
@@ -19658,6 +19949,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build() {
       this.buildColorPickers();
       this.buildEstimateFields();
+      byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
       const onClick = (id, action) => byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
 
       // spotlight: size (% of the slide height), darkness (%) and "show while the mouse moves"
@@ -19892,6 +20184,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     render() {
       applyInterfaceTexts(this.element);
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
+      talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
+      this.estimateInputs.forEach((input, index) => input.closest('label').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderThemeChoice();
       this.colorInputs.forEach(({ token, input }) => { input.value = colorSettings.valueOf(token); });
       this.estimateInputs.forEach((input, index) => {
@@ -21851,6 +22145,254 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Talk versions in the editor (section 10 talkRoutes presents them): the Slide tab's "In versions" ticks and
+     All slides › Talk versions… (a window): make, rename and delete versions, tick their slides, drag them into an order
+     of their own, and see each one's planned time against its length. Each change is one undo step (data-routes on
+     #deck, in the editor's snapshot). ---- */
+  const editorRoutes = {
+    selected: '',      // the version shown in the window ('' : the full talk)
+    dragName: '',      // the slide being dragged in the window
+    focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
+
+    deckElement() { return editor.model.getElementById('deck'); },
+    /** The versions of the editor's file. */
+    routes() { return talkRoutes.parse(this.deckElement()); },
+    /** Writes `routes` on the model's deck (no undo step: save() makes one). Slides no longer in the file are left out. */
+    write(routes) {
+      const names = new Set(editor.modelScenes().map(scene => scene.getAttribute('data-name')));
+      const clean = routes.map(route => Object.assign({ name: route.name, slides: route.slides.filter((name, at) => names.has(name) && route.slides.indexOf(name) === at) },
+        route.order ? { order: true } : {}, route.minutes ? { minutes: route.minutes } : {}));
+      if (clean.length) this.deckElement().setAttribute('data-routes', JSON.stringify(clean)); else this.deckElement().removeAttribute('data-routes');
+    },
+    /** Writes `routes` as ONE undo step, named by the interface text `labelKey`. */
+    save(routes, labelKey) {
+      editor.nextLabel = ui(labelKey);
+      try { editor.edit(() => this.write(routes)); } finally { editor.nextLabel = null; }
+    },
+    /** A slide got another name (inside that change's undo step): the versions follow. */
+    renameSlide(oldName, name) {
+      const routes = this.routes();
+      if (!routes.some(route => route.slides.includes(oldName))) return;
+      routes.forEach(route => { route.slides = route.slides.map(other => (other === oldName ? name : other)); });
+      this.write(routes);
+    },
+    /** The slides of the talk (not the backup slides) in the editor's file. */
+    talkScenes() { return editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')); },
+    /** A version's slides in the order it is presented (its own order, or the file's). */
+    scenesOf(route) {
+      const talk = this.talkScenes(), byName = new Map(talk.map(scene => [scene.getAttribute('data-name'), scene]));
+      const list = route.slides.filter((name, at) => byName.has(name) && route.slides.indexOf(name) === at).map(name => byName.get(name));
+      return route.order ? list : list.sort((a, b) => talk.indexOf(a) - talk.indexOf(b));
+    },
+    secondsOf(scene) { return parseInt(scene.getAttribute('data-estimate'), 10) || 0; },
+    /** "9:30 of 10:00 · 0:30 to spare" (or "too long"), and whether it is over. */
+    timeText(seconds, minutes) {
+      if (!minutes) return { text: formatMinutesSeconds(seconds), over: false };
+      const left = minutes * 60 - seconds;
+      return { text: formatMinutesSeconds(seconds) + ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(minutes * 60) }) + ' · ' +
+        ui(left >= 0 ? 'route.spare' : 'route.over', { time: formatMinutesSeconds(Math.abs(left)) }), over: left < 0 };
+    },
+    /** Where a slide goes in a version with its own order: after the version's slides that come before it in the file. */
+    placeFor(route, name) {
+      if (!route.order) return route.slides.length;
+      const order = editor.modelScenes().map(scene => scene.getAttribute('data-name'));
+      const at = order.indexOf(name);
+      let place = 0;
+      route.slides.forEach((other, index) => { const where = order.indexOf(other); if (where >= 0 && where < at) place = index + 1; });
+      return place;
+    },
+    /** Slide `name` in or out of version `number` (the Slide tab's ticks and the window's). */
+    setSlide(number, name, on) {
+      const routes = this.routes(), route = routes[number];
+      if (!route || !name) return;
+      route.slides = route.slides.filter(other => other !== name);
+      if (on) route.slides.splice(this.placeFor(route, name), 0, name);
+      this.save(routes, on ? 'route.historyAdd' : 'route.historyRemove');
+    },
+
+    /* ---- The Slide tab and the All slides tab ---- */
+    /** "In versions: ☑ 10 min ☐ Workshop" and the window's button (nothing for a backup slide: it is in every version). */
+    slideRowHtml(scene) {
+      if (scene.hasAttribute('data-backup')) return '';
+      const name = scene.getAttribute('data-name'), routes = this.routes();
+      const ticks = routes.map((route, number) => '<label class="editor-check"><input type="checkbox" data-route-slide="' + number + '"' + (route.slides.includes(name) ? ' checked' : '') + '><span>' + escapeHtml(route.name) + '</span></label>').join('');
+      return '<div class="editor-route-ticks"><span>' + escapeHtml(ui('route.inVersions')) + '</span>' + ticks +
+        '<button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
+    },
+    /** All slides › Talk versions: each version with its slides and time, and the window's button. */
+    deckSectionHtml() {
+      const routes = this.routes();
+      const lines = routes.map(route => {
+        const list = this.scenesOf(route), time = this.timeText(list.reduce((sum, scene) => sum + this.secondsOf(scene), 0), route.minutes);
+        return '<li' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(route.name) + '</b> · ' + escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length })) + ' · ' + escapeHtml(time.text) + '</li>';
+      }).join('');
+      return '<h4 data-ui="route.title"></h4>' + (lines ? '<ul class="editor-route-summary">' + lines + '</ul>' : '<p class="editor-note">' + escapeHtml(ui('route.deckNone')) + '</p>') +
+        '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
+    },
+
+    /* ---- The window ---- */
+    isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
+    open() {
+      editor.openDialog(ui('route.title'), { done: true });
+      this.render();
+    },
+    /** Draws the window: a tab per version (the full talk first), then the chosen version's name, length and slides. */
+    render() {
+      const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
+      const routes = this.routes();
+      const number = routes.findIndex(route => route.name === this.selected);
+      if (number < 0) this.selected = '';
+      const route = routes[number] || null;
+      const talk = this.talkScenes(), full = talk.filter(scene => !scene.hasAttribute('data-skip'));
+      const sum = list => list.reduce((total, scene) => total + this.secondsOf(scene), 0);
+      const tab = (name, label, list, minutes) => {
+        const time = this.timeText(sum(list), minutes);
+        return '<button type="button" role="tab" data-route-pick="' + escapeHtml(name) + '" aria-selected="' + (name === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
+          escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
+      };
+      let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist">' +
+        tab('', ui('route.fullTalk'), full, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
+        routes.map(other => tab(other.name, other.name, this.scenesOf(other), other.minutes)).join('') +
+        '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button></div>';
+      if (!route) html += '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>';
+      else {
+        const inRoute = this.scenesOf(route), out = talk.filter(scene => !inRoute.includes(scene));
+        const row = (scene, at) => {
+          const name = scene.getAttribute('data-name'), on = at >= 0;
+          return '<li class="editor-route-slide' + (on ? '' : ' is-out') + '" data-name="' + escapeHtml(name) + '"' + (on ? ' draggable="true"' : '') + '>' +
+            (on ? '<span class="editor-route-grip" aria-hidden="true">⠿</span>' : '<span class="editor-route-grip"></span>') +
+            '<label><input type="checkbox" data-route-tick' + (on ? ' checked' : '') + '><b>' + (on ? at + 1 : '–') + '</b><span>' + escapeHtml(scene.getAttribute('data-title') || name) + '</span></label>' +
+            '<small>' + formatMinutesSeconds(this.secondsOf(scene)) + '</small>' +
+            (on ? '<button type="button" data-route-move="-1" title="' + escapeHtml(ui('route.earlier')) + '" aria-label="' + escapeHtml(ui('route.earlier')) + '"' + (at === 0 ? ' disabled' : '') + '>↑</button>' +
+              '<button type="button" data-route-move="1" title="' + escapeHtml(ui('route.later')) + '" aria-label="' + escapeHtml(ui('route.later')) + '"' + (at === inRoute.length - 1 ? ' disabled' : '') + '>↓</button>' : '') + '</li>';
+        };
+        const time = this.timeText(sum(inRoute), route.minutes);
+        html += '<div class="editor-route-head">' +
+          '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
+          '<label class="editor-field"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
+          '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
+          '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
+          '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
+          '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
+          '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
+          (out.length ? '<li class="editor-route-heading">' + escapeHtml(ui('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
+      }
+      const box = document.createElement('div');
+      box.className = 'editor-routes';
+      box.innerHTML = html;
+      box.addEventListener('click', event => runSafely('talk versions', () => this.onClick(event)));
+      box.addEventListener('change', event => runSafely('talk versions', () => this.onChange(event)));
+      box.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('[data-route-field]')) event.target.blur(); });   // (Enter puts the name in)
+      ['dragstart', 'dragover', 'dragleave', 'drop', 'dragend'].forEach(type => box.addEventListener(type, event => this.onDrag(event)));
+      grid.replaceChildren(box);
+      const focus = this.focusAfter && this.focusAfter.split(' || ').map(selector => box.querySelector(selector)).find(Boolean);   // (the first of these that is there)
+      this.focusAfter = '';
+      if (focus) focus.focus({ preventScroll: false });
+    },
+    /** The version shown in the window, with what changed in it. */
+    current() {
+      const routes = this.routes();
+      return { routes, route: routes.find(route => route.name === this.selected) || null, number: routes.findIndex(route => route.name === this.selected) };
+    },
+    onClick(event) {
+      const pick = event.target.closest('[data-route-pick]');
+      if (pick) { this.selected = pick.getAttribute('data-route-pick'); this.focusAfter = '[aria-selected="true"]'; this.render(); return; }
+      const act = event.target.closest('[data-route-act]'), move = event.target.closest('[data-route-move]');
+      const { routes, route } = this.current();
+      if (act && act.dataset.routeAct === 'new') {   // a new version: every slide of the full talk, to take out what does not fit
+        let name = '';
+        for (let count = routes.length + 1; !name || routes.some(other => other.name.toLowerCase() === name.toLowerCase()); count++) name = ui('route.newName', { number: count });
+        routes.push({ name, slides: this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name')), order: false, minutes: 0 });
+        this.selected = name;
+        this.focusAfter = '[data-route-field="name"]';
+        this.save(routes, 'route.historyNew');
+        const field = editor.element.querySelector('.editor-routes [data-route-field="name"]');
+        if (field) field.select();
+        return;
+      }
+      if (!route) return;
+      if (act && act.dataset.routeAct === 'delete') {
+        if (!askToConfirm(ui('route.confirmDelete', { name: route.name }))) return;
+        this.selected = '';
+        this.save(routes.filter(other => other !== route), 'route.historyDelete');
+      } else if (act && act.dataset.routeAct === 'file-order') {
+        route.order = false;
+        this.save(routes, 'route.historyFileOrder');
+      } else if (move) {
+        const name = move.closest('[data-name]').getAttribute('data-name');
+        this.focusAfter = '[data-name="' + CSS.escape(name) + '"] [data-route-move="' + move.getAttribute('data-route-move') + '"]:not([disabled]) || [data-name="' + CSS.escape(name) + '"] [data-route-tick]';   // (the keyboard stays on the slide)
+        this.moveSlide(routes, route, name, Number(move.getAttribute('data-route-move')));
+      }
+    },
+    /** Moves a slide of the version `by` places (-1 earlier, 1 later) or before/after another (drag): its own order from now. */
+    moveSlide(routes, route, name, by, beside, after) {
+      const names = this.scenesOf(route).map(scene => scene.getAttribute('data-name'));
+      const from = names.indexOf(name);
+      if (from < 0) return;
+      names.splice(from, 1);
+      let to = beside ? names.indexOf(beside) + (after ? 1 : 0) : from + by;
+      if (beside && names.indexOf(beside) < 0) return;
+      to = clamp(to, 0, names.length);
+      names.splice(to, 0, name);
+      route.slides = names;
+      route.order = true;
+      this.save(routes, 'route.historyOrder');
+    },
+    onChange(event) {
+      const input = event.target;
+      const { routes, route, number } = this.current();
+      if (!route) return;
+      if (input.matches('[data-route-tick]')) {
+        const name = input.closest('[data-name]').getAttribute('data-name');
+        this.focusAfter = '[data-name="' + CSS.escape(name) + '"] [data-route-tick]';
+        this.setSlide(number, name, input.checked);
+      } else if (input.dataset.routeField === 'name') {
+        const name = input.value.trim().slice(0, 60);
+        if (name === route.name) return;
+        if (!name || routes.some(other => other !== route && other.name.toLowerCase() === name.toLowerCase())) { showToast(ui(name ? 'route.nameTaken' : 'route.nameEmpty')); this.render(); return; }
+        route.name = name;
+        this.selected = name;
+        this.save(routes, 'route.historyRename');
+      } else if (input.dataset.routeField === 'minutes') {
+        route.minutes = clamp(Math.round(Number(input.value) || 0), 0, 600);
+        this.save(routes, 'route.historyMinutes');
+      }
+    },
+    /** Dragging a slide of the version before or after another one of it. */
+    onDrag(event) {
+      const row = event.target.closest && event.target.closest('.editor-route-slide:not(.is-out)');
+      const box = event.currentTarget;
+      const clearMarks = () => box.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
+      if (event.type === 'dragstart') {
+        if (!row) return;
+        this.dragName = row.getAttribute('data-name');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', this.dragName);
+        row.classList.add('is-dragging');
+      } else if (event.type === 'dragover') {
+        if (!row || !this.dragName) return;
+        event.preventDefault();
+        const rect = row.getBoundingClientRect(), after = event.clientY > rect.top + rect.height / 2;
+        clearMarks();
+        row.classList.add(after ? 'is-drop-after' : 'is-drop-before');
+      } else if (event.type === 'dragleave') {
+        if (row && !row.contains(event.relatedTarget)) row.classList.remove('is-drop-before', 'is-drop-after');
+      } else if (event.type === 'drop') {
+        event.preventDefault();
+        const name = this.dragName;
+        this.dragName = '';
+        if (!row || !name || row.getAttribute('data-name') === name) { clearMarks(); return; }
+        const after = row.classList.contains('is-drop-after');
+        const { routes, route } = this.current();
+        if (route) this.moveSlide(routes, route, name, 0, row.getAttribute('data-name'), after);
+      } else if (event.type === 'dragend') {
+        this.dragName = '';
+        clearMarks();
+        box.querySelectorAll('.is-dragging').forEach(other => other.classList.remove('is-dragging'));
+      }
+    },
+  };
+
   /** The editor's Rehearsals… (Slide menu): the Rehearsals view (section 10 rehearsals) in the editor's window, where
       "Use my average times as the plan" writes each slide's planned time (one undo step). */
   function openRehearsalsInEditor() {
@@ -22084,6 +22626,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
         title: this.model.title,
         deckStyle: deckElement.getAttribute('style'),
+        routes: deckElement.getAttribute('data-routes'),   // the talk versions (editorRoutes)
         footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'),   // (section 7; your guides, section 19)
         animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
         textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
@@ -22101,6 +22644,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.model.title = snapshot.title;
       const deckElement = this.model.getElementById('deck');
       if (snapshot.deckStyle === null) deckElement.removeAttribute('style'); else deckElement.setAttribute('style', snapshot.deckStyle);
+      if (typeof snapshot.routes === 'string') deckElement.setAttribute('data-routes', snapshot.routes); else deckElement.removeAttribute('data-routes');   // the talk versions (editorRoutes)
       [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors] = JSON.parse(snapshot.themeState);
@@ -22187,6 +22731,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         link.setAttribute(attribute, name);   // agenda buttons keep pointing to this slide
         this.changedNodes.add(link.closest('section.scene') || link);
       }));
+      editorRoutes.renameSlide(oldName, name);   // and the talk versions
     },
     /** Marks a node (and its slide) as changed, keeps a draft, shows "not saved". */
     changed(node) {
@@ -23055,6 +23600,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'change-layout': () => this.openTemplateDialog(true),
         'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
         'replace-logo': () => editorCanvas.pickFile('image/*', file => editorCanvas.replaceLogo(file)),
+        'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
       else if (!editorTools.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
@@ -23070,6 +23616,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
       editorCommands.showHint();   // an empty slide says how to start (section 20c)
       if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
+      if (editorRoutes.isOpen()) editorRoutes.render();   // the Talk versions window too
     },
     renderStatus() {
       if (!this.element) return;
@@ -23581,6 +24128,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button data-action="advance-all" data-ui-title="editor.advanceAllTooltip">' + escapeHtml(this.everySlideLabel('editor.sameTimingAll')) + '</button></div>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
+        editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
@@ -23637,6 +24185,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.deckFooter', '<select data-deck-field="footer">' + ['', 'number', 'text', 'both'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-footer') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.footer_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.deckFooterNote')) +
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
         this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
+        editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
         editorTools.findReplaceHtml() +
         editorTools.checkHtml() +   // ✓ Check the presentation
@@ -23682,6 +24231,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (input.matches('textarea[data-html]')) { editorCode.onHtmlChange(input); return; }
       if (input.matches('textarea[data-js], select[data-js-snippet]')) { editorCode.onJsChange(input); return; }
       const scene = this.selected;
+      if (input.hasAttribute('data-route-slide') && scene) { editorRoutes.setSlide(Number(input.getAttribute('data-route-slide')), scene.getAttribute('data-name'), input.checked); return; }   // In versions (editorRoutes)
       if (input.dataset.slideField && scene) {
         const field = input.dataset.slideField;
         const value = input.type === 'checkbox' ? input.checked : input.value;
@@ -33689,6 +34239,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-backup', 'cmd.slideBackup', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'backup', nth: 0, press: true })],   // (ticks it, or unticks: its message says which)
     ['slide-background', 'cmd.slideBackground', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'background-image', nth: 0 })],
     ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'transition', nth: 0 })],
+    ['talk-versions', 'cmd.talkVersions', '', () => editorRoutes.open()],   // All slides › Talk versions… (section 17 editorRoutes)
+    ['slide-in-versions', 'cmd.slideInVersions', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'talk-versions', nth: 0 })],
     ['view-form', 'cmd.viewForm', '', () => editorForm.toggle()],   // the form view (section 20g)
     ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
@@ -38044,6 +38596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     if (deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first)
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
+    talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
     slideComponents.init();        // QR codes and charts are drawn from the (changed) texts
@@ -38066,6 +38619,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (currentScene()) updateUrlHash(currentScene());
     });
     buildChapterBar();
+    talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     if (sync.isAudience) setUpAudienceWindow();
 

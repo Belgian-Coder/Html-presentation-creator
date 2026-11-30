@@ -432,6 +432,21 @@ def validate(deck):
             if target and target not in names:
                 slide = deck.slide_of(node)
                 errors.append('%s: %s="%s" points to no slide' % ((slide.get('data-name') if slide else 'deck'), attribute, target))
+    # talk versions (data-routes on #deck): a JSON list of {"name", "slides": [data-name, ...], "order", "minutes"}
+    deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    routes = deck_node.get('data-routes') if deck_node else None
+    if routes:
+        try:
+            value = json.loads(routes)
+            if not isinstance(value, list) or not all(isinstance(r, dict) and isinstance(r.get('name'), str) and isinstance(r.get('slides'), list) for r in value):
+                errors.append('data-routes on #deck: must be a list of {"name": "...", "slides": ["slide-name", ...]}')
+            else:
+                for route in value:
+                    missing = [n for n in route['slides'] if n not in names]
+                    if missing:
+                        warnings.append('talk version "%s": no slide named %s (left out when it is presented)' % (route['name'], ', '.join(map(str, missing[:5]))))
+        except ValueError as error:
+            errors.append('data-routes on #deck: not valid JSON (%s)' % error)
     # ids
     seen = {}
     for node in deck.nodes:
