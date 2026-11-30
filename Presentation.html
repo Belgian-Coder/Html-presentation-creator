@@ -17958,9 +17958,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
     passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
-    run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks] } } }
+    run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
-    place: null,          // what is being timed now: { name, step, click, sinceMs, atNow (when the click came, performance.now) }
+    place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
     /** The kept runs, oldest first. */
     saved() {
@@ -17983,11 +17983,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     start(kind) {
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
-      this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), atNow: performance.now() };
+      this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
-      if (!hasOwn(this.run.slides, name)) this.run.slides[name] = { ms: 0, steps: [], early: [] };
+      if (!hasOwn(this.run.slides, name)) this.run.slides[name] = { ms: 0, steps: [], early: [], visits: [] };
       return this.run.slides[name];
     },
     /** Adds the time since the last change to the slide and click being timed. */
@@ -17999,8 +17999,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!ms) return;
       const slide = this.slideOf(this.place.name);
       slide.ms += ms;
+      this.place.visitMs += ms;
       while (slide.steps.length <= this.place.click) slide.steps.push(0);
       slide.steps[this.place.click] += ms;
+    },
+    /** The visit to the slide being timed ends (another slide comes, or the run stops): its length is noted on its own. */
+    endVisit() {
+      if (!this.run || !this.place || !this.place.visitMs) return;
+      const slide = this.slideOf(this.place.name);
+      if (!slide.visits) slide.visits = [];
+      slide.visits.push(this.place.visitMs);
+      this.place.visitMs = 0;
     },
     /** Before a Next: a click while the slide still moves is noted on the click being timed. */
     beforeNext() {
@@ -18036,6 +18045,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (!scene || (scene.dataset.name === this.place.name && state.step === this.place.step)) return;
       this.book();
+      if (scene.dataset.name !== this.place.name) this.endVisit();   // (another slide: that visit is over; another click is part of the same one)
       this.place.name = scene.dataset.name;
       this.place.step = this.place.click = state.step;
       this.place.atNow = performance.now();
@@ -18043,7 +18053,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Ends the run being recorded and keeps it (the last 5) when it is long enough; keep false drops it. The kept run, or null. */
     stop(keep) {
       if (!this.run) return null;
-      if (keep !== false) this.book();
+      if (keep !== false) { this.book(); this.endVisit(); }
       const run = this.run;
       this.run = null;
       this.place = null;
@@ -18051,7 +18061,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = {};
       Object.keys(run.slides).forEach(name => {
         const slide = run.slides[name];
-        if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice() };
+        if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= 500).map(Math.round) };
       });
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) return null;
@@ -18109,19 +18119,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },
-    /** Per slide name what the runs measured: { count, meanMs } over every kept visit, and { planCount, planMs } over the
-        visits of passMs or more (a shorter one was passing through). */
+    /** Per slide name what the runs measured: { count, meanMs } over every kept run, and { planCount, planMs } over the runs in
+        which the slide had a real visit: a visit shorter than passMs was passing through and is left out BEFORE a run's visits
+        to the slide are added up (two passes of 2 s are not a 4 s visit). A run kept before visits were noted counts as one visit. */
     measured(runs) {
-      const visits = {};
+      const seen = {};
       runs.forEach(run => Object.keys(run.slides).forEach(name => {
-        const ms = Number(run.slides[name].ms) || 0;
-        if (ms >= 500) (visits[name] = visits[name] || []).push(ms);
+        const entry = run.slides[name], ms = Number(entry.ms) || 0;
+        if (ms < 500) return;
+        const visits = Array.isArray(entry.visits) && entry.visits.length ? entry.visits.map(Number) : [ms];
+        (seen[name] = seen[name] || []).push({ ms, real: visits.filter(visit => visit >= this.passMs).reduce((sum, visit) => sum + visit, 0) });
       }));
       const mean = list => list.reduce((sum, ms) => sum + ms, 0) / list.length;
       const result = {};
-      Object.keys(visits).forEach(name => {
-        const real = visits[name].filter(ms => ms >= this.passMs);
-        result[name] = { count: visits[name].length, meanMs: mean(visits[name]), planCount: real.length, planMs: real.length ? mean(real) : 0 };
+      Object.keys(seen).forEach(name => {
+        const real = seen[name].filter(item => item.real > 0).map(item => item.real);
+        result[name] = { count: seen[name].length, meanMs: mean(seen[name].map(item => item.ms)), planCount: real.length, planMs: real.length ? mean(real) : 0 };
       });
       return result;
     },
