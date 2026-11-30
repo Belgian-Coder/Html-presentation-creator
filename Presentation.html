@@ -3796,6 +3796,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .data-uses small { color: var(--color-text-muted); }
+.data-grid input.is-bad-number { outline: 2px solid var(--color-rose); outline-offset: -2px; background: color-mix(in srgb, var(--color-rose) 12%, transparent); }
 .data-paste summary { cursor: pointer; font-weight: 600; }
 .data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
 .block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -4726,6 +4727,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-form-input:focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
 .editor .editor-form-input:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); font-style: italic; pointer-events: none; }
 .editor .editor-form-input[aria-invalid="true"] { border-color: var(--color-red, #d9534f); outline-color: var(--color-red, #d9534f); }
+.editor .editor-form-input.is-linked, .editor [data-fx-setting][readonly] { opacity: .75; cursor: default; background: color-mix(in srgb, var(--color-text) 5%, transparent); }   /* numbers a data table writes: shown, not typed (round 21) */
+.editor .editor-form-linked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .editor .editor-form-input.is-notes { min-height: 132px; resize: vertical; white-space: pre-wrap; }
 .editor .editor-form-input.is-head { font-weight: 700; }
 /* the text's own bold, accent or small words: shown by a line under them only. Their font and colour stay the field's,
@@ -9606,7 +9609,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.needsMedia": "for a video or sound",
   "cmd.linkMap": "Links between slides…",
   "controls.captions": "Captions of the video or sound (C)",
-  "keys.mediaCaptions": "Captions of a video or sound (on a slide that has them; there C does not open the chapters)",
+  "keys.mediaCaptions": "Captions of a video or sound (on a slide that has them; there C does not open the chapters: use Shift+C)",
+  "keys.chaptersShift": "Chapters, also on a slide where C is captions",
+  "media.blocks": "In a reusable block",
+  "data.badNumber": "Not a number: charts and numbers that follow this table leave this row out.",
+  "data.skippedRows": "{count} row(s) of the table have no number here and are left out of this element.",
+  "data.noNumber": "No row of the table \"{table}\" has a number in this column yet. The element keeps its numbers.",
+  "data.linkedField": "From table \"{name}\": the numbers here are written from it and cannot be typed. Change the table, or Unlink to type them yourself.",
   "editor.captionsSection": "Captions",
   "editor.captionsButton": "Captions…",
   "editor.captionsReplace": "Replace captions…",
@@ -17072,6 +17081,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      object in `effects`. A setting: { key, label (ui key), note (ui key, optional), type, read(element), write(element, value) }
        type 'number' or 'clicks': min, max (step); value a number    'text': value a short text
        type 'list': one item per line; read gives and write gets an array of lines; min, max lines
+       fromTable: true on a list: its lines are the numbers of a data table when the element is linked (the editor shows them read-only)
        type 'choice': options(element) gives [value, text] pairs; value a text
      write changes only the authored markup (texts, attributes, list items, click markers), never the run-time parts;
      the editor calls it on its canvas inside one undo step and draws the slide again. */
@@ -17198,7 +17208,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
-    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6,
+    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true,
     read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
@@ -17214,7 +17224,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }]);
 
   effectSettings('bar-race', [{
-    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13,
+    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true,
     read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(fxText).join(' | ')),
     write(el, lines) {
       fxWriteItems(Array.from(el.querySelectorAll('table tr')), lines, (row, line, index) => {
@@ -17244,7 +17254,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ], 'fx.hint.liveNumber');
 
   effectSettings('line-draw', [{
-    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16,
+    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true,
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(item =>
       fxText(item.querySelector('span')) + ': ' + fxText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
@@ -17256,7 +17266,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }]);
 
   effectSettings('funnel', [{
-    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6,
+    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true,
     read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
@@ -17546,7 +17556,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ], 'fx.hint.wheel');
 
   effectSettings('poll', [{   // (an effect element is one answer row: the setting works on all the rows of its list)
-    key: 'answers', label: 'fx.set.answers', note: 'fx.set.answersNote', type: 'list', min: 2, max: 5,
+    key: 'answers', label: 'fx.set.answers', note: 'fx.set.answersNote', type: 'list', min: 2, max: 5, fromTable: true,
     read: el => Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')).map(row => fxText(row.querySelector('.poll-label')) + ': ' + fxText(row.querySelector('.poll-votes'))),
     write: (el, lines) => fxWriteItems(Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')), lines, (row, line) => {
       const [label, votes] = fxPair(line);
@@ -18529,6 +18539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     wipeInk: ['x', 'X'],                 // the lines on this slide go
     chapters: ['c', 'C'],                // presenter view: keep the chapter list open
     mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
+    chaptersShift: ['Shift+C'],          // presenter view: the chapter list also with Shift+C (the way to it on a slide whose C is captions; checked by hand, not by isKey)
     keyList: ['k', 'K', '?'],            // presenter view: keep the key list open
     slideGrid: ['g', 'G'],               // presenter view: keep the Slides drawer (all slides as pictures) open
     texts: ['t', 'T'],                   // presenter view: keep the Texts drawer open
@@ -18785,6 +18796,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'pen')) ink.toggle('pen');
     else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
     else if (isKey(event, 'wipeInk')) ink.wipe();
+    else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
     else if (isKey(event, 'keyList') && presenter.panel) keysDrawer.toggle();
@@ -20311,7 +20323,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
-    'slideGrid', 'texts', 'search', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions'];
+    'slideGrid', 'texts', 'search', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions', 'chaptersShift'];
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
@@ -22424,9 +22436,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return name;
   }
 
-  /** Drops files from the block that no element (also in the slide templates) uses any more. */
+  /** The file names the masters of the reusable blocks (the deckBlocks block) use: a picture used only there is still in use. */
+  function blockAssetNamesOf(documentNode) {
+    const names = new Set();
+    const block = documentNode.getElementById('deckBlocks');
+    const data = parseJsonOr(block && block.textContent, {});
+    (data && Array.isArray(data.blocks) ? data.blocks : []).forEach(entry => {
+      if (!entry || typeof entry.html !== 'string') return;
+      const holder = documentNode.createElement('template');
+      holder.innerHTML = entry.html;
+      holder.content.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(element => {
+        ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(name => { if (element.getAttribute(name)) names.add(element.getAttribute(name)); });
+      });
+    });
+    return names;
+  }
+
+  /** Drops files from the block that no element (also in the slide templates and the masters of reusable blocks) uses any more. */
   function pruneAssetsOf(documentNode, assets) {
-    const used = new Set();
+    const used = blockAssetNamesOf(documentNode);
     const collect = container => container.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(element => {
       ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(name => { if (element.hasAttribute(name)) used.add(element.getAttribute(name)); });
     });
@@ -27594,6 +27622,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const assets = editor.modelAssets(), total = Object.keys(assets).length;
       const used = new Set();
       const collect = container => container.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(element => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => { if (element.getAttribute(attribute)) used.add(element.getAttribute(attribute)); }));
+      blockAssetNamesOf(editor.model).forEach(name => used.add(name));   // (the masters of reusable blocks stay in every copy)
       const kept = new Set(scenes);
       scenes.forEach(scene => { collect(scene); if (scene.getAttribute('data-asset-background')) used.add(scene.getAttribute('data-asset-background')); });
       Array.from(editor.modelStage().children).forEach(child => { if (!(child.matches && child.matches('section.scene')) && child.querySelectorAll) collect(child); });   // (the logo and other parts of the stage)
@@ -28312,8 +28341,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const assets = editor.modelAssets();
       const stageElement = editor.modelStage();
       const scenesNow = editor.modelScenes();
-      const uses = new Map(Object.keys(assets).map(name => [name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false }]));
-      const useOf = name => { if (!uses.has(name)) uses.set(name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false, missing: true }); return uses.get(name); };   // (a name no file in the ASSETS block has: missing)
+      const uses = new Map(Object.keys(assets).map(name => [name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false, blocks: false }]));
+      const useOf = name => { if (!uses.has(name)) uses.set(name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false, blocks: false, missing: true }); return uses.get(name); };   // (a name no file in the ASSETS block has: missing)
       const selector = this.ATTRIBUTES.map(name => '[' + name + ']').join(', ');
       const namesOf = element => this.ATTRIBUTES.map(attribute => element.getAttribute(attribute)).filter(Boolean);
       editor.model.querySelectorAll(selector).forEach(element => this.ATTRIBUTES.forEach(attribute => {
@@ -28327,6 +28356,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else use.elsewhere = true;
       }));
       editor.model.querySelectorAll('template').forEach(template => template.content.querySelectorAll(selector).forEach(element => namesOf(element).forEach(name => { useOf(name).templates = true; })));
+      blockAssetNamesOf(editor.model).forEach(name => { useOf(name).blocks = true; });   // (the master of a reusable block holds the picture)
       // the same data under two or more names
       const byData = new Map();
       Object.keys(assets).forEach(name => { const list = byData.get(assets[name]) || []; list.push(name); byData.set(assets[name], list); });
@@ -28341,7 +28371,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The names the slides, layouts or logo use that no file in the ASSETS block has. */
     missingNames(uses) { return Array.from(uses.keys()).filter(name => uses.get(name).missing); },
-    isUnused(use) { return !use.slides.length && !use.logo && !use.elsewhere && !use.templates; },
+    isUnused(use) { return !use.slides.length && !use.logo && !use.elsewhere && !use.templates && !use.blocks; },
     /** The copies a merge changes, as [name, the name it keeps]: a copy on the slides, or one nothing else needs. */
     mergeable(groups, uses) {
       const pairs = [];
@@ -28388,7 +28418,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const icon = kind === 'video' ? '▶' : kind === 'audio' ? '♪' : kind === 'image' ? '' : '•';
         const slides = this.slideButtons(use, scenesNow);
         const where = [slides, use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
-          use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
+          use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
         return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
           '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="144" height="96"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
           '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
@@ -28396,13 +28426,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
           (this.isUnused(use) ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
           (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
-          (use.slides.length || use.logo ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
+          (!/^data:text\/vtt/i.test(String(assets[name])) && (use.slides.length || use.logo) ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
       };
       // a file the slides name that is not in the presentation: its own row, each occurrence linked to its slide, and Relink…
       const missingHtml = name => {
         const use = uses.get(name);
         const where = [this.slideButtons(use, scenesNow, true), use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
-          use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
+          use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
         return '<li class="media-row is-missing" data-name="' + escapeHtml(name) + '">' +
           '<span class="media-thumb" aria-hidden="true"><span class="media-icon">⚠</span></span>' +
           '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
@@ -28503,6 +28533,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editor.changedNodes.add(top);   // (the undo step reads this slide again)
         count++;
       }));
+      count += editorBlocks.repointAssets(from, to);   // (the masters of reusable blocks name the file too)
       return count;
     },
     /** Runs `work` as one undo step named `label`, then draws the window again. */
@@ -28538,6 +28569,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Replace everywhere…: a file of the same kind is chosen; every place that uses this file shows it (one undo step). */
     pickReplacement(name) {
+      if (/^data:text\/vtt/i.test(String(editor.modelAssets()[name]))) return;   // (captions are replaced with Captions… on their video, not as a picture)
       const { kind } = this.kindOf(editor.modelAssets()[name]);
       const accept = kind === 'other' ? '' : kind + '/*';
       editorCanvas.pickFile(accept, file => {
@@ -28564,7 +28596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         assets[name] = dataUrl;
         this.repoint(name, name);   // (the canvas and the page put the file in from the name: stale copies go from the slides)
         writeAssetsOf(editor.model, assets);
-        return use.hits.length + (use.logo ? 1 : 0) + (use.templates ? 1 : 0) + (use.elsewhere ? 1 : 0);
+        return use.hits.length + (use.logo ? 1 : 0) + (use.templates ? 1 : 0) + (use.elsewhere ? 1 : 0) + (use.blocks ? 1 : 0);
       });
       showToast(ui('media.relinked', { name, count: places }));
     },
@@ -31196,15 +31228,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return null;
     },
     /** The Effect section of the Element tab ('' when the selection is no effect with settings). */
-    sectionHtml(element, disabled) {
+    sectionHtml(element, disabled, inForm) {
       const found = this.find(element);
       if (!found) return '';
       const { effect, element: host } = found;
+      const linked = this.linkedTable(host);   // (the table the numbers of this element come from: '' for none)
+      let said = false;
       let html = '<h4 data-ui="fx.set.section"></h4>' + (effect.hint ? '<p class="editor-note is-tip">' + escapeHtml(ui(effect.hint)) + '</p>' : '');
       effect.settings.forEach(setting => {
         const value = runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.read(host), null);
         if (value === null || value === undefined) return;
-        const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + disabled;
+        const fed = !!(linked && setting.fromTable);   // (written from the table: shown, not typed)
+        const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + disabled + (fed ? ' readonly aria-readonly="true"' : '');
         let input;
         if (setting.type === 'list') {
           input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + '>' + escapeHtml(value.join('\n')) + '</textarea>';
@@ -31217,11 +31252,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           input = '<input type="text" value="' + escapeHtml(String(value)) + '"' + attributes + '>';
         }
         html += editor.field(setting.label, input, setting.note ? ui(setting.note) : '');
+        if (fed && !said) {   // from table X, read-only, with Unlink (in the form view: its own button)
+          said = true;
+          html += '<p class="editor-note">' + escapeHtml(ui('data.linkedField', { name: linked })) + '</p><div class="editor-buttons"><button type="button" ' + (inForm ? 'data-form="unlink-table"' : 'data-action="data-unlink"') + disabled + ' data-ui="data.unlink"></button></div>';
+        }
         // what the effect cannot use of the values (a negative slice of a donut): said under the field, never silently dropped
         const problems = setting.problems ? runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.problems(host), []) : [];
         (problems || []).forEach(text => { html += '<p class="editor-note is-warning" data-fx-problem>' + escapeHtml(text) + '</p>'; });
       });
       return html;
+    },
+    /** The name of the data table whose numbers the effect's element shows ('' when it is not linked). */
+    linkedTable(host) {
+      const linked = host && host.closest ? host.closest('[data-from-table]') : null;
+      return linked ? linked.getAttribute('data-from-table') : '';
     },
     /** A field changed: the value is checked, then written by its setting (one undo step) and the slide drawn again.
         `element`: the effect's element on the canvas (the form view, section 20g); else the selection's. */
@@ -31229,6 +31273,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const found = this.find(element || editorCanvas.selected);
       const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
       if (!setting || editorCanvas.locked()) return;
+      if (setting.fromTable && this.linkedTable(found.element)) { showToast(ui('data.linkedField', { name: this.linkedTable(found.element) })); editor.renderPanel(); return; }   // (the table writes these lines)
       let value = input.value;
       if (setting.type === 'number' || setting.type === 'clicks') {
         const number = parseFloat(value);
@@ -31266,6 +31311,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const parsed = parseWrittenNumber(text);
     return parsed.ok ? String(parsed.value) : '0';
   }
+  /** Whether a cell is a number an element can show: some digits and no letters ("1,234.5", "-7", "12%"; not "abc", not empty). */
+  function dataIsNumber(text) { return !/\p{L}/u.test(String(text)) && parseWrittenNumber(text).ok; }
   /** JSON for a data block: a "<" is written <, so a block can never end its script early. */
   function dataJson(value) { return JSON.stringify(value).replace(/</g, '\\u003c'); }
   /** Writes the text of a deck-level data block of the model (made right after the TEXT STYLES block when it is not there yet). */
@@ -31282,10 +31329,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     block.textContent = text;
   }
 
-  /** What each kind of element reads from a table: `selector` finds it, `write(host, data)` writes the authored values
+  /** What each kind of element reads from a table: `selector` finds it, `owned` finds the texts inside it that the table writes
+      (the form view shows them read-only; '' = the element itself), `positional` (cards with a unit each: a row with no number leaves its card as it is, others are left out), `write(host, data)` writes the authored values
       (data: { heading, columns, rows: [{ label, cells }] }); `max` rows are used; `many`: several columns; `single`: one cell. */
   const DATA_KINDS = [
-    { id: 'chart', selector: '.chart', label: 'data.kindChart', max: 12,
+    { id: 'chart', selector: '.chart', label: 'data.kindChart', owned: 'th, td', max: 12,
       write(host, data) {
         let table = host.querySelector('table');
         if (!table) { table = host.ownerDocument.createElement('table'); host.appendChild(table); }
@@ -31298,13 +31346,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           fxSetText(row.querySelector('td'), entry.cells[0] || '0');
         });
       } },
-    { id: 'stats', selector: '.stats', label: 'data.kindStats', max: 6,
+    { id: 'stats', selector: '.stats', label: 'data.kindStats', owned: '.stat-label, .count-up', max: 6, positional: true,
       write(host, data) {
         const old = Array.from(host.querySelectorAll(':scope > .stat'));
         if (!old.length) return;
         const order = old[0].style.getPropertyValue('--order') === '' ? null : parseFloat(old[0].style.getPropertyValue('--order'));
         const step = old[0].hasAttribute('data-reveal-step') ? fxFirstStep(old) : 0;
-        const kept = fxWriteItems(old, data.rows, (card, entry, index) => {
+        const lines = data.rows.filter((entry, index) => !entry.bad || index < old.length);   // (a card that has none yet is not made for a row with no number)
+        const kept = fxWriteItems(old, lines, (card, entry, index) => {
+          if (entry.bad) return;   // (no number: the card keeps its label, number and unit)
           if (index >= old.length) card.classList.remove('key-figure');
           fxSetText(card.querySelector('.stat-label'), entry.label);
           const number = card.querySelector('.count-up');
@@ -31313,9 +31363,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (order !== null && Number.isFinite(order)) kept.forEach((card, index) => card.style.setProperty('--order', String(order + index)));
         if (step) fxNumberSteps(kept, step);
       } },
-    { id: 'number', selector: '.count-up', label: 'data.kindNumber', single: true,
+    { id: 'number', selector: '.count-up', label: 'data.kindNumber', single: true, owned: '',
       write(host, data) { if (data.rows[0]) writeTextItem({ kind: 'number', element: host }, dataNumberText(data.rows[0].cells[0])); } },
-    { id: 'bar-race', selector: '.fx-bar-race', label: 'data.kindBarRace', max: 12, many: true,
+    { id: 'bar-race', selector: '.fx-bar-race', label: 'data.kindBarRace', owned: 'th, td', max: 12, many: true,
       write(host, data) {
         const lines = [[data.heading].concat(data.columns)].concat(data.rows.map(entry => [entry.label].concat(entry.cells)));
         fxWriteItems(Array.from(host.querySelectorAll('table tr')), lines, (row, texts, index) => {
@@ -31333,14 +31383,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           cells.slice(texts.length).forEach(cell => cell.remove());
         });
       } },
-    { id: 'donut', selector: '.fx-donut', label: 'data.kindDonut', max: 6,
+    { id: 'donut', selector: '.fx-donut', label: 'data.kindDonut', owned: '.fx-donut-data > li b, .fx-donut-data > li span', max: 6,
       write(host, data) {
         fxWriteItems(Array.from(host.querySelectorAll('.fx-donut-data > li')), data.rows, (item, entry) => {
           fxSetText(item.querySelector('b'), entry.label);
           fxSetText(item.querySelector('span'), entry.cells[0] || '0');
         });
       } },
-    { id: 'funnel', selector: '.fx-funnel', label: 'data.kindFunnel', max: 6,
+    { id: 'funnel', selector: '.fx-funnel', label: 'data.kindFunnel', owned: ':scope > ol > li b, :scope > ol > li span', max: 6,
       write(host, data) {
         const old = Array.from(host.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
         fxNumberSteps(fxWriteItems(old, data.rows, (item, entry) => {
@@ -31348,14 +31398,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           fxSetText(item.querySelector('span'), entry.cells[0] || '0');
         }), first);
       } },
-    { id: 'poll', selector: '.fx-poll-list', label: 'data.kindPoll', max: 5,
+    { id: 'poll', selector: '.fx-poll-list', label: 'data.kindPoll', owned: '.fx-poll .poll-label, .fx-poll .poll-votes', max: 5,
       write(host, data) {
         fxWriteItems(Array.from(host.querySelectorAll(':scope > .fx-poll')), data.rows, (row, entry) => {
           fxSetText(row.querySelector('.poll-label'), entry.label);
           fxSetText(row.querySelector('.poll-votes'), String(Math.max(0, Math.round(parseWrittenNumber(entry.cells[0]).value))));
         });
       } },
-    { id: 'line-draw', selector: '.fx-line-draw', label: 'data.kindLineDraw', max: 16,
+    { id: 'line-draw', selector: '.fx-line-draw', label: 'data.kindLineDraw', owned: ':scope > ul > li span, :scope > ul > li b', max: 16,
       write(host, data) {
         fxWriteItems(Array.from(host.querySelectorAll(':scope > ul > li')), data.rows, (item, entry) => {
           fxSetText(item.querySelector('span'), entry.label);
@@ -31413,8 +31463,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         rows = [row];
       }
       if (!rows.length) return { problem: ui('data.noRows', { table: name }) };
-      const used = rows.slice(0, kind.max || rows.length);
-      return { heading: table.columns[0], columns, rows: used.map(row => ({ label: row[0], cells: indexes.map(at => row[at]) })), cut: rows.length - used.length };
+      // a row with a cell that is no number is left out (no "abc%", no 0); in cards that each have their own unit (positional) its card stays as it is
+      const isNumeric = row => indexes.every(at => dataIsNumber(row[at]));
+      const numeric = rows.filter(isNumeric);
+      if (!numeric.length) return { problem: ui('data.noNumber', { table: name }) };
+      const used = (kind.positional ? rows : numeric).slice(0, kind.max || rows.length);
+      return { heading: table.columns[0], columns, rows: used.map(row => ({ label: row[0], cells: indexes.map(at => row[at]), bad: !isNumeric(row) })), cut: (kind.positional ? rows : numeric).length - used.length, skipped: rows.length - numeric.length };
     },
     /** Writes the numbers of the linked element `host` from its table; gives what was read (with `problem` when it could not). */
     apply(host, tables) {
@@ -31446,6 +31500,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return null;
     },
+    /** The linked element whose table writes `element` (a number, a label or a cell inside a linked chart, list or number), else null. */
+    writtenBy(element) {
+      const host = element && element.closest ? element.closest('[data-from-table]') : null;
+      const kind = host && this.kindOf(host);
+      if (!kind || typeof kind.owned !== 'string') return null;
+      if (!kind.owned) return host === element ? host : null;
+      return Array.from(host.querySelectorAll(kind.owned)).some(node => node === element || node.contains(element) || element.contains(node)) ? host : null;
+    },
     /** The "Data table" section: which table and column (or columns, or row) the element reads, Unlink, and the window's button. */
     sectionHtml(element, disabled) {
       const found = this.hostOf(element);
@@ -31472,6 +31534,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const result = table ? this.read(host, kind, tables) : { problem: ui('data.missingTable', { name: linked }) };
         if (result.problem) html += '<p class="editor-note is-warning">' + escapeHtml(result.problem) + '</p>';
         else if (result.cut > 0) html += '<p class="editor-note">' + escapeHtml(ui('data.cutRows', { count: result.rows.length })) + '</p>';
+        if (!result.problem && result.skipped > 0) html += '<p class="editor-note is-warning">' + escapeHtml(ui('data.skippedRows', { count: result.skipped })) + '</p>';
         html += '<p class="editor-note is-tip">' + escapeHtml(ui('data.fromTable', { name: linked, count: this.usersOf(linked).length })) + '</p>';
       }
       return html + '<div class="editor-buttons">' + button('data-tables', 'data.editTable') + (linked ? button('data-unlink', 'data.unlink') : '') + '</div>';
@@ -31517,6 +31580,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }, { rerender: true });
       } finally { editor.nextLabel = null; }
     },
+    /** The numbers stay in the element; only the link goes (the form view: the element is named, not selected). */
+    unlinkHost(host) {
+      if (host && !editorCanvas.locked() && !editorLayers.refuses([host])) this.link(host, '', '', '');
+    },
     /** The numbers stay in the element; only the link goes. */
     unlink() {
       const found = this.hostOf(editorCanvas.selected);
@@ -31535,6 +31602,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (JSON.stringify(tables) === before) return false;
       info.was = name;
       info.table = info.created || (table ? table.name : name);
+      const old = JSON.parse(before).find(other => other.name === name);
+      if (old && table && !info.deleted && !info.created) this.addLost(info, old, table);   // (a pasted table, typed headers: what is gone is found by comparing)
       editor.nextLabel = ui(labelKey, vars);
       this.quiet = !!(options && options.quiet);
       let unlinked = 0;
@@ -31542,32 +31611,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (unlinked) showToast(ui('data.unlinkedSome', { count: unlinked }));
       return true;
     },
-    /** The linked elements follow a change of their table (renamed, columns or rows renamed or taken out, deleted), then take its numbers. Gives how many were unlinked. */
+    /** The linked elements follow a change of their table (renamed, columns or rows renamed or taken out, deleted), then take its numbers.
+        The masters of reusable blocks that hold linked elements follow too. Gives how many elements of the slides were unlinked. */
     follow(tables, info) {
       let unlinked = 0;
-      const touch = element => { const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); };
-      const unlink = element => { ['data-from-table', 'data-from-column', 'data-from-row'].forEach(attribute => element.removeAttribute(attribute)); unlinked++; touch(element); };
       const table = tables.find(other => other.name === info.table);
-      const hosts = this.usersOf(info.was);
       const mapped = (text, renames, removed) => (text.split('|').map(part => part.trim()).filter(Boolean)
         .map(part => (renames && hasOwn(renames, part) ? renames[part] : part)).filter(part => !(removed || []).includes(part)));
-      hosts.forEach(element => {
-        if (info.deleted || !table) { unlink(element); return; }
+      // one linked element follows the change; false when it was unlinked
+      const adjust = (element, onSlides) => {
+        const unlink = () => { ['data-from-table', 'data-from-column', 'data-from-row'].forEach(attribute => element.removeAttribute(attribute)); if (onSlides) unlinked++; };
+        if (info.deleted || !table) { unlink(); return false; }
         if (info.table !== info.was) element.setAttribute('data-from-table', info.table);
         if (element.hasAttribute('data-from-column')) {
           const names = mapped(element.getAttribute('data-from-column'), info.columnRenames, info.removedColumns);
-          if (!names.length) { unlink(element); return; }
+          if (!names.length) { unlink(); return false; }
           element.setAttribute('data-from-column', names.join('|'));
         }
         if (element.hasAttribute('data-from-row')) {
           const label = element.getAttribute('data-from-row');
-          if ((info.removedRows || []).includes(label)) { unlink(element); return; }
+          if ((info.removedRows || []).includes(label)) { unlink(); return false; }
           if (info.rowRenames && hasOwn(info.rowRenames, label)) element.setAttribute('data-from-row', info.rowRenames[label]);
         }
-        touch(element);
+        return true;
+      };
+      const hosts = this.usersOf(info.was);
+      hosts.forEach(element => {
+        const scene = element.closest('section.scene');
+        adjust(element, true);
+        if (scene) editor.changedNodes.add(scene);
       });
       hosts.filter(element => element.hasAttribute('data-from-table')).forEach(element => this.apply(element, tables));
+      const blocks = editorBlocks.list();
+      let masters = false;
+      blocks.forEach(entry => {
+        if (!entry.html.includes('data-from-table')) return;
+        entry.html = editorBlocks.markupEdit(entry.html, content => {
+          const inside = Array.from(content.querySelectorAll('[data-from-table]')).filter(element => element.getAttribute('data-from-table') === info.was);
+          if (!inside.length) return false;
+          inside.filter(element => adjust(element, false)).forEach(element => this.apply(element, tables));
+          masters = true;
+          return true;
+        });
+      });
+      if (masters) editorBlocks.save(blocks);
       return unlinked;
+    },
+    /** Adds to `info` the columns and rows of `old` that `now` does not have any more (and that were not renamed): their links go. */
+    addLost(info, old, now) {
+      const columns = (info.removedColumns || []).slice(), rows = (info.removedRows || []).slice();
+      old.columns.slice(1).forEach(column => { if (!now.columns.includes(column) && !hasOwn(info.columnRenames || {}, column) && !columns.includes(column)) columns.push(column); });
+      old.rows.forEach(row => { if (row[0] && !now.rows.some(other => other[0] === row[0]) && !hasOwn(info.rowRenames || {}, row[0]) && !rows.includes(row[0])) rows.push(row[0]); });
+      if (columns.length) info.removedColumns = columns;
+      if (rows.length) info.removedRows = rows;
     },
     /** Which columns and row names got other names between two copies of a table (only when the number of columns or rows is the same). */
     diffRenames(old, now) {
@@ -31632,34 +31728,54 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return table;
     },
 
-    /** Slides imported from another file (`other`, its document): the tables and reusable blocks they use come along. A name this
-        file already has for other content gets a new name ("sales (imported)"); the slides follow. Inside the import's undo step. */
+    /** Slides imported from another file (`other`, its document): the tables and reusable blocks they use come along (also the ones
+        their blocks use). A name this file already has for other content gets a new name ("sales (imported)"); the slides and the
+        imported masters follow (through the DOM: a name may hold $ or quotes). Inside the import's undo step. */
     bringAlong(slides, other) {
       if (!other) return;
-      const holders = attribute => slides.flatMap(slide => [slide].concat(Array.from(slide.querySelectorAll('[' + attribute + ']')))).filter(node => node.hasAttribute(attribute));
+      const holders = (nodes, attribute) => nodes.flatMap(node => [node].concat(Array.from(node.querySelectorAll('[' + attribute + ']')))).filter(node => node.hasAttribute && node.hasAttribute(attribute));
       const ours = this.tables(), theirs = this.tables(other);
-      holders('data-from-table').forEach(node => {
-        const name = node.getAttribute('data-from-table'), source = theirs.find(table => table.name === name);
-        if (!source) return;
+      const kept = editorBlocks.list(), foreign = editorBlocks.list(other);
+      const tableNames = new Map(), blockNames = new Map();   // the names in the other file -> what they are called here
+      // the table `name` of the other file: the same numbers here under any name, or its own name, or a new name; null when the other file has none
+      const tableHere = name => {
+        if (tableNames.has(name)) return tableNames.get(name);
+        const source = theirs.find(table => table.name === name);
+        if (!source) { tableNames.set(name, null); return null; }
         const same = table => JSON.stringify([table.columns, table.rows]) === JSON.stringify([source.columns, source.rows]);
         let target = ours.find(same) || null;   // (the same numbers under another name here: use that)
         if (!target && !ours.some(table => table.name === name)) { target = Object.assign({}, source); ours.push(target); }
         if (!target) { target = Object.assign({}, source, { name: this.freshName(name + ' (' + ui('data.imported') + ')', ours.map(table => table.name)) }); ours.push(target); }
-        node.setAttribute('data-from-table', target.name);
-      });
-      const kept = editorBlocks.list(), foreign = editorBlocks.list(other);
-      holders('data-block').forEach(node => {
-        const name = node.getAttribute('data-block'), source = foreign.find(entry => entry.name === name);
-        if (!source) return;
-        let target = kept.find(entry => entry.name === name && entry.html === source.html);
-        if (!target && !kept.some(entry => entry.name === name)) { target = Object.assign({}, source); kept.push(target); }
+        tableNames.set(name, target.name);
+        return target.name;
+      };
+      // the block `name` of the other file: here under the same name (same master), its own name, or a new name; its master follows the names of here
+      const blockHere = name => {
+        if (blockNames.has(name)) return blockNames.get(name);
+        const source = foreign.find(entry => entry.name === name);
+        if (!source) { blockNames.set(name, null); return null; }
+        blockNames.set(name, name);   // (a block that holds itself stops here)
+        const markupFor = wanted => editorBlocks.markupEdit(source.html, content => {
+          holders(Array.from(content.children), 'data-from-table').forEach(node => { const target = tableHere(node.getAttribute('data-from-table')); if (target !== null) node.setAttribute('data-from-table', target); });
+          holders(Array.from(content.children), 'data-block').forEach(node => {
+            if (node === content.firstElementChild) { node.setAttribute('data-block', wanted); return; }
+            const target = blockHere(node.getAttribute('data-block'));
+            if (target !== null) node.setAttribute('data-block', target);
+          });
+          return true;
+        });
+        let target = kept.find(entry => entry.name === name && entry.html === markupFor(name));
+        if (!target && !kept.some(entry => entry.name === name)) { target = Object.assign({}, source, { html: markupFor(name) }); kept.push(target); }
         if (!target) {
           const fresh = this.freshName(name + ' (' + ui('data.imported') + ')', kept.map(entry => entry.name));
-          target = Object.assign({}, source, { name: fresh, html: source.html.replace(/data-block="[^"]*"/, 'data-block="' + escapeHtml(fresh) + '"') });
+          target = Object.assign({}, source, { name: fresh, html: markupFor(fresh) });
           kept.push(target);
         }
-        node.setAttribute('data-block', target.name);
-      });
+        blockNames.set(name, target.name);
+        return target.name;
+      };
+      holders(slides, 'data-from-table').forEach(node => { const target = tableHere(node.getAttribute('data-from-table')); if (target !== null) node.setAttribute('data-from-table', target); });
+      holders(slides, 'data-block').forEach(node => { const target = blockHere(node.getAttribute('data-block')); if (target !== null) node.setAttribute('data-block', target); });
       this.save(ours);
       editorBlocks.save(kept);
     },
@@ -31687,6 +31803,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.quiet) {   // (a cell was typed in: only the list of uses changes)
         const uses = editor.element.querySelector('.data-box .data-uses-box'), table = this.tables().find(other => other.name === this.selected);
         if (uses && table) uses.innerHTML = this.usesHtml(table);
+        this.flagCells();
         return;
       }
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
@@ -31719,12 +31836,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('paste', event => runSafely('data tables', () => this.onPaste(event)));
       box.addEventListener('keydown', event => runSafely('data tables', () => this.onKey(event)));
       grid.replaceChildren(box);
+      this.flagCells();
       const at = this.focus;
       this.focus = null;
       const target = at && box.querySelector(at.row < 0 ? '[data-dt-col="' + at.column + '"]' : '[data-dt-cell][data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) { target.focus({ preventScroll: false }); target.select(); }
     },
     current() { return this.tables().find(table => table.name === this.selected) || null; },
+    /** The names of the columns that linked elements read as numbers. */
+    numericColumns(table) {
+      const names = new Set();
+      this.usersOf(table.name).forEach(host => {
+        const kind = this.kindOf(host);
+        if (!kind) return;
+        const wanted = (host.getAttribute('data-from-column') || '').split('|').map(part => part.trim()).filter(Boolean);
+        (kind.many ? (wanted.length ? wanted : table.columns.slice(1)) : wanted.slice(0, 1)).forEach(column => names.add(column));
+      });
+      return names;
+    },
+    /** Marks the cells that are no number in a column a linked element reads as numbers (a red outline and a tooltip): that row is left out there. */
+    flagCells() {
+      const box = editor.element && editor.element.querySelector('.data-box'), table = this.current();
+      if (!box || !table) return;
+      const used = this.numericColumns(table);
+      box.querySelectorAll('[data-dt-cell]').forEach(input => {
+        const column = Number(input.dataset.c);
+        const bad = column > 0 && used.has(table.columns[column]) && input.value.trim() !== '' && !dataIsNumber(input.value);
+        input.classList.toggle('is-bad-number', bad);
+        if (bad) { input.title = ui('data.badNumber'); input.setAttribute('aria-invalid', 'true'); } else { input.removeAttribute('title'); input.removeAttribute('aria-invalid'); }
+      });
+    },
     onClick(event) {
       const go = event.target.closest('[data-dt-go]');
       if (go) {
@@ -31861,7 +32002,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Update all writes the selected instance over the others (one undo step), Detach makes one independent. */
   const editorBlocks = {
     OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
-    OWN_ATTRIBUTES: ['data-reveal-step', 'data-editor-locked', 'data-editor-hidden', 'data-editor-name'],   // … and its click and layer marks
+    OWN_ATTRIBUTES: ['id', 'data-morph', 'data-reveal-effect', 'data-reveal-step', 'data-editor-locked', 'data-editor-hidden', 'data-editor-name'],   // … its id, glide name, click effect and step, and layer marks
     opened: '',        // the block whose master is being edited in the window ('' none)
 
     /** The blocks of the file: [{ name, html, own }]. */
@@ -31896,17 +32037,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const copy = this.cleanOf(element);
       if (!copy) return null;
       copy.classList.remove('is-editor-selected');
-      [copy].concat(Array.from(copy.querySelectorAll('[id]'))).forEach(node => node.removeAttribute('id'));
-      [copy].concat(Array.from(copy.querySelectorAll('[data-morph]'))).forEach(node => node.removeAttribute('data-morph'));
+      editorCode.carryRules(copy);   // the element's own rules (Code tab) ride along in the master as <style data-carried-css>
       editorLayers.unmark(copy);
       const own = {};
       ['--x', '--y'].forEach(property => { if (copy.style.getPropertyValue(property)) own[property] = copy.style.getPropertyValue(property); });
-      this.OWN_STYLE.forEach(property => copy.style.removeProperty(property));
-      this.OWN_ATTRIBUTES.forEach(attribute => copy.removeAttribute(attribute));
+      this.stripOwn(copy);
       if (!copy.getAttribute('style')) copy.removeAttribute('style');
       if (!copy.getAttribute('class')) copy.removeAttribute('class');
       copy.setAttribute('data-block', name);
       return { html: copy.outerHTML, own };
+    },
+    /** Takes out of a master what belongs to each use: ids and glide names (inside too), and on the element itself its place,
+        order, click and layer marks (the master keeps no id: two uses on one slide would share it). */
+    stripOwn(copy) {
+      [copy].concat(Array.from(copy.querySelectorAll('[id]'))).forEach(node => node.removeAttribute('id'));
+      [copy].concat(Array.from(copy.querySelectorAll('[data-morph]'))).forEach(node => node.removeAttribute('data-morph'));
+      this.OWN_STYLE.forEach(property => copy.style.removeProperty(property));
+      this.OWN_ATTRIBUTES.forEach(attribute => copy.removeAttribute(attribute));
+    },
+    /** The markup of a master changed through the DOM (never by text replacing: a name may hold $ or quotes). `work(content)` gets
+        the parsed markup and says whether it changed anything; gives the new markup (the same text when nothing changed). */
+    markupEdit(html, work) {
+      const holder = editor.model.createElement('template');
+      holder.innerHTML = html;
+      return work(holder.content) ? holder.innerHTML : html;
     },
     /** A new element from a block's master. `old`: the instance it takes the place of (its own place, order and marks carry over);
         none: a new instance (the place of the original, the order after the others). */
@@ -31917,9 +32071,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!element) return null;
       element.setAttribute('data-block', entry.name);
       if (old) {
-        this.OWN_STYLE.forEach(property => { if (old.style.getPropertyValue(property)) element.style.setProperty(property, old.style.getPropertyValue(property)); });
+        this.OWN_STYLE.forEach(property => { if (old.style.getPropertyValue(property)) element.style.setProperty(property, old.style.getPropertyValue(property)); else element.style.removeProperty(property); });
         this.OWN_ATTRIBUTES.forEach(attribute => { if (old.hasAttribute(attribute)) element.setAttribute(attribute, old.getAttribute(attribute)); else element.removeAttribute(attribute); });
+        element.classList.toggle('reveal', old.classList.contains('reveal'));   // (each use keeps its own way of appearing: with the slide, on a click, or always)
         if (element.hasAttribute('data-reveal-step')) { element.classList.remove('reveal'); element.style.removeProperty('--order'); }   // (a click and the rise-in never both)
+        if (!element.getAttribute('class')) element.removeAttribute('class');
+        if (!element.getAttribute('style')) element.removeAttribute('style');
       } else {
         Object.keys(entry.own).forEach(property => element.style.setProperty(property, entry.own[property]));
       }
@@ -31928,15 +32085,94 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Every instance of the block is written again from its master (in the model); gives how many. */
     rewrite(entry) {
       let count = 0;
+      const scenes = new Set();
       this.usesOf(entry.name).forEach(old => {
         if (!old.isConnected) return;   // (inside an instance that was replaced just before)
         const fresh = this.instantiate(entry, old);
         if (!fresh) return;
         old.replaceWith(fresh);
         const scene = fresh.closest('section.scene');
-        if (scene) editor.changedNodes.add(scene);
+        if (scene) { editor.changedNodes.add(scene); scenes.add(scene); this.adoptRules(fresh, scene, entry.name); }   // (its rules become the slide's own)
+        this.keepInnerMarks(old, fresh);
         count++;
       });
+      scenes.forEach(scene => this.dropUnusedRules(scene));
+      return count;
+    },
+    /** The ids and glide names inside a use stay with it: the same place in the new element takes them (when its parts are the same tags). */
+    keepInnerMarks(old, fresh) {
+      const was = Array.from(old.querySelectorAll('*')), now = Array.from(fresh.querySelectorAll('*'));
+      if (was.length !== now.length || was.some((node, at) => node.tagName !== now[at].tagName)) return;
+      was.forEach((node, at) => ['id', 'data-morph'].forEach(attribute => { if (node.hasAttribute(attribute)) now[at].setAttribute(attribute, node.getAttribute(attribute)); }));
+    },
+    /** The rules a master carries (<style data-carried-css>) become the slide's own rules block under the same name (the uses of a block
+        on one slide share it); a name the slide already uses for something else gets a new one. */
+    adoptRules(node, scene, blockName) {
+      Array.from(node.querySelectorAll('style[data-carried-css]')).forEach(carried => {
+        const id = carried.getAttribute('data-carried-css');
+        const sameBlock = '[data-block="' + CSS.escape(blockName) + '"]';
+        const taken = Array.from(scene.querySelectorAll('[data-css]')).some(element => element.getAttribute('data-css') === id && !node.contains(element) && !element.closest(sameBlock));
+        let name = id, text = carried.textContent;
+        if (taken) {
+          name = editorCode.newCssId();
+          [node].concat(Array.from(node.querySelectorAll('[data-css]'))).forEach(element => { if (element.getAttribute('data-css') === id) element.setAttribute('data-css', name); });
+          text = text.split('[data-css="' + id + '"]').join('[data-css="' + name + '"]');
+        }
+        carried.remove();
+        let block = Array.from(scene.querySelectorAll(':scope > style[data-element-css]')).find(item => item.getAttribute('data-element-css') === name);
+        if (!block) { block = scene.ownerDocument.createElement('style'); block.setAttribute('data-element-css', name); scene.appendChild(block); }
+        block.textContent = text;
+      });
+    },
+    /** The rules blocks of a slide whose element is gone (the use was written again under a new name) go too. */
+    dropUnusedRules(scene) {
+      scene.querySelectorAll(':scope > style[data-element-css]').forEach(block => { if (!scene.querySelector('[data-css="' + CSS.escape(block.getAttribute('data-element-css')) + '"]')) block.remove(); });
+    },
+    /** Masters that hold a use of the block `entry` (a block inside a block) are written again from it. */
+    rewriteMasters(entry, list) {
+      list.forEach(other => {
+        if (other === entry || !other.html.includes('data-block')) return;
+        other.html = this.markupEdit(other.html, content => {
+          let changed = false;
+          content.querySelectorAll('[data-block]').forEach(node => {
+            if (node.getAttribute('data-block') !== entry.name || node === content.firstElementChild) return;
+            const fresh = this.instantiate(entry, node);
+            if (!fresh) return;
+            node.replaceWith(fresh);
+            this.keepInnerMarks(node, fresh);
+            changed = true;
+          });
+          if (changed) this.dropCarriedRules(content.firstElementChild);
+          return changed;
+        });
+      });
+    },
+    /** In a master: the carried rules of an element that is not in it any more go. */
+    dropCarriedRules(root) {
+      if (!root) return;
+      root.querySelectorAll('style[data-carried-css]').forEach(block => {
+        const id = block.getAttribute('data-carried-css');
+        const holder = [root].concat(Array.from(root.querySelectorAll('[data-css]'))).some(node => node.getAttribute('data-css') === id);
+        if (!holder) block.remove();
+      });
+    },
+    /** A picture the masters use is now under another name (Pictures and media: merge, replace everywhere); gives how many masters changed. */
+    repointAssets(from, to) {
+      if (from === to) return 0;
+      const list = this.list();
+      let count = 0;
+      list.forEach(entry => {
+        if (!entry.html.includes(from)) return;
+        entry.html = this.markupEdit(entry.html, content => {
+          let changed = false;
+          content.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => {
+            if (node.getAttribute(attribute) === from) { node.setAttribute(attribute, to); changed = true; }
+          }));
+          if (changed) count++;
+          return changed;
+        });
+      });
+      if (count) this.save(list);
       return count;
     },
     /** ONE undo step on the model named `labelKey`: `work` changes the blocks and the slides; the slide is drawn again with the same element selected. */
@@ -31986,7 +32222,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (entry) { entry.html = master.html; } else list.push({ name, html: master.html, own: master.own });
       const target = entry || list[list.length - 1];
       let count = 0;
-      this.edit('block.historyUpdate', { name }, () => { this.save(list); count = this.rewrite(target); });
+      this.edit('block.historyUpdate', { name }, () => { this.rewriteMasters(target, list); this.save(list); count = this.rewrite(target); });
       showToast(ui('block.updated', { name, count }));
     },
     /** Detach: the selected instance is an ordinary element again. */
@@ -32014,6 +32250,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const block = this.instantiate(entry, null);
           if (block.classList.contains('reveal')) block.style.setProperty('--order', String(editorCanvas.nextOrder()));
           editorCanvas.placeBlock(block, free ? null : editorCanvas.insertAnchor());
+          this.adoptRules(block, editorCanvas.scene, entry.name);   // (the master's own rules become this slide's)
           resolveAssets(block, editor.modelAssets());
           if (free) editorTools.moveOffOthers(block);
           editorCanvas.selected = block;
@@ -32048,6 +32285,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     excerptOf(entry) {
       const holder = document.createElement('template');
       holder.innerHTML = entry.html;
+      holder.content.querySelectorAll('style').forEach(rules => rules.remove());   // (carried rules are no words)
       const text = (holder.content.textContent || '').replace(/\s+/g, ' ').trim();
       return text.length > 70 ? text.slice(0, 69) + '…' : text;
     },
@@ -32084,7 +32322,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!askToConfirm(ui('block.confirmDelete', { name, count: uses }))) return;
         this.edit('block.historyDelete', { name }, () => {
           this.usesOf(name).forEach(element => { element.removeAttribute('data-block'); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
-          this.save(this.list().filter(entry => entry.name !== name));
+          this.save(this.list().filter(entry => entry.name !== name).map(entry => Object.assign(entry, { html: this.markupEdit(entry.html, content => {   // (a block inside another master is an ordinary element now)
+            const inside = Array.from(content.querySelectorAll('[data-block]')).filter(node => node.getAttribute('data-block') === name);
+            inside.forEach(node => node.removeAttribute('data-block'));
+            return inside.length > 0;
+          }) })));
         });
         this.render();
       }
@@ -32098,12 +32340,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!wanted || list.some(entry => entry.name !== name && entry.name.toLowerCase() === wanted.toLowerCase())) { showToast(ui(wanted ? 'data.nameTaken' : 'data.nameEmpty', { name: wanted })); input.value = name; return; }
       if (wanted === name) return;
       this.edit('block.historyRename', { name, to: wanted }, () => {
-        const entry = this.list().find(other => other.name === name);
         const all = this.list();
-        all.forEach(other => { if (other.name === name) { other.name = wanted; other.html = other.html.replace(/data-block="[^"]*"/, 'data-block="' + escapeHtml(wanted) + '"'); } });
+        all.forEach(other => {   // (the master's own name, and the name of a block inside another master: through the DOM, so a $ or quote in a name is safe)
+          if (other.name === name) other.name = wanted;
+          other.html = this.markupEdit(other.html, content => {
+            const named = Array.from(content.querySelectorAll('[data-block]')).filter(node => node.getAttribute('data-block') === name);
+            named.forEach(node => node.setAttribute('data-block', wanted));
+            return named.length > 0;
+          });
+        });
         this.usesOf(name).forEach(element => { element.setAttribute('data-block', wanted); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
         this.save(all);
-        return entry;
       });
       this.render();
     },
@@ -32116,8 +32363,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('data-block', name);
       const own = {};
       ['--x', '--y'].forEach(property => { if (element.style.getPropertyValue(property)) own[property] = element.style.getPropertyValue(property); });
-      this.OWN_STYLE.forEach(property => element.style.removeProperty(property));
-      this.OWN_ATTRIBUTES.forEach(attribute => element.removeAttribute(attribute));
+      this.stripOwn(element);   // (no ids or glide names in a master, as in Make reusable)
       if (!element.getAttribute('style')) element.removeAttribute('style');
       let count = 0;
       this.edit('block.historyMaster', { name }, () => {
@@ -32126,6 +32372,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!entry) return;
         entry.html = element.outerHTML;
         if (Object.keys(own).length) entry.own = own;
+        this.rewriteMasters(entry, list);
         this.save(list);
         count = this.rewrite(entry);
       });
@@ -42592,7 +42839,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hosts.sort((one, other) => (one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       const locked = editorCanvas.locked();
       hosts.forEach(host => {
-        const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, locked ? ' disabled' : ''), '');
+        const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, locked ? ' disabled' : '', true), '');
         if (html) groups.push({ type: 'effect', node: host, html, key: 'F:' + this.pathText(host) });
       });
       // what the form shows: drawn anew when any of this changes (a point added, an effect's value, another slide)
@@ -42600,6 +42847,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         : group.type === 'list' ? 'L:' + this.pathText(group.node) + '(' + Array.from(group.rows.entries()).map(([item, row]) => this.pathText(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')'
           : group.type === 'effect' ? group.key + '=' + group.html
             : group.type.charAt(0) + ':' + this.pathText(group.node) + '(' + group.parts.map(part => part.key).join('+') + ')');
+      keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
       return { groups, keys };
     },
     /** What a text is called in the form ("Title", "Eyebrow", "Point 2"). */
@@ -42636,9 +42884,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const head = shown ? '<span class="editor-form-label" id="' + id + '">' + escapeHtml(label) + '</span>' : '';
       const named = shown ? ' aria-labelledby="' + id + '"' : ' aria-label="' + escapeHtml(label) + '"';
       const key = ' data-form-key="' + escapeHtml(part.key) + '"';
-      if (part.kind === 'n') return '<div class="editor-form-field">' + head + '<input class="editor-form-input is-number" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"' + named + key + '></div>';
+      const fed = !!editorTables.writtenBy(part.element);   // (a table writes it: shown, not typed)
+      if (part.kind === 'n') return '<div class="editor-form-field">' + head + '<input class="editor-form-input is-number' + (fed ? ' is-linked' : '') + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next"' + (fed ? ' readonly aria-readonly="true"' : '') + named + key + '></div>';
       if (part.kind === 'a') return '<div class="editor-form-field">' + head + '<input class="editor-form-input" type="text" autocomplete="off" enterkeyhint="next"' + named + key + '></div>';
-      return '<div class="editor-form-field">' + head + '<div class="editor-form-input' + (options && options.extraClass ? ' ' + options.extraClass : '') + '" contenteditable="' + (this.plainEditing ? 'plaintext-only' : 'true') + '" role="textbox" spellcheck="true" enterkeyhint="' + (options && options.enter || 'next') + '"' + named + key + '></div></div>';
+      return '<div class="editor-form-field">' + head + '<div class="editor-form-input' + (options && options.extraClass ? ' ' + options.extraClass : '') + (fed ? ' is-linked' : '') + '" contenteditable="' + (fed ? 'false' : this.plainEditing ? 'plaintext-only' : 'true') + '"' + (fed ? ' aria-readonly="true"' : '') + ' role="textbox" spellcheck="true" enterkeyhint="' + (options && options.enter || 'next') + '"' + named + key + '></div></div>';
     },
     /** The whole form: the head (picture, ‹ ›, where), the fields, the speaker notes. */
     formHtml(plan) {
@@ -42659,8 +42908,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p>' +
         '</header><div class="editor-form-body">';
       if (locked) html += '<p class="editor-note">' + escapeHtml(ui('editor.formLocked')) + '</p>';
-      const itemCounts = {};
+      const itemCounts = {}, announced = new Set();
+      // "from table X" with Unlink, once above the first group that holds numbers a table writes
+      const linkNote = parts => parts.reduce((text, part) => {
+        const host = editorTables.writtenBy(part.element);
+        if (!host || announced.has(host)) return text;
+        announced.add(host);
+        return text + '<p class="editor-note editor-form-linked">' + escapeHtml(ui('data.linkedField', { name: host.getAttribute('data-from-table') })) + ' <button type="button" data-form="unlink-table" data-form-host="' + escapeHtml(this.pathText(host)) + '"' + off + ' data-ui="data.unlink"></button></p>';
+      }, '');
       plan.groups.forEach(group => {
+        html += group.type === 'field' ? linkNote([group.part]) : group.type === 'effect' ? '' : linkNote(group.type === 'list' ? Array.from(group.rows.values()).flat() : group.parts);
         if (group.type === 'field') { html += this.fieldHtml(group.part, this.labelOf(group.part, false, false)); return; }
         if (group.type === 'item') {
           const name = this.itemName(group.node);
@@ -42910,6 +43167,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'slide-view') this.setView(false);
       else if (what === 'peek') this.showPicture();
       else if (what === 'prev' || what === 'next') this.go(what === 'next' ? 1 : -1);
+      else if (what === 'unlink-table') {   // the element that follows a table: its link goes, its numbers stay
+        const path = button.dataset.formHost || (button.closest('[data-form-fx]') || { dataset: {} }).dataset.formFx;
+        const target = path ? this.atPath(path) : null;
+        editorTables.unlinkHost(target && target.closest ? target.closest('[data-from-table]') : null);
+      }
       else if (what === 'add') this.addPoint(button.closest('[data-form-list]').dataset.formList, null);
       else if (what === 'up' || what === 'down' || what === 'remove') this.changePoint(what, button.closest('[data-form-list]').dataset.formList, button.closest('.editor-form-row').dataset.formRow);
     },

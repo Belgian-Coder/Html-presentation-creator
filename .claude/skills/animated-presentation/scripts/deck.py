@@ -56,7 +56,7 @@ BLOCKS = {   # short name -> (selector attribute, id, kind)
 }
 SCRIPTED = {'timeline', 'mindset', 'flow', 'docs', 'product', 'reuse'}   # slides run by their own code (js section 6): layout fixed
 NAME_RE = re.compile(r'^[^\W_](?:[^\W_]|-)*$')   # letters and digits of any alphabet, dashes (and lower case: see valid_name)
-ALLOWED_MEDIA = re.compile(r'^data:(image/(png|jpeg|gif|webp|svg\+xml|avif)|video/(mp4|webm|ogg)|audio/(mpeg|mp4|wav|ogg|webm|x-m4a|aac)|font/[a-z0-9-]+|application/(font-woff2?|x-font-[a-z]+));base64,')
+ALLOWED_MEDIA = re.compile(r'^data:(image/(png|jpeg|gif|webp|svg\+xml|avif)|video/(mp4|webm|ogg)|audio/(mpeg|mp4|wav|ogg|webm|x-m4a|aac)|text/vtt(;charset=[a-z0-9-]+)?|font/[a-z0-9-]+|application/(font-woff2?|x-font-[a-z]+));base64,')
 
 
 # ---------------------------------------------------------------------------------------------- parsing
@@ -231,7 +231,24 @@ class Deck:
                         uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
         for match in re.finditer(r'asset:([A-Za-z0-9_./-]+)', self.text):   # in custom CSS: url(asset:name)
             uses.setdefault(match.group(1), []).append('css')
+        for block_name, markup in self.block_masters():   # a reusable block's master may hold the only picture
+            for match in re.finditer(r'\bdata-asset(?:-[a-z]+)?\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', markup):
+                value = html.unescape(match.group(1) if match.group(1) is not None else match.group(2))
+                if value:
+                    uses.setdefault(value, []).append('block "%s"' % block_name)
         return uses
+
+    def block_masters(self):
+        """[(block name, master html)] of the deckBlocks block (none when it is missing or damaged)."""
+        node = next((n for n in self.nodes if n.get('id') == 'deckBlocks' and n.tag == 'script' and not n.in_template), None)
+        if not node:
+            return []
+        try:
+            value = json.loads(self.inner(node).strip() or '{}')
+        except ValueError:
+            return []
+        listed = value.get('blocks') if isinstance(value, dict) else None
+        return [(str(entry.get('name')), entry['html']) for entry in listed or [] if isinstance(entry, dict) and isinstance(entry.get('html'), str)]
 
     def slide_of(self, node):
         while node is not None and node is not self.tree.root:
@@ -573,7 +590,7 @@ def validate(deck):
     assets = deck.assets()
     for name, value in assets.items():
         if not isinstance(value, str) or not ALLOWED_MEDIA.match(value):
-            errors.append('asset "%s": not a base64 data: URL of an image, video, sound or font' % name)
+            errors.append('asset "%s": not a base64 data: URL of an image, video, sound, captions file (.vtt) or font' % name)
         elif len(value) * 3 / 4 > 8 * 1024 * 1024:
             warnings.append('asset "%s" is %.0f MB: the file opens and saves slowly (make it smaller)' % (name, len(value) * 3 / 4 / 1048576))
     uses = deck.asset_uses()
@@ -982,10 +999,12 @@ def main(argv):
                 mime = 'video/webm'
             if rest[1].lower().endswith('.m4a'):
                 mime = 'audio/mp4'
+            if rest[1].lower().endswith('.vtt'):
+                mime = 'text/vtt'   # (a captions file for <track data-asset>)
             with open(rest[1], 'rb') as handle:
                 data = 'data:%s;base64,%s' % (mime, base64.b64encode(handle.read()).decode('ascii'))
             if not ALLOWED_MEDIA.match(data):
-                raise SystemExit('"%s" (%s) is not an image, video, sound or font the presentation can show.' % (rest[1], mime or 'unknown type'))
+                raise SystemExit('"%s" (%s) is not an image, video, sound, captions file (.vtt) or font the presentation can show.' % (rest[1], mime or 'unknown type'))
             assets[name] = data
         else:
             if name not in assets:
