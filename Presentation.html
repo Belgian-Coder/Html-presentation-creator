@@ -23468,6 +23468,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A slide got another name (inside that change's undo step): the versions follow. */
     renameSlide(oldName, name) {
+      const marks = this.optionalStored();
+      if (marks.includes(oldName)) this.deckElement().setAttribute('data-optional-chapters', JSON.stringify(marks.filter(other => other !== name).map(other => (other === oldName ? name : other))));   // (the chapter mark follows its first slide)
       const routes = this.routes();
       if (!routes.some(route => route.slides.includes(oldName) || route.slides.includes(name))) return;
       // (a version that still names a slide that is gone, under the name this slide now takes, does not get it by chance)
@@ -23544,13 +23546,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- Fit to a time slot (round 17B) ----
        The chapters (slides in a row with the same data-title) marked "can be left out" are kept on #deck (data-optional-chapters,
-       a list of titles). Fit proposes which of them to leave out so the full talk fits the minutes asked, using the times of
+       a list of the data-name of each chapter's first slide: two chapters with the same title are two; a file from before
+       holds titles, which still count and become names with the next tick). Fit proposes which of them to leave out so the full talk fits the minutes asked, using the times of
        the rehearsals (their averages) where there are any, else the planned times. It shows the cuts and the totals; Apply
        writes the slides into a talk version (a new one, or the one chosen) as ONE undo step. Nothing else changes. */
-    /** The titles of the chapters marked "can be left out". */
-    optionalTitles() {
+    /** What is written in data-optional-chapters: texts (the first slides' names; titles in a file from before). */
+    optionalStored() {
       const list = parseJsonOr(this.deckElement().getAttribute('data-optional-chapters'), []);
-      return Array.isArray(list) ? list.filter(title => typeof title === 'string') : [];
+      return Array.isArray(list) ? list.filter(entry => typeof entry === 'string') : [];
+    },
+    /** The key of a chapter in data-optional-chapters: the name of its first slide. */
+    chapterKey(chapter) { return chapter.scenes[0].getAttribute('data-name'); },
+    /** The keys of the chapters marked "can be left out" (a title of a file from before marks every chapter of that title). */
+    optionalKeys() {
+      const stored = this.optionalStored(), names = new Set(editor.modelScenes().map(scene => scene.getAttribute('data-name')));
+      return new Set(this.chapters().filter(chapter => stored.includes(this.chapterKey(chapter)) || (stored.includes(chapter.title) && !names.has(chapter.title))).map(chapter => this.chapterKey(chapter)));
     },
     /** The chapters of the talk that is played: [{ title, scenes }], slides in a row with the same title together. */
     chapters() {
@@ -23571,8 +23581,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         The chapters left out are the optional ones that cover the excess with the least to spare (later chapters first when it is level). */
     fitPlan(minutes, useRehearsals) {
       const averages = useRehearsals ? rehearsals.averages(rehearsals.saved()) : null;
-      const optional = new Set(this.optionalTitles());
-      const chapters = this.chapters().map(chapter => ({ title: chapter.title, scenes: chapter.scenes, seconds: chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, averages), 0), optional: optional.has(chapter.title), cut: false }));
+      const optional = this.optionalKeys();
+      const chapters = this.chapters().map(chapter => ({ title: chapter.title, scenes: chapter.scenes, seconds: chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, averages), 0), optional: optional.has(this.chapterKey(chapter)), cut: false }));
       const total = chapters.reduce((sum, chapter) => sum + chapter.seconds, 0), target = Math.round(minutes * 60);
       const excess = total - target;
       let stillOver = 0;
@@ -23603,10 +23613,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const averages = rehearsals.averages(rehearsals.saved());
       const haveRehearsed = this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name')));
       const useRehearsals = this.fit.rehearsed && haveRehearsed;
-      const optional = new Set(this.optionalTitles());
+      const optional = this.optionalKeys();
       const rows = chapters.map((chapter, at) => {
         const own = chapter.scenes.reduce((sum, scene) => sum + this.secondsOf(scene), 0), shown = chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, useRehearsals ? averages : null), 0);
-        return '<li><label class="editor-check"><input type="checkbox" data-fit-optional="' + at + '"' + (optional.has(chapter.title) ? ' checked' : '') + '><span>' + escapeHtml(chapter.title) + '</span></label>' +
+        return '<li><label class="editor-check"><input type="checkbox" data-fit-optional="' + at + '"' + (optional.has(this.chapterKey(chapter)) ? ' checked' : '') + '><span>' + escapeHtml(chapter.title) + '</span></label>' +
           '<small>' + formatMinutesSeconds(shown) + (useRehearsals && shown !== own ? ' ' + escapeHtml(ui('fit.planned', { time: formatMinutesSeconds(own) })) : '') + '</small></li>';
       }).join('');
       let html = '<fieldset class="editor-fit"><legend>' + escapeHtml(ui('fit.title')) + '</legend><p class="editor-note">' + escapeHtml(ui('fit.intro')) + '</p>' +
@@ -23643,8 +23653,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (input.matches('[data-fit-optional]')) {
         const chapter = this.chapters()[Number(input.getAttribute('data-fit-optional'))];
         if (!chapter) return true;
-        const titles = this.optionalTitles().filter(title => title !== chapter.title);
-        if (input.checked) titles.push(chapter.title);
+        const key = this.chapterKey(chapter), keys = this.optionalKeys();
+        const kept = this.optionalStored().filter(entry => !this.chapters().some(other => other.title === entry || this.chapterKey(other) === entry) && editor.modelScenes().some(scene => scene.getAttribute('data-name') === entry));   // (a mark of a slide that is skipped now stays)
+        if (input.checked) keys.add(key); else keys.delete(key);
+        const titles = kept.concat(Array.from(keys));
         editor.nextLabel = ui('fit.historyMarks');
         try {
           editor.edit(() => { if (titles.length) this.deckElement().setAttribute('data-optional-chapters', JSON.stringify(titles)); else this.deckElement().removeAttribute('data-optional-chapters'); });
@@ -23670,7 +23682,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const names = plan.kept.map(scene => scene.getAttribute('data-name'));
       const routes = this.routes();
       let target = routes.find(other => other.id === this.fitTarget(route)) || null;
-      if (target) Object.assign(target, { slides: names, order: false, minutes });
+      if (target && target.order) {   // a version with an order of its own keeps it: its slides stay in their places, new ones go where they fall in the file
+        const kept = new Set(names), list = target.slides.filter((name, at) => kept.has(name) && target.slides.indexOf(name) === at);
+        names.filter(name => !list.includes(name)).forEach(name => list.splice(this.placeFor({ order: true, slides: list }, name), 0, name));
+        Object.assign(target, { slides: list, minutes });
+      } else if (target) Object.assign(target, { slides: names, order: false, minutes });
       else {
         let name = ui('fit.newName', { minutes }), count = 1;
         while (routes.some(other => other.name.toLowerCase() === name.toLowerCase())) name = ui('fit.newNameAgain', { minutes, number: ++count });
