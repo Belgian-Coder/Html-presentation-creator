@@ -485,6 +485,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
+.chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
+.chart-zero { text-anchor: start; font-size: 22px; }   /* the "0" at the zero line when a chart has negative numbers */
+.chart-legend.is-negative { fill: var(--color-rose); }   /* (a negative number in a part-to-whole chart: said, not drawn) */
 .chart-bar.is-highlight, .chart-dot.is-highlight { fill: var(--color-accent); }
 .chart-line { fill: none; stroke: var(--color-teal); stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 1; }
 .chart-dot { fill: var(--color-teal); }
@@ -8141,6 +8144,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "chart.negativeNotShown": "negative: not shown",
+  "editor.checkNegative": "\"{label}\" is a negative number: a pie, ring, funnel or waffle shows parts of a whole, so it is left out of the drawing. Use a bar or line chart for numbers below zero.",
+  "editor.checkGroupNegative": "{count} negative numbers in a part-to-whole chart: left out of the drawing",
+  "editor.saveBusyTitle": "Another tab is saving this file",
+  "editor.saveBusyNote": "Another tab of this browser is saving {file} right now. Nothing was saved from this tab, so the two saves cannot overwrite each other. Save your work as a copy, or try again when the other tab is done.",
+  "editor.saveBusyCopy": "Save a copy…",
+  "editor.saveBusyRetry": "Try again",
   "editor.importKept": "The file you chose while it saved ({names}) is added: Undo takes it out.",
   "editor.importPickAgain": "The file you chose while it saved ({names}) could not be added: please choose it again.",
   "editor.fileUnconfirmedTitle": "Save into the file you chose before?",
@@ -9700,6 +9710,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fit.nothingToCut": "Nothing is marked as one that can be left out.",
   "fit.stillOver": "Still {time} too long with every optional chapter left out: mark more chapters that can be left out.",
   "fit.changes": "Version \"{name}\" changes from {from} to {to} slides.",
+  "fit.fromWhole": "Fit from the whole talk (can add slides this version leaves out)",
+  "fit.adds": "Adds: {names}",
+  "fit.removes": "Removes: {names}",
+  "fit.noChanges": "No slide is added or removed.",
   "fit.applyTo": "Write it to",
   "fit.newVersion": "A new version",
   "fit.create": "Make this version",
@@ -12413,7 +12427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
       A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
   function chartNumber(text) {
-    let clean = String(text).replace(/[^\d.,-]/g, '');
+    let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
     const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
     clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
     return parseFloat(clean) || 0;
@@ -12436,9 +12450,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const isLine = figure.getAttribute('data-chart') === 'line';
     const { width, height, labelSpace, valueSpace } = CHART_SIZE;
     const plotHeight = height - labelSpace - valueSpace;
-    const maximum = Math.max(1, ...rows.map(row => row.value));
+    // bars and lines: a signed domain, the zero line drawn where 0 is (the bottom when nothing is negative)
+    const values = rows.map(row => row.value);
+    const low = Math.min(0, ...values), high = low < 0 ? Math.max(0, ...values) : Math.max(1, ...values);
     const columnWidth = width / Math.max(1, rows.length);
-    const yOf = value => valueSpace + plotHeight - (Math.max(0, value) / maximum) * plotHeight;
+    const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
+    const zeroY = yOf(0);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     if (figure.getAttribute('data-chart') === 'pie') {   // a ring of parts, each a share of the whole, its label and value beside it
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
@@ -12447,13 +12464,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
       let angle = 0;
       rows.forEach((row, i) => {
+        const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
         const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
         const fill = row.highlight ? 'var(--color-accent)' : colours[i % colours.length];
         if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '" d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
         const y = 40 + i * Math.min(64, (height - 60) / Math.max(1, rows.length));
         const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;
-        svg += '<rect class="chart-key" x="' + (height + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + fill + '"/>' +
-          '<text class="chart-label chart-legend" x="' + (height + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + ' (' + Math.round(share * 100) + ' %)</text>';
+        svg += '<rect class="chart-key" x="' + (height + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
+          '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (height + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : ' (' + Math.round(share * 100) + ' %)') + '</text>';
         angle = end;
       });
       svg += '</svg>';
@@ -12462,7 +12480,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       figure.insertAdjacentHTML('beforeend', svg);
       return;
     }
-    svg += '<line class="chart-axis" x1="0" x2="' + width + '" y1="' + (valueSpace + plotHeight) + '" y2="' + (valueSpace + plotHeight) + '"/>';
+    svg += '<line class="chart-axis" x1="0" x2="' + width + '" y1="' + zeroY + '" y2="' + zeroY + '"/>';
+    if (low < 0) svg += '<text class="chart-label chart-zero" x="4" y="' + (zeroY - 8) + '">0</text>';
     if (isLine) {
       const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value)).join(' ');
       svg += '<polyline class="chart-line" pathLength="1" points="' + points + '"/>';
@@ -12475,10 +12494,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '" cx="' + centerX + '" cy="' + top + '" r="9"/>';
       } else {
         const barWidth = Math.min(140, columnWidth * .6);
-        svg += '<rect class="chart-bar' + highlight + '" style="--i:' + i + '" x="' + (centerX - barWidth / 2) + '" y="' + top + '" width="' + barWidth + '" height="' + (valueSpace + plotHeight - top) + '" rx="6"/>';
+        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
       }
       const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;   // "42%" with data-unit="%" stays "42%"
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + '" x="' + centerX + '" y="' + (top - 12) + '">' + escapeHtml(shown) + '</text>';
+      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(shown) + '</text>';   // (the number of a bar below the zero line stands above the line)
       svg += '<text class="chart-label" x="' + centerX + '" y="' + (height - 12) + '">' + escapeHtml(row.label) + '</text>';
     });
     svg += '</svg>';
@@ -21321,6 +21340,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** A deck id of its own, so the browser keeps the copy's settings apart from the original's. */
+  /** A copy for the audience (no editor) carries neither the data tables nor the reusable blocks, nor the marks that link the slides to them: the numbers on the slides stay. */
+  function stripAuthoringData(copy) {
+    ['deckTables', 'deckBlocks'].forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = '\n{}\n'; });
+    const clean = container => container.querySelectorAll('[data-from-table], [data-from-column], [data-from-row], [data-block]').forEach(element => {
+      ['data-from-table', 'data-from-column', 'data-from-row', 'data-block'].forEach(name => element.removeAttribute(name));
+    });
+    clean(copy);
+    copy.querySelectorAll('template').forEach(template => clean(template.content));
+  }
+
   function giveNewDeckId(copy) {
     const baseId = DECK_ID.replace(/-copy-[a-z0-9]+$/, '');
     copy.getElementById('deck').setAttribute('data-deck-id', baseId + '-copy-' + Date.now().toString(36));
@@ -23896,7 +23925,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
-    fit: { minutes: null, rehearsed: true, shown: false, target: null },   // Fit to a time slot (round 17B): the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
+    fit: { minutes: null, rehearsed: true, shown: false, target: null, whole: false },   // Fit to a time slot (round 17B): the minutes asked (null: the version's), the rehearsal times, whether the proposal is shown, where it goes ('' new)
 
     deckElement() { return editor.model.getElementById('deck'); },
     /** The versions of the editor's file. */
@@ -24037,10 +24066,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The proposal for `minutes`: { chapters: [{ title, scenes, seconds, optional, cut }], total, kept (slides), after, target, stillOver (seconds) }.
         The chapters left out are the optional ones that cover the excess with the least to spare (later chapters first when it is level). */
-    fitPlan(minutes, useRehearsals) {
+    fitPlan(minutes, useRehearsals, scope) {
       const averages = useRehearsals ? rehearsals.averages(rehearsals.saved()) : null;
       const optional = this.optionalKeys();
-      const chapters = this.chapters().map(chapter => ({ title: chapter.title, scenes: chapter.scenes, seconds: chapter.scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, averages), 0), optional: optional.has(this.chapterKey(chapter)), cut: false }));
+      // scope: a set of slide names (the slides of the version being updated: it can only lose slides), or null (the whole talk)
+      const chapters = this.chapters().map(chapter => ({ chapter, scenes: scope ? chapter.scenes.filter(scene => scope.has(scene.getAttribute('data-name'))) : chapter.scenes })).filter(item => item.scenes.length)
+        .map(({ chapter, scenes }) => ({ title: chapter.title, scenes, seconds: scenes.reduce((sum, scene) => sum + this.fitSeconds(scene, averages), 0), optional: optional.has(this.chapterKey(chapter)), cut: false }));
       const total = chapters.reduce((sum, chapter) => sum + chapter.seconds, 0), target = Math.round(minutes * 60);
       const excess = total - target;
       let stillOver = 0;
@@ -24063,6 +24094,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The id of the version Apply writes to: the one chosen, else the one shown in the window; '' is a new version. */
     fitTarget(route) { return this.fit.target !== null ? this.fit.target : (route ? route.id : ''); },
+    /** The slides Fit works on: the current slides of the version it updates (it can only take slides out), or null for the whole talk
+        (a new version, or "from the whole talk" ticked). */
+    fitScope(target) { return target && !this.fit.whole ? new Set(this.playedOf(target).map(scene => scene.getAttribute('data-name'))) : null; },
+    /** What Update changes in a version by slide name: { adds, removes } (the names of the slides that come in and go out). */
+    fitChanges(target, plan) {
+      const before = this.playedOf(target).map(scene => scene.getAttribute('data-name')), after = plan.kept.map(scene => scene.getAttribute('data-name'));
+      return { adds: after.filter(name => !before.includes(name)), removes: before.filter(name => !after.includes(name)) };
+    },
     /** The window's "Fit to a time slot" block (markup). */
     fitHtml(route) {
       const chapters = this.chapters();
@@ -24083,15 +24122,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<p class="editor-note">' + escapeHtml(ui('fit.optionalNote')) + '</p><ul class="editor-fit-chapters">' + rows + '</ul>' +
         '<div class="editor-buttons"><button type="button" data-fit-act="propose"' + (minutes > 0 ? '' : ' disabled') + '>' + escapeHtml(ui('fit.propose')) + '</button></div>';
       if (this.fit.shown && minutes > 0) {
-        const plan = this.fitPlan(minutes, useRehearsals), cuts = plan.chapters.filter(chapter => chapter.cut);
-        const spare = plan.target - plan.after;
         const target = routes.find(other => other.id === this.fitTarget(route)) || null;
+        const plan = this.fitPlan(minutes, useRehearsals, this.fitScope(target)), cuts = plan.chapters.filter(chapter => chapter.cut);
+        const spare = plan.target - plan.after;
+        const changes = target ? this.fitChanges(target, plan) : null;
         const options = '<option value="">' + escapeHtml(ui('fit.newVersion')) + '</option>' + routes.map(other => '<option value="' + escapeHtml(other.id) + '"' + (target && other.id === target.id ? ' selected' : '') + '>' + escapeHtml(other.name) + '</option>').join('');
         html += '<div class="editor-fit-result" role="status"><p class="editor-fit-total' + (plan.after > plan.target ? ' is-over' : '') + '"><b>' + escapeHtml(ui('fit.total', { from: formatMinutesSeconds(plan.total), to: formatMinutesSeconds(plan.after), target: formatMinutesSeconds(plan.target) })) + '</b> · ' +
           escapeHtml(plan.after > plan.target ? ui('route.over', { time: formatMinutesSeconds(plan.after - plan.target) }) : ui('route.spare', { time: formatMinutesSeconds(spare) })) + '</p>' +
           (cuts.length ? '<ul class="editor-fit-cuts">' + cuts.map(chapter => '<li>' + escapeHtml(ui('fit.cut', { title: chapter.title, time: formatMinutesSeconds(chapter.seconds) })) + '</li>').join('') + '</ul>' : '<p class="editor-note">' + escapeHtml(ui(plan.total <= plan.target ? 'fit.fitsAlready' : 'fit.nothingToCut')) + '</p>') +
           (plan.stillOver > 0 ? '<p class="editor-note is-warn">' + escapeHtml(ui('fit.stillOver', { time: formatMinutesSeconds(plan.stillOver) })) + '</p>' : '') +
-          (target ? '<p class="editor-note">' + escapeHtml(ui('fit.changes', { name: target.name, from: this.playedOf(target).length, to: plan.kept.length })) + '</p>' : '') +
+          (target ? '<p class="editor-note">' + escapeHtml(ui('fit.changes', { name: target.name, from: this.playedOf(target).length, to: plan.kept.length })) + '</p>' +
+            '<label class="editor-check"><input type="checkbox" data-fit-field="whole"' + (this.fit.whole ? ' checked' : '') + '><span>' + escapeHtml(ui('fit.fromWhole')) + '</span></label>' +
+            '<ul class="editor-fit-changes">' + (changes.adds.length ? '<li class="is-add">' + escapeHtml(ui('fit.adds', { names: changes.adds.join(', ') })) + '</li>' : '') + (changes.removes.length ? '<li class="is-remove">' + escapeHtml(ui('fit.removes', { names: changes.removes.join(', ') })) + '</li>' : '') +
+            (changes.adds.length || changes.removes.length ? '' : '<li>' + escapeHtml(ui('fit.noChanges')) + '</li>') + '</ul>' : '') +
           '<div class="editor-buttons"><label class="editor-field"><span>' + escapeHtml(ui('fit.applyTo')) + '</span><select data-fit-field="target">' + options + '</select></label>' +
           '<button type="button" class="is-primary" data-fit-act="apply">' + escapeHtml(ui(target ? 'fit.update' : 'fit.create')) + '</button></div></div>';
       }
@@ -24125,6 +24168,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const field = input.dataset.fitField;
       if (field === 'minutes') this.fit.minutes = clamp(Math.round(Number(input.value) || 0), 0, 600);
       else if (field === 'rehearsed') this.fit.rehearsed = input.checked;
+      else if (field === 'whole') this.fit.whole = input.checked;
       else if (field === 'target') this.fit.target = input.value;
       this.render();
       return true;
@@ -24135,11 +24179,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const minutes = this.fitMinutes(route);
       if (!(minutes > 0)) return;
       const averages = rehearsals.averages(rehearsals.saved());
-      const plan = this.fitPlan(minutes, this.fit.rehearsed && this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name'))));
-      if (!plan.kept.length) return;
-      const names = plan.kept.map(scene => scene.getAttribute('data-name'));
       const routes = this.routes();
       let target = routes.find(other => other.id === this.fitTarget(route)) || null;
+      const plan = this.fitPlan(minutes, this.fit.rehearsed && this.talkScenes().some(scene => hasOwn(averages, scene.getAttribute('data-name'))), this.fitScope(target));
+      if (!plan.kept.length) return;
+      const names = plan.kept.map(scene => scene.getAttribute('data-name'));
       if (target && target.order) {   // a version with an order of its own keeps it: its slides stay in their places, new ones go where they fall in the file
         const kept = new Set(names), list = target.slides.filter((name, at) => kept.has(name) && target.slides.indexOf(name) === at);
         names.filter(name => !list.includes(name)).forEach(name => list.splice(this.placeFor({ order: true, slides: list }, name), 0, name));
@@ -24763,6 +24807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
       applyGlobalSettingsTo(copy);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go below
+      if (withoutEditor) stripAuthoringData(copy);   // (the data tables and reusable blocks, with the marks that link to them, are the editor's: before the unused pictures are dropped)
       if (withoutEditor) copy.querySelectorAll('template#slideTemplates').forEach(templates => templates.remove());   // (the layouts of + Slide leave with the editor: so do the pictures only they use)
       if (savedAt) copy.getElementById('deck').setAttribute('data-saved-at', savedAt);   // to check after the reload
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
@@ -24974,18 +25019,60 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
         return;
       }
-      let handle = this.fileHandle || await editorFiles.get('file');
-      const check = handle ? await this.fileCheck(handle) : 'none';
-      if (check === 'changed') { this.askWhereToSave(handle); return; }   // not the version this page shows: you choose
-      if (check === 'none') handle = null;   // remembered for another file, or gone
-      if (handle && !this.handleBound(handle)) { this.askWhereToSave(handle, true); return; }   // same content is not proof: which copy is it? you say so once per tab
-      if (!handle) {
-        // the save window opens straight from the click (a question first would use up the browser's permission)
-        showToast(ui('editor.pickThisFile', { file: currentFileName() }));
-        await this.pickAndSave();
-        return;
-      }
-      await this.saveInto(handle);
+      await this.withSaveLock(async () => {   // (the check and the write are one step: no other tab saves this file in between)
+        let handle = this.fileHandle || await editorFiles.get('file');
+        const check = handle ? await this.fileCheck(handle) : 'none';
+        if (check === 'changed') { this.askWhereToSave(handle); return; }   // not the version this page shows: you choose
+        if (check === 'none') handle = null;   // remembered for another file, or gone
+        if (handle && !this.handleBound(handle)) { this.askWhereToSave(handle, true); return; }   // same content is not proof: which copy is it? you say so once per tab
+        if (!handle) {
+          // the save window opens straight from the click (a question first would use up the browser's permission)
+          showToast(ui('editor.pickThisFile', { file: currentFileName() }));
+          await this.pickAndSave();
+          return;
+        }
+        await this.saveInto(handle);
+      });
+    },
+    /** Runs `work` while this tab holds the write lock of this file (navigator.locks, shared by every tab of the browser): two tabs
+        cannot both pass the check and then write. The lock is held through the check, the write and the reload. When another
+        tab holds it right now, nothing is written and you choose: save a copy, or try again. Without locks: runs at once. */
+    async withSaveLock(work) {
+      if (this.lockHeld || !navigator.locks || typeof navigator.locks.request !== 'function') return work();
+      const busy = Symbol('busy');
+      let result = busy;
+      try {
+        result = await navigator.locks.request(this.saveLockName(), { mode: 'exclusive', ifAvailable: true }, async lock => {
+          if (!lock) return busy;
+          this.lockHeld = true;
+          try { return await work(); } finally { this.lockHeld = false; }
+        });
+      } catch (error) { return work(); }   // (the browser refuses locks here: as before)
+      if (result === busy) this.askSaveConflict();
+      return result;
+    },
+    /** The name of the write lock: this presentation's id and file name (every tab with this file shares it). */
+    saveLockName() { return 'presentation-save:' + DECK_ID + ':' + currentFileName(); },
+    /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */
+    askSaveConflict() {
+      const dialog = this.openDialog(ui('editor.saveBusyTitle'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const note = document.createElement('p');
+      note.className = 'editor-note';
+      note.style.gridColumn = '1 / -1';
+      note.textContent = ui('editor.saveBusyNote', { file: currentFileName() });
+      const buttons = document.createElement('div');
+      buttons.className = 'editor-buttons';
+      buttons.style.gridColumn = '1 / -1';
+      [['copy', 'editor.saveBusyCopy', () => this.saveAs()], ['retry', 'editor.saveBusyRetry', () => this.save()]].forEach(([choice, key, action]) => {
+        const button = document.createElement('button');
+        button.dataset.saveBusyChoice = choice;
+        button.textContent = ui(key);
+        button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });   // (the click itself opens the save window)
+        buttons.appendChild(button);
+      });
+      grid.append(note, buttons);
     },
     /** The save window, then Save into the chosen file. Another name: asked first. The same name is not enough (another
         folder, another copy): its content decides. This file: saved. A new, empty file: a separate copy there, this page's
@@ -24997,14 +25084,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) await this.saveInto(handle);
         return;
       }
-      const text = await this.readHandle(handle);
-      if (text === null || !text.trim()) { await this.saveCopyInto(handle); return; }
-      // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
-      const identical = await this.isThisPage(text);
-      const remembered = this.fileHandle || await editorFiles.get('file');
-      const known = identical && !!remembered && await this.isSameEntry(handle, remembered);
-      if (!known && !askToConfirm(ui(identical ? 'editor.pickedSameContent' : 'editor.pickedOtherContent', { file: handle.name }))) return;
-      await this.saveInto(handle);
+      await this.withSaveLock(async () => {
+        const text = await this.readHandle(handle);
+        if (text === null || !text.trim()) { await this.saveCopyInto(handle); return; }
+        // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
+        const identical = await this.isThisPage(text);
+        const remembered = this.fileHandle || await editorFiles.get('file');
+        const known = identical && !!remembered && await this.isSameEntry(handle, remembered);
+        if (!known && !askToConfirm(ui(identical ? 'editor.pickedSameContent' : 'editor.pickedOtherContent', { file: handle.name }))) return;
+        await this.saveInto(handle);
+      });
     },
     /** Whether two file handles are the same file on disk (identity by handle, not by content). */
     async isSameEntry(handle, other) {
@@ -25053,6 +25142,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Writes the work into `handle`; this file: the page then opens it again (reloadAfterSave). */
     async saveInto(handle) {
+      if (handle.name === currentFileName() && !this.lockHeld) { await this.withSaveLock(() => this.saveInto(handle)); return; }   // (this file: one tab writes at a time)
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
       const savedAt = new Date().toISOString();
       const savedRevision = this.revision || 0;   // (the work as written: edits are blocked meanwhile, see runSave)
@@ -34162,6 +34252,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
         scene.querySelectorAll('[data-editor-note]').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
+        this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
         scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
           if (!(media.getAttribute('data-asset') || '').trim() || media.querySelector(':scope > track[data-asset]')) return;
           findings.push([scene, media.closest('.video-frame, .sound-badge') || media, ui(media.matches('video') ? 'editor.checkNoCaptionsVideo' : 'editor.checkNoCaptionsSound'), ['captions'], 'captions']);
@@ -34175,12 +34266,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return findings;
     },
+    /** The negative numbers in the part-to-whole charts of a slide (pie, ring, funnel, waffle), which cannot show them: [[element, label]]. */
+    negativePartsOf(scene) {
+      const found = [], add = (element, label, text) => { if (element && parseWrittenNumber(text).value < 0) found.push([element, label]); };
+      scene.querySelectorAll('.chart[data-chart="pie"]').forEach(figure => chartRowsOf(figure).forEach(row => { if (row.value < 0) found.push([figure, row.label]); }));
+      scene.querySelectorAll('.fx-donut .fx-donut-data > li, .fx-funnel > ol > li').forEach(item => { const number = item.querySelector('span'), label = item.querySelector('b'); add(number && item, label ? label.textContent.trim() : '', number ? number.textContent : ''); });
+      scene.querySelectorAll('.fx-waffle .fx-waffle-big b').forEach(number => add(number, number.closest('.fx-waffle').querySelector('.fx-waffle-label') ? number.closest('.fx-waffle').querySelector('.fx-waffle-label').textContent.trim() : '', number.textContent));
+      return found;
+    },
     CHECK_MAX_WORDS: 70,
     CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions' },
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
@@ -34201,7 +34300,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
-      const problems = count(['time', 'route', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
+      const problems = count(['time', 'route', 'negative', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']);
       const part = (number, one, many) => this.countText(number, one, many);
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
