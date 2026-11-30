@@ -3273,6 +3273,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .still-slide .big-list > li[data-reveal-step][data-reveal-effect="tick"]::before { content: "✓"; background: var(--color-accent); }   /* (ticked in a still copy) */   /* (its ring whole in a still copy; ▶ Preview draws it with an animation) */
 .still-slide .screenshot img:not(.is-previewing) { opacity: 0 !important; }
 .still-slide .screenshot img:first-child { opacity: 1 !important; transform: none !important; scale: 1 !important; }
+.still-slide .screenshot img.is-shot-picked { opacity: 1 !important; transform: none !important; scale: 1 !important; }   /* (a picture of the slide at another tab: product's preparePreview) */
+.still-slide .screenshot:has(.is-shot-picked) img:not(.is-shot-picked) { opacity: 0 !important; }
 /* ===========================================================================
    10. SETTINGS PANEL (gear button or S): theme, times, spotlight, export, print
    Colour pickers and the estimated time per slide. Saved in this browser.
@@ -11066,7 +11068,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        clicksLeft(scene)           Next clicks left on this slide (presenter view)
        nextCue(scene)              what the next click does (presenter view), or null
        onPeerMessage(type, scene)  a slide-specific message from the other window
-       preparePreview(copy)        fix up the still copy used as next-slide preview
+       preparePreview(copy, finished)  fix up the still copy used as next-slide preview (a picture of the slide passes
+                                   finished: true = its end state, false = its start; otherwise undefined)
        onTextChange()              a text on the slide was changed in the Texts drawer
      Everything the navigation calls runs through runSafely(): an error in a
      behaviour is reported, and Next and Back keep working. A behaviour whose
@@ -11260,6 +11263,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stepLabel(stepIndex) { return stepAt(stepIndex).label; },
       onTextChange() {   // never interrupts the knob's tour
         if (currentScene() && currentScene().dataset.name === 'mindset' && !spectrum.classList.contains('is-touring')) renderStep(state.step, true);
+      },
+      preparePreview(copy, finished) {   // a picture of the slide (finished: boolean): the knob, the lit label and the text of its first or last step
+        if (finished === undefined) return;
+        const items = Array.from(copy.querySelectorAll('.mode-texts li'));
+        const item = items[finished ? items.length - 1 : 0], position = item ? parseInt(item.dataset.position, 10) || 0 : 0;
+        copy.querySelectorAll('.spectrum span').forEach((label, index) => label.classList.toggle('is-lit', index === position));
+        const copyKnob = copy.querySelector('.spectrum .knob'), copyDescription = copy.querySelector('.mode-description');
+        if (copyKnob) copyKnob.style.transform = 'translateX(' + position * 100 + '%)';
+        if (copyDescription && item) copyDescription.textContent = item.textContent.trim();
       },
     };
   })();
@@ -11578,6 +11590,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       enter(scene, showEndState) { showScreenshot(showEndState ? ownStepsOf(scene) : 0); },
       showStep(scene, step) { showScreenshot(step); },
       stepLabel(step) { return tabs[step].querySelector('b').textContent; },
+      preparePreview(copy, finished) {   // a picture of the slide (finished: boolean): the first or the last tab and screenshot selected
+        if (finished === undefined) return;
+        const copyTabs = copy.querySelectorAll('.screen-tabs button'), copyShots = copy.querySelectorAll('.screenshot img');
+        const chosen = finished ? copyTabs.length - 1 : 0;
+        copyTabs.forEach((tab, index) => { tab.classList.toggle('is-selected', index === chosen); tab.setAttribute('aria-selected', index === chosen ? 'true' : 'false'); });
+        copyShots.forEach((image, index) => image.classList.toggle('is-shot-picked', index === chosen));
+      },
     };
   })();
 
@@ -11585,8 +11604,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A font box has empty space around the digit, so the ring is placed using the
      measured shape of the "1" instead. */
   const reuseSlide = (() => {
-    function alignClockRing() {
-      const digit = document.querySelector('.one-digit');
+    function alignClockRing(digit = document.querySelector('.one-digit')) {
       if (!digit) return;   // the slide was deleted
       const ring = digit.querySelector('.clock-ring');
       const baselineMark = digit.querySelector('.baseline-mark');   // zero-size mark that sits on the baseline
@@ -11612,6 +11630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         fontsReady.then(() => runSafely('slide "reuse" (clock ring)', alignClockRing));   // measure with the real font
       },
       onTextChange() { alignClockRing(); },   // the "1" may have changed
+      preparePreview(copy) { if (copy.isConnected) alignClockRing(copy.querySelector('.one-digit')); },   // (a picture of the slide: measured once the copy is on the page)
     };
   })();
 
@@ -18109,6 +18128,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.ACTIONS.forEach(action => { this.defaults[action] = KEYS[action].slice(); });
       window.addEventListener('keydown', event => this.onKey(event), true);
       window.addEventListener('keyup', event => this.onKey(event), true);
+      // (the panel closed any way at all: no listening goes on behind it)
+      if (byId('settingsPanel')) new MutationObserver(() => { if (this.mode && !settingsPanel.isOpen()) this.cancel(); }).observe(byId('settingsPanel'), { attributes: true, attributeFilter: ['hidden'] });
       this.load();
     },
     /** The learned keys of this browser (checked: only lists of texts for the three actions). */
@@ -18184,6 +18205,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onKey(event) {
       if (!this.mode) return;
       if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead'].includes(event.key)) return;   // (these do nothing alone: left to the page)
+      if (['Tab', 'Enter', 'Escape'].includes(event.key)) {   // (the keys that work the panel: never learned, never swallowed; Esc also stops the listening, as it closes the panel)
+        if (event.key === 'Escape' && event.type === 'keydown') this.cancel();
+        return;
+      }
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.type !== 'keydown' || event.repeat) return;
@@ -20931,6 +20956,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     close(toSlides) {
       if (this.element.hidden) return;
       this.element.hidden = true;
+      clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus;
       this.returnFocus = null;
       focusReturn.restore(target);
@@ -26907,9 +26933,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         slideFooter.apply(copy, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: same }) : String(same), deckModel);
         // (the clicks not made yet: with this class the still-copy rules leave the click items, and the badges a click shows, to the page's own rules, which keep them hidden)
         if (options.first) copy.querySelectorAll('[data-reveal-step], .check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp').forEach(item => item.classList.add('is-previewing'));
+        if (!options.first && modelScene.hasAttribute('data-end-state')) copy.classList.add('is-finished');   // (the end state of the slides that have one: as in print)
         area.appendChild(copy);
         box.appendChild(area);
         host.appendChild(box);
+        const behaviour = slideBehaviours[name];   // (a slide with its own script draws what it needs, as in print and on the canvas)
+        if (behaviour && behaviour.preparePreview) runSafely('picture preview', () => behaviour.preparePreview(copy, !options.first));
         fitHeroTitles(copy);
         this.freezeMedia(box);
         const markup = new XMLSerializer().serializeToString(box).replace('<div ', '<div id="deck" ');
@@ -26921,6 +26950,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Videos cannot play in a picture: each becomes its poster picture, or a black box of the same size and classes. */
     freezeMedia(container) {
       container.querySelectorAll('video').forEach(video => {
+        if (!video.getAttribute('src') && !video.querySelector('source')) return;   // (a video not chosen yet: the empty frame with its play sign, as on the slide)
         const poster = video.getAttribute('poster');
         const still = document.createElement(poster ? 'img' : 'div');
         still.className = video.className;
