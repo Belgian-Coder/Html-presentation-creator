@@ -224,6 +224,8 @@ The **Slide** tab holds the chapter title, planned time, transition, notes and b
 
 **Reusable blocks.** Select an element (or a group) and choose **Make reusable** (Element tab or Arrange menu): it becomes a named block. **Insert › Reusable block…** (or All slides › Reusable blocks…) puts a use of it on any slide; each use keeps its own position, id, glide name, click effect and how it appears, and the rest (also the element's own rules and pictures) is shared. Change one use and click **Update all** to change the others (one undo step), or use **Edit master…** in the window; **Detach** makes a use independent. The Element tab shows *Reusable: name (3 uses)*.
 
+**Languages of the slides.** The language switcher in the top bar (next to Find) shows the slides in another language. Choose **Add a language…**, then type over the greyed texts on the canvas (a greyed text shows the original until it is translated), or open **Translations…** for a table of every text, original beside translation, with a progress bar per language. The table also takes the speaker notes, slide titles and picture descriptions, has **Copy original** on each row, and exports and imports **CSV** or **XLIFF** (an import is one undo step). Typing in another language never changes the original. The translations are saved in the same file, on the text they belong to, so duplicating, moving or editing a slide keeps them. **Check my slides** lists missing translations quietly. **Save one language…** (Ctrl+K) writes a copy with only that language in it.
+
 **Undo.** Ctrl+Z undoes. Ctrl+Y redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing; once the field's value is in, it undoes the editor's last change. Typing that changed nothing (typed, then deleted or undone) leaves no step behind.
 
 **Find anything.** Press **Ctrl+K** and type a few letters of what you want, for example *new slide* or *border*. **?** shows all editor keys.
@@ -340,6 +342,8 @@ In your editor, **File › Import review comments…** reads that file. Each com
 **Play narrated** plays each slide's narration, shows its click steps at the recorded times and moves on when the narration ends. A slide without narration waits for its planned time, or 5 seconds. Start it with the **Play narrated** button in the presenter view or in Settings, or with **File › Play narrated** in the editor. **Space** pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again.
 
 **File › Save a narrated copy…** makes `<name>-narrated.html`. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound) and then plays by itself through the talk.
+
+To present in another language, add `?lang=nl` to the address or pick it in **Settings › Language of the slides**; the presenter view and the audience window follow each other. A text without a translation stays in the original language. The reading version, the PDF and the pictures use the language shown in the editor.
 
 ## 9. Tips and good to know
 

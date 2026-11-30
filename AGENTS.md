@@ -35,7 +35,7 @@ Search for the `====` banners. From top to bottom:
 | `THEMES`, `INTERFACE TEXTS`, `ANIMATIONS`, `TEXT STYLES`, `deckTables`, `deckBlocks` | JSON blocks |
 | `CUSTOM CSS`, `CUSTOM JAVASCRIPT` | the user's own code (JS runs through `show.onEnter / onStep / onLeave`) |
 | `BINARY DATA` | fonts and the `ASSETS` block (pictures, video). Encoded: skip it |
-| `MAIN SCRIPT` | one IIFE: 1 config · 5 window sync · 6 slide behaviours · 7 components and effects (`effects.push`) · 8 navigation · 10–12 presenter view · 13 settings · 17–20 editor · 23 start-up |
+| `MAIN SCRIPT` | one IIFE: 1 config · 4b slide languages · 5 window sync · 6 slide behaviours · 7 components and effects (`effects.push`) · 8 navigation · 10–12 presenter view · 13 settings · 17–20 editor · 23 start-up |
 
 **Effects** (`.fx-*`, one block each between `EFFECTS START/END` in JS section 7 and `EFFECTS CSS START/END` in CSS 5b):
 the HTML as written is the end state; the script adds class `fx-live` and run-time parts marked `data-fx-runtime`
@@ -74,6 +74,9 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
   (the master HTML of an element). Its uses on the slides carry `data-block="Logo corner"`; each keeps its own `--x`, `--y`,
   `--order`, `id`, `data-morph`, `data-reveal-effect`, `data-reveal-step`, the `reveal` class and layer marks, everything else is shared (a master may carry the element's rules as `<style data-carried-css>`; a picture used only by a master counts as used). The editor's Update all rewrites the uses from the
   master (or from the one you changed); Detach removes `data-block`. By hand, edit the master and every use together.
+- **Languages of the slides:** `<html lang>` is the language the slides are written in. Another language is stored ON the element it translates, as `data-tr-<code>="…"` (the translation as HTML; on an `<img>` its alt text; on a `<section>` its `data-title`; on `aside.speaker-notes` the paragraphs as HTML), and `#deck` lists the languages: `data-languages='[{"code":"nl","name":"Nederlands"}]'`.
+  Why on the element: a duplicated, moved or deleted slide (or element) takes its translations with it, an edited original keeps its translation, and Undo needs nothing extra (they are part of the slide's HTML). There are no keys to keep in step. What can be translated: a text with only formatting inside (the rule of the editor's typing), a heading made of formatted parts, speaker notes, picture descriptions, slide titles; not drawings, charts' rows, counted numbers or code.
+  The page shows ONE language (`deckLanguages`, JS section 4b): `?lang=nl`, else Settings, else the original. It is written into the slides once at start-up; a change reloads the page, and the other window follows by the message `lang` (also in the presenter's snapshot). The editor (`editorLanguages`, JS section 17) keeps every language in its model; the canvas shows one (`data-tr-orig` and `.is-untranslated` are canvas-only marks that `cleanCopy` turns back into `data-tr-<code>`). Translations… (CSV / XLIFF, one undo step) and Save one language… (`serialize({ language })` bakes it in and removes the rest) are in the editor. By hand: add the code to `data-languages`, then `data-tr-<code>` on the elements. `deck.py validate` warns for a `data-tr-<code>` whose code is not listed, an empty one, and a listed language without translations; a `data-tr-orig` or a script in a translation is an error.
 
 ## Rules
 
