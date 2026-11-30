@@ -11066,7 +11066,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        stepLabel(step)             what step n shows (for the presenter view)
        afterLeave(scene)           the slide has faded out
        clicksLeft(scene)           Next clicks left on this slide (presenter view)
-       nextCue(scene)              what the next click does (presenter view), or null
+       nextCue(scene, clicksMade)  what the next click does (presenter view), or null; the cue sheet asks with clicksMade = 0, 1, 2 …
+                                   (the cue after that many clicks from the start) until it gets null
        onPeerMessage(type, scene)  a slide-specific message from the other window
        preparePreview(copy, finished)  fix up the still copy used as next-slide preview (a picture of the slide passes
                                    finished: true = its end state, false = its start; otherwise undefined)
@@ -11148,7 +11149,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!isFinished(scene)) return 2;
         return 1;
       },
-      nextCue(scene) {
+      nextCue(scene, clicksMade) {   // clicksMade (the cue sheet): the cue after that many clicks from the start; otherwise the slide as it is now
+        if (clicksMade !== undefined) return clicksMade === 0 ? ui('cue.startsCarAuto') : clicksMade === 1 ? ui('cue.speedsUp') : null;
         if (!isPlaying(scene)) return ui('cue.startsCarAuto');
         if (!isFinished(scene)) return canFastForward(scene) ? ui('cue.speedsUp') : ui('cue.ignoredForAMoment');
         return null;
@@ -11502,7 +11504,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return true;
       },
       clicksLeft() { return isRunning ? 2 : 1; },
-      nextCue() { return isRunning ? ui('cue.finishesFlow') : null; },
+      nextCue(scene, clicksMade) { return (clicksMade === undefined ? isRunning : clicksMade === 0) ? ui('cue.finishesFlow') : null; },   // (clicksMade: as in the timeline's)
       onPeerMessage(type) { if (type === 'flow-finish' && isRunning) finish(); },
       preparePreview(copy) { drawStaticConnectors(copy.querySelector('.flow-links')); },
     };
@@ -19332,7 +19334,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const scene = scenes[index], seconds = timePlan.seconds[index] || 0;
         done += seconds;
         const clicks = [];
-        for (let step = 1; step <= stepsOf(scene); step++) clicks.push(stepClickCue(scene, step));
+        const own = behaviourOf(scene).nextCue;   // (a slide that moves by itself: its own cues, one per click, as the presenter view says them)
+        if (own) for (let made = 0; made < 20; made++) { const cue = runSafely(slideLabel(scene, 'cue'), () => own(scene, made), null); if (!cue) break; clicks.push(cue); }
+        if (!clicks.length) for (let step = 1; step <= stepsOf(scene); step++) clicks.push(stepClickCue(scene, step));
         return { index, scene, number: slideNumberText(index), title: titleOf(scene), clicks, notes: notesOf(scene), seconds, doneAt: done };
       });
     },
