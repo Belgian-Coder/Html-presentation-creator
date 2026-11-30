@@ -31,6 +31,7 @@
      --color-accent is too light to read (needs 4.5:1, big text 3:1). Rules use var(--color-accent-text, var(--color-accent)). */
   --color-teal: #45c1b6;                 /* the harness, checks that pass */
   --color-rose: #ef7d6d;                 /* watch-outs, plans that changed */
+  --color-on-rose: var(--color-background);   /* text on a rose fill: the theme's background reads on its rose in every theme (white did not) */
   --color-violet: #a99cf4;               /* the developer lane */
   --color-presenter-background: #071216;
 
@@ -3670,7 +3671,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .editor-distance { position: absolute; background: var(--color-rose); pointer-events: none; }
 .editor-distance.is-x { height: calc(2px / var(--editor-scale, .5)); translate: 0 -50%; }
 .editor-distance.is-y { width: calc(2px / var(--editor-scale, .5)); translate: -50% 0; }
-.editor-distance::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: calc(1px / var(--editor-scale, .5)) calc(6px / var(--editor-scale, .5)); border-radius: 4px; background: var(--color-rose); color: #fff; font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
+.editor-distance::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: calc(1px / var(--editor-scale, .5)) calc(6px / var(--editor-scale, .5)); border-radius: 4px; background: var(--color-rose); color: var(--color-on-rose); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
 .editor-gap.is-x { height: 2px; margin-top: -1px; }
 .editor-gap.is-y { width: 2px; margin-left: -1px; }
 .editor-stage .is-previewing { transition: none !important; }
@@ -4211,14 +4212,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-ruler-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 6px 8px; }   /* the ruler exactly as wide as the bars under it */
 .anim-ruler-row .anim-record { align-self: flex-start; }
 .anim-record { padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
-.anim-record.is-on { background: var(--color-rose); border-color: var(--color-rose); color: #fff; }
+.anim-record.is-on { background: var(--color-rose); border-color: var(--color-rose); color: var(--color-on-rose); }
 .anim-ruler { position: relative; height: 26px; border-bottom: 1px solid var(--color-line); cursor: ew-resize; touch-action: none; }
 .anim-ruler > span:not(.anim-playhead) { position: absolute; bottom: 2px; translate: -50% 0; font: .68rem var(--font-mono); color: var(--color-text-muted); pointer-events: none; }
 .anim-ruler > span:not(.anim-playhead):first-child { translate: 0 0; }
 .anim-ruler > span { white-space: nowrap; }
 .anim-ruler > span.is-end { translate: -100% 0; }   /* the last second ends at the right edge */
 .anim-playhead { position: absolute; top: 0; bottom: -4px; width: 2px; margin-left: -1px; background: var(--color-rose); pointer-events: none; }
-.anim-playhead::after { content: attr(data-time); position: absolute; top: -2px; left: 6px; padding: 0 5px; border-radius: 4px; background: var(--color-rose); color: #fff; font: 600 .66rem var(--font-mono); white-space: nowrap; }
+.anim-playhead::after { content: attr(data-time); position: absolute; top: -2px; left: 6px; padding: 0 5px; border-radius: 4px; background: var(--color-rose); color: var(--color-on-rose); font: 600 .66rem var(--font-mono); white-space: nowrap; }
 .anim-track { overflow: visible; }
 .anim-key { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; rotate: 45deg; background: #fff; border: 2px solid var(--color-accent); box-sizing: border-box; cursor: ew-resize; z-index: 2; touch-action: none; }
 .anim-key.is-hold { border-radius: 0; background: var(--color-accent); }
@@ -11427,7 +11428,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           talkRoutes.choose(payload.id || payload.name || '', true);
           break;
         case 'caption':
-          liveCaptions.display(payload.text);
+          liveCaptions.display(payload.text, payload.hold);
           break;
         default: {
           const behaviour = behaviourOf(scene);
@@ -23585,6 +23586,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     start() {
       if (this.on || sync.isAudience || editorIsOpen()) return;   // never behind the editor
+      if (narratedPlay.on) narratedPlay.stop();   // (one automatic show at a time)
       this.on = true;
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
@@ -23640,6 +23642,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
     GAP_MS: 400,          // the quiet moment between the end of a narration and the next slide
+    LAST_STEP_GAP: 0.5,   // the last click step shows at least this many seconds before the narration ends
     on: false,
     paused: false,
     timer: 0,             // the interval that follows the narration
@@ -23720,7 +23723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         audio.preload = 'auto';
         audio.addEventListener('ended', () => { if (this.audio === audio) this.audioDone = true; });
         audio.addEventListener('error', () => { if (this.audio === audio) { this.audio = null; this.silentMs = 0; } });   // (a sound that cannot play: the slide waits like a silent one)
-        audio.addEventListener('loadedmetadata', () => { if (this.audio === audio && !length && Number.isFinite(audio.duration)) this.plan = this.planOf(scene, audio.duration); });
+        audio.addEventListener('loadedmetadata', () => { if (this.audio === audio && Number.isFinite(audio.duration) && audio.duration > 0) this.plan = this.planOf(scene, audio.duration); });   // (the decoded length counts, not the one written down)
         audio.src = String(assetUrl(name));
         const started = audio.play();
         if (started && started.catch) started.catch(error => { if (this.audio === audio && error && error.name === 'NotAllowedError') this.blocked(); });
@@ -23750,6 +23753,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     planOf(scene, length) {
       const count = stepsOf(scene);
       const times = String(scene.getAttribute('data-narration-steps') || '').split(',').map(text => parseFloat(text)).filter(time => Number.isFinite(time) && time >= 0).slice(0, count);
+      if (length > 0) times.forEach((time, at) => { times[at] = Math.min(time, Math.max(0, length - this.LAST_STEP_GAP)); });   // (a click marked at the very end still shows before the narration ends)
       const left = count - times.length, last = times.length ? times[times.length - 1] : 0;
       for (let at = 1; at <= left; at++) times.push(length > last ? last + (length - last) * at / (left + 1) : last + 2 * at);
       return { steps: times, length };
@@ -23828,6 +23832,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (text === this.shown) return;
       this.shown = text;
+      sendToPeer('caption', { text, hold: true });   // (the audience window shows the same words)
       const box = this.box;
       box.replaceChildren(...text.split('\n').filter(Boolean).map(line => { const part = document.createElement('span'); part.textContent = line; return part; }));
       box.toggleAttribute('data-long', text.length > 180);
@@ -23877,7 +23882,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); }
         return true;
       }
-      if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping()) return false;
+      if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
       if ((event.key === 'c' || event.key === 'C') && this.cues.length) { event.preventDefault(); this.captionsHidden = !this.captionsHidden; return true; }
@@ -23961,7 +23966,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       sendToPeer('caption', { text });
     },
     /** Puts the text in the caption bar of this window (also called for a message from the other window). */
-    display(text) {
+    display(text, hold) {
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
@@ -23972,7 +23977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.textContent = String(text || '');
       bar.classList.toggle('is-shown', !!text);
       clearTimeout(this.hideTimer);
-      if (text) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);
+      if (text && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
     },
   };
   /* ===========================================================================
@@ -24704,7 +24709,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     usesOf(scene) {
       const pictures = new Set(), animations = new Set();
       [scene, ...scene.querySelectorAll('*')].forEach(node => {
-        ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => { if (node.getAttribute(attribute)) pictures.add(node.getAttribute(attribute)); });
+        ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'].forEach(attribute => { if (node.getAttribute(attribute)) pictures.add(node.getAttribute(attribute)); });   // (the last two: a slide's narration and captions)
         if (node.getAttribute('data-animation')) animations.add(node.getAttribute('data-animation'));
       });
       return { pictures, animations };
@@ -24984,7 +24989,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const block = other.getElementById('deckAnimations');
       const thenAnimations = parseJsonOr(block && block.textContent, {}) || {};
       let assetsChanged = false, animationsChanged = false;
-      [scene, ...scene.querySelectorAll('*')].forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => {
+      [scene, ...scene.querySelectorAll('*')].forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'].forEach(attribute => {
         const path = node.getAttribute(attribute);
         if (!path || !hasOwn(thenAssets, path) || assets[path] === thenAssets[path]) return;
         const name = hasOwn(assets, path) ? addAsset(assets, thenAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
@@ -27444,6 +27449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
     openDialog(title, options) {
+      editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelector('.editor-dialog-head b').textContent = title;
@@ -30359,6 +30365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stoppedAt: 0,
     timer: 0,
     keyHandler: null,
+    watcher: null,        // watches the window being closed
     player: null,         // the preview sound
     note: '',             // the last click marked, shown under the status
 
@@ -30392,7 +30399,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div></div>';
       this.box = grid.querySelector('.narr');
       this.box.addEventListener('click', event => { const target = event.target.closest('[data-narr]'); if (target) this.onClick(target.dataset.narr); });
-      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.finish(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+      this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
+      this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
     },
     /** The window's lines and buttons from what the slide has now. */
@@ -30425,11 +30433,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
     },
-    /** The window closed: a recording ends (and is kept), the preview stops. */
-    finish() {
-      if (this.state === 'recording') this.stop();
+    /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
+    finish(replaced) {
+      if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
+      if (this.state === 'recording') { if (replaced) this.discard(); else this.stop(); }
       this.stopPlayer();
       this.box = null;
+    },
+    /** Called when any window opens (editor.openDialog): if it takes the place of the narration window, the recording is dropped and the microphone freed. */
+    replaced() { if (this.box) this.finish(true); },
+    /** Throws a recording away: the microphone is freed, the Next click key and the timer go, nothing is saved. */
+    discard() {
+      clearInterval(this.timer);
+      this.timer = 0;
+      if (this.keyHandler) { document.removeEventListener('keydown', this.keyHandler, true); this.keyHandler = null; }
+      const recorder = this.recorder, stream = this.stream;
+      this.recorder = null;
+      this.stream = null;
+      this.state = 'idle';
+      this.chunks = [];
+      this.steps = [];
+      if (recorder) { recorder.discarded = true; if (recorder.state !== 'inactive') { try { recorder.stop(); } catch (error) { /* already stopped */ } } }
+      if (stream) stream.getTracks().forEach(track => track.stop());
     },
 
     /* ---- Recording ---- */
@@ -30454,9 +30479,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       recorder.start(500);
       this.startedAt = performance.now();
       this.state = 'recording';
-      this.keyHandler = event => { if ((event.key === 'ArrowRight' || event.key === 'PageDown') && !event.repeat) { event.preventDefault(); event.stopPropagation(); this.markClick(); } else if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); event.stopPropagation(); } };
+      this.keyHandler = event => {
+        if (!this.box || !this.box.isConnected) { this.discard(); return; }   // (the window is gone: the keys are the deck's again)
+        if ((event.key === 'ArrowRight' || event.key === 'PageDown') && !event.repeat) { event.preventDefault(); event.stopPropagation(); this.markClick(); } else if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); event.stopPropagation(); }
+      };
       document.addEventListener('keydown', this.keyHandler, true);
-      this.timer = setInterval(() => this.draw(), 200);
+      this.timer = setInterval(() => { if (!this.box || !this.box.isConnected) this.discard(); else this.draw(); }, 200);
       this.draw();
       const next = this.box.querySelector('[data-narr="next-click"]');
       (next.disabled ? this.box.querySelector('[data-narr="record"]') : next).focus();
@@ -30486,14 +30514,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.stream) this.stream.getTracks().forEach(track => track.stop());   // (the microphone is free again)
       this.stream = null;
       this.recorder = null;
-      const length = Math.max(0.1, Math.round((this.stoppedAt - this.startedAt) / 100) / 10);
+      if (recorder.discarded) return;   // (thrown away: the window was replaced or closed without keeping it)
+      const timed = Math.max(0.1, Math.round((this.stoppedAt - this.startedAt) / 100) / 10);
       const blob = new Blob(this.chunks, { type: recorder.mimeType || 'audio/webm' });
-      const steps = this.steps.filter(time => time <= length);
+      const marked = this.steps.slice();
       this.chunks = [];
       if (!blob.size) { showToast(ui('editor.narrationNoSound')); this.draw(); return; }
       const dataUrl = this.normalized(await this.readAsDataUrl(blob));
       if (!dataUrl) { showToast(ui('editor.narrationNoRecorder')); this.draw(); return; }
-      this.keep(dataUrl, length, steps, 'editor.narrationHistory');
+      const length = (await this.measure(dataUrl)) || timed;   // (the length of the sound itself; the clock only when the browser cannot tell)
+      const latest = Math.max(0, Math.round((length - 0.5) * 10) / 10);   // (a step marked at the very end still shows before the sound ends)
+      this.keep(dataUrl, length, marked.map(time => Math.min(time, latest)), 'editor.narrationHistory');
     },
     readAsDataUrl(blob) {
       return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
@@ -30688,7 +30719,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         while (at + 8 <= bytes.length) {
           const type = name(at);
           if (type === 'ANIM' || type === 'ANMF') return true;
-          at += 8 + ((bytes[at + 4] | bytes[at + 5] << 8 | bytes[at + 6] << 16 | bytes[at + 7] << 24) >>> 0) + 1 & ~1;
+          const size = (bytes[at + 4] | bytes[at + 5] << 8 | bytes[at + 6] << 16 | bytes[at + 7] << 24) >>> 0;
+          const next = at + 8 + size + (size % 2);   // (plain arithmetic: a bit operation would overflow on a corrupt size)
+          if (!(next > at) || next >= bytes.length) break;
+          at = next;
         }
       }
       return false;
