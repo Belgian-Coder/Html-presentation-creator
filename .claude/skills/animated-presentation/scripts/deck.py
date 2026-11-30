@@ -974,6 +974,9 @@ def mark_samples(fragment):
             starts.append(node.open_end - 2 if fragment[node.open_end - 2:node.open_end] == '/>' else node.open_end - 1)
     for at in sorted(starts, reverse=True):
         fragment = fragment[:at] + ' data-sample=""' + fragment[at:]
+    if starts and 'data-samples' not in scene.attrs:   # the slide itself says it came with examples (they stay examples only while marked)
+        at = scene.open_end - 1
+        fragment = fragment[:at] + ' data-samples=""' + fragment[at:]
     return fragment
 
 

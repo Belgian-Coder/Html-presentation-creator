@@ -23341,7 +23341,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (withoutNotes) copy.querySelectorAll('.speaker-notes').forEach(notes => notes.remove());
       if (withoutNotes) copy.querySelectorAll('[data-note-step]').forEach(line => line.removeAttribute('data-note-step'));
       // example-text marks only matter to the editor (Check my slides): view-only and slides-only copies, and the Play-from-here copy, do not carry them
-      if (withoutEditor || withoutNotes || previewCopy) copy.querySelectorAll('[data-sample]').forEach(element => element.removeAttribute('data-sample'));
+      if (withoutEditor || withoutNotes || previewCopy) copy.querySelectorAll('[data-sample], [data-samples]').forEach(element => { element.removeAttribute('data-sample'); element.removeAttribute('data-samples'); });
       let html = serializeDocument(copy);
       if (withoutEditor) html = html.replace(markedPart('EDITOR'), '');
       if (withoutPresenter) html = html.replace(markedPart('PRESENTER'), '');
@@ -30145,17 +30145,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Example text: what Insert and the layouts put in until you type over it ("Topic", "How it works", "Point 3").
         The canvas underlines it (dotted) and Check the presentation lists it. A layout's text is an example only while it
         carries data-sample (set when the layout was added, gone once you type in it): the same words typed on purpose are
-        yours. A slide without any data-sample (the stock deck, deck.py, older editors) is matched by the layout words instead. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
+        yours. The slide itself carries data-samples from then on, also after its last mark is gone, so it is never matched by
+        words again. A slide without data-samples (the stock deck, older editors) is matched by the layout words instead. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
     isSampleElement(element) {
       const text = element ? element.textContent.trim() : '';
       if (!text) return false;
       if (element.closest('[data-sample]')) return true;
       const marked = Array.from(element.querySelectorAll('[data-sample]')).map(node => node.textContent).join('').replace(/\s+/g, '');
       if (marked && marked === text.replace(/\s+/g, '')) return true;   // (all its words are examples)
-      // a slide with no data-sample at all (the stock deck, deck.py, an older editor): matched by words, as before;
-      // a slide that has marks: only its marks (and Insert's place-holders) count
+      // a slide that never had marks (the stock deck, an older editor): matched by words, as before;
+      // a slide that has or had them (data-samples): only its marks (and Insert's place-holders) count
       const scene = element.closest('section.scene');
-      return this.isSampleText(text, !!scene && !!scene.querySelector('[data-sample]'));
+      return this.isSampleText(text, !!scene && (scene.hasAttribute('data-samples') || !!scene.querySelector('[data-sample]')));
     },
     /** Whether a text is an example: one of Insert's place-holders, or (`patternsOnly` false) also a layout's words. */
     isSampleText(text, patternsOnly) {
@@ -30174,10 +30175,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample. */
     markLayoutSamples(scene) {
+      let marked = false;
       scene.querySelectorAll('*').forEach(element => {
         if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
-        if (this.isSampleText(element.textContent)) element.setAttribute('data-sample', '');
+        if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
       });
+      if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
     },
     /** Typed in: the text (and any text it is part of or holds) is no longer an example. */
     unmarkSample(element) {
