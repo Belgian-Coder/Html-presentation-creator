@@ -3966,6 +3966,26 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .linkmap-fixer label span { white-space: nowrap; }
 .linkmap-fixer select { max-width: 100%; }
 .editor.is-touch .editor-template-grid .linkmap-box button { min-height: 44px; }
+/* ==== Edit captions… (js 18 captionEditor, round 23A): the window with one row for each caption ==== */
+.capedit { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.capedit-player { width: 100%; max-height: 200px; border-radius: 8px; background: #000; }
+audio.capedit-player { background: none; max-height: none; }
+.capedit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.capedit-now { font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); }
+.capedit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(46vh, 480px); overflow: auto; }
+.capedit-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.capedit-row.is-bad { border-color: var(--color-rose); }
+.capedit-number { align-self: center; min-width: 2.2em; font-family: var(--font-mono); color: var(--color-text-muted); }
+.capedit-time, .capedit-words { display: grid; gap: 2px; font-size: .8rem; color: var(--color-text-muted); min-width: 0; }
+.capedit-time input { width: 7.6em; font-family: var(--font-mono); }
+.capedit-words { flex: 1 1 240px; }
+.capedit-words textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; min-height: 2.6em; }
+.capedit-actions { display: flex; gap: 6px; }
+.capedit-error { flex: 1 1 100%; margin: 0; font-size: .8rem; color: var(--color-rose); }
+.capedit-error[hidden] { display: none; }
+.capedit-status.is-bad { color: var(--color-rose); font-weight: 600; }
+.editor.is-touch .capedit button, .editor.is-touch .capedit input, .editor.is-touch .capedit textarea { min-height: 44px; }
+@media (max-width: 640px) { .capedit-time input { width: 6.8em; } .capedit-actions { flex: 1 1 100%; } .capedit-actions button { flex: 1 1 0; } .capedit-list { max-height: none; overflow: visible; } }
 .editor-template-grid .media-row .media-relink { margin-left: auto; }
 .editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
 .editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: .8rem; overflow-wrap: anywhere; }
@@ -8173,6 +8193,77 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "cmd.captionsEdit": "Edit captions…",
+  "cmd.needsCaptions": "for a video or sound that has captions",
+  "capEdit.title": "Edit captions",
+  "capEdit.intro": "Change the words and times of each caption. Times look like 01:02.500 (minutes:seconds). Save keeps the changes. Esc closes without changing anything.",
+  "capEdit.player": "Play the clip here to find the right time",
+  "capEdit.noPlayer": "This clip cannot be played in this window.",
+  "capEdit.now": "Play time {time}",
+  "capEdit.add": "Add a caption at the play time",
+  "capEdit.start": "Start",
+  "capEdit.end": "End",
+  "capEdit.words": "Words",
+  "capEdit.play": "Play",
+  "capEdit.delete": "Delete",
+  "capEdit.rowStart": "Caption {number}, start",
+  "capEdit.rowEnd": "Caption {number}, end",
+  "capEdit.rowWords": "Caption {number}, words",
+  "capEdit.rowPlay": "Play caption {number}",
+  "capEdit.rowDelete": "Delete caption {number}",
+  "capEdit.count": "{count} captions. They are sorted by start time when you save.",
+  "capEdit.errTime": "Write the time as minutes:seconds, like 01:02.500.",
+  "capEdit.errOrder": "The end must come after the start.",
+  "capEdit.errText": "Write the words, or delete this caption.",
+  "capEdit.fixFirst": "Fix the marked captions first ({count}).",
+  "capEdit.empty": "There are no captions left. Delete the captions with Remove captions instead.",
+  "capEdit.save": "Save captions",
+  "capEdit.nothing": "No change to the captions.",
+  "capEdit.saved": "Captions saved: {count}.",
+  "capEdit.none": "This clip has no captions yet. Use Captions… to add a file first.",
+  "editor.historyCaptionsEdit": "Edited captions",
+  "hold.button": "Hold audience",
+  "hold.buttonOn": "Release audience",
+  "hold.tooltip": "Show a hold screen to the audience and move on privately (Shift+H). Press again to show them the current slide.",
+  "hold.placeholder": "Message for the hold screen (optional)",
+  "hold.messageLabel": "Message shown on the audience's hold screen",
+  "hold.note": "The audience sees the hold screen. Shift+H shows them the current slide.",
+  "hold.needsPresenter": "Open the presenter view (P) first.",
+  "hold.noAudience": "No audience window is open. The hold screen shows when one opens.",
+  "keys.hold": "Hold screen for the audience; again: back to the slide",
+  "log.button": "Log",
+  "log.tooltip": "What happened while presenting",
+  "log.title": "Event log",
+  "log.empty": "Nothing yet.",
+  "log.export": "Export log",
+  "log.formatTxt": "Text (.txt)",
+  "log.formatCsv": "Table (.csv)",
+  "log.formatLabel": "File type of the exported log",
+  "log.clear": "Clear",
+  "log.confirmClear": "Clear the whole event log?",
+  "log.exported": "Log saved as {file}.",
+  "log.kind.slide": "Slide",
+  "log.kind.hold": "Hold",
+  "log.kind.blank": "Black screen",
+  "log.kind.timer": "Timer",
+  "log.kind.captions": "Captions",
+  "log.kind.view": "Presenter view",
+  "log.on": "On",
+  "log.off": "Off",
+  "log.heldWith": "On: {message}",
+  "log.timerPause": "Paused",
+  "log.timerResume": "Running",
+  "log.timerReset": "Reset",
+  "log.viewOpen": "Opened on slide {number}",
+  "log.viewClose": "Closed",
+  "log.colTime": "Clock time",
+  "log.colElapsed": "Elapsed",
+  "log.colEvent": "Event",
+  "log.colDetails": "Details",
+  "log.fileHead": "Event log: {title}, {date}",
+  "pictures.stopped": "Stopped. {count} pictures were already saved as separate files.",
+  "pictures.stopped1": "Stopped. 1 picture was already saved as a separate file.",
+  "pictures.stopped0": "Stopped. No picture was saved.",
   "chart.negativeNotShown": "negative: not shown",
   "linkmap.badPair": "the chapter ends before it starts",
   "linkmap.summaryPair": "{count} chapters end before they start",
@@ -27710,7 +27801,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         progress.hidden = false;
         this.save({ scenes: picked.scenes, route: picked.route, width, height, first: state.value === 'first', zip: pack.value === 'zip' && picked.scenes.length > 1 },
           (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(count => {
-          if (this.stopped) return;
+          if (this.stopped) { showToast(ui(count === 0 ? 'pictures.stopped0' : count === 1 ? 'pictures.stopped1' : 'pictures.stopped', { count })); return; }   // (Stop: how many separate files were already saved)
           editor.closeDialog();
           showToast(ui(count === 1 ? 'pictures.saved1' : 'pictures.saved', { count }));
         }).catch(error => {
@@ -27731,19 +27822,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let count = 0;
       try {
         for (let at = 0; at < options.scenes.length; at++) {
-          if (this.stopped) return 0;
+          if (this.stopped) return zip ? 0 : count;
           onProgress(at, options.scenes.length);
           await new Promise(done => setTimeout(done, 20));   // (the window shows the count; the page stays responsive between slides)
           const scene = options.scenes[at], slug = exportScope.slugOf(scene.getAttribute('data-name')) || 'slide';
           const blob = await this.draw(scene, options);
-          if (this.stopped) return 0;   // (closed while this slide was drawn: this one is not saved either)
+          if (this.stopped) return zip ? 0 : count;   // (closed while this slide was drawn: this one is not saved either)
           const numbered = String(at + 1).padStart(digits, '0') + '-' + slug + '.png';
           if (zip) { if (!(await this.zipAdd(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => this.stopped))) return 0; }
           else downloadFile(single ? base + '-' + slug + '.png' : base + '-' + numbered, blob, 'image/png');   // (a picture leaves memory as soon as it is handed over)
           count++;
         }
       } finally { this.cssCache = null; }
-      if (this.stopped) return 0;
+      if (this.stopped) return zip ? 0 : count;
       onProgress(count, options.scenes.length);
       if (zip) downloadFile(base + '-slides.zip', this.zipFinish(zip), 'application/zip');
       return count;
@@ -28497,7 +28588,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const count = track ? mediaCaptions.cuesOfTrack(track, editor.modelAssets()).length : 0;
       return '<h4 data-ui="editor.captionsSection"></h4>' +
         '<p class="editor-note">' + escapeHtml(count ? ui('editor.captionsHave', { count }) : ui('editor.captionsNone')) + '</p>' +
-        '<div class="editor-buttons"><button data-action="captions"' + disabled + ' data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
+        '<div class="editor-buttons">' + (track ? '<button data-action="captions-edit"' + disabled + ' data-ui="cmd.captionsEdit"></button>' : '') +   // (round 23A)
+        '<button data-action="captions"' + disabled + ' data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
         (track ? '<button data-action="captions-remove"' + disabled + ' data-ui="editor.captionsRemove"></button>' : '') + '</div>' +
         (track ? this.placeHtml(media, disabled) : '') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.captionsNote')) + '</p>';
@@ -28582,6 +28674,256 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     change(label, work) {
       editor.nextLabel = label;
       try { editorCanvas.change(work, { rerender: true }); } finally { editor.nextLabel = null; }
+    },
+  };
+
+  /* ---- Edit captions… (Element tab of a video or sound that has captions; Insert menu; round 23A) ----
+     A window lists every caption: its start, end and words, one row each. Words and times can be changed, a caption deleted,
+     a new one added at the play time of the clip (the window has its own copy of the clip to play; the slide's own clip is not
+     touched) and any caption played from its start (it stops at its end). The times are checked when you save: two times like
+     01:02.500, the end after the start, some words. The captions are sorted by start time. Save keeps them as the clip's one
+     captions file (editorCaptions.setTrack) in one undo step. Esc or Cancel changes nothing. */
+  const captionEditor = {
+    media: null,     // the video or sound whose captions are edited
+    player: null,    // the copy of the clip in the window
+    stopAt: null,    // seconds: a caption played from its row pauses the clip here
+    first: [],       // the captions when the window opened, [start, end, words] each (to see whether anything changed)
+    box: null,       // the content of the window
+
+    /** "01:02.500" for a time in seconds (the hours only when there are some). */
+    timeText(seconds) { return mediaCaptions.stamp(Math.max(0, seconds)).replace(/^00:/, ''); },
+    /** Seconds for "01:02.500", "1:02", "1:02:03.5" or "62.5"; NaN for anything else. */
+    readTime(value) {
+      const text = String(value).trim().replace(',', '.');
+      let found = /^(\d+(?:\.\d+)?)$/.exec(text);
+      if (found) return Number(found[1]);
+      found = /^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/.exec(text);
+      return found && Number(found[3]) < 60 && Number(found[2]) < 60 ? Number(found[1] || 0) * 3600 + Number(found[2]) * 60 + Number(found[3]) : NaN;
+    },
+    /** The words of a row as the file keeps them: lines trimmed, none empty, no "-->" (it would start a new cue). */
+    cleanWords(value) {
+      return String(value).split('\n').map(line => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n').replace(/-->/g, '->').slice(0, mediaCaptions.MAX_CHARS);
+    },
+    rows() { return this.box ? Array.from(this.box.querySelectorAll('.capedit-list > li')) : []; },
+    field(row, name) { return row.querySelector('[data-field="' + name + '"]'); },
+
+    /** The window for the captions of `media`. */
+    open(media) {
+      if (!media || editorCanvas.locked()) return;
+      const track = media.querySelector(':scope > track[data-asset]');
+      const cues = track ? mediaCaptions.cuesOfTrack(track, editor.modelAssets()) : [];
+      if (!cues.length) { showToast(ui('capEdit.none')); return; }
+      editorCanvas.finishTyping();
+      if (!media.paused) media.pause();
+      this.media = media;
+      this.stopAt = null;
+      this.first = cues.map(cue => [cue.start, cue.end, cue.text]);
+      const dialog = editor.openDialog(ui('capEdit.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="capedit"><p class="editor-note capedit-intro"></p><div class="capedit-player-box"></div>' +
+        '<div class="capedit-bar"><button type="button" data-cap="add"></button><span class="capedit-now"></span></div>' +
+        '<ol class="capedit-list"></ol><p class="editor-note capedit-status" role="status" aria-live="polite"></p>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary" data-cap="save"></button></div></div>';
+      const box = this.box = grid.querySelector('.capedit');
+      box.querySelector('.capedit-intro').textContent = ui('capEdit.intro');
+      box.querySelector('[data-cap="add"]').textContent = ui('capEdit.add');
+      box.querySelector('[data-cap="save"]').textContent = ui('capEdit.save');
+      const source = media.currentSrc || media.getAttribute('src') || '';
+      const holder = box.querySelector('.capedit-player-box');
+      if (source) {
+        const player = this.player = document.createElement(media.matches('video') ? 'video' : 'audio');
+        player.className = 'capedit-player';
+        player.controls = true;
+        player.preload = 'metadata';
+        player.setAttribute('playsinline', '');
+        player.setAttribute('aria-label', ui('capEdit.player'));
+        player.src = source;
+        player.addEventListener('timeupdate', () => this.tick());
+        ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
+        ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
+        holder.appendChild(player);
+      } else {
+        holder.hidden = true;
+        box.querySelector('[data-cap="add"]').disabled = true;
+      }
+      const list = box.querySelector('.capedit-list');
+      cues.forEach(cue => list.appendChild(this.makeRow(cue)));
+      this.renumber();
+      this.showTime();
+      box.addEventListener('click', event => this.onClick(event));
+      box.addEventListener('change', event => this.onChange(event));
+      box.addEventListener('input', event => this.onInput(event));
+      box.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.save(); } });
+      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.finish(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+    },
+    /** The window closed: the copy of the clip stops and goes. */
+    finish() {
+      if (this.player) { this.player.pause(); this.player.removeAttribute('src'); this.player.load(); }
+      this.player = this.box = this.media = null;
+      this.stopAt = null;
+    },
+    /** One row: number, start, end, words, Play and Delete. */
+    makeRow(cue) {
+      const row = document.createElement('li');
+      row.className = 'capedit-row';
+      row.innerHTML = '<b class="capedit-number"></b>' +
+        '<label class="capedit-time"><span data-t="start"></span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-field="start"></label>' +
+        '<label class="capedit-time"><span data-t="end"></span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-field="end"></label>' +
+        '<label class="capedit-words"><span data-t="words"></span><textarea rows="2" maxlength="' + mediaCaptions.MAX_CHARS + '" data-field="text"></textarea></label>' +
+        '<div class="capedit-actions"><button type="button" data-cap="play"></button><button type="button" data-cap="delete"></button></div>' +
+        '<p class="capedit-error" role="alert" hidden></p>';
+      row.querySelector('[data-t="start"]').textContent = ui('capEdit.start');
+      row.querySelector('[data-t="end"]').textContent = ui('capEdit.end');
+      row.querySelector('[data-t="words"]').textContent = ui('capEdit.words');
+      row.querySelector('[data-cap="play"]').textContent = ui('capEdit.play');
+      row.querySelector('[data-cap="delete"]').textContent = ui('capEdit.delete');
+      this.field(row, 'start').value = this.timeText(cue.start);
+      this.field(row, 'end').value = this.timeText(cue.end);
+      this.field(row, 'text').value = cue.text;
+      return row;
+    },
+    /** The numbers of the rows, the names the screen reader hears and the count line. */
+    renumber() {
+      const rows = this.rows();
+      rows.forEach((row, at) => {
+        const number = at + 1;
+        row.querySelector('.capedit-number').textContent = number + '.';
+        this.field(row, 'start').setAttribute('aria-label', ui('capEdit.rowStart', { number }));
+        this.field(row, 'end').setAttribute('aria-label', ui('capEdit.rowEnd', { number }));
+        this.field(row, 'text').setAttribute('aria-label', ui('capEdit.rowWords', { number }));
+        row.querySelector('[data-cap="play"]').setAttribute('aria-label', ui('capEdit.rowPlay', { number }));
+        row.querySelector('[data-cap="delete"]').setAttribute('aria-label', ui('capEdit.rowDelete', { number }));
+      });
+      this.setStatus(ui('capEdit.count', { count: rows.length }), false);
+    },
+    setStatus(words, bad) {
+      const line = this.box && this.box.querySelector('.capedit-status');
+      if (!line) return;
+      line.textContent = words;
+      line.classList.toggle('is-bad', !!bad);
+    },
+    /** The play time of the clip, in the line beside the Add button. */
+    showTime() {
+      const now = this.box && this.box.querySelector('.capedit-now');
+      if (now) now.textContent = this.player ? ui('capEdit.now', { time: this.timeText(this.player.currentTime || 0) }) : '';
+    },
+    /** While the clip plays: a caption started from its row stops at its end. */
+    tick() {
+      if (this.player && this.stopAt !== null && this.player.currentTime >= this.stopAt) { this.player.pause(); this.stopAt = null; }
+      this.showTime();
+    },
+    /** What a row says: { start, end, words } in seconds and plain text, and `error` (an interface key) with the `field` to fix. */
+    read(row) {
+      const startField = this.field(row, 'start'), endField = this.field(row, 'end'), wordsField = this.field(row, 'text');
+      const start = this.readTime(startField.value), end = this.readTime(endField.value), words = this.cleanWords(wordsField.value);
+      const result = { start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, words, error: '', field: null };
+      if (!Number.isFinite(start)) { result.error = 'capEdit.errTime'; result.field = startField; }
+      else if (!Number.isFinite(end)) { result.error = 'capEdit.errTime'; result.field = endField; }
+      else if (end <= start) { result.error = 'capEdit.errOrder'; result.field = endField; }
+      else if (!words) { result.error = 'capEdit.errText'; result.field = wordsField; }
+      return result;
+    },
+    /** Marks a row red with its message (or clears it); returns the row's reading. */
+    check(row) {
+      const result = this.read(row);
+      const message = row.querySelector('.capedit-error');
+      row.classList.toggle('is-bad', !!result.error);
+      message.hidden = !result.error;
+      message.textContent = result.error ? ui(result.error) : '';
+      ['start', 'end', 'text'].forEach(name => { const field = this.field(row, name); if (field === result.field) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid'); });
+      return result;
+    },
+    onClick(event) {
+      const button = event.target.closest('[data-cap]');
+      if (!button || !this.box || !this.box.contains(button)) return;
+      const row = button.closest('.capedit-row'), what = button.dataset.cap;
+      if (what === 'add') this.addAtPlayTime();
+      else if (what === 'save') this.save();
+      else if (what === 'play' && row) this.playRow(row);
+      else if (what === 'delete' && row) this.deleteRow(row);
+    },
+    /** A time field was changed: it is written the standard way, the row checked, the rows sorted. */
+    onChange(event) {
+      const input = event.target.closest('.capedit-time input');
+      if (!input) return;
+      const row = input.closest('.capedit-row'), seconds = this.readTime(input.value);
+      if (Number.isFinite(seconds)) input.value = this.timeText(seconds);
+      this.check(row);
+      this.sortRows();
+    },
+    /** Typing in a row that was marked: the mark goes as soon as the row is right. */
+    onInput(event) {
+      const row = event.target.closest('.capedit-row');
+      if (row && row.classList.contains('is-bad')) this.check(row);
+    },
+    /** The rows by start time (only when every start is a time; equal starts keep their order). */
+    sortRows() {
+      const rows = this.rows(), starts = rows.map(row => this.readTime(this.field(row, 'start').value));
+      if (starts.some(value => !Number.isFinite(value))) return;
+      const order = rows.map((row, at) => ({ row, start: starts[at], at })).sort((a, b) => a.start - b.start || a.at - b.at);
+      if (order.every((item, at) => item.row === rows[at])) return;
+      const focused = document.activeElement, list = rows[0].parentElement;
+      order.forEach(item => list.appendChild(item.row));
+      if (focused && focused.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+      this.renumber();
+    },
+    /** A new caption at the play time of the clip: two seconds long (shorter where the next caption starts), its words to be typed. */
+    addAtPlayTime() {
+      if (!this.box) return;
+      const start = Math.round((this.player ? this.player.currentTime || 0 : 0) * 1000) / 1000;
+      const duration = this.player && Number.isFinite(this.player.duration) ? this.player.duration : Infinity;
+      const rows = this.rows(), starts = rows.map(row => this.readTime(this.field(row, 'start').value));
+      let end = start + 2;
+      const next = starts.filter(value => Number.isFinite(value) && value > start + 0.2).sort((a, b) => a - b)[0];
+      if (next !== undefined) end = Math.min(end, next);
+      if (end > duration && duration > start) end = duration;
+      if (end <= start) end = start + 1;
+      const row = this.makeRow({ start, end: Math.round(end * 1000) / 1000, text: '' });
+      const after = starts.findIndex(value => Number.isFinite(value) && value > start);
+      const list = this.box.querySelector('.capedit-list');
+      list.insertBefore(row, after >= 0 ? rows[after] : null);
+      this.renumber();
+      row.scrollIntoView({ block: 'nearest' });
+      this.field(row, 'text').focus();
+    },
+    /** Plays the clip from the start of a caption to its end. */
+    playRow(row) {
+      if (!this.player) { showToast(ui('capEdit.noPlayer')); return; }
+      const result = this.check(row);
+      const start = this.readTime(this.field(row, 'start').value), end = this.readTime(this.field(row, 'end').value);
+      if (!Number.isFinite(start)) { if (result.field) result.field.focus(); return; }
+      this.stopAt = Number.isFinite(end) && end > start ? end : start + 3;
+      this.player.currentTime = start;
+      const started = this.player.play();
+      if (started && started.catch) started.catch(() => { this.stopAt = null; showToast(ui('capEdit.noPlayer')); });
+    },
+    /** Takes a caption out of the list (it stays in the file until Save). */
+    deleteRow(row) {
+      const rows = this.rows(), at = rows.indexOf(row), neighbour = rows[at + 1] || rows[at - 1];
+      row.remove();
+      this.renumber();
+      const target = neighbour ? neighbour.querySelector('[data-cap="delete"]') : this.box.querySelector('[data-cap="add"]');
+      if (target && !target.disabled) target.focus(); else this.box.querySelector('[data-cap="save"]').focus();
+    },
+    /** Save: every row checked (the first wrong one is shown), then the captions are kept as one undo step. */
+    save() {
+      if (!this.box || !this.media) return;
+      const readings = this.rows().map(row => this.check(row));
+      const wrong = readings.filter(reading => reading.error);
+      if (wrong.length) { this.setStatus(ui('capEdit.fixFirst', { count: wrong.length }), true); wrong[0].field.focus(); return; }
+      if (!readings.length) { this.setStatus(ui('capEdit.empty'), true); return; }
+      const cues = readings.map(reading => ({ start: reading.start, end: reading.end, text: reading.words })).sort((a, b) => a.start - b.start);
+      const same = cues.length === this.first.length && cues.every((cue, at) => Math.round(cue.start * 1000) === Math.round(this.first[at][0] * 1000) &&
+        Math.round(cue.end * 1000) === Math.round(this.first[at][1] * 1000) && cue.text === this.first[at][2]);
+      const media = this.media;
+      if (same) { editor.closeDialog(); showToast(ui('capEdit.nothing')); return; }
+      editor.whenModelFree().then(free => {
+        if (!free) { showToast(ui('editor.captionsBusy')); return; }
+        if (!media.isConnected) return;
+        editor.closeDialog();
+        editorCaptions.change(ui('editor.historyCaptionsEdit'), () => editorCaptions.setTrack(media, 'captions', cues));
+        showToast(ui('capEdit.saved', { count: cues.length }));
+      });
     },
   };
 
@@ -31097,6 +31439,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'replace-sound': () => this.pickFile('audio/*', file => this.replaceMedia(element.querySelector('audio'), file)),
         captions: () => editorCaptions.choose(editorCaptions.mediaOf(element)),
         'captions-remove': () => editorCaptions.remove(editorCaptions.mediaOf(element)),
+        'captions-edit': () => captionEditor.open(editorCaptions.mediaOf(element)),   // (round 23A)
         insert: () => this.insertBlock(editor.element.querySelector('[data-insert-kind]').value),
         bold: () => {
           // no words selected: the whole element bold (again: not bold), as Highlight does for its colour (v214)
@@ -39416,6 +39759,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],   // Element tab › Edit captions… (round 23A)
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorTour.start(true)],
@@ -40233,6 +40577,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (needs === 'text' && !(element.isContentEditable || element.querySelector('[contenteditable="true"]'))) return ui('cmd.needsText');
       if (needs === 'list' && !element.closest('.big-list')) return ui('cmd.needsList');
       if (needs === 'media' && !editorCaptions.mediaOf(element)) return ui('cmd.needsMedia');
+      if (needs === 'captioned' && !(editorCaptions.mediaOf(element) && editorCaptions.mediaOf(element).querySelector(':scope > track[data-asset]'))) return ui('cmd.needsCaptions');   // (round 23A)
       if (needs === 'image' && !element.matches('img, .image-frame') && !element.querySelector(':scope > img')) return ui('cmd.needsImage');
       return '';
     },
