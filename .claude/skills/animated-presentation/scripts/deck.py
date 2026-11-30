@@ -443,6 +443,9 @@ def validate(deck):
             if not isinstance(value, list) or not all(isinstance(r, dict) and isinstance(r.get('name'), str) and isinstance(r.get('slides'), list) for r in value):
                 errors.append('data-routes on #deck: must be a list of {"name": "...", "slides": ["slide-name", ...]}')
             else:
+                ids = [r['id'] for r in value if isinstance(r.get('id'), str)]
+                if len(ids) != len(set(i.lower() for i in ids)):
+                    errors.append('data-routes on #deck: two talk versions have the same "id"')
                 for route in value:
                     missing = [n for n in route['slides'] if n not in names]
                     if missing:
@@ -971,6 +974,9 @@ def mark_samples(fragment):
             starts.append(node.open_end - 2 if fragment[node.open_end - 2:node.open_end] == '/>' else node.open_end - 1)
     for at in sorted(starts, reverse=True):
         fragment = fragment[:at] + ' data-sample=""' + fragment[at:]
+    if starts and 'data-samples' not in scene.attrs:   # the slide itself says it came with examples (they stay examples only while marked)
+        at = scene.open_end - 1
+        fragment = fragment[:at] + ' data-samples=""' + fragment[at:]
     return fragment
 
 

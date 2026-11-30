@@ -56,8 +56,9 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
   Never both on one element.
 - Pictures: `<img data-asset="img/name.png">`, with the data in the `ASSETS` JSON block.
 - Notes: `<aside class="speaker-notes"><p>…</p></aside>`; `data-note-step="2"` lights up on click 2.
-- Talk versions (routes such as a 10-minute version): `data-routes` on `#deck`, a JSON list of `{"name", "slides": [data-name, …], "order", "minutes"}`
-  (JS section 10 `talkRoutes` presents them, section 17 `editorRoutes` edits them; `?route=name` picks one).
+- Talk versions (routes such as a 10-minute version): `data-routes` on `#deck`, a JSON list of `{"id", "name", "slides": [data-name, …], "order", "minutes"}` (`id`: stable, kept when renamed)
+  (JS section 10 `talkRoutes` presents them, section 17 `editorRoutes` edits them; `?route=id` or `?route=name` picks one).
+- `data-sample` (a text) and `data-samples` (its slide): the example words of a layout, until typed over. The slide keeps `data-samples` after the last mark is gone, so words typed on purpose are never taken for examples again. A slide without it is matched by the layout's words.
 - `data-empty-text`: a text emptied by Check my slides; the editor keeps it editable ("Type here").
 - `data-check-quiet`: faded on purpose (the small print of a mock screen); Check my slides leaves its contrast alone.
 

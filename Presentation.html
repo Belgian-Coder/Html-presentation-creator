@@ -7839,6 +7839,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "editor.fileUnconfirmedTitle": "Save into the file you chose before?",
+  "editor.fileUnconfirmedNote": "Save writes into {file}, the file you chose earlier. This page has the same content, but it cannot tell whether {file} is its own file or another copy of it in another folder. Nothing was saved yet. Save into it, choose the file again, or save your work as a new file.",
+  "editor.fileSaveIntoIt": "Save into that file",
+  "editor.pickedSameContent": "{file} holds the same version as this page. It may be this page's own file, or another copy of it in another folder. Replace it with your work?",
+  "versions.otherCopies": "Kept versions of other copies",
+  "versions.otherCopiesNote": "These were kept from another copy of this file (same presentation, saved on its own from where the copies parted). They are not part of this file's history.",
+  "versions.otherCopyUnknown": "an unknown file",
+  "versions.otherCopyOrigin": "From the copy {file}, saved {time}",
+  "editor.saveStillWriting": "the save you cancelled is still being written; try again in a moment",
   "route.heading": "Talk version",
   "route.note": "Present a shorter or another version of the talk (made in the editor: All slides › Talk versions). Next and Back, the counter, the times, the presenter view and the print follow it; the other slides stay in the slide lists.",
   "route.label": "Version",
@@ -10412,8 +10421,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      audience window it opened. Whatever happens in one is sent to the other
      with postMessage, as one of these message types:
        hello                  audience -> presenter: "I just loaded" (the presenter answers with a snapshot)
-       snapshot               { slideIndex, step, showEndState, blank, agendaReturn, motion, seed }  presenter -> audience: where
-                              the talk is; the audience window (black until then) shows it, the presenter's slide goes on
+       snapshot               { slideIndex, step, showEndState, blank, agendaReturn, motion, seed, route, media, breaks, values }  presenter -> audience:
+                              where the talk is, in one message (first connect, a reload, Resync): slide, click, each video's place and
+                              play or pause, the break timers' end times, the numbers changed on slides, the wheel seed and the talk
+                              version. The audience window (black until then, and deaf to other messages) shows it quietly; the
+                              presenter's slide goes on
        go                     { slideIndex, showEndState }  go to a slide
        step                   { slideName, step }      show a step of a slide with data-steps
        timeline-start         slide 3: start the car
@@ -10443,6 +10455,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     helloReceived: false,
     helloSent: false,            // audience window: nothing goes to the presenter before its hello (also after a reload)
     snapshotApplied: false,      // audience window: the presenter's snapshot came (until then the screen stays black)
+    waitingForSnapshot: false,   // audience window: black and waiting for it; other messages of the presenter are ignored meanwhile
     lastFromPresenterAt: 0,      // audience window: when the last message of the presenter came (performance.now())
   };
 
@@ -10497,6 +10510,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!sync.isAudience && hasPresenterView()) audienceConnection.onAnswer(message.payload || {});
       return;
     }
+    // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
+    // it would be applied to a slide that is about to be replaced, or twice)
+    if (sync.isAudience && sync.waitingForSnapshot && message.type !== 'snapshot' && message.type !== 'move') return;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return;
@@ -10553,7 +10569,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           breakTimers.apply(payload);
           break;
         case 'route':   // a talk version chosen in the other window
-          talkRoutes.choose(payload.name || '', true);
+          talkRoutes.choose(payload.id || payload.name || '', true);
           break;
         case 'caption':
           liveCaptions.display(payload.text);
@@ -10569,16 +10585,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
   }
 
-  /** Presenter: tells the audience window (after its hello, or P while it is open) where the talk is, in one message:
-      slide, click, black screen, the way back to an agenda, animations forced on; with the numbers changed on the
-      slides before it, and the spotlight and the drawn lines after it. Only the audience window moves. */
+  /** Presenter: tells the audience window (after its hello, or P while it is open, or Resync) where the talk is, in one message:
+      slide, click, each video's place, black screen, the way back to an agenda, animations forced on, break timers, the changed
+      numbers, the wheel seed and the talk version; the spotlight and the drawn lines follow it. Only the audience window moves. */
   function sendSnapshot() {
     const scene = currentScene();
     if (!scene) return;
-    adjustableValues.sendAll();   // numbers changed on the slides (section 7): the slide there starts with them
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeName() });
+      blank: isBlank(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeId(),
+      media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
+      breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
+      values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }
@@ -10587,24 +10605,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       black screen it started with stays only while the presenter's screen is black. */
   function applySnapshot(payload) {
     sync.snapshotApplied = true;
-    showAudienceWaiting(false);
+    sync.waitingForSnapshot = false;
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
-    if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeName()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
+    if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
     agenda.returnTo = payload.agendaReturn || null;
-    if (payload.slideIndex === state.currentIndex) {   // the same slide: it starts again here (a video from the beginning)
+    (Array.isArray(payload.values) ? payload.values : []).forEach(value => adjustableValues.receive(value));   // (before the slide: it starts with them)
+    (Array.isArray(payload.breaks) ? payload.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from the presenter's end time)
+    if (payload.slideIndex === state.currentIndex) {   // the same slide: it starts again here
       runSafely('slide components', () => slideComponents.leave(currentScene()));
       state.currentIndex = -1;
     }
-    goToSlide(payload.slideIndex, payload.showEndState);
-    const scene = currentScene();
-    if (scene && payload.step > 0 && !payload.showEndState) {
-      state.step = payload.step;
-      revealStepsBehaviour.quiet = true;   // (no confetti: nobody clicked)
-      try { showStepOf(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
-    }
+    // the slide comes as it is there (a click, the videos where they are): nothing is played again, and its animations are done
+    // at once; the black screen goes only after that (and only when the presenter's screen is not black)
+    goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     deck.classList.toggle('is-blank', !!payload.blank);
+    showAudienceWaiting(false);
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
   }
 
@@ -11974,6 +11991,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   const breakTimers = {
+    /** The end times of the break timers that still run, for a new audience window ({ slideName, endsAt }, in the snapshot). */
+    endTimes() {
+      const ends = [];
+      scenes.forEach(scene => {
+        const timer = Array.from(scene.querySelectorAll('.break-timer')).find(item => item.breakEndsAt > Date.now());
+        if (timer) ends.push({ slideName: scene.dataset.name, endsAt: timer.breakEndsAt });
+      });
+      return ends;
+    },
     /** The presenter window's end time for a break slide (message "break"). */
     apply(payload) {
       const scene = scenes.find(candidate => candidate.dataset.name === payload.slideName);
@@ -12747,11 +12773,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const pair = effectsIn(scene).filter(([effect]) => effect.adjust)[payload.index];
       if (pair) this.set(pair[0], pair[1], payload.value, false);
     },
-    /** A new audience window: every changed number again. */
-    sendAll() {
-      this.changed.forEach((value, key) => {
+    /** Every number changed in this window ({ slideName, index, value }), for a new audience window (the snapshot). */
+    changedList() {
+      return Array.from(this.changed, ([key, value]) => {
         const cut = key.lastIndexOf('|');
-        sendToPeer('fx-value', { slideName: key.slice(0, cut), index: Number(key.slice(cut + 1)), value });
+        return { slideName: key.slice(0, cut), index: Number(key.slice(cut + 1)), value };
       });
     },
   };
@@ -17004,10 +17030,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (restore) state.step = clamp(Math.round(Number(restore.step) || 0), 0, stepsOf(scene));
     if (restore) slideComponents.resumeMedia(scene, restore.media);   // (its videos go on from where they were, below)
     enterScene(scene, showEndState, !!restore);
+    if (restore) finishQuietly(scene);   // (back to a cue seen before: the slide's own animations are done at once, nothing replays)
     selfRunning.schedule();   // a slide that moves on by itself (below)
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
+  }
+
+  /** Puts every finite CSS animation and transition of a slide at its end at once: a quiet arrival (a snapshot, Back to where I was). */
+  function finishQuietly(scene) {
+    try {
+      scene.getAnimations({ subtree: true }).forEach(animation => {
+        try { if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.finish(); } catch (error) { /* it cannot be finished: it plays */ }
+      });
+    } catch (error) { /* no getAnimations: the animations play */ }
   }
 
   /** "4 / 16", or "Backup 1 / 2" on a backup slide. */
@@ -17040,8 +17076,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     revealStepsBehaviour.showingEnd = false;
     revealStepsBehaviour.restoring = false;
     runSafely('slide components', () => slideComponents.enter(scene, showEndState));   // break timers, agenda marks, effects (section 7)
-    customCode.enter(scene);   // your own scripts (section 16b; they catch their own errors)
-    if (state.step > 0 && currentScene() === scene) customCode.step(scene, state.step);   // reached with Back: at its last click
+    customCode.enter(scene, undefined, !!restoring);   // your own scripts (section 16b; they catch their own errors; `restored` tells them it is a quiet return)
+    if (state.step > 0 && currentScene() === scene) customCode.step(scene, state.step, !!restoring);   // reached with Back: at its last click
   }
 
   /** Shows step `step` of a slide: its own behaviour, plus any data-reveal-step elements on it. */
@@ -18073,9 +18109,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
     passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
-    run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks] } } }
+    run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
-    place: null,          // what is being timed now: { name, step, click, sinceMs, atNow (when the click came, performance.now) }
+    place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
     /** The kept runs, oldest first. */
     saved() {
@@ -18098,11 +18134,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     start(kind) {
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
-      this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), atNow: performance.now() };
+      this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
-      if (!hasOwn(this.run.slides, name)) this.run.slides[name] = { ms: 0, steps: [], early: [] };
+      if (!hasOwn(this.run.slides, name)) this.run.slides[name] = { ms: 0, steps: [], early: [], visits: [] };
       return this.run.slides[name];
     },
     /** Adds the time since the last change to the slide and click being timed. */
@@ -18114,8 +18150,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!ms) return;
       const slide = this.slideOf(this.place.name);
       slide.ms += ms;
+      this.place.visitMs += ms;
       while (slide.steps.length <= this.place.click) slide.steps.push(0);
       slide.steps[this.place.click] += ms;
+    },
+    /** The visit to the slide being timed ends (another slide comes, or the run stops): its length is noted on its own. */
+    endVisit() {
+      if (!this.run || !this.place || !this.place.visitMs) return;
+      const slide = this.slideOf(this.place.name);
+      if (!slide.visits) slide.visits = [];
+      slide.visits.push(this.place.visitMs);
+      this.place.visitMs = 0;
     },
     /** Before a Next: a click while the slide still moves is noted on the click being timed. */
     beforeNext() {
@@ -18151,6 +18196,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (!scene || (scene.dataset.name === this.place.name && state.step === this.place.step)) return;
       this.book();
+      if (scene.dataset.name !== this.place.name) this.endVisit();   // (another slide: that visit is over; another click is part of the same one)
       this.place.name = scene.dataset.name;
       this.place.step = this.place.click = state.step;
       this.place.atNow = performance.now();
@@ -18158,7 +18204,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Ends the run being recorded and keeps it (the last 5) when it is long enough; keep false drops it. The kept run, or null. */
     stop(keep) {
       if (!this.run) return null;
-      if (keep !== false) this.book();
+      if (keep !== false) { this.book(); this.endVisit(); }
       const run = this.run;
       this.run = null;
       this.place = null;
@@ -18166,7 +18212,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = {};
       Object.keys(run.slides).forEach(name => {
         const slide = run.slides[name];
-        if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice() };
+        if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= 500).map(Math.round) };
       });
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
       if (totalMs < this.minimumMs) return null;
@@ -18224,19 +18270,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },
-    /** Per slide name what the runs measured: { count, meanMs } over every kept visit, and { planCount, planMs } over the
-        visits of passMs or more (a shorter one was passing through). */
+    /** Per slide name what the runs measured: { count, meanMs } over every kept run, and { planCount, planMs } over the runs in
+        which the slide had a real visit: a visit shorter than passMs was passing through and is left out BEFORE a run's visits
+        to the slide are added up (two passes of 2 s are not a 4 s visit). A run kept before visits were noted counts as one visit. */
     measured(runs) {
-      const visits = {};
+      const seen = {};
       runs.forEach(run => Object.keys(run.slides).forEach(name => {
-        const ms = Number(run.slides[name].ms) || 0;
-        if (ms >= 500) (visits[name] = visits[name] || []).push(ms);
+        const entry = run.slides[name], ms = Number(entry.ms) || 0;
+        if (ms < 500) return;
+        const visits = Array.isArray(entry.visits) && entry.visits.length ? entry.visits.map(Number) : [ms];
+        (seen[name] = seen[name] || []).push({ ms, real: visits.filter(visit => visit >= this.passMs).reduce((sum, visit) => sum + visit, 0) });
       }));
       const mean = list => list.reduce((sum, ms) => sum + ms, 0) / list.length;
       const result = {};
-      Object.keys(visits).forEach(name => {
-        const real = visits[name].filter(ms => ms >= this.passMs);
-        result[name] = { count: visits[name].length, meanMs: mean(visits[name]), planCount: real.length, planMs: real.length ? mean(real) : 0 };
+      Object.keys(seen).forEach(name => {
+        const real = seen[name].filter(item => item.real > 0).map(item => item.real);
+        result[name] = { count: seen[name].length, meanMs: mean(seen[name].map(item => item.ms)), planCount: real.length, planMs: real.length ? mean(real) : 0 };
       });
       return result;
     },
@@ -18409,33 +18458,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
-     data-routes='[{"name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route names
-     its slides (data-name); "order": true plays them in the listed order, else in the file's order; "minutes" is the
-     length planned for it (optional). Settings, the presenter view or ?route=name in the address pick the route that is
+     data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
+     has a stable "id" (kept when it is renamed; the pickers, the messages between the windows and the editor use it) and a
+     name to show; it names its slides (data-name); "order": true plays them in the listed order, else in the file's order;
+     "minutes" is the length planned for it (optional). A file from before ids gets them from the names (the same ids on every
+     load) and keeps them from the next Save. Settings, the presenter view or ?route=id (or the name) in the address pick the route that is
      presented: Next and Back, the counter, the chapter bar, the time plan, the presenter view's lists and the print
      follow it; the other slides stay reachable from the slide lists ("not in this version"). Backup slides stay backup
      slides. No route chosen: the full talk, exactly as without routes. Both windows present the same route ('route'). */
   const talkRoutes = {
-    list: [],               // the routes in the file: [{ name, slides, order, minutes }]
+    list: [],               // the routes in the file: [{ id, name, slides, order, minutes }]
     active: null,           // the route presented now, or null (the full talk)
     sequence: null,         // its slides as indexes in `scenes`, in the order presented (null: the full talk)
     positions: new Map(),   // index in scenes -> place in the sequence
 
-    /** The routes written on a deck element (the page's, or the editor's model): checked, never throws. */
+    /** The routes written on a deck element (the page's, or the editor's model): checked, never throws. Each has an id: the
+        one written, else made from its name (a file from before ids), never the same twice. */
     parse(element) {
       const data = parseJsonOr(element && element.getAttribute('data-routes'), []);
       if (!Array.isArray(data)) return [];
-      const seen = new Set();
-      return data.filter(route => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(route => ({
+      const seen = new Set(), taken = new Set();
+      const routes = data.filter(route => route && typeof route.name === 'string' && route.name.trim() && Array.isArray(route.slides)).map(route => ({
+        written: typeof route.id === 'string' ? route.id.trim() : '',
         name: route.name.trim().slice(0, 60), slides: route.slides.filter(name => typeof name === 'string'), order: route.order === true,
         minutes: Number.isFinite(route.minutes) && route.minutes > 0 ? Math.min(600, route.minutes) : 0,
       })).filter(route => !seen.has(route.name.toLowerCase()) && seen.add(route.name.toLowerCase()));
+      routes.forEach(route => {
+        const own = /^[\w-]{1,32}$/.test(route.written) && !taken.has(route.written.toLowerCase());
+        route.id = own ? route.written : this.makeId(route.name, taken);
+        taken.add(route.id.toLowerCase());
+        delete route.written;
+      });
+      return routes;
     },
-    /** The route called `name` (any case, or as written in an address: "10-minute-version"), or null. */
-    find(name, among) {
-      const slug = text => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
-      const wanted = slug(name || '');
-      return wanted ? (among || this.list).find(route => slug(route.name) === wanted) || null : null;
+    /** An id for a route called `name`: "v-" and a short code of the name (the same name, the same id), made different from the `taken` ones. */
+    makeId(name, taken) {
+      let hash = 2166136261;
+      for (const character of String(name).toLowerCase()) hash = Math.imul(hash ^ character.codePointAt(0), 16777619) >>> 0;
+      let id = 'v-' + hash.toString(36);
+      while (taken.has(id.toLowerCase())) id += 'x';
+      return id;
+    },
+    /** The route with id `text`, else called `text` (any case), else whose name reads like it in an address ("10-minute-version")
+        when only one does ("Team Update" and "Team-Update" are two routes), or null. */
+    find(text, among) {
+      const wanted = String(text || '').trim(), routes = among || this.list;
+      if (!wanted) return null;
+      const exact = routes.find(route => route.id === wanted) || routes.find(route => route.name.toLowerCase() === wanted.toLowerCase());
+      if (exact) return exact;
+      const slug = value => String(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+      const like = routes.filter(route => slug(route.name) === slug(wanted));
+      return slug(wanted) && like.length === 1 ? like[0] : null;
     },
     /** The indexes in `scenes` of a route's slides in the order presented (slides of the talk only, each once). */
     sequenceOf(route) {
@@ -18460,16 +18533,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.positions = new Map((this.sequence || []).map((index, at) => [index, at]));
     },
     activeName() { return this.active ? this.active.name : ''; },
+    /** The id of the route presented ('' : the full talk): what the windows tell each other and the address keeps. */
+    activeId() { return this.active ? this.active.id : ''; },
     /** True for a slide of the talk that the chosen route leaves out. */
     isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
     /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
     choose(name, fromPeer) {
       this.use(this.find(name));
-      if (!fromPeer) sendToPeer('route', { name: this.activeName() });
+      if (!fromPeer) sendToPeer('route', { id: this.activeId(), name: this.activeName() });
       if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
         try {
           const url = new URL(location.href);
-          if (this.active) url.searchParams.set('route', this.active.name); else url.searchParams.delete('route');
+          if (this.active) url.searchParams.set('route', this.active.id); else url.searchParams.delete('route');
           history.replaceState(null, '', url.href);
         } catch (e) { /* the address cannot be changed here */ }
       }
@@ -18528,8 +18603,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       holder.hidden = !this.list.length;
       if (!this.list.length) return;
       if (select === document.activeElement) return;   // (never while it is being used)
-      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.name)));
-      select.value = this.activeName();
+      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.id)));
+      select.value = this.activeId();
     },
   };
   /** A slide's place in the talk being presented: its index for the full talk; in a route its place there (a slide the
@@ -19736,10 +19811,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Brings the audience window to this window's slide and step, without restarting this window's slide. */
   function resyncAudienceWindow() {
-    const scene = currentScene();
-    const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
-    sendToPeer('go', { slideIndex: state.currentIndex, showEndState: isAtEnd || scene.classList.contains('is-finished') });
-    if (state.step > 0 && !isAtEnd) sendToPeer('step', { slideName: scene.dataset.name, step: state.step, quiet: true });   // (quiet: no confetti, nobody clicked)
+    sendSnapshot();   // (the one message that says where the talk is: slide, click, videos, timers)
   }
 
   /* ---- The check row ---- */
@@ -21719,10 +21791,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                      slide. "text/plain": the browser does not run them by itself; this
                      section does, with a helper called show (the editor's Code tab
                      writes both, with snippets).
-     WHAT IT GETS    show.onEnter(fn)  fn(slide, { name }) each time a slide comes on (the
+     WHAT IT GETS    show.onEnter(fn)  fn(slide, { name, restored }) each time a slide comes on (the
                                       presentation's script: every slide; a slide's
-                                      script: that slide)
-                     show.onStep(fn)   fn(step, slide) at each click
+                                      script: that slide). restored is true when it comes
+                                      back to a click seen before (Q&A: Back to where I was,
+                                      a reopened audience window): skip a one-off sound or
+                                      animation then
+                     show.onStep(fn)   fn(step, slide, { restored }) at each click
                      show.onLeave(fn)  fn(slide) when it goes
                      show.after(ms, fn), show.every(ms, fn), show.on(target, type, fn),
                      show.add(element[, parent])   timers, listeners and added elements
@@ -21807,21 +21882,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Called by navigation (section 8) ---- */
-    enter(scene, hooks) {
+    enter(scene, hooks, restored) {
       if (!this.ready && !hooks) return;
       this.leave();
       const where = ui('code.whereSlide', { name: scene.dataset.name });
       const run = this.current = { scene, cleanups: [], deckHooks: hooks ? hooks.deck : this.deckHooks, slideHooks: null };
       run.slideHooks = hooks ? hooks.slide : this.hooksOf(scene);
       // a hook that goes to another slide ends this slide's turn: the hooks after it are not run for it
-      for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name }], ui('code.wherePresentation')); }
-      for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name }], where); }
+      for (const fn of run.deckHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], ui('code.wherePresentation')); }
+      for (const fn of run.slideHooks.enter) { if (this.current !== run) return; this.safely(fn, [scene, { name: scene.dataset.name, restored: !!restored }], where); }
     },
-    step(scene, step) {
+    step(scene, step, restored) {
       const run = this.current;
       if (!run || run.scene !== scene) return;
-      for (const fn of run.deckHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene], ui('code.wherePresentation')); }
-      for (const fn of run.slideHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene], ui('code.whereSlide', { name: scene.dataset.name })); }
+      for (const fn of run.deckHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.wherePresentation')); }
+      for (const fn of run.slideHooks.step) { if (this.current !== run) return; this.safely(fn, [step, scene, { restored: !!restored }], ui('code.whereSlide', { name: scene.dataset.name })); }
     },
     leave() {
       const run = this.current;
@@ -21925,20 +22000,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       window.addEventListener('pageshow', () => { this.gone = false; this.beat(); });   // (back from the back-forward cache: live again)
       document.addEventListener('visibilitychange', () => { this.beat(); if (!document.hidden) editor.keepOwnDraft(); });
     },
-    /** Is the page with this id open now? (This page: yes.) */
-    isOpen(page) {
+    /** Is the page with this id open now? (This page: yes.) `draftAt`: when that page last wrote its draft. A page that is frozen
+        (a background tab, a sleeping laptop) stops beating but may wake and write again: its mark ran out, yet a draft written
+        within the last few beats says it is still there. */
+    isOpen(page, draftAt) {
       if (page === EDITOR_PAGE) return true;
       try {
         const until = Number(localStorage.getItem(this.key(page)));
         if (until > Date.now()) return true;
+        if (until && Number.isFinite(draftAt) && Date.now() - draftAt < 3 * CONFIG.editor.liveBeatMs) return true;   // (frozen, not gone: the mark stays)
         if (until) localStorage.removeItem(this.key(page));   // (a page that crashed: its mark is cleaned up)
       } catch (error) { /* nothing */ }
       return false;
     },
-    /** Does the page that wrote this draft (the part of the key after ~) still run? */
-    ownerOpen(draftKeyText) {
+    /** Does the page that wrote this draft (the part of the key after ~) still run? `draft`: the stored draft, when read. */
+    ownerOpen(draftKeyText, draft) {
       const page = typeof draftKeyText === 'string' ? draftKeyText.split('~')[1] : '';
-      return !!page && this.isOpen(page);
+      return !!page && this.isOpen(page, draft && draft.at);
     },
   };
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
@@ -21947,9 +22025,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const found = [];
     for (const key of (await editorDrafts.keys()) || []) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
-      if (livePages.ownerOpen(key) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
       const draft = await editorDrafts.get(key);
       if (!draft || typeof draft.html !== 'string') continue;
+      if (livePages.ownerOpen(key, draft) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
       if (key === 'draft' && draft.base !== fileFingerprint()) continue;   // (the old shared draft: only when it is of this version)
       found.push({ key, draft });
     }
@@ -22003,8 +22081,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!shared || (shared.base !== fileFingerprint() && !(shared.at > oldest))) await editorDrafts.remove(key);
         continue;
       }
-      if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey() || livePages.ownerOpen(key)) continue;
+      if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey()) continue;
       const draft = await editorDrafts.get(key);
+      if (livePages.ownerOpen(key, draft)) continue;
       if (!draft || !(draft.at > oldest)) await editorDrafts.remove(key);
     }
   }
@@ -22069,7 +22148,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const now = Date.now();
         // its place in the file's line of saves (ofThisFile): a save is the file it wrote (its stamp), made from this one
         const line = kind === 'save' && savedAt ? { self: savedAt, parent: fileLineage() } : { self: fileLineage(), parent: null };
-        const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
+        const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
         const write = () => this.transact(database, 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
         try {
@@ -22116,20 +22195,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const opened = (all || []).filter(meta => meta.kind === 'opened' && !meta.pin).sort((a, b) => a.at - b.at);   // (one per copy opened: the newest five stay)
       const surplus = saves.slice(0, Math.max(0, saves.length - (this.keepSaves - spare))).concat(opened.slice(0, Math.max(0, opened.length - 5)));
       if (!surplus.length) return;
-      await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => { metaStore.delete(meta.id); dataStore.delete(meta.id); }));
+      // a save that goes leaves a small mark of its place in the line ('gone': no text), so a kept version further back still belongs to it
+      await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => {
+        if (meta.kind === 'save' && meta.self) metaStore.put({ id: meta.id, kind: 'gone', at: meta.at, self: meta.self, parent: meta.parent }); else metaStore.delete(meta.id);
+        dataStore.delete(meta.id);
+      }));
     },
     /** After a Save: keeps the saved file, but gives up after a few seconds (the page reloads right after). */
     keepSaved(html, savedAt) {
       return Promise.race([this.keep(html, 'save', savedAt), new Promise(resolve => setTimeout(resolve, 4000))]);
     },
-    /** The versions in this file's line: the saves that led to it (each names the file it was made from) and the copies
-        kept when one of those was opened. Another copy of the file with the same deck id has its own line from where they
-        parted; versions kept before lines existed show for every copy. */
-    ofThisFile(entries) {
-      const bySelf = new Map(entries.filter(meta => meta.kind === 'save' && meta.self).map(meta => [meta.self, meta]));
+    /** The stamps of this file's line: the file itself and every save that led to it (each names the file it was made from;
+        a save that was dropped left a mark of its place, so a kept version further back is still found). */
+    lineOf(entries) {
+      const bySelf = new Map(entries.filter(meta => (meta.kind === 'save' || meta.kind === 'gone') && meta.self).map(meta => [meta.self, meta]));
       const line = new Set();
       for (let at = fileLineage(); at && !line.has(at); at = bySelf.has(at) ? bySelf.get(at).parent : null) line.add(at);
-      return entries.filter(meta => !meta.self || line.has(meta.self) || meta.pin);   // (a kept one always: the saves after it may be gone)
+      return line;
+    },
+    /** The versions in this file's line: the saves that led to it and the copies kept when one of those was opened, the kept
+        ones among them too. Another copy of the file with the same deck id has its own line from where they parted; versions
+        kept before lines existed show for every copy. */
+    ofThisFile(entries) {
+      const line = this.lineOf(entries);
+      return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self)));
+    },
+    /** The kept versions of other copies (not in this file's line): shown apart, with where they come from, never lost from view. */
+    otherCopyPins(entries) {
+      const line = this.lineOf(entries);
+      return entries.filter(meta => meta.pin && meta.kind !== 'gone' && meta.self && !line.has(meta.self));
     },
     /** The first time the editor opens in this browser session: keeps the file as it is then ("When you opened it"). */
     keepWhenOpened(html) {
@@ -22176,6 +22270,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         try { entries = await this.transact(database, 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
       } catch (error) { /* a private window, or blocked site data */ }
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
+      const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy with the same deck id: apart, below)
       entries = this.ofThisFile(entries);   // (not those of another copy with the same deck id)
       entries.sort((a, b) => b.at - a.at);
       const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (each compared with the next older version)
@@ -22187,12 +22282,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const note = document.createElement('p');
       note.className = 'editor-note';
       note.style.gridColumn = '1 / -1';
-      note.textContent = ui(entries.length ? 'editor.versionsNote' : 'editor.versionsEmpty') + (entries.length ? ' ' + ui('versions.keepHint') : '');
+      note.textContent = ui(entries.length || others.length ? 'editor.versionsNote' : 'editor.versionsEmpty') + (entries.length || others.length ? ' ' + ui('versions.keepHint') : '');
       grid.appendChild(note);
       const list = document.createElement('div');
       list.className = 'editor-versions';
       grid.appendChild(list);
-      entries.forEach(meta => {
+      const addRow = (meta, origin) => {
         const row = document.createElement('div');
         row.className = 'editor-version';
         row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
@@ -22207,10 +22302,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.querySelector('[data-version="compare"]').addEventListener('click', () => this.compare(meta));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
+        if (origin) {   // a kept version of another copy: where it comes from
+          const from = document.createElement('span');
+          from.className = 'editor-version-note';
+          from.textContent = ui('versions.otherCopyOrigin', { file: meta.file || ui('versions.otherCopyUnknown'), time: this.timeLabel(meta.at) });
+          row.querySelector('.editor-version-text').appendChild(from);
+        }
         this.dressPin(row, meta);
         list.appendChild(row);
-      });
-      this.fillThumbnails(list, entries);
+      };
+      entries.forEach(meta => addRow(meta, false));
+      if (others.length) {
+        const heading = document.createElement('h4');
+        heading.textContent = ui('versions.otherCopies');
+        heading.style.gridColumn = '1 / -1';
+        const hint = document.createElement('p');
+        hint.className = 'editor-note';
+        hint.textContent = ui('versions.otherCopiesNote');
+        list.append(heading, hint);
+        others.forEach(meta => addRow(meta, true));
+      }
+      this.fillThumbnails(list, entries.concat(others));
     },
     /* ---- Keep this version: a version pinned with a short name and a note (meta.pin = { name, note, at }) stays for good:
        the rotation of the last 15 saves leaves it alone (dropOldest), it shows on top, and Rename or Unpin change it ---- */
@@ -22297,7 +22409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
     async fillThumbnails(list, entries) {
-      const rows = Array.from(list.children);
+      const rows = Array.from(list.querySelectorAll('.editor-version'));   // (a heading between the groups is no row)
       for (let index = 0; index < entries.length; index++) {
         const html = await this.load(entries[index]);
         if (!list.isConnected) return;   // the window was closed or opened again
@@ -22716,7 +22828,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      of their own, and see each one's planned time against its length. Each change is one undo step (data-routes on
      #deck, in the editor's snapshot). ---- */
   const editorRoutes = {
-    selected: '',      // the version shown in the window ('' : the full talk)
+    selected: '',      // the id of the version shown in the window ('' : the full talk)
     dragName: '',      // the slide being dragged in the window
     focusAfter: '',    // selectors (a || b: the first found): what gets the keyboard after the window is drawn again
 
@@ -22726,9 +22838,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Writes `routes` on the model's deck (no undo step: save() makes one). Slides no longer in the file are left out. */
     write(routes) {
       const names = new Set(editor.modelScenes().map(scene => scene.getAttribute('data-name')));
-      const clean = routes.map(route => Object.assign({ name: route.name, slides: route.slides.filter((name, at) => names.has(name) && route.slides.indexOf(name) === at) },
+      const clean = routes.map(route => Object.assign({ id: route.id, name: route.name, slides: route.slides.filter((name, at) => names.has(name) && route.slides.indexOf(name) === at) },
         route.order ? { order: true } : {}, route.minutes ? { minutes: route.minutes } : {}));
       if (clean.length) this.deckElement().setAttribute('data-routes', JSON.stringify(clean)); else this.deckElement().removeAttribute('data-routes');
+    },
+    /** A file from before ids (inside serialize, on the copy): every version gets its id written, so it stays when a version is renamed. */
+    writeIds(deckElement) {
+      const raw = parseJsonOr(deckElement.getAttribute('data-routes'), null);
+      if (!Array.isArray(raw)) return;
+      const parsed = talkRoutes.parse(deckElement);
+      let changed = false;
+      raw.forEach(entry => {
+        const route = entry && typeof entry.name === 'string' && parsed.find(item => item.name.toLowerCase() === entry.name.trim().toLowerCase());
+        if (route && entry.id !== route.id) { entry.id = route.id; changed = true; }
+      });
+      if (changed) deckElement.setAttribute('data-routes', JSON.stringify(raw.map(entry => (entry && entry.id ? Object.assign({ id: entry.id }, entry) : entry))));
     },
     /** Writes `routes` as ONE undo step, named by the interface text `labelKey`. */
     save(routes, labelKey) {
@@ -22821,20 +22945,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     render() {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
       const routes = this.routes();
-      const number = routes.findIndex(route => route.name === this.selected);
+      const number = routes.findIndex(route => route.id === this.selected);
       if (number < 0) this.selected = '';
       const route = routes[number] || null;
       const talk = this.talkScenes();
       const sum = list => list.reduce((total, scene) => total + this.secondsOf(scene), 0);
-      const tab = (name, label, list, minutes) => {
-        list = name ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
+      const tab = (id, label, list, minutes) => {
+        list = id ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
         const time = this.timeText(sum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);
-        return '<button type="button" role="tab" data-route-pick="' + escapeHtml(name) + '" aria-selected="' + (name === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
+        return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
           escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
       let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist">' +
         tab('', ui('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
-        routes.map(other => tab(other.name, other.name, this.scenesOf(other), other.minutes)).join('') +
+        routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
         '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button></div>';
       if (!route) html += '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>';
       else {
@@ -22874,7 +22998,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The version shown in the window, with what changed in it. */
     current() {
       const routes = this.routes();
-      return { routes, route: routes.find(route => route.name === this.selected) || null, number: routes.findIndex(route => route.name === this.selected) };
+      return { routes, route: routes.find(route => route.id === this.selected) || null, number: routes.findIndex(route => route.id === this.selected) };
     },
     onClick(event) {
       const pick = event.target.closest('[data-route-pick]');
@@ -22884,8 +23008,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (act && act.dataset.routeAct === 'new') {   // a new version: every slide of the full talk, to take out what does not fit
         let name = '';
         for (let count = routes.length + 1; !name || routes.some(other => other.name.toLowerCase() === name.toLowerCase()); count++) name = ui('route.newName', { number: count });
-        routes.push({ name, slides: this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name')), order: false, minutes: 0 });
-        this.selected = name;
+        const id = talkRoutes.makeId(name, new Set(routes.map(other => other.id.toLowerCase())));
+        routes.push({ id, name, slides: this.talkScenes().filter(scene => !scene.hasAttribute('data-skip')).map(scene => scene.getAttribute('data-name')), order: false, minutes: 0 });
+        this.selected = id;
         this.focusAfter = '[data-route-field="name"]';
         this.save(routes, 'route.historyNew');
         const field = editor.element.querySelector('.editor-routes [data-route-field="name"]');
@@ -22932,8 +23057,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const name = input.value.trim().slice(0, 60);
         if (name === route.name) return;
         if (!name || routes.some(other => other !== route && other.name.toLowerCase() === name.toLowerCase())) { showToast(ui(name ? 'route.nameTaken' : 'route.nameEmpty')); this.render(); return; }
-        route.name = name;
-        this.selected = name;
+        route.name = name;   // (its id stays: the window, the address and the other window still mean it)
         this.save(routes, 'route.historyRename');
       } else if (input.dataset.routeField === 'minutes') {
         route.minutes = clamp(Math.round(Number(input.value) || 0), 0, 600);
@@ -23161,7 +23285,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { key, draft } = drafts[0];
       const choice = await askAboutDraft(formatClockTime(new Date(draft.at)), drafts.length - 1);
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
-      if (choice !== 'restore') { this.declinedDrafts = drafts.map(old => old.key); return; }
+      if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
       this.model = new DOMParser().parseFromString(draft.html, 'text/html');
       this.dirty = true;
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
@@ -23170,7 +23294,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
       this.wroteDraft = true;
       livePages.start();
-      this.declinedDrafts = drafts.slice(1).map(old => old.key);   // (the older ones stay for later; they go with the next draft this page writes)
+      this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
@@ -23361,11 +23485,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const kept = await editorDrafts.get(draftKey());
       if (kept === undefined && this.dirty && !this.draftPending && !(this.draftWrites > 0) && !editorStorage.stalledAt) this.flushDraft();
     },
-    /** The drafts that were offered and not taken ("Not now") are older than the work this page now keeps: removed. */
-    dropDeclinedDrafts() {
-      const keys = this.declinedDrafts;
+    /** The older drafts that were only counted when this page took the newest one are older than the work it keeps now: removed,
+        except one whose tab is open or has written it again since (its own time differs from the one seen). */
+    async dropDeclinedDrafts() {
+      const list = this.declinedDrafts;
       this.declinedDrafts = null;
-      if (keys) keys.filter(key => key !== draftKey() && !livePages.ownerOpen(key)).forEach(key => editorDrafts.remove(key));
+      if (!list) return;
+      for (const { key, at } of list) {
+        if (key === draftKey()) continue;
+        const draft = await editorDrafts.get(key);
+        if (draft && draft.at === at && !livePages.ownerOpen(key, draft)) await editorDrafts.remove(key);
+      }
     },
     /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
     draftWritten(ok) {
@@ -23388,6 +23518,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go below
       if (withoutEditor) copy.querySelectorAll('template#slideTemplates').forEach(templates => templates.remove());   // (the layouts of + Slide leave with the editor: so do the pictures only they use)
       if (savedAt) copy.getElementById('deck').setAttribute('data-saved-at', savedAt);   // to check after the reload
+      editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       if (previewCopy) copy.getElementById('deck').setAttribute('data-preview-copy', '');   // "Play from here": no editor there
       renumberSlideBanners(copy);
       writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
@@ -23408,7 +23539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (withoutNotes) copy.querySelectorAll('.speaker-notes').forEach(notes => notes.remove());
       if (withoutNotes) copy.querySelectorAll('[data-note-step]').forEach(line => line.removeAttribute('data-note-step'));
       // example-text marks only matter to the editor (Check my slides): view-only and slides-only copies, and the Play-from-here copy, do not carry them
-      if (withoutEditor || withoutNotes || previewCopy) copy.querySelectorAll('[data-sample]').forEach(element => element.removeAttribute('data-sample'));
+      if (withoutEditor || withoutNotes || previewCopy) copy.querySelectorAll('[data-sample], [data-samples]').forEach(element => { element.removeAttribute('data-sample'); element.removeAttribute('data-samples'); });
       let html = serializeDocument(copy);
       if (withoutEditor) html = html.replace(markedPart('EDITOR'), '');
       if (withoutPresenter) html = html.replace(markedPart('PRESENTER'), '');
@@ -23473,10 +23604,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         await writable.close();
       })();
       write.catch(() => {});   // (a write that fails after Cancel is of no interest)
+      const settled = write.then(() => {}, () => {});
       let cancel;
       const cancelled = new Promise((resolve, reject) => {
         cancel = () => {
           gaveUp = true;
+          this.lateWrite = settled;   // the file stays locked: the next save waits until this write is over (runSave)
+          settled.then(() => { if (this.lateWrite === settled) this.lateWrite = null; });
           (this.cancelledWrites || (this.cancelledWrites = new Set())).add(mark);   // (it may still land: until the browser says it was dropped, that file text is ours)
           if (writable) this.abortWrite(writable, mark);
           reject(new Error(ui('editor.saveCancelled')));
@@ -23486,6 +23620,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const timer = setTimeout(() => this.showSaveStalled(cancel), CONFIG.editor.saveStallMs);
       try {
         await Promise.race([write, cancelled]);
+      } finally {
+        clearTimeout(timer);
+        this.hideSaveStalled();
+      }
+    },
+    /** The next save waits for a write that was cancelled but is not over (it can still land); "Still saving… Cancel" if that takes long. */
+    async waitForLateWrite() {
+      if (!this.lateWrite) return;
+      let giveUp;
+      const gave = new Promise((resolve, reject) => { giveUp = () => reject(new Error(ui('editor.saveStillWriting'))); });
+      gave.catch(() => {});
+      const timer = setTimeout(() => this.showSaveStalled(giveUp), CONFIG.editor.saveStallMs);
+      try {
+        await Promise.race([this.lateWrite, gave]);
       } finally {
         clearTimeout(timer);
         this.hideSaveStalled();
@@ -23525,6 +23673,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.reloading) return;   // (the save before is reopening the page)
         this.blockEdits(true);
         try {
+          await this.waitForLateWrite();
           await work();
         } catch (error) {
           showToast(ui('editor.saveFailed', { error: error.message }));
@@ -23534,6 +23683,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       this.saveQueue = (this.saveQueue || Promise.resolve()).then(run);
       return this.saveQueue;
+    },
+    /** Resolves true when the work may change (no save runs); false when the page is reloading after a save. Media that finished
+        loading during a save waits here, so nothing changes between what is written and what the reloaded page shows. */
+    async whenModelFree() {
+      while (this.saving) { await (this.saveQueue || Promise.resolve()); if (this.reloading) return false; }
+      return !this.reloading;
     },
     /** While a save runs: no key, click, paste or drop reaches the editor (the page reloads after it, or it is back at once). */
     blockEdits(on) {
@@ -23567,6 +23722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const check = handle ? await this.fileCheck(handle) : 'none';
       if (check === 'changed') { this.askWhereToSave(handle); return; }   // not the version this page shows: you choose
       if (check === 'none') handle = null;   // remembered for another file, or gone
+      if (handle && !this.handleBound(handle)) { this.askWhereToSave(handle, true); return; }   // same content is not proof: which copy is it? you say so once per tab
       if (!handle) {
         // the save window opens straight from the click (a question first would use up the browser's permission)
         showToast(ui('editor.pickThisFile', { file: currentFileName() }));
@@ -23587,8 +23743,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const text = await this.readHandle(handle);
       if (text === null || !text.trim()) { await this.saveCopyInto(handle); return; }
-      if (!(await this.isThisPage(text)) && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
+      // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
+      const identical = await this.isThisPage(text);
+      const remembered = this.fileHandle || await editorFiles.get('file');
+      const known = identical && !!remembered && await this.isSameEntry(handle, remembered);
+      if (!known && !askToConfirm(ui(identical ? 'editor.pickedSameContent' : 'editor.pickedOtherContent', { file: handle.name }))) return;
       await this.saveInto(handle);
+    },
+    /** Whether two file handles are the same file on disk (identity by handle, not by content). */
+    async isSameEntry(handle, other) {
+      try { return !!(await handle.isSameEntry(other)); } catch (error) { return false; }
+    },
+    /** Whether Save may write into `handle` without asking: it was written in this session, or this page is the file
+        that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
+    handleBound(handle) {
+      if (this.fileHandle === handle) return true;
+      try { const stamp = deck.getAttribute('data-saved-at'); return !!stamp && sessionStorage.getItem(DECK_ID + '-deck.fileBound') === stamp; } catch (error) { return false; }
     },
     /** A new file with this file's name in another place: the work goes there as a separate presentation (its own deck
         id); this page's file stays as it is and is still the one Save writes to. */
@@ -23603,18 +23773,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
-    askWhereToSave(handle) {
-      const dialog = this.openDialog(ui('editor.fileChangedTitle'));
+    askWhereToSave(handle, unconfirmed) {
+      const dialog = this.openDialog(ui(unconfirmed ? 'editor.fileUnconfirmedTitle' : 'editor.fileChangedTitle'));
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
       note.className = 'editor-note';
       note.style.gridColumn = '1 / -1';
-      note.textContent = ui('editor.fileChangedNote', { file: currentFileName() });
+      note.textContent = ui(unconfirmed ? 'editor.fileUnconfirmedNote' : 'editor.fileChangedNote', { file: currentFileName() });
       const buttons = document.createElement('div');
       buttons.className = 'editor-buttons';
       buttons.style.gridColumn = '1 / -1';
-      [['pick', 'editor.fileChangedPick', () => this.runSave(() => this.pickAndSave())], ['overwrite', 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))],
+      [['pick', 'editor.fileChangedPick', () => this.runSave(() => this.pickAndSave())], ['overwrite', unconfirmed ? 'editor.fileSaveIntoIt' : 'editor.fileChangedOverwrite', () => this.runSave(() => this.saveInto(handle))],
         ['save-as', 'editor.fileChangedSaveAs', () => this.saveAs()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.fileChoice = choice;
@@ -25542,10 +25712,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     clean(text) {
       return String(text || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|`)/g, '').replace(/(^|\s)[*_]([^*_\s][^*_]*)[*_](?=\s|$|[.,;:!?])/g, '$1$2').replace(/\s+/g, ' ').trim();
     },
-    /** "42% fewer errors", "$1.2M saved", "3x faster", "12,5% faster", "-3% lower", "12 500 users" (a space as thousands sign): { text, prefix, value (as written),
+    /** "42% fewer errors", "$1.2M saved", "3x faster", "12,5% faster", ",5% faster" (a leading decimal sign), "-3% lower", "12 500 users" (a space as thousands sign): { text, prefix, value (as written),
         to, decimals, mark, group (read the way the slides read numbers: parseWrittenNumber), suffix, label }; else null. */
     numberOf(text) {
-      const found = /^([€$£¥]?)\s?([-\u2212]?\d(?:[\d.,]*\d)?(?:[ \u00a0\u202f]\d{3}(?!\d)(?:[.,]\d+)?)*)(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/u.exec(text);
+      const found = /^([€$£¥]?)\s?([-\u2212]?(?:\d(?:[\d.,]*\d)?(?:[ \u00a0\u202f]\d{3}(?!\d)(?:[.,]\d+)?)*|[.,]\d+))(%|[x×+]|[kKmMbB](?![a-zA-Z])|\s?bn(?![a-zA-Z]))?\s+(.+)$/u.exec(text);
       if (!found || !/\p{L}/u.test(found[4]) || found[4].length > 80) return null;
       const number = parseWrittenNumber(found[2]);
       if (!number.ok) return null;
@@ -25564,7 +25734,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const line = raw.trim();
         let found;
         // a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text: left out as a whole
-        if (fence) { if (line.startsWith(fence)) fence = ''; skipped++; return; }
+        // (it closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside the block is code)
+        if (fence) { if (new RegExp('^\\' + fence[0] + '{' + fence.length + ',}$').test(line)) fence = ''; skipped++; return; }
         if ((found = /^(`{3,}|~{3,})/.exec(line))) { fence = found[1]; skipped++; return; }
         if (comment) { if (line.includes('-->')) comment = false; skipped++; return; }
         if (line.startsWith('<!--') && !line.includes('-->')) { comment = true; skipped++; return; }
@@ -28823,7 +28994,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     readFile(file, onDataUrl) {
       if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
       const reader = new FileReader();
-      reader.onload = () => onDataUrl(reader.result);
+      reader.onload = () => editor.whenModelFree().then(free => { if (free) onDataUrl(reader.result); });   // (not while a save writes)
       reader.readAsDataURL(file);
     },
     replaceMedia(media, file) {
@@ -30417,17 +30588,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Example text: what Insert and the layouts put in until you type over it ("Topic", "How it works", "Point 3").
         The canvas underlines it (dotted) and Check the presentation lists it. A layout's text is an example only while it
         carries data-sample (set when the layout was added, gone once you type in it): the same words typed on purpose are
-        yours. A slide without any data-sample (the stock deck, deck.py, older editors) is matched by the layout words instead. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
+        yours. The slide itself carries data-samples from then on, also after its last mark is gone, so it is never matched by
+        words again. A slide without data-samples (the stock deck, older editors) is matched by the layout words instead. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
     isSampleElement(element) {
       const text = element ? element.textContent.trim() : '';
       if (!text) return false;
       if (element.closest('[data-sample]')) return true;
       const marked = Array.from(element.querySelectorAll('[data-sample]')).map(node => node.textContent).join('').replace(/\s+/g, '');
       if (marked && marked === text.replace(/\s+/g, '')) return true;   // (all its words are examples)
-      // a slide with no data-sample at all (the stock deck, deck.py, an older editor): matched by words, as before;
-      // a slide that has marks: only its marks (and Insert's place-holders) count
+      // a slide that never had marks (the stock deck, an older editor): matched by words, as before;
+      // a slide that has or had them (data-samples): only its marks (and Insert's place-holders) count
       const scene = element.closest('section.scene');
-      return this.isSampleText(text, !!scene && !!scene.querySelector('[data-sample]'));
+      return this.isSampleText(text, !!scene && (scene.hasAttribute('data-samples') || !!scene.querySelector('[data-sample]')));
     },
     /** Whether a text is an example: one of Insert's place-holders, or (`patternsOnly` false) also a layout's words. */
     isSampleText(text, patternsOnly) {
@@ -30446,10 +30618,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A slide just made from a layout: each of its texts that is still the layout's example gets data-sample. */
     markLayoutSamples(scene) {
+      let marked = false;
       scene.querySelectorAll('*').forEach(element => {
         if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
-        if (this.isSampleText(element.textContent)) element.setAttribute('data-sample', '');
+        if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
       });
+      if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
     },
     /** Typed in: the text (and any text it is part of or holds) is no longer an example. */
     unmarkSample(element) {
@@ -40056,7 +40230,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     document.addEventListener('keydown', hideFullscreenHint);
     window.addEventListener('resize', () => { if (window.innerHeight >= screen.height - 2) hideFullscreenHint(); });   // F11 full screen
     // black until the presenter's snapshot (it may be black there: reopening never shows the slide by mistake)
-    if (peerWindow()) deck.classList.add('is-blank');
+    if (peerWindow()) { deck.classList.add('is-blank'); sync.waitingForSnapshot = true; }
     setTimeout(() => sendToPeer('hello'), CONFIG.audience.helloDelayMs);
     setTimeout(waitForPresenter, CONFIG.audience.snapshotWaitMs);
     // a presenter that was reloaded has forgotten this window: while nothing comes from it, this window says it is here
@@ -40075,13 +40249,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       comes. B or Next in this window shows the slides anyway. */
   function waitForPresenter() {
     if (sync.snapshotApplied) return;
-    if (!peerWindow()) { deck.classList.remove('is-blank'); return; }
+    if (!peerWindow()) { deck.classList.remove('is-blank'); sync.waitingForSnapshot = false; return; }
     showAudienceWaiting(true);
     const timer = setInterval(() => {
       const done = sync.snapshotApplied || !peerWindow() || !isBlank();   // (snapshot, presenter gone, or shown by hand)
       if (!done) { sendToPeer('hello'); return; }
       clearInterval(timer);
       showAudienceWaiting(false);
+      sync.waitingForSnapshot = false;   // (shown by hand, or the presenter is gone: the messages that come are taken)
       if (!sync.snapshotApplied) deck.classList.remove('is-blank');
     }, CONFIG.audience.helloAgainMs);
   }
@@ -40208,6 +40383,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('editor.savedOtherFile'));
       return;
     }
+    try { sessionStorage.setItem(DECK_ID + '-deck.fileBound', reopen.savedAt); } catch (e) { /* no session storage */ }   // this tab's Save now knows its file (editor.handleBound)
     [CONFIG.storageKeys.estimates, CONFIG.storageKeys.slideTexts, CONFIG.storageKeys.interfaceTexts, CONFIG.storageKeys.colors,
       CONFIG.storageKeys.theme, CONFIG.storageKeys.spotlight].forEach(key => storage.write(key, null));
     await imageSwaps.clearStore();
