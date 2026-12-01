@@ -13,7 +13,7 @@ const node = (tag, attributes = {}, children = []) => ({
   matches(selector) { return selector === this.tag; },
   querySelectorAll() { return children.flatMap(child => [child, ...child.querySelectorAll()]); },
 });
-const { slideRefs, remapSlideRefs } = load(['SLIDE_REFS', 'slideRefs', 'remapSlideRefs']);
+const { slideRefs, remapSlideRefs } = load(['SLIDE_REFS', 'slideNameOf', 'slideRefs', 'remapSlideRefs']);
 
 /** A quiz slide whose answer sends to "help-a", a help slide that rejoins at "next" and one that rejoins after the quiz (""), a link and an agenda item. */
 const deck = () => {
@@ -64,4 +64,11 @@ test('slideRefs and remapSlideRefs: a link to an element of the page is left alo
   assert.equal(outside.attributes.href, 'https://example.com/#x');
   assert.equal(gone.getAttribute('href'), null);
   ids.clear();
+});
+
+test('slideRefs: a hand-typed name is read like the slide address reads it (decoded, trimmed)', () => {
+  const { slideNameOf } = load(['slideNameOf']);
+  assert.equal(slideNameOf('Four%20cards'), 'Four cards');
+  assert.equal(slideNameOf(' four-cards '), 'four-cards');
+  assert.equal(slideNameOf('100%'), '100%');
 });

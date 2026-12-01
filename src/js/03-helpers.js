@@ -281,6 +281,11 @@
     'href',                         // <a href="#name">
   ];
 
+  /** A written slide name as the slide address reads it: %20 decoded, spaces around it dropped. */
+  function slideNameOf(text) {
+    try { return decodeURIComponent(text).trim(); } catch (error) { return text.trim(); }
+  }
+
   /** Every reference to a slide on `roots` and inside them, as { node, attribute, target } (an empty value names none; a link
       to an element of the page, `#footnote` with that id in the document, is no slide link and is left alone). */
   function slideRefs(roots) {
@@ -288,7 +293,8 @@
     roots.forEach(root => [root, ...root.querySelectorAll('[data-goto], [data-until], [data-branch], [data-rejoin], a[href^="#"]')].forEach(node => SLIDE_REFS.forEach(attribute => {
       const value = node.getAttribute(attribute) || '';
       const target = attribute === 'href' ? (node.matches('a') && value.startsWith('#') && !node.ownerDocument.getElementById(value.slice(1)) ? value.slice(1) : '') : value;
-      if (target) refs.push({ node, attribute, target });
+      const name = slideNameOf(target);
+      if (name) refs.push({ node, attribute, target: name });
     })));
     return refs;
   }
