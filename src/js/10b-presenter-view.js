@@ -148,28 +148,14 @@
       const version = talkRoutes.active ? talkRoutes.active.name : ui('route.fullTalk');
       const summary = [version, ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) })];
       if (start !== null) summary.push(ui('cuesheet.startEnd', { start: this.clockText(start), end: this.clockText(start + total) }));
-      const withSpeakers = rows.some(row => row.speaker);   // (round 27B: a column and a summary line, only when a chapter has a speaker)
+      const withSpeakers = rows.some(row => row.speaker);   // (round 27B: a summary line, only when a chapter has a speaker)
       const perSpeaker = new Map();
       rows.forEach(row => { if (row.speaker) perSpeaker.set(row.speaker, (perSpeaker.get(row.speaker) || 0) + row.seconds); });
       if (withSpeakers) summary.push(ui('cuesheet.speakers', { list: Array.from(perSpeaker, ([name, seconds]) => name + ' ' + formatMinutesSeconds(seconds)).join(', ') }));
-      sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header><table class="cue-table"><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>';
+      sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header>' + cueTableHtml(rows.map(row => ({ ...row, by: start !== null ? this.clockText(start + row.doneAt) : formatMinutesSeconds(row.doneAt) })), thumbs);
       sheet.querySelector('h1').textContent = DEFAULT_TITLE;
       sheet.querySelector('.cue-head p').textContent = summary.join(' · ');
-      const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], withSpeakers ? ['cue-speaker', ui('cuesheet.speaker')] : null, ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
-      sheet.querySelector('colgroup').innerHTML = columns.map(([name]) => '<col class="' + name + '-col">').join('');
-      sheet.querySelector('thead tr').innerHTML = columns.map(([name, label]) => '<th class="' + name + '">' + escapeHtml(label) + '</th>').join('');
-      const body = sheet.querySelector('tbody');
-      rows.forEach(row => {
-        const line = document.createElement('tr');
-        const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="cue-none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>';
-        const by = start !== null ? this.clockText(start + row.doneAt) : formatMinutesSeconds(row.doneAt);
-        line.innerHTML = '<td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') +
-          '<td class="cue-title">' + escapeHtml(row.title) + '</td>' + (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +   // (the production cues of the slide, round 34B)
-          '<td class="cue-notes">' + (row.notes || '<span class="cue-none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
-          '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: by })) + '</span></td>';
-        if (thumbs) line.querySelector('.cue-thumb-cell').appendChild(this.thumbnail(row.index));
-        body.appendChild(line);
-      });
+      if (thumbs) sheet.querySelectorAll('tbody .cue-thumb-cell').forEach((cell, at) => cell.appendChild(this.thumbnail(rows[at].index)));
       return sheet;
     },
     /** A small picture of slide `index` (the end state, as in the handout). */

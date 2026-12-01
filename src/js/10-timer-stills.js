@@ -556,7 +556,6 @@
      recording (marked partial; put together the next time the list is read), and a rehearsal never names a recording that does not exist. */
   const rehearsalAudio = {
     MAX_CUES: 800,
-    TYPES: ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'],   // what a recording may be made as, best first
     current: null,        // the recording in progress: { id, at, recorder, stream, chunks, cues, started (performance.now), mime }
     asking: 0,            // counts the starts: a microphone request that answers after its rehearsal ended is dropped
     pending: null,        // where the rehearsal was while the microphone was being asked for: the first cue
@@ -586,14 +585,13 @@
       if (!this.wanted()) return;
       const ticket = ++this.asking;
       this.pending = place ? { name: place.name, step: place.click } : null;
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
-      let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (error) { if (ticket === this.asking) { this.pending = null; showToast(ui('rehearse.voiceNoMic')); } return; }
-      if (ticket !== this.asking || !rehearsals.run) { stream.getTracks().forEach(track => track.stop()); return; }   // (the rehearsal ended while the microphone was asked for)
-      let recorder;
-      const type = this.TYPES.find(name => MediaRecorder.isTypeSupported(name)) || '';
-      try { recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (error) { stream.getTracks().forEach(track => track.stop()); this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
-      const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType || type, seq: 0, size: 0, writes: Promise.resolve() };
+      if (!canRecordSound()) { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
+      const stream = await askMicrophone();
+      if (!stream) { if (ticket === this.asking) { this.pending = null; showToast(ui('rehearse.voiceNoMic')); } return; }
+      if (ticket !== this.asking || !rehearsals.run) { releaseMicrophone(stream); return; }   // (the rehearsal ended while the microphone was asked for)
+      const recorder = makeRecorder(stream);
+      if (!recorder) { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
+      const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
       this.current = recording;
@@ -632,8 +630,8 @@
       if (!recording) return '';
       const ms = Math.round(performance.now() - recording.started);
       const finished = recording.recorder.state === 'inactive' ? Promise.resolve() : new Promise(resolve => recording.recorder.addEventListener('stop', resolve, { once: true }));
-      try { if (recording.recorder.state !== 'inactive') recording.recorder.stop(); } catch (error) { /* it had stopped */ }
-      recording.stream.getTracks().forEach(track => track.stop());   // (the microphone is free again)
+      stopRecorder(recording.recorder);
+      releaseMicrophone(recording.stream);
       if (!keep) { finished.then(() => recording.writes).then(() => { recording.done = true; return this.forget(recording.id); }); return ''; }
       if (this.leaving) {
         if (!recording.seq) { recording.done = true; this.forget(recording.id); return ''; }   // (no sound stored yet: nothing to name)
@@ -695,33 +693,15 @@
     /* ---- This browser's store (IndexedDB) ---- */
     /** The database: a promise of it, or of null where the browser has none. */
     open() {
-      if (!this.dbPromise) this.dbPromise = new Promise(resolve => {
-        if (typeof indexedDB === 'undefined') { resolve(null); return; }
-        try {
-          const request = indexedDB.open(DECK_ID + '-deck-rehearsal-audio', 2);   // (version 2 adds the pieces of a recording in progress)
-          request.onupgradeneeded = () => {
-            const db = request.result;
-            if (!db.objectStoreNames.contains('recordings')) db.createObjectStore('recordings', { keyPath: 'id' });
-            if (!db.objectStoreNames.contains('chunks')) db.createObjectStore('chunks', { keyPath: ['id', 'seq'] });
-          };
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => resolve(null);
-          request.onblocked = () => resolve(null);
-        } catch (error) { resolve(null); }
-      });
+      // (version 2 adds the pieces of a recording in progress)
+      if (!this.dbPromise) this.dbPromise = openIdb('deck-rehearsal-audio', 2, { recordings: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } }).catch(() => null);
       return this.dbPromise;
     },
     /** One request on the store, as a promise of { value } (null when it failed). */
     async ask(mode, make, storeName = 'recordings') {
       const db = await this.open();
       if (!db) return null;
-      return new Promise(resolve => {
-        try {
-          const transaction = db.transaction(storeName, mode), request = make(transaction.objectStore(storeName));
-          transaction.oncomplete = () => resolve({ value: request ? request.result : undefined });
-          transaction.onerror = transaction.onabort = () => resolve(null);
-        } catch (error) { resolve(null); }
-      });
+      try { return { value: await idbRun(db, storeName, mode, make) }; } catch (error) { return null; }
     },
     /** The recordings of this browser: [{ id, at, ms, size, cues, browser: true, partial }]. One the page left unfinished is put together here once nothing has written to it for 20 s. */
     async stored() {
@@ -1373,6 +1353,23 @@
       return roles && typeof roles === 'object' && hasOwn(roles, name) && typeof roles[name] === 'string' ? roles[name] : '';
     },
   };
+
+  /** The table of a cue sheet, the printout and the show pack alike. rows: [{ number, title, speaker, clicks: [words], cues (production cues), notes (HTML), seconds, by (words) }];
+      `thumbs` adds an empty picture cell to each row (the printout fills it). */
+  function cueTableHtml(rows, thumbs) {
+    const withSpeakers = rows.some(row => row.speaker);   // (a column only when a chapter has a speaker)
+    const none = key => '<span class="cue-none">' + escapeHtml(ui(key)) + '</span>';
+    const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], withSpeakers ? ['cue-speaker', ui('cuesheet.speaker')] : null, ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
+    const body = rows.map(row => {
+      const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : none('cuesheet.noClicks');
+      return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + escapeHtml(row.title) + '</td>' +
+        (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
+        '<td class="cue-notes">' + (row.notes || none('print.noNotes')) + '</td>' +
+        '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: row.by })) + '</span></td></tr>';
+    }).join('');
+    return '<table class="cue-table"><colgroup>' + columns.map(([name]) => '<col class="' + name + '-col">').join('') + '</colgroup><thead><tr>' +
+      columns.map(([name, label]) => '<th class="' + name + '">' + escapeHtml(label) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
+  }
 
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {

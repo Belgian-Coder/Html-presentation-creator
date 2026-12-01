@@ -25,23 +25,11 @@
   const editorStorage = { stalledAt: 0 };
   /** A small key-value store in the browser database, per deck: the draft and the file to save into. */
   function editorStore(storeName) {
-    const openDatabase = () => new Promise((resolve, reject) => {
-      const request = indexedDB.open(DECK_ID + '-deck-editor', 1);
-      request.onupgradeneeded = () => ['drafts', 'files'].forEach(name => {
-        if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name);
-      });
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
     const work = async (mode, action) => {
       try {
-        const database = await openDatabase();
-        const result = await new Promise((resolve, reject) => {
-          const transaction = database.transaction(storeName, mode);
-          const request = action(transaction.objectStore(storeName));
-          transaction.oncomplete = () => { database.close(); resolve(request.result); };
-          transaction.onerror = transaction.onabort = () => { database.close(); reject(transaction.error); };
-        });
+        const database = await openIdb('deck-editor', 1, { drafts: undefined, files: undefined });
+        let result;
+        try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }
         editorStorage.stalledAt = 0;   // it answers (again)
         return result;
       } catch (error) {
@@ -180,28 +168,9 @@
     keepSaves: 15,
     /** Opens (or makes) the versions database: a small "meta" store (time, slides, title) and a "data" store (the bytes). */
     openDatabase() {
-      return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') { reject(new Error('no IndexedDB')); return; }
-        const request = indexedDB.open(DECK_ID + '-deck-versions', 1);
-        request.onupgradeneeded = () => {
-          request.result.createObjectStore('meta', { keyPath: 'id' });
-          request.result.createObjectStore('data');
-        };
-        let gaveUp = false;
-        const timer = setTimeout(() => { gaveUp = true; reject(new Error('no answer')); }, CONFIG.editor.storageWaitMs);   // (a database that never answers)
-        request.onsuccess = () => { clearTimeout(timer); if (gaveUp) request.result.close(); else resolve(request.result); };
-        request.onerror = () => { clearTimeout(timer); reject(request.error); };
-        request.onblocked = () => { clearTimeout(timer); reject(new Error('blocked')); };
-      });
-    },
-    /** Runs `work(metaStore, dataStore)` in one transaction; resolves when it is complete, rejects on any error (a full disk too). */
-    transact(database, mode, work) {
-      return new Promise((resolve, reject) => {
-        const transaction = database.transaction(['meta', 'data'], mode);
-        const result = work(transaction.objectStore('meta'), transaction.objectStore('data'));
-        transaction.oncomplete = () => resolve(result && result.result);
-        transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('aborted'));
-      });
+      let timer;
+      const giveUp = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('no answer')), CONFIG.editor.storageWaitMs); });   // (a database that never answers)
+      return Promise.race([openIdb('deck-versions', 1, { meta: { keyPath: 'id' }, data: undefined }), giveUp]).finally(() => clearTimeout(timer));
     },
     /** The text as bytes: gzip when the browser has CompressionStream, else plain. */
     async pack(html) {
@@ -231,7 +200,7 @@
         const line = kind === 'save' && savedAt ? { self: savedAt, parent: fileLineage() } : { self: fileLineage(), parent: null };
         const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
-        const write = () => this.transact(database, 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
+        const write = () => idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
         try {
           await write();
         } catch (error) {   // no room left: the oldest save goes, then one more try
@@ -271,13 +240,13 @@
     },
     /** Removes the oldest saves so that at most (keepSaves - spare) stay. */
     async dropOldest(database, spare) {
-      const all = await this.transact(database, 'readonly', metaStore => metaStore.getAll());
+      const all = await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll());
       const saves = (all || []).filter(meta => meta.kind === 'save' && !meta.pin).sort((a, b) => a.at - b.at);   // (a kept version, Keep this version, never goes)
       const opened = (all || []).filter(meta => meta.kind === 'opened' && !meta.pin).sort((a, b) => a.at - b.at);   // (one per copy opened: the newest five stay)
       const surplus = saves.slice(0, Math.max(0, saves.length - (this.keepSaves - spare))).concat(opened.slice(0, Math.max(0, opened.length - 5)));
       if (!surplus.length) return;
       // a save that goes leaves a small mark of its place in the line ('gone': no text), so a kept version further back still belongs to it
-      await this.transact(database, 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => {
+      await idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => surplus.forEach(meta => {
         if (meta.kind === 'save' && meta.self) metaStore.put({ id: meta.id, kind: 'gone', at: meta.at, self: meta.self, parent: meta.parent }); else metaStore.delete(meta.id);
         dataStore.delete(meta.id);
       }));
@@ -335,7 +304,7 @@
       let database = null;
       try {
         database = await this.openDatabase();
-        const bytes = await this.transact(database, 'readonly', (metaStore, dataStore) => dataStore.get(meta.id));
+        const bytes = await idbRun(database, ['meta', 'data'], 'readonly', (metaStore, dataStore) => dataStore.get(meta.id));
         return bytes ? await this.unpack(meta, bytes) : null;
       } catch (error) {
         return null;
@@ -348,7 +317,7 @@
       let entries = null;
       try {
         const database = await this.openDatabase();
-        try { entries = await this.transact(database, 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
+        try { entries = await idbRun(database, ['meta', 'data'], 'readonly', metaStore => metaStore.getAll()); } finally { database.close(); }
       } catch (error) { /* a private window, or blocked site data */ }
       if (!entries) { showToast(ui('editor.versionsNone')); return; }
       const others = this.otherCopyPins(entries).sort((a, b) => b.at - a.at);   // (kept ones of another copy with the same deck id: apart, below)
@@ -479,7 +448,7 @@
       let database = null, ok = false;
       try {
         database = await this.openDatabase();
-        await this.transact(database, 'readwrite', metaStore => metaStore.put(updated));
+        await idbRun(database, ['meta', 'data'], 'readwrite', metaStore => metaStore.put(updated));
         ok = true;
       } catch (error) { /* a private window, or full storage: said below */ } finally {
         if (database) database.close();
@@ -868,34 +837,14 @@
     /** What a brought-back slide needs here: its pictures and animations from the version (when they are missing or
         differ here), ids that are free here, and links only to slides that are here. */
     bringAlong(scene, current) {
-      const other = this.comparing.other, thenAssets = this.comparing.assets;
-      const assets = editor.modelAssets(), definitions = editor.animations();
-      const block = other.getElementById('deckAnimations');
-      const thenAnimations = parseJsonOr(block && block.textContent, {}) || {};
-      let assetsChanged = false, animationsChanged = false;
-      assetRefsOf(scene).forEach(({ name: path, attribute, element: node }) => {
-        if (!hasOwn(thenAssets, path) || assets[path] === thenAssets[path]) return;
-        const name = hasOwn(assets, path) ? addAsset(assets, thenAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
-        assets[name] = thenAssets[path];
-        node.setAttribute(attribute, name);
-        assetsChanged = true;
-      });
-      [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => {
-        const name = node.getAttribute('data-animation');
-        if (!name || !hasOwn(thenAnimations, name)) return;
-        let target = name;
-        for (let n = 2; hasOwn(definitions, target) && JSON.stringify(definitions[target]) !== JSON.stringify(thenAnimations[name]); n++) target = name + '-' + n;
-        if (!hasOwn(definitions, target)) { definitions[target] = thenAnimations[name]; animationsChanged = true; }
-        node.setAttribute('data-animation', target);
-      });
+      const other = this.comparing.other, block = other.getElementById('deckAnimations');
+      editor.takeFilesAlong([scene], this.comparing.assets, parseJsonOr(block && block.textContent, {}) || {});
       scene.querySelectorAll('[id]').forEach(node => {
         const taken = editor.model.getElementById(node.id);
         if (taken && !(current && current.contains(taken))) node.removeAttribute('id');   // (ids stay unique)
       });
       const names = new Set(editor.modelScenes().map(slide => slide.getAttribute('data-name')).concat([scene.getAttribute('data-name')]));
       remapSlideRefs([scene], target => names.has(target) ? target : '');
-      if (assetsChanged) writeAssetsOf(editor.model, assets);
-      if (animationsChanged) editor.saveAnimations(definitions);
       runSafely('data tables', () => editorTables.bringAlong([scene], other));   // its data tables and reusable blocks (round 19B)
     },
   };
@@ -1609,6 +1558,18 @@
   /** "1:30" for the time fields. */
   function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
 
+  /** What an undo step takes back besides the slides: the attributes of #deck (talk versions, languages, recordings kept in the file, speakers' roles, footer, guides, fonts, text size, talk length …) ... */
+  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters'];
+  /** ... and the data blocks: [id, the text of a block that did not exist then, how its text goes back]. */
+  const UNDO_BLOCKS = [
+    ['deckAnimations', '', text => { editor.model.getElementById('deckAnimations').textContent = text; }],
+    ['deckTextStyles', '\n{}\n', text => editor.saveTextStyles(parseJsonOr(text, {}))],
+    ['deckTables', '\n{}\n', text => writeDataBlock('deckTables', text)],
+    ['deckBlocks', '\n{}\n', text => writeDataBlock('deckBlocks', text)],
+    ['deckCustomCss', '', text => editorCode.saveDeckCss(text)],
+    ['deckCustomJs', '', text => editorCode.saveDeckJs(text)],
+    ['deckAssets', '', text => { editor.model.getElementById('deckAssets').textContent = text; }],
+  ];
   const editor = {
     element: null,
     model: null,              // the document being edited
@@ -1765,18 +1726,8 @@
       return {
         children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
         title: this.model.title,
-        deckStyle: deckElement.getAttribute('style'),
-        routes: deckElement.getAttribute('data-routes'),   // the talk versions (editorRoutes)
-        languages: deckElement.getAttribute('data-languages'),   // the languages of the slides (editorLanguages, round 25A)
-        rehearsalAudio: deckElement.getAttribute('data-rehearsal-audio'),   // the rehearsal recordings kept in the file (rehearsalAudio, round 33B)
-        speakerRoles: deckElement.getAttribute('data-speaker-roles'),   // the speakers' roles for the broadcast overlay (editorCues, round 34B)
-        footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'), optionalChapters: deckElement.getAttribute('data-optional-chapters'),   // (section 7; your guides, section 19)
-        animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
-        textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
-        dataTables: this.model.getElementById('deckTables') ? this.model.getElementById('deckTables').textContent : null, dataBlocks: this.model.getElementById('deckBlocks') ? this.model.getElementById('deckBlocks').textContent : null,   // the data tables and reusable blocks (round 19B)
-        customCss: this.model.getElementById('deckCustomCss') ? this.model.getElementById('deckCustomCss').textContent : null,
-        customJs: this.model.getElementById('deckCustomJs') ? this.model.getElementById('deckCustomJs').textContent : null,
-        assets: this.model.getElementById('deckAssets') ? this.model.getElementById('deckAssets').textContent : '',
+        deckAttributes: UNDO_DECK_ATTRIBUTES.map(name => deckElement.getAttribute(name)),
+        blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
         selectedName: this.selected ? this.selected.getAttribute('data-name') : null,
         selectedPath: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null,   // the element selected at that moment
         // the theme of this browser (theme gallery): taken back by Undo only for a step that changed it (themeChange)
@@ -1787,28 +1738,17 @@
       this.modelStage().innerHTML = snapshot.children.join('');
       this.model.title = snapshot.title;
       const deckElement = this.model.getElementById('deck');
-      if (snapshot.deckStyle === null) deckElement.removeAttribute('style'); else deckElement.setAttribute('style', snapshot.deckStyle);
-      if (typeof snapshot.routes === 'string') deckElement.setAttribute('data-routes', snapshot.routes); else deckElement.removeAttribute('data-routes');   // the talk versions (editorRoutes)
-      if (typeof snapshot.languages === 'string') deckElement.setAttribute('data-languages', snapshot.languages); else deckElement.removeAttribute('data-languages');   // the languages of the slides (round 25A)
-      if (typeof snapshot.rehearsalAudio === 'string') deckElement.setAttribute('data-rehearsal-audio', snapshot.rehearsalAudio); else deckElement.removeAttribute('data-rehearsal-audio');   // the recordings kept in the file (round 33B)
-      if (typeof snapshot.speakerRoles === 'string') deckElement.setAttribute('data-speaker-roles', snapshot.speakerRoles); else deckElement.removeAttribute('data-speaker-roles');   // the speakers' roles (round 34B)
-      [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes], ['data-optional-chapters', snapshot.optionalChapters]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
+      UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);
         storage.write(CONFIG.storageKeys.colors, colors);
         colorSettings.apply();
       }
-      if (this.model.getElementById('deckAnimations')) this.model.getElementById('deckAnimations').textContent = snapshot.animations;
-      if (snapshot.textStyles !== null && snapshot.textStyles !== undefined) this.saveTextStyles(parseJsonOr(snapshot.textStyles, {}));
-      else if (this.model.getElementById('deckTextStyles')) this.model.getElementById('deckTextStyles').textContent = '\n{}\n';   // made after that step
-      [['deckTables', snapshot.dataTables], ['deckBlocks', snapshot.dataBlocks]].forEach(([id, value]) => { if (typeof value === 'string') writeDataBlock(id, value); else if (this.model.getElementById(id)) writeDataBlock(id, '\n{}\n'); });   // the data tables and reusable blocks (round 19B)
-      if (snapshot.customCss !== null && snapshot.customCss !== undefined) editorCode.saveDeckCss(snapshot.customCss);
-      else if (this.model.getElementById('deckCustomCss')) editorCode.saveDeckCss('');
-      if (snapshot.customJs !== null && snapshot.customJs !== undefined) editorCode.saveDeckJs(snapshot.customJs);
-      else if (this.model.getElementById('deckCustomJs')) editorCode.saveDeckJs('');
+      UNDO_BLOCKS.forEach(([id, empty, put], at) => {   // (a block made after that step goes back to empty)
+        if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
+      });
       editorCode.afterRestore();
-      if (this.model.getElementById('deckAssets')) this.model.getElementById('deckAssets').textContent = snapshot.assets;
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;
@@ -3286,6 +3226,31 @@
       update();
       scaleThumbnails(grid);
     },
+    /** The files (pictures, videos, sounds) and animations that `scenes` use, taken from another document (its { path: data URL } and { name: definition })
+        into this one: a missing one is added, one that is taken here by something else gets a new name (img/a.png → img/a-2.png, wow → wow-2). */
+    takeFilesAlong(scenes, foreignAssets, foreignAnimations) {
+      const assets = this.modelAssets(), definitions = this.animations();
+      let assetsChanged = false, animationsChanged = false;
+      scenes.forEach(scene => {
+        assetRefsOf(scene).forEach(({ name: path, attribute, element: node }) => {
+          if (!hasOwn(foreignAssets, path) || assets[path] === foreignAssets[path]) return;
+          const name = hasOwn(assets, path) ? addAsset(assets, foreignAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
+          assets[name] = foreignAssets[path];
+          node.setAttribute(attribute, name);
+          assetsChanged = true;
+        });
+        [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => {
+          const name = node.getAttribute('data-animation');
+          if (!name || !hasOwn(foreignAnimations, name)) return;
+          let target = name;
+          for (let n = 2; hasOwn(definitions, target) && JSON.stringify(definitions[target]) !== JSON.stringify(foreignAnimations[name]); n++) target = name + '-' + n;
+          if (!hasOwn(definitions, target)) { definitions[target] = foreignAnimations[name]; animationsChanged = true; }
+          node.setAttribute('data-animation', target);
+        });
+      });
+      if (assetsChanged) writeAssetsOf(this.model, assets);
+      if (animationsChanged) this.saveAnimations(definitions);
+    },
     /** The chosen slides of another file, after this slide, in their order: their files (pictures, videos, sounds) and
         animations come along; a name that is taken here by another file or animation gets a new one. */
     insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument) {
@@ -3293,36 +3258,18 @@
       let first = null;
       this.nextLabel = ui('editor.historyImport', { count: picked.length });
       this.edit(() => {
-        const assets = this.modelAssets(), definitions = this.animations();
-        let after = this.selected, assetsChanged = false, animationsChanged = false;
+        let after = this.selected;
         const names = new Map(), inserted = [];   // the other file's slide names -> their names here (a taken name changes)
         picked.forEach(source => {
           const scene = this.insertSlide(source, after);
           names.set(source.getAttribute('data-name'), scene.getAttribute('data-name'));
           inserted.push(scene);
-          assetRefsOf(scene).forEach(({ name: path, attribute, element: node }) => {
-            if (!hasOwn(foreignAssets, path) || assets[path] === foreignAssets[path]) return;
-            const name = hasOwn(assets, path) ? addAsset(assets, foreignAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
-            assets[name] = foreignAssets[path];
-            node.setAttribute(attribute, name);
-            assetsChanged = true;
-          });
-          [scene].concat(Array.from(scene.querySelectorAll('[data-animation]'))).forEach(node => {
-            const name = node.getAttribute('data-animation');
-            if (!name || !hasOwn(foreignAnimations, name)) return;
-            const definition = foreignAnimations[name];
-            let target = name;
-            for (let n = 2; hasOwn(definitions, target) && JSON.stringify(definitions[target]) !== JSON.stringify(definition); n++) target = name + '-' + n;
-            if (!hasOwn(definitions, target)) { definitions[target] = definition; animationsChanged = true; }
-            node.setAttribute('data-animation', target);
-          });
           first = first || scene;
           after = scene;
         });
+        this.takeFilesAlong(inserted, foreignAssets, foreignAnimations);
         // links between them (an agenda, a button to a slide) follow the new names; to a slide that did not come: gone
         remapSlideRefs(inserted, target => names.get(target) || '');
-        if (assetsChanged) writeAssetsOf(this.model, assets);
-        if (animationsChanged) this.saveAnimations(definitions);
         runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
       }, { render: false });
@@ -5198,23 +5145,17 @@
         const notes = Array.from((scene.querySelector('.speaker-notes') || { children: [] }).children).map(part => {
           const text = part.textContent.replace(/\s+/g, ' ').trim();
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
-          return text ? (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) : '';
-        }).filter(Boolean);
-        return { number: at + 1, title: slideTitle(scene), speaker, clicks, cues: productionCues.of(scene), notes, seconds, done };
+          return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) + '</p>' : '';
+        }).join('');
+        return { number: at + 1, title: slideTitle(scene), speaker, clicks, cues: productionCues.of(scene), notes, seconds, by: formatMinutesSeconds(done) };
       });
-      const withSpeakers = rows.some(row => row.speaker);
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + this.timeText(now)];
-      const body = rows.map(row => '<tr><td class="n">' + row.number + '</td><td class="t">' + escapeHtml(row.title) + '</td>' + (withSpeakers ? '<td>' + escapeHtml(row.speaker) + '</td>' : '') +
-        '<td>' + (row.clicks.length ? '<ol>' + row.clicks.map(cue => '<li>' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>') + productionCues.sheetHtml(row.cues) + '</td>' +
-        '<td>' + (row.notes.length ? row.notes.map(text => '<p>' + text + '</p>').join('') : '<span class="none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
-        '<td class="time"><b>' + formatMinutesSeconds(row.seconds) + '</b><br>' + escapeHtml(ui('cuesheet.by', { time: formatMinutesSeconds(row.done) })) + '</td></tr>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 20px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader p { margin: 0 0 10px; color: #444; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; text-align: left; }\nth { background: #eee; }\ntr { break-inside: avoid; }\n' +
-        'td.n { width: 2.2em; text-align: right; font-weight: 700; }\ntd.t { font-weight: 700; width: 11em; }\ntd.time { white-space: nowrap; width: 5.5em; }\nol { margin: 0; padding-left: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.none { color: #777; }\n</style>\n</head>\n<body>\n' +
-        '<header><h1>' + escapeHtml(DEFAULT_TITLE) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n<table>\n<thead><tr><th>#</th><th>' + escapeHtml(ui('cuesheet.slide')) + '</th>' + (withSpeakers ? '<th>' + escapeHtml(ui('cuesheet.speaker')) + '</th>' : '') +
-        '<th>' + escapeHtml(ui('cuesheet.clicks')) + '</th><th>' + escapeHtml(ui('cuesheet.notes')) + '</th><th>' + escapeHtml(ui('cuesheet.time')) + '</th></tr></thead>\n<tbody>\n' + body + '\n</tbody>\n</table>\n' +
+        'td.cue-number { width: 2.2em; text-align: right; font-weight: 700; }\ntd.cue-title { font-weight: 700; width: 11em; }\ntd.cue-time { white-space: nowrap; width: 5.5em; }\n.cue-time span { display: block; }\nol { margin: 0; padding: 0; list-style: none; }\n.cue-clicks li b { display: inline-block; min-width: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.cue-none { color: #777; }\n</style>\n</head>\n<body>\n' +
+        '<header><h1>' + escapeHtml(DEFAULT_TITLE) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
         (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
     },
 
@@ -7464,7 +7405,6 @@
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
      kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy. */
   const editorNarration = {
-    TYPES: ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'],   // what a recording may be made as, best first
     ALLOWED: { 'audio/webm': 'audio/webm', 'audio/ogg': 'audio/ogg', 'audio/mp4': 'audio/mp4', 'audio/mpeg': 'audio/mpeg', 'audio/mp3': 'audio/mpeg', 'audio/wav': 'audio/wav', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav', 'audio/x-m4a': 'audio/x-m4a', 'audio/aac': 'audio/aac' },
     state: 'idle',        // 'idle' or 'recording'
     box: null,            // the window's content while it is open
@@ -7580,22 +7520,21 @@
       this.state = 'idle';
       this.chunks = [];
       this.steps = [];
-      if (recorder) { recorder.discarded = true; if (recorder.state !== 'inactive') { try { recorder.stop(); } catch (error) { /* already stopped */ } } }
-      if (stream) stream.getTracks().forEach(track => track.stop());
+      if (recorder) { recorder.discarded = true; stopRecorder(recorder); }
+      releaseMicrophone(stream);
     },
 
     /* ---- Recording ---- */
     /** Starts recording: the browser asks for the microphone now, not before. */
     async record() {
       if (this.state !== 'idle' || !this.sceneNow()) return;
-      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof MediaRecorder !== 'function') { showToast(ui('editor.narrationNoRecorder')); return; }
+      if (!canRecordSound()) { showToast(ui('editor.narrationNoRecorder')); return; }
       this.stopPlayer();
-      let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (error) { showToast(ui('editor.narrationNoMic')); return; }
-      if (!this.box || !this.box.isConnected || this.state !== 'idle') { stream.getTracks().forEach(track => track.stop()); return; }   // (the window closed while the browser asked)
-      const type = this.TYPES.find(candidate => MediaRecorder.isTypeSupported(candidate)) || '';
-      let recorder;
-      try { recorder = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream); } catch (error) { stream.getTracks().forEach(track => track.stop()); showToast(ui('editor.narrationNoRecorder')); return; }
+      const stream = await askMicrophone();
+      if (!stream) { showToast(ui('editor.narrationNoMic')); return; }
+      if (!this.box || !this.box.isConnected || this.state !== 'idle') { releaseMicrophone(stream); return; }   // (the window closed while the browser asked)
+      const recorder = makeRecorder(stream);
+      if (!recorder) { showToast(ui('editor.narrationNoRecorder')); return; }
       this.stream = stream;
       this.recorder = recorder;
       this.chunks = [];
@@ -7633,12 +7572,12 @@
       clearInterval(this.timer);
       document.removeEventListener('keydown', this.keyHandler, true);
       this.keyHandler = null;
-      if (this.recorder.state !== 'inactive') this.recorder.stop();
+      stopRecorder(this.recorder);
       this.draw();
     },
     /** The recorder finished: the sound goes into the slide as one undo step. */
     async recorded(recorder) {
-      if (this.stream) this.stream.getTracks().forEach(track => track.stop());   // (the microphone is free again)
+      releaseMicrophone(this.stream);   // (the microphone is free again)
       this.stream = null;
       this.recorder = null;
       if (recorder.discarded) return;   // (thrown away: the window was replaced or closed without keeping it)

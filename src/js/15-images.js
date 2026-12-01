@@ -128,14 +128,7 @@
     /** Opens the browser database once (per deck id, like the other settings). */
     openDatabase() {
       if (this.database) return this.database;
-      this.database = new Promise((resolve, reject) => {
-        try {
-          const request = indexedDB.open(DECK_ID + '-deck-images', 1);
-          request.onupgradeneeded = () => request.result.createObjectStore('images');
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        } catch (error) { reject(error); }
-      });
+      this.database = openIdb('deck-images', 1, { images: undefined });
       this.database.catch(() => {});   // blocked storage: swaps then last until the page closes
       return this.database;
     },
@@ -147,13 +140,7 @@
       const work = (async () => {
         try {
           const database = await this.openDatabase();
-          return await new Promise((resolve, reject) => {
-            const transaction = database.transaction('images', mode);
-            const request = action(transaction.objectStore('images'));
-            transaction.oncomplete = () => resolve(request && request.result);
-            transaction.onerror = () => reject(transaction.error);
-            transaction.onabort = () => reject(transaction.error);   // e.g. the disk is full
-          });
+          return await idbRun(database, 'images', mode, action);
         } catch (error) {
           return failed;
         }

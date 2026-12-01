@@ -139,6 +139,51 @@
     try { return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
   }
 
+  /** Opens this deck's browser database `<deck id>-<name>` with object stores { store name: options }. Rejects where the browser has none or blocks it. */
+  function openIdb(name, version, stores) {
+    return new Promise((resolve, reject) => {
+      try {
+        const request = indexedDB.open(DECK_ID + '-' + name, version);
+        request.onupgradeneeded = () => Object.entries(stores).forEach(([store, options]) => {
+          if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store, options);
+        });
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = request.onblocked = () => reject(request.error || new Error('blocked'));
+      } catch (error) { reject(error); }
+    });
+  }
+  /** One transaction on the store(s) `storeNames`: `work(store, …)` makes a request; resolves with its result when the transaction is complete, rejects on any error (a full disk too). */
+  function idbRun(database, storeNames, mode, work) {
+    return new Promise((resolve, reject) => {
+      try {
+        const names = [].concat(storeNames), transaction = database.transaction(names, mode);
+        const request = work(...names.map(name => transaction.objectStore(name)));
+        transaction.oncomplete = () => resolve(request && request.result);
+        transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('aborted'));
+      } catch (error) { reject(error); }
+    });
+  }
+
+  /* ---- The microphone and the sound recorder (rehearsal voice and narration share them) ---- */
+  /** Whether this browser can record sound. */
+  function canRecordSound() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined'; }
+  /** Asks for the microphone: the stream, or null when it is refused. */
+  async function askMicrophone() {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (error) { return null; }
+  }
+  /** Frees the microphone. */
+  function releaseMicrophone(stream) { if (stream) stream.getTracks().forEach(track => track.stop()); }
+  /** A recorder for the stream in the best format this browser has (webm, ogg, mp4); null, with the microphone freed, when it cannot make one. */
+  function makeRecorder(stream) {
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find(name => MediaRecorder.isTypeSupported(name));
+    try { return new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (error) { releaseMicrophone(stream); return null; }
+  }
+  /** Stops a recorder (one that has stopped already is left alone). */
+  function stopRecorder(recorder) {
+    if (recorder.state === 'inactive') return;
+    try { recorder.stop(); } catch (error) { /* it had stopped */ }
+  }
+
   /** Text made safe to put inside innerHTML. */
   function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
