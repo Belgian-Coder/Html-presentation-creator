@@ -96,9 +96,9 @@ Texts, numbers and images may change. Never rename them. The editor locks their 
 
 `<template id="slideTemplates">` is inside `#deck` after `#stage`, within EDITOR-ONLY marks, and never shown. Each template
 is a `section.scene` with `data-name="template-..."` and `data-title="Template: ..."`, after `<!-- TEMPLATE · ... -->`.
-70 templates; `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
+74 templates; `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
 special; none or `mine` = saved by the user) picks the tab in + Slide; `data-keywords` (a few task words, "trend timeline")
-helps its search box find it. 50 of them use an effect (`.fx-<name>`, section 7.8).
+helps its search box find it. 54 of them use an effect (`.fx-<name>`, section 7.8).
 
 Inserted as a slide, a template loses `data-category` and `data-keywords` and gets a unique `data-name` (prefix removed; `-2`, `-3` if taken), `data-title` without
 `Template: `, no `id`s, empty notes, `data-goto="template-..."` re-pointed to the following slides (or removed),
@@ -204,6 +204,7 @@ Components with their own script, e.g. `.fx-gauge`, `.fx-wheel`, `.fx-chat`. CSS
   child parts with `data-fx-runtime`; neither is ever saved (the editor strips them).
 - Change content by editing the template's texts, list items or `data-*` attributes (the slide's notes say which).
 - Clicks come from `data-reveal-step` on parts or on empty markers, like any slide. Some effects add markers at run time.
+- Data layouts: `.fx-waterfall` (`ol > li` = `b` label, `span` signed number, `em` explanation; first = start, last without a sign = total; clicks on the `li`s), `.fx-multiples` (`ul > li` = `b` name + `span` numbers per period; `ol > li` = the periods, one click each; `data-kind="bar"`), `.fx-sankey` (`data-flows="A > B: 40; B > C: 25"` with `data-edit-attr`; one empty `span[data-reveal-step]` per source), `.fx-decision` (nested `ul > li > span.node`; `data-chosen` on the taken branch; an empty `span[data-reveal-step]` in the question's `li` is the click that picks it; `data-goto` on an outcome node links a slide).
 - `adjust`: a number the presenter changes on the slide (− value +); not saved, sent to the other window as `fx-value`.
 - `canvasDrawing: true`: the editor's canvas shows the effect's finished drawing (never saved). `settled(el)`: false while
   it still plays; `window.__deckSettled()` (the whole shown slide) is what `render_check.mjs` waits for before its picture.

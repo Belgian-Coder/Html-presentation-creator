@@ -2510,6 +2510,139 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-donut.fx-first .fx-donut-seg { stroke-dasharray: 0 100; }
 .fx-scratch.fx-first .scratch-text { visibility: hidden; }   /* (the foil is a canvas, which a picture leaves out: a CSS foil of the same colours covers the answer) */
 .fx-scratch.fx-first::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, #b4bac4, #eef0f3 17%, #9fa6b1 33%, #e6e9ed 50%, #a8afba 67%, #f3f4f6 83%, #9aa1ac); }
+/* ---- fx-waterfall: start value, signed changes (teal up, rose down) and a total; a bar and a one-line explanation per click ---- */
+.fx-waterfall { position: relative; width: 1280px; display: grid; gap: 14px; padding-bottom: 88px; }
+.fx-waterfall .fx-waterfall-plot { grid-row: 1; position: relative; height: 340px; }
+.fx-waterfall ol { grid-row: 2; display: flex; list-style: none; margin: 0; padding: 0; }
+.fx-waterfall li { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; justify-items: center; text-align: center; align-content: start; }
+.fx-waterfall li b { font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.15; color: var(--color-text-muted); }
+.fx-waterfall li span { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fx-waterfall li em { position: absolute; left: 0; right: 0; bottom: 0; display: none; font-style: normal; text-align: center; font-size: 1.9rem; line-height: 1.3; text-wrap: balance; }
+.fx-waterfall li:last-child em { display: block; }
+.fx-waterfall .bar { position: absolute; left: var(--x); top: var(--t); height: var(--h); min-height: 5px; width: min(var(--w), 132px); translate: -50% 0; box-sizing: border-box;
+  border-radius: calc(8px * var(--radius-scale)); background: var(--color-accent); --glow: var(--color-accent); transform-origin: 50% 100%; }
+.fx-waterfall .bar { z-index: 1; }
+.fx-waterfall .bar.up { background: var(--color-teal); --glow: var(--color-teal); }
+.fx-waterfall .bar.down { background: var(--color-rose); --glow: var(--color-rose); transform-origin: 50% 0; }
+.fx-waterfall .link { position: absolute; left: var(--x); top: var(--y); width: var(--w2); height: 0; border-top: 2px dashed color-mix(in srgb, var(--color-text-muted) 70%, transparent); transform-origin: 0 50%; }
+.fx-waterfall .zero { position: absolute; left: 0; right: 0; top: var(--y); height: 0; border-top: 2px solid var(--color-line); }
+/* live: nothing stands until its click; the newest bar grows from its base and glows, its explanation fades in */
+.fx-waterfall.fx-live .bar { transform: scaleY(0); opacity: 0; transition: transform .8s var(--ease-out), opacity .2s var(--ease-out), box-shadow .6s var(--ease-out); }
+.fx-waterfall.fx-live .bar.is-on { transform: none; opacity: 1; }
+.fx-waterfall.fx-live .bar.is-now { box-shadow: 0 0 34px color-mix(in srgb, var(--glow) 55%, transparent); }
+.fx-waterfall.fx-live .link { transform: scaleX(0); transition: transform .5s var(--ease-out) .3s; }
+.fx-waterfall.fx-live .link.is-on { transform: none; }
+.scene .fx-waterfall.fx-live li[data-reveal-step] { transform: none; transition: opacity .4s var(--ease-out) .25s; }
+.fx-waterfall.fx-live li em { display: block; opacity: 0; transform: translateY(10px); transition: opacity .4s var(--ease-out), transform .5s var(--ease-out); }
+.fx-waterfall.fx-live li.is-now em { opacity: 1; transform: none; transition-delay: .35s; }
+.fx-waterfall.fx-live li.is-now b { color: var(--color-text); }
+.fx-waterfall.is-instant :is(.bar, .link, li, em) { transition: none !important; }
+.still-slide .fx-waterfall.fx-first li[data-reveal-step] { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-waterfall :is(.bar, .link, li, em) { transition: none !important; } }
+
+/* ---- fx-multiples: 4 to 6 small line or bar charts on one shared scale; each click lights up one period in all of them ---- */
+.fx-multiples { width: 1280px; display: grid; gap: 16px; }
+.fx-multiples > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; }
+.fx-multiples > ul:has(> li:nth-child(4):last-child), .fx-multiples > ul:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fx-multiples > ul > li { min-width: 0; display: grid; gap: 4px; padding: 12px 20px 8px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
+.fx-multiples > ul > li b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1.15; }
+.fx-multiples > ul > li span { font-family: var(--font-mono); font-size: 1.15rem; color: var(--color-text-muted); }
+.fx-multiples .fx-mul-plot { position: relative; height: 100px; margin: 22px 0 6px 46px; }
+.fx-multiples .fx-mul-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fx-multiples .grid { stroke: var(--color-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.fx-multiples .line { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.fx-multiples .area { fill: color-mix(in srgb, var(--color-accent) 16%, transparent); stroke: none; }
+.fx-multiples .tick { position: absolute; left: -46px; width: 38px; text-align: right; font-style: normal; font-family: var(--font-mono); font-size: 1.05rem; line-height: 1; color: var(--color-text-muted); }
+.fx-multiples .tick.top { top: 0; transform: translateY(-50%); }
+.fx-multiples .tick.base { bottom: 0; transform: translateY(50%); }
+.fx-multiples .mbar { position: absolute; translate: -50% 0; background: var(--color-accent); border-radius: 4px 4px 0 0; transform-origin: 50% 100%; }
+.fx-multiples .mband { position: absolute; top: -8px; bottom: -4px; border-radius: 8px; background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.fx-multiples .mdot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--color-teal); box-shadow: 0 0 0 4px var(--color-surface); }
+.fx-multiples .mval { position: absolute; transform: translate(-50%, -150%); font-style: normal; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; white-space: nowrap; color: var(--color-text);
+  text-shadow: 0 0 6px var(--color-surface), 0 0 6px var(--color-surface), 0 0 3px var(--color-surface); }
+.fx-multiples > ol { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.fx-multiples > ol > li { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 20px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: background-color .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out); }
+.scene .fx-multiples > ol > li[data-reveal-step] { opacity: 1; transform: none; }   /* (the strip is the axis: always there; the click only lights one) */
+.fx-multiples > ol > li.is-now { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+/* a still copy and the canvas: finished charts, no period lit */
+.fx-multiples:not(.fx-live) :is(.mband, .mdot, .mval) { display: none; }
+/* live: the lines wipe in, the bars grow; a lit period shows its band, dots and values */
+.fx-multiples.fx-live:not(.is-drawing, .is-done) .curve { clip-path: inset(-20% 100% -20% 0); }
+.fx-multiples.fx-live.is-drawing .curve { animation: fx-mul-wipe 1.4s var(--ease-out) calc(var(--i, 0) * .12s) both; }
+.fx-multiples.fx-live:not(.is-drawing, .is-done) .mbar { transform: scaleY(0); }
+.fx-multiples.fx-live.is-drawing .mbar { animation: fx-mul-grow .7s var(--ease-out) calc(var(--i, 0) * .1s + var(--j, 0) * .06s) both; }
+.fx-multiples.fx-live :is(.mband, .mdot, .mval) { opacity: 0; transition: opacity .3s var(--ease-out), transform .45s var(--ease-pop); }
+.fx-multiples.fx-live .mdot { scale: .3; transition: opacity .3s var(--ease-out), scale .45s var(--ease-pop); }
+.fx-multiples.fx-live :is(.mband, .mdot, .mval).is-on { opacity: 1; }
+.fx-multiples.fx-live .mdot.is-on { scale: 1; }
+.fx-multiples.fx-live .mbar.is-on { background: var(--color-teal); }
+.fx-multiples.is-instant :is(.mband, .mdot, .mval, .mbar, .curve) { transition: none !important; animation: none !important; }
+.fx-multiples.is-instant.fx-live .mbar { transform: none; }
+@keyframes fx-mul-wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes fx-mul-grow { from { transform: scaleY(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-multiples :is(.mband, .mdot, .mval, .mbar, .curve) { transition: none !important; animation: none !important; } }
+
+/* ---- fx-sankey: proportional bands from sources through stages to outcomes; a click traces one source's share to the end ---- */
+.fx-sankey { position: relative; width: 1280px; }
+.fx-sankey .fx-sankey-heads { display: flex; justify-content: space-between; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
+.fx-sankey svg { display: block; width: 1280px; overflow: visible; }
+.fx-sankey .c0 { --c: var(--color-accent); } .fx-sankey .c1 { --c: var(--color-teal); } .fx-sankey .c2 { --c: var(--color-rose); }
+.fx-sankey .c3 { --c: var(--color-violet); } .fx-sankey .c4 { --c: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
+.fx-sankey .band { fill: var(--c); opacity: .3; transition: opacity .5s var(--ease-out); }
+.fx-sankey .nd { fill: var(--c); transition: opacity .5s var(--ease-out); }
+.fx-sankey .trace { fill: var(--c); opacity: 0; }
+.fx-sankey .lab { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }
+.fx-sankey .lab .v { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; }
+.fx-sankey .lab.halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }
+.fx-sankey .lab .amt { display: none; fill: var(--color-text); font-family: var(--font-mono); font-size: 20px; font-weight: 800; }
+.fx-sankey .lab .amt.is-on { display: inline; }
+.fx-sankey.fx-live:not(.is-drawing, .is-done) .bands { clip-path: inset(0 100% 0 0); }
+.fx-sankey.fx-live.is-drawing .bands { animation: fx-sankey-wipe 1.8s var(--ease-out) .1s both; }
+.fx-sankey.fx-live .trace { clip-path: inset(0 100% 0 0); transition: opacity .3s var(--ease-out), clip-path 0s linear .3s; }
+.fx-sankey.fx-live .trace.is-on { opacity: .9; clip-path: inset(0); transition: opacity .3s var(--ease-out), clip-path .9s var(--ease-out) calc(var(--hop, 0) * .55s); }
+.fx-sankey.is-tracing .band { opacity: .08; }
+.fx-sankey.is-tracing .nd:not(.is-hit) { opacity: .3; }
+.fx-sankey.is-instant :is(.band, .nd, .trace) { transition: none !important; }
+.fx-sankey.is-instant .bands { animation: none !important; }
+@keyframes fx-sankey-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.still-slide .fx-sankey.fx-first .trace { clip-path: inset(0 100% 0 0) !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-sankey :is(.band, .nd, .trace) { transition: none !important; } html:not(.force-motion) .fx-sankey .bands { animation: none !important; } }
+
+/* ---- fx-decision: a question, its alternatives one per click, the chosen branch opens; a breadcrumb shows the path ---- */
+.fx-decision { width: 1280px; }
+.fx-decision .fx-decision-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 30px; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 1.35rem; color: var(--color-text-muted); }
+.fx-decision .fx-decision-path li { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-decision .fx-decision-path li + li::before { content: "›"; margin-right: 10px; color: var(--color-line); font-size: 1.6rem; }
+.fx-decision .fx-decision-path li.is-last, .fx-decision:not(.fx-live) .fx-decision-path li:last-child { color: var(--color-text); font-weight: 700; }
+.fx-decision-tree, .fx-decision-tree ul { list-style: none; margin: 0; padding: 0; }
+.fx-decision-tree li { position: relative; display: flex; align-items: center; }
+.fx-decision-tree ul { position: relative; display: flex; flex-direction: column; margin-left: 64px; }
+.fx-decision-tree ul > li { padding: 10px 0; }
+.fx-decision-tree ul::before { content: ""; position: absolute; left: -64px; top: 50%; width: 32px; border-top: 2px solid var(--color-line); transition: opacity .3s var(--ease-out); }
+.fx-decision-tree ul > li::before { content: ""; position: absolute; left: -32px; top: 50%; width: 32px; border-top: 2px solid var(--color-line); }
+.fx-decision-tree ul > li::after { content: ""; position: absolute; left: -32px; top: 0; bottom: 0; border-left: 2px solid var(--color-line); }
+.fx-decision-tree ul > li:first-child::after { top: 50%; }
+.fx-decision-tree ul > li:last-child::after { bottom: 50%; }
+.fx-decision-tree ul > li:only-child::after { display: none; }
+.fx-decision-tree .node { box-sizing: border-box; padding: 18px 26px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface);
+  font-size: 1.8rem; font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
+.fx-decision-tree > li > .node { width: 340px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; font-size: 2.1rem; }
+.fx-decision-tree > li > ul > li > .node { width: 300px; }
+.fx-decision-tree > li > ul > li > ul > li > .node { width: 420px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
+.fx-decision-tree > li > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
+.fx-decision-tree .node[data-goto] { cursor: pointer; }
+/* the chosen branch: lit, and its lines too; the others step back (also in a still copy: all branches stay readable) */
+.fx-decision-tree li.is-chosen > .node, .fx-decision:not(.fx-live) li[data-chosen] > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
+.fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before { border-color: var(--color-accent); }
+.fx-decision-tree li.is-passed > :is(.node, ul), .fx-decision:not(.fx-live) ul:has(> li[data-chosen]) > li:not([data-chosen]) > :is(.node, ul) { opacity: .5; }
+.fx-decision.fx-live .fx-decision-tree ul:has(> li[data-chosen]) > li:not([data-chosen]) > ul { visibility: hidden; }   /* (what an alternative that was not taken leads to never shows while presenting) */
+.fx-decision.fx-live ul:not(:has(> li.is-revealed))::before { opacity: 0; }
+.scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step] { transform: translateX(-24px); transition: opacity .4s var(--ease-out), transform .6s var(--ease-out); }
+.scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
+.fx-decision.is-instant * { transition: none !important; }
+.still-slide .fx-decision.fx-first li[data-reveal-step] { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-decision * { transition: none !important; } }
 /* ==== EFFECTS CSS END ==== */
 
 /* ===========================================================================
@@ -6601,6 +6734,106 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </aside>
     </section>
 
+    <!-- TEMPLATE · waterfall chart: one list item per bar. First the start value, then each change (its sign is the number's sign: +35, −18), last the total. Each click adds one bar; the <em> is its short explanation -->
+    <section class="scene" data-name="template-waterfall" data-category="numbers" data-keywords="waterfall bridge walk revenue profit change contribution variance" data-title="Template: waterfall chart" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Revenue bridge</div>
+        <h2 class="reveal" style="--order:1">From 120 to <span class="highlight">150</span>, step by step</h2>
+        <div class="fx-waterfall reveal" style="--order:2">
+          <ol>
+            <li><b>Start</b><span>120</span><em>Last year's revenue, in thousands.</em></li>
+            <li data-reveal-step="1"><b>New customers</b><span>+35</span><em>The new pricing page brought 35 more.</em></li>
+            <li data-reveal-step="2"><b>Upsell</b><span>+22</span><em>Existing customers moved to bigger plans.</em></li>
+            <li data-reveal-step="3"><b>Churn</b><span>−18</span><em>Eighteen left, most of them in the first month.</em></li>
+            <li data-reveal-step="4"><b>Discounts</b><span>−9</span><em>The spring offer cost nine.</em></li>
+            <li data-reveal-step="5"><b>Total</b><span>150</span><em>A net gain of 30, and a quarter to build on.</em></li>
+          </ol>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Click once per bar: it grows, glows and its explanation appears below. The last click shows the total.</p>
+        <p>To change it: type over the names and numbers (a + or − sign sets the direction), or use the Bars field in the Element tab (one line per bar: "+ Name: 35 | explanation"). The last line is the total.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · small multiples: one list item per panel (name, then one number per period, separated by commas); the periods list below is the shared axis, one click each. data-kind="bar" draws bars -->
+    <section class="scene" data-name="template-small-multiples" data-category="numbers" data-keywords="small multiples panels regions scenarios trends compare charts grid" data-title="Template: small multiples" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Regions</div>
+        <h2 class="reveal" style="--order:1">Six regions, <span class="highlight">one scale</span></h2>
+        <div class="fx-multiples reveal" style="--order:2" data-kind="line">
+          <ul>
+            <li><b>North</b><span>12, 18, 26, 31, 38, 44</span></li>
+            <li><b>South</b><span>20, 22, 21, 27, 30, 29</span></li>
+            <li><b>East</b><span>8, 11, 15, 14, 21, 33</span></li>
+            <li><b>West</b><span>30, 28, 31, 35, 34, 40</span></li>
+            <li><b>Online</b><span>5, 9, 17, 24, 36, 50</span></li>
+            <li><b>Stores</b><span>26, 24, 23, 21, 22, 20</span></li>
+          </ul>
+          <ol>
+            <li data-reveal-step="1">Jan</li>
+            <li data-reveal-step="2">Feb</li>
+            <li data-reveal-step="3">Mar</li>
+            <li data-reveal-step="4">Apr</li>
+            <li data-reveal-step="5">May</li>
+            <li data-reveal-step="6">Jun</li>
+          </ol>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Every panel uses the same scale, so you can compare them at a glance. Each click lights up the same month in all panels.</p>
+        <p>To change it: type over the names and numbers (one number per month), or use the Panels, Periods and Chart type fields in the Element tab.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · sankey flow: data-flows lists the bands "from > to: amount" (separated by ;). Sources are the names nothing flows into, outcomes the names that flow nowhere; keep what flows into a stage equal to what flows out. One empty click item per source -->
+    <section class="scene" data-name="template-sankey" data-category="diagrams" data-keywords="sankey flow funnel channels sources stages outcomes path conversion" data-title="Template: sankey flow" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Where customers come from</div>
+        <h2 class="reveal" style="--order:1">From channel to <span class="highlight">customer</span></h2>
+        <div class="fx-sankey reveal" style="--order:2" data-flows="Search > Trial: 40; Search > Free plan: 25; Social > Trial: 15; Social > Free plan: 30; Partners > Trial: 20; Partners > Free plan: 5; Trial > Paying: 45; Trial > Lost: 30; Free plan > Paying: 12; Free plan > Still free: 30; Free plan > Lost: 18" data-edit-attr="data-flows">
+          <p class="fx-sankey-heads"><span>Channel</span><span>Stage</span><span>Result</span></p>
+          <span data-reveal-step="1"></span>
+          <span data-reveal-step="2"></span>
+          <span data-reveal-step="3"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>The bands are drawn to scale. Each click traces one channel: how much of it reaches each result, while all the totals stay visible.</p>
+        <p>To change it: edit the Flows field in the Element tab (one line per band: "Search > Trial: 40"), or the data-flows text in the Texts drawer. Keep one empty click item per source.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · decision tree: a question, its alternatives (one click each), then one click picks the one marked data-chosen and opens its outcome. A data-goto on an outcome links it to a slide. The editor shows every branch -->
+    <section class="scene" data-name="template-decision-tree" data-category="diagrams" data-keywords="decision tree choice options alternatives question branches decide path" data-title="Template: decision tree" data-estimate="50">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Decision</div>
+        <h2 class="reveal" style="--order:1">Which way, <span class="highlight">and why</span></h2>
+        <div class="fx-decision reveal" style="--order:2">
+          <ul class="fx-decision-tree">
+            <li><span class="node q">Where should we host it?</span>
+              <ul>
+                <li data-reveal-step="1"><span class="node">Our own servers</span>
+                  <ul><li><span class="node out">Full control, but we run everything</span></li></ul>
+                </li>
+                <li data-reveal-step="2" data-chosen><span class="node">Public cloud</span>
+                  <ul><li data-reveal-step="4"><span class="node out">Fast to start, we pay as we grow</span></li></ul>
+                </li>
+                <li data-reveal-step="3"><span class="node">Hybrid</span>
+                  <ul><li><span class="node out">The best of both, and the most to manage</span></li></ul>
+                </li>
+              </ul>
+              <span data-reveal-step="4"></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>One click per alternative, then one more: the chosen branch opens and the others step back. The breadcrumb above the tree shows the path.</p>
+        <p>To change it: type over the texts, or use the Question and Alternatives fields in the Element tab (mark the chosen one with *, add "| &gt; slide-name" to link its outcome to a slide).</p>
+      </aside>
+    </section>
+
     <!-- TEMPLATE · chat: one message per click; copy a message line (class "me" = right, "them" = left, next step number) to add one -->
     <section class="scene" data-name="template-chat" data-category="media" data-keywords="chat messages conversation" data-title="Template: Chat conversation" data-estimate="40">
       <div class="content">
@@ -8517,6 +8750,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "cue.fx.sankey": "traces the next source through the flow",
+  "cue.fx.decision": "opens the chosen branch",
+  "fx.set.waterfall": "Bars",
+  "fx.set.waterfallNote": "One per line: the start (Start: 120), then each change with its sign (+ New customers: 35, − Churn: 18), last the total (Total). Add | and a short line that shows with its click.",
+  "fx.hint.waterfall": "Each click adds one bar and its explanation; the last line is the total.",
+  "fx.set.panels": "Panels",
+  "fx.set.panelsNote": "One per line: name: one number per period (North: 12, 18, 26). All panels share one scale (2 to 6).",
+  "fx.set.periods": "Periods",
+  "fx.set.periodsNote": "One per line, one click each: it lights up this period in every panel.",
+  "fx.set.chartKind": "Chart type",
+  "fx.kind.line": "Lines",
+  "fx.kind.bar": "Bars",
+  "fx.hint.multiples": "Each click lights up the same period in all panels.",
+  "fx.set.flows": "Flows",
+  "fx.set.flowsNote": "One per line: from > to: amount (Search > Trial: 40). Sources are names nothing flows into; one click traces each. Keep what flows into a stage equal to what flows out.",
+  "fx.set.columns": "Column titles",
+  "fx.set.columnsNote": "One per line, from left to right.",
+  "fx.hint.sankey": "Each click traces one source through the flow; the totals stay visible.",
+  "fx.set.question": "Question",
+  "fx.set.branches": "Alternatives",
+  "fx.set.branchesNote": "One per line: alternative | what it leads to | > slide name (optional link). Start the chosen one with *. One click each, then one click opens the chosen branch (2 to 5).",
+  "fx.hint.decision": "One click per alternative, then one click picks the chosen one and opens it.",
   "editor.reviewUnplaced": "(could not place: its element is gone)",
   "editor.reviewUnplacedCount": "{count} could not be placed on an element: they are notes on the slide, marked as such.",
   "pictures.zipType": "Zip file",
@@ -18032,6 +18287,444 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fireworksStop(el);
     },
   });
+  /* ---- Four chart layouts (waterfall, small multiples, sankey, decision tree): shared helpers ----
+     Each one draws its run-time parts (data-fx-runtime) from the written list, in its end state (a still copy and the editor's
+     canvas show that); the live slide hides what a click shows and reveals it one click at a time (step). Nothing runs on a timer:
+     the motion is CSS, started by classes, so nothing is left to stop when the slide goes. */
+  /** The text of a node with its spaces tidied ('' for none). */
+  function chartText(node) { return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  /** A new SVG element with the attributes `attrs` and the text `text` (when given). */
+  function chartSvg(tag, attrs, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs || {}).forEach(name => node.setAttribute(name, attrs[name]));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  /** A new run-time HTML element (never saved, hidden from screen readers). */
+  function chartPart(tag, className, css) {
+    const part = document.createElement(tag);
+    if (className) part.className = className;
+    if (css) part.style.cssText = css;
+    part.setAttribute('data-fx-runtime', '');
+    part.setAttribute('aria-hidden', 'true');
+    return part;
+  }
+  /** A run-time style that reaches only this effect element (@scope without a prelude), added to `el`. */
+  function chartScopedStyle(el, rules) {
+    const style = document.createElement('style');
+    style.setAttribute('data-fx-runtime', '');
+    style.textContent = '@scope { ' + rules + ' }';
+    el.appendChild(style);
+  }
+  /** A number rounded up to a round figure (38 gives 40, 120 gives 150): the top of a shared axis. */
+  function chartNiceMax(value) {
+    if (!(value > 0)) return 1;
+    const power = Math.pow(10, Math.floor(Math.log10(value))), part = value / power;
+    return (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
+  }
+  /** A number as people write it, at most two decimals. */
+  function chartNumber(value) { return String(Math.round(value * 100) / 100); }
+  /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */
+  function chartInstant(el, info) { el.classList.toggle('is-instant', !!(info && (info.showEndState || info.reduced))); }
+
+  /* ---- fx-waterfall: start value, signed changes (green up, rose down), final total; one change and its explanation per click ---- */
+  /** The rows of a waterfall list: { item, kind: start | up | down | total, from, to, step } (the last line is the total unless it has a sign). */
+  function waterfallRows(el) {
+    const items = Array.from(el.querySelectorAll(':scope > ol > li'));
+    let running = 0;
+    return items.map((item, index) => {
+      const text = chartText(item.querySelector('span'));
+      const value = parseWrittenNumber(text).value;
+      let kind, from, to;
+      if (index === 0) { kind = 'start'; from = 0; to = value; running = value; }
+      else if (index === items.length - 1 && !/^[+−-]/.test(text)) { kind = 'total'; from = 0; to = running; }
+      else { kind = value < 0 ? 'down' : 'up'; from = running; running += value; to = running; }
+      return { item, kind, from, to, step: revealStepOf(item) };
+    });
+  }
+  effects.push({
+    name: 'waterfall',
+    selector: '.fx-waterfall',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
+    /** Draws the bars and the dashed links between them from the list (the end state), and colours the numbers. */
+    build(el) {
+      const rows = waterfallRows(el);
+      if (rows.length < 2) return;
+      let low = 0, high = 0;
+      rows.forEach(row => { low = Math.min(low, row.from, row.to); high = Math.max(high, row.from, row.to); });
+      if (high <= low) high = low + 1;
+      const room = (high - low) * 0.06;
+      high += room;
+      if (low < 0) low -= room;
+      const at = value => (high - value) / (high - low) * 100;   // per cent from the top of the plot
+      const plot = chartPart('div', 'fx-waterfall-plot');
+      if (low < 0) plot.appendChild(chartPart('i', 'zero', '--y:' + at(0).toFixed(2) + '%'));
+      rows.forEach((row, index) => {
+        const x = (index + 0.5) / rows.length * 100;
+        const top = at(Math.max(row.from, row.to)), bottom = at(Math.min(row.from, row.to));
+        const bar = chartPart('i', 'bar ' + (row.kind === 'start' || row.kind === 'total' ? 'end' : row.kind),
+          '--x:' + x.toFixed(2) + '%; --t:' + top.toFixed(2) + '%; --h:' + (bottom - top).toFixed(2) + '%; --w:' + (62 / rows.length).toFixed(2) + '%');
+        bar.setAttribute('data-i', index);
+        plot.appendChild(bar);
+        if (index > 0) {
+          const before = (index - 0.5) / rows.length * 100;
+          const link = chartPart('i', 'link', '--x:' + before.toFixed(2) + '%; --y:' + at(rows[index - 1].to).toFixed(2) + '%; --w2:' + (x - before).toFixed(2) + '%');
+          link.setAttribute('data-i', index);
+          plot.appendChild(link);
+        }
+      });
+      el.insertBefore(plot, el.firstChild);
+      chartScopedStyle(el, rows.map((row, index) => row.kind === 'up' || row.kind === 'down'
+        ? ':scope > ol > li:nth-child(' + (index + 1) + ') > span { color: color-mix(in srgb, var(--color-' + (row.kind === 'up' ? 'teal' : 'rose') + ') 72%, var(--color-text)); }' : '').join(' '));
+    },
+    /** The slide comes on screen: with Back or less motion nothing travels. */
+    enter(el, scene, info) { chartInstant(el, info); },
+    /** A click: the bars up to this step stand, the newest one glows and its explanation shows. */
+    step(el, step, scene, info) {
+      chartInstant(el, info);
+      const rows = waterfallRows(el);
+      const shown = rows.filter(row => row.step <= step);
+      const now = shown.length ? shown[shown.length - 1] : null;
+      rows.forEach((row, index) => {
+        const on = row.step <= step;
+        el.querySelectorAll('[data-i="' + index + '"]').forEach(part => {
+          part.classList.toggle('is-on', on);
+          if (part.classList.contains('bar')) part.classList.toggle('is-now', row === now);
+        });
+        row.item.classList.toggle('is-now', row === now);
+      });
+    },
+    /** A still copy before the first click (Save slides as pictures: At the start): only the start bar. */
+    first(el) {
+      el.classList.add('fx-live', 'fx-first');
+      this.step(el, 0, null, { showEndState: true, reduced: true });
+    },
+    /** The slide goes: back to the empty start. */
+    leave(el) {
+      el.classList.remove('is-instant');
+      el.querySelectorAll('.is-on, .is-now').forEach(part => part.classList.remove('is-on', 'is-now'));
+    },
+  });
+
+  /* ---- fx-multiples: small multiples (4 to 6 mini line or bar charts on one shared scale); each click lights up the same period in all ---- */
+  /** The panels of a small-multiples list: [{ title, tokens (the numbers as written), values }]. */
+  function multiplesPanels(el) {
+    return Array.from(el.querySelectorAll(':scope > ul > li')).map(item => {
+      const tokens = chartText(item.querySelector('span')).split(/\s*;\s*|\s*,\s+|\s+/).filter(token => /\d/.test(token));
+      return { item, title: chartText(item.querySelector('b')), tokens, values: tokens.map(token => parseWrittenNumber(token).value) };
+    });
+  }
+  effects.push({
+    name: 'multiples',
+    selector: '.fx-multiples',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
+    /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
+    build(el) {
+      const panels = multiplesPanels(el);
+      const periods = el.querySelectorAll(':scope > ol > li').length;
+      const count = Math.max(periods, ...panels.map(panel => panel.values.length));
+      if (!panels.length || count < 2) return;
+      const every = [].concat(...panels.map(panel => panel.values));
+      const low = Math.min(0, ...every), high = Math.max(low + 1, chartNiceMax(Math.max(...every, 1)));
+      const at = value => (high - value) / (high - low) * 100;   // per cent from the top, the same in every panel
+      const bars = el.getAttribute('data-kind') === 'bar';
+      panels.forEach((panel, panelIndex) => {
+        const plot = chartPart('div', 'fx-mul-plot', '--i:' + panelIndex);
+        const svg = chartSvg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' });
+        [0, 50, 100].forEach(y => svg.appendChild(chartSvg('line', { class: 'grid', x1: 0, x2: 100, y1: y, y2: y })));
+        const xs = panel.values.slice(0, count).map((value, index) => (index + 0.5) / count * 100);
+        if (!bars && panel.values.length > 1) {
+          const line = 'M' + xs.map((x, index) => x.toFixed(2) + ' ' + at(panel.values[index]).toFixed(2)).join(' L');
+          svg.appendChild(chartSvg('path', { class: 'area', d: line + ' L' + xs[xs.length - 1].toFixed(2) + ' ' + at(Math.max(0, low)).toFixed(2) + ' L' + xs[0].toFixed(2) + ' ' + at(Math.max(0, low)).toFixed(2) + ' Z' }));
+          svg.appendChild(chartSvg('path', { class: 'line', d: line }));
+        }
+        svg.classList.add('curve');
+        plot.appendChild(svg);
+        plot.appendChild(chartPart('i', 'tick top', ''));
+        plot.lastChild.textContent = chartNumber(high);
+        plot.appendChild(chartPart('i', 'tick base', ''));
+        plot.lastChild.textContent = chartNumber(low);
+        xs.forEach((x, index) => {
+          const y = at(panel.values[index]);
+          const band = chartPart('i', 'mband', 'left:' + (index / count * 100).toFixed(2) + '%; width:' + (100 / count).toFixed(2) + '%');
+          band.setAttribute('data-p', index);
+          plot.appendChild(band);
+          if (bars) {
+            const bar = chartPart('i', 'mbar', 'left:' + x.toFixed(2) + '%; width:' + Math.min(60 / count, 9).toFixed(2) + '%; top:' + Math.min(y, at(0)).toFixed(2) + '%; bottom:' + (100 - Math.max(y, at(0))).toFixed(2) + '%; --j:' + index);
+            bar.setAttribute('data-p', index);
+            plot.appendChild(bar);
+          } else {
+            const dot = chartPart('i', 'mdot', 'left:' + x.toFixed(2) + '%; top:' + y.toFixed(2) + '%');
+            dot.setAttribute('data-p', index);
+            plot.appendChild(dot);
+          }
+          const value = chartPart('i', 'mval', 'left:' + x.toFixed(2) + '%; top:' + y.toFixed(2) + '%');
+          value.textContent = panel.tokens[index];
+          value.setAttribute('data-p', index);
+          plot.appendChild(value);
+        });
+        panel.item.insertBefore(plot, panel.item.querySelector('span'));
+      });
+    },
+    /** The slide comes on screen: the lines wipe in and the bars grow (or stand finished with Back or less motion). */
+    enter(el, scene, info) {
+      chartInstant(el, info);
+      el.classList.remove('is-drawing', 'is-done');
+      void el.offsetWidth;
+      el.classList.add(info.showEndState || info.reduced ? 'is-done' : 'is-drawing');
+    },
+    /** A click: the period of that click is lit in every panel (its band, dot and value) and in the strip below. */
+    step(el, step, scene, info) {
+      chartInstant(el, info);
+      const periods = Array.from(el.querySelectorAll(':scope > ol > li'));
+      let now = -1;
+      periods.forEach((item, index) => { if (step > 0 && revealStepOf(item) <= step) now = index; });
+      periods.forEach((item, index) => item.classList.toggle('is-now', index === now));
+      el.querySelectorAll('[data-p]').forEach(part => part.classList.toggle('is-on', Number(part.getAttribute('data-p')) === now));
+    },
+    /** A still copy before the first click: the charts are drawn, no period is lit. */
+    first(el) {
+      el.classList.add('fx-live', 'fx-first');
+      this.enter(el, null, { showEndState: true, reduced: true });
+      this.step(el, 0, null, { showEndState: true, reduced: true });
+    },
+    /** The slide goes: back to the start. */
+    leave(el) {
+      el.classList.remove('is-drawing', 'is-done', 'is-instant');
+      el.querySelectorAll('.is-on, .is-now').forEach(part => part.classList.remove('is-on', 'is-now'));
+    },
+  });
+
+  /* ---- fx-sankey: proportional bands from sources through stages to outcomes; each click traces one source's share to the end ---- */
+  /** The flows of a sankey text: [{ from, to, value }]. Lines "A > B: 40" or "A > B > C: 40" (a chain), cut at ; or a line break. */
+  function sankeyFlows(text) {
+    const merged = new Map();
+    String(text || '').split(/[;\n]+/).forEach(line => {
+      const cut = line.lastIndexOf(':');
+      if (cut < 0) return;
+      const names = line.slice(0, cut).split(/\s*(?:->|→|>)\s*/).map(name => name.trim());
+      const value = parseWrittenNumber(line.slice(cut + 1)).value;
+      if (names.length < 2 || names.some(name => !name) || !(value > 0)) return;
+      for (let i = 0; i + 1 < names.length; i++) {
+        const key = names[i] + '\u0000' + names[i + 1];
+        if (merged.has(key)) merged.get(key).value += value; else merged.set(key, { from: names[i], to: names[i + 1], value });
+      }
+    });
+    return Array.from(merged.values());
+  }
+  /** The sources of a sankey (names that nothing flows into), in the order they are written. */
+  function sankeySources(flows) {
+    const targets = new Set(flows.map(flow => flow.to));
+    return Array.from(new Set(flows.map(flow => flow.from))).filter(name => !targets.has(name));
+  }
+  /** Places the nodes in columns and the bands between them: { nodes, links, columns } or null (fewer than two columns). */
+  function sankeyLayout(flows, width, height) {
+    const nodes = [], links = [], byName = new Map();
+    const nodeOf = name => {
+      if (!byName.has(name)) { const made = { name, out: [], in: [], depth: 0 }; byName.set(name, made); nodes.push(made); }
+      return byName.get(name);
+    };
+    flows.forEach(flow => {
+      const link = { a: nodeOf(flow.from), b: nodeOf(flow.to), value: flow.value };
+      link.a.out.push(link); link.b.in.push(link); links.push(link);
+    });
+    for (let pass = 0; pass < nodes.length; pass++) links.forEach(link => { if (link.b.depth < link.a.depth + 1) link.b.depth = Math.min(4, link.a.depth + 1); });
+    const maxDepth = Math.max(...nodes.map(node => node.depth));
+    if (maxDepth < 1) return null;
+    nodes.forEach(node => { if (!node.out.length) node.depth = maxDepth; });   // (outcomes line up on the right)
+    const columns = [];
+    for (let depth = 0; depth <= maxDepth; depth++) columns.push(nodes.filter(node => node.depth === depth));
+    nodes.forEach(node => {
+      node.total = Math.max(node.out.reduce((sum, link) => sum + link.value, 0), node.in.reduce((sum, link) => sum + link.value, 0));
+      node.row = columns[node.depth].indexOf(node);
+    });
+    const gap = 30, nodeWidth = 26, margin = 260;
+    const scale = Math.min(...columns.filter(column => column.length).map(column => (height - (column.length - 1) * gap) / column.reduce((sum, node) => sum + node.total, 0)));
+    columns.forEach((column, depth) => {
+      const used = column.reduce((sum, node) => sum + node.total * scale, 0) + (column.length - 1) * gap;
+      let y = (height - used) / 2;
+      column.forEach(node => {
+        node.x = margin + depth * (width - 2 * margin - nodeWidth) / maxDepth;
+        node.y = y; node.h = node.total * scale; node.w = nodeWidth;
+        y += node.h + gap;
+        node.outAt = 0; node.inAt = 0;
+      });
+    });
+    nodes.forEach(node => { node.out.sort((p, q) => p.b.row - q.b.row); node.in.sort((p, q) => p.a.row - q.a.row); });
+    nodes.forEach(node => node.out.forEach(link => { link.y0 = node.y + node.outAt; node.outAt += link.value * scale; }));
+    nodes.forEach(node => node.in.forEach(link => { link.y1 = node.y + node.inAt; node.inAt += link.value * scale; }));
+    links.forEach(link => { link.thick = link.value * scale; });
+    return { nodes, links, columns, scale };
+  }
+  /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
+  function sankeyRibbon(x0, y0, x1, y1, thick) {
+    const mid = (x0 + x1) / 2, n = value => value.toFixed(1);
+    return 'M' + n(x0) + ' ' + n(y0) + ' C' + n(mid) + ' ' + n(y0) + ' ' + n(mid) + ' ' + n(y1) + ' ' + n(x1) + ' ' + n(y1)
+      + ' L' + n(x1) + ' ' + n(y1 + thick) + ' C' + n(mid) + ' ' + n(y1 + thick) + ' ' + n(mid) + ' ' + n(y0 + thick) + ' ' + n(x0) + ' ' + n(y0 + thick) + ' Z';
+  }
+  effects.push({
+    name: 'sankey',
+    selector: '.fx-sankey',
+    cue: 'cue.fx.sankey',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
+    /** Draws the bands, the nodes and their labels from data-flows, and one traced ribbon per source and band (hidden until its click). */
+    build(el) {
+      const flows = sankeyFlows(el.getAttribute('data-flows'));
+      const width = 1280, height = 440;
+      const layout = flows.length ? sankeyLayout(flows, width, height) : null;
+      if (!layout) return;
+      const { nodes, links, columns, scale } = layout;
+      const sources = columns[0];
+      const colourOf = node => 'c' + (node.row % 5);
+      const svg = chartSvg('svg', { viewBox: '0 0 ' + width + ' ' + (height + 6), width, height: height + 6, class: 'fx-sankey-plot' });
+      svg.setAttribute('data-fx-runtime', '');
+      svg.setAttribute('aria-hidden', 'true');
+      const bandLayer = chartSvg('g', { class: 'bands' }), traceLayer = chartSvg('g', { class: 'traces' });
+      // how much of every band belongs to each source: a band out of a stage is shared in proportion to what came in
+      const share = sources.map(source => {
+        const amounts = new Map();
+        links.slice().sort((p, q) => p.a.depth - q.a.depth).forEach(link => {
+          if (link.a === source) { amounts.set(link, link.value); return; }
+          const total = link.a.in.reduce((sum, incoming) => sum + incoming.value, 0);
+          const came = link.a.in.reduce((sum, incoming) => sum + (amounts.get(incoming) || 0), 0);
+          amounts.set(link, total > 0 ? link.value * came / total : 0);
+        });
+        return amounts;
+      });
+      links.forEach(link => {
+        const x0 = link.a.x + link.a.w, x1 = link.b.x;
+        bandLayer.appendChild(chartSvg('path', { class: 'band ' + colourOf(link.a.depth === 0 ? link.a : link.b), d: sankeyRibbon(x0, link.y0, x1, link.y1, link.thick) }));
+        let offset = 0;
+        sources.forEach((source, index) => {
+          const amount = share[index].get(link) || 0;
+          if (amount <= 0) return;
+          const trace = chartSvg('path', { class: 'trace ' + colourOf(source), d: sankeyRibbon(x0, link.y0 + offset, x1, link.y1 + offset, amount * scale) });
+          trace.setAttribute('data-s', index + 1);
+          trace.setAttribute('style', '--hop:' + link.a.depth);
+          traceLayer.appendChild(trace);
+          offset += amount * scale;
+        });
+      });
+      const nodeLayer = chartSvg('g', { class: 'nodes' });
+      nodes.forEach(node => {
+        const hit = sources.map((source, index) => (source === node || share[index] && node.in.some(link => (share[index].get(link) || 0) > 0)) ? index + 1 : 0).filter(Boolean);
+        const rect = chartSvg('rect', { class: 'nd ' + colourOf(node), x: node.x, y: node.y, width: node.w, height: Math.max(3, node.h), rx: 4 });
+        rect.setAttribute('data-hit', hit.join(' '));
+        nodeLayer.appendChild(rect);
+        const isSource = node.depth === 0, isOutcome = !node.out.length;
+        const label = chartSvg('text', {
+          class: 'lab' + (isSource ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
+          x: isSource ? node.x - 14 : node.x + node.w + 14, y: node.y + node.h / 2, dy: '.35em',
+        });
+        label.appendChild(chartSvg('tspan', {}, node.name));
+        label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
+        if (!isSource) sources.forEach((source, index) => {
+          const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
+          if (amount > 0.0001) { const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source), dx: 10 }, '+' + chartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
+        });
+        nodeLayer.appendChild(label);
+      });
+      svg.appendChild(bandLayer); svg.appendChild(traceLayer); svg.appendChild(nodeLayer);
+      el.appendChild(svg);
+    },
+    /** The slide comes on screen: the bands wipe in from the left (or stand finished with Back or less motion). */
+    enter(el, scene, info) {
+      chartInstant(el, info);
+      el.classList.remove('is-drawing', 'is-done');
+      void el.offsetWidth;
+      el.classList.add(info.showEndState || info.reduced ? 'is-done' : 'is-drawing');
+    },
+    /** A click: the share of the next source is traced from its node to the outcomes; the others fade back, the totals stay. */
+    step(el, step, scene, info) {
+      chartInstant(el, info);
+      const count = sankeySources(sankeyFlows(el.getAttribute('data-flows'))).length;
+      const now = step <= 0 ? 0 : Math.min(step, count);
+      el.classList.toggle('is-tracing', now > 0);
+      el.querySelectorAll('.trace, .amt').forEach(part => part.classList.toggle('is-on', Number(part.getAttribute('data-s')) === now));
+      el.querySelectorAll('.nd').forEach(rect => rect.classList.toggle('is-hit', (rect.getAttribute('data-hit') || '').split(' ').includes(String(now))));
+    },
+    /** A still copy before the first click: all bands, nothing traced. */
+    first(el) {
+      el.classList.add('fx-live', 'fx-first');
+      this.enter(el, null, { showEndState: true, reduced: true });
+      this.step(el, 0, null, { showEndState: true, reduced: true });
+    },
+    /** The slide goes: back to the start. */
+    leave(el) {
+      el.classList.remove('is-drawing', 'is-done', 'is-instant', 'is-tracing');
+      el.querySelectorAll('.is-on, .is-hit').forEach(part => part.classList.remove('is-on', 'is-hit'));
+    },
+  });
+
+  /* ---- fx-decision: a question, its alternatives one per click, then the chosen branch opens; a breadcrumb shows the path ---- */
+  /** The branch li that follows the node `li`: the one marked data-chosen, or its only child; with the click that picks it (and lets it open). */
+  function decisionNext(li) {
+    const kids = Array.from(li.querySelectorAll(':scope > ul > li'));
+    const chosen = kids.find(kid => kid.hasAttribute('data-chosen')) || (kids.length === 1 ? kids[0] : null);
+    if (!chosen) return null;
+    const marker = Array.from(li.children).find(child => child.matches('[data-reveal-step]') && child.tagName !== 'UL');
+    return { chosen, kids, pick: marker && chosen.hasAttribute('data-chosen') ? revealStepOf(marker) : revealStepOf(chosen) };
+  }
+  /** The nodes on the path at click `step` (Infinity: the whole path to the end). */
+  function decisionPath(el, step) {
+    const path = [];
+    let li = el.querySelector('.fx-decision-tree > li');
+    while (li) {
+      path.push(chartText(li.querySelector(':scope > .node')));
+      const next = decisionNext(li);
+      if (!next || next.pick > step || revealStepOf(next.chosen) > step) break;
+      li = next.chosen;
+    }
+    return path;
+  }
+  effects.push({
+    name: 'decision',
+    selector: '.fx-decision',
+    cue: 'cue.fx.decision',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
+    /** Makes the breadcrumb: the whole path to the end (the end state). */
+    build(el) {
+      const crumbs = chartPart('ol', 'fx-decision-path');
+      decisionPath(el, Infinity).forEach(text => { const crumb = document.createElement('li'); crumb.textContent = text; crumbs.appendChild(crumb); });
+      el.insertBefore(crumbs, el.firstChild);
+    },
+    /** The slide comes on screen: with Back or less motion nothing travels. */
+    enter(el, scene, info) { chartInstant(el, info); },
+    /** A click: the alternatives appear one by one (the slide's own click items); the click that picks lets the chosen one open, the others step back. */
+    step(el, step, scene, info) {
+      chartInstant(el, info);
+      el.querySelectorAll('.fx-decision-tree li').forEach(li => {
+        const next = decisionNext(li);
+        if (!next) return;
+        const picked = next.pick <= step;
+        next.kids.forEach(kid => {
+          kid.classList.toggle('is-chosen', picked && kid === next.chosen && kid.hasAttribute('data-chosen'));
+          kid.classList.toggle('is-passed', picked && kid !== next.chosen && next.kids.length > 1);
+        });
+      });
+      const crumbs = el.querySelector(':scope > .fx-decision-path');
+      if (!crumbs) return;
+      const path = decisionPath(el, step);
+      while (crumbs.children.length > path.length) crumbs.lastChild.remove();
+      path.forEach((text, index) => {
+        let crumb = crumbs.children[index];
+        if (!crumb) { crumb = document.createElement('li'); crumbs.appendChild(crumb); }
+        if (crumb.textContent !== text) crumb.textContent = text;
+      });
+      Array.from(crumbs.children).forEach((crumb, index) => crumb.classList.toggle('is-last', index === path.length - 1));
+    },
+    /** A still copy before the first click: the question alone. */
+    first(el) {
+      el.classList.add('fx-live', 'fx-first');
+      this.step(el, 0, null, { showEndState: true, reduced: true });
+    },
+    /** The slide goes: back to the start. */
+    leave(el) {
+      el.classList.remove('is-instant');
+      el.querySelectorAll('.is-chosen, .is-passed').forEach(part => part.classList.remove('is-chosen', 'is-passed'));
+    },
+  });
+
   /* ==== EFFECTS END ==== */
 
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
@@ -18540,6 +19233,109 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }]);
 
   effectSettings('fireworks', [fxClicksSetting('fx.set.bursts', ':scope > span[data-reveal-step]', '', 10)]);
+
+  /* ---- Settings of the four chart layouts (waterfall, small multiples, sankey, decision tree) ---- */
+  /** One waterfall line "+ Name: 35 | explanation" as { kind, label, text (the number as written, with its sign), number, note }. */
+  function waterfallParse(line, index, count) {
+    let text = String(line).trim(), note = '';
+    const bar = text.indexOf('|');
+    if (bar >= 0) { note = text.slice(bar + 1).trim(); text = text.slice(0, bar).trim(); }
+    const prefix = /^([+−–-])\s*(?=[^\d\s])/.exec(text);
+    if (prefix) text = text.slice(prefix[0].length);
+    const [label, written] = fxPair(text);
+    const number = written ? parseWrittenNumber(written).value : 0;
+    if (index === 0) return { kind: 'start', label, text: written || '0', number, note };
+    if (index === count - 1 && !prefix) return { kind: 'total', label, text: written, number, note };
+    const minus = prefix ? /[−–-]/.test(prefix[1]) : false;
+    const signed = number < 0 ? number : (minus ? -number : number);
+    return { kind: 'change', label, text: (signed < 0 ? '−' : '+') + (written ? written.replace(/^[+−-]\s*/, '') : '0'), number: signed, note };
+  }
+  effectSettings('waterfall', [{
+    key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9,
+    read: el => waterfallRows(el).map(row => {
+      const label = chartText(row.item.querySelector('b')), value = chartText(row.item.querySelector('span')), note = chartText(row.item.querySelector('em'));
+      const line = row.kind === 'start' || row.kind === 'total' ? label + ': ' + value : (row.kind === 'up' ? '+ ' : '− ') + label + ': ' + value.replace(/^[+−-]\s*/, '');
+      return note ? line + ' | ' + note : line;
+    }),
+    write(el, lines) {
+      const parsed = lines.map((line, index) => waterfallParse(line, index, lines.length));
+      let running = 0;
+      parsed.forEach(item => { if (item.kind !== 'total') running += item.number; });
+      const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > ol > li')), parsed, (item, row) => {
+        fxSetText(item.querySelector('b'), row.label);
+        fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : chartNumber(running)) : row.text);
+        fxOptionalText(item.querySelector('span'), item.querySelector('em'), 'em', '', row.note, false);
+      });
+      kept.forEach((item, index) => { if (index === 0) item.removeAttribute('data-reveal-step'); else item.setAttribute('data-reveal-step', index); });
+    },
+  }], 'fx.hint.waterfall');
+
+  effectSettings('multiples', [
+    { key: 'panels', label: 'fx.set.panels', note: 'fx.set.panelsNote', type: 'list', min: 2, max: 6,
+      read: el => multiplesPanels(el).map(panel => panel.title + ': ' + chartText(panel.item.querySelector('span'))),
+      write(el, lines) {
+        fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
+          const [title, values] = fxPair(line);
+          fxSetText(item.querySelector('b'), title);
+          fxSetText(item.querySelector('span'), values);
+        });
+      } },
+    fxListSetting('periods', 'fx.set.periods', 'fx.set.periodsNote', ':scope > ol > li', { min: 2, max: 12, steps: true }),
+    { key: 'kind', label: 'fx.set.chartKind', type: 'choice', options: () => [['line', ui('fx.kind.line')], ['bar', ui('fx.kind.bar')]],
+      read: el => el.getAttribute('data-kind') === 'bar' ? 'bar' : 'line',
+      write: (el, value) => el.setAttribute('data-kind', value === 'bar' ? 'bar' : 'line') },
+  ], 'fx.hint.multiples');
+
+  effectSettings('sankey', [
+    { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24,
+      read: el => sankeyFlows(el.getAttribute('data-flows')).map(flow => flow.from + ' > ' + flow.to + ': ' + chartNumber(flow.value)),
+      write(el, lines) {
+        const flows = sankeyFlows(lines.join(';'));
+        if (!flows.length) return;
+        el.setAttribute('data-flows', flows.map(flow => flow.from + ' > ' + flow.to + ': ' + chartNumber(flow.value)).join('; '));
+        fxClicksSetting('', ':scope > span[data-reveal-step]', '', 8).write(el, Math.max(1, Math.min(8, sankeySources(flows).length)));   // (one click per source)
+      } },
+    fxListSetting('heads', 'fx.set.columns', 'fx.set.columnsNote', ':scope > .fx-sankey-heads > span', { min: 2, max: 5 }),
+  ], 'fx.hint.sankey');
+
+  effectSettings('decision', [
+    fxTextSetting('question', 'fx.set.question', '.fx-decision-tree > li > .node'),
+    { key: 'branches', label: 'fx.set.branches', note: 'fx.set.branchesNote', type: 'list', min: 2, max: 5,
+      read: el => Array.from(el.querySelectorAll('.fx-decision-tree > li > ul > li')).map(item => {
+        const outcome = item.querySelector(':scope > ul > li > .node');
+        const parts = [chartText(item.querySelector(':scope > .node')), outcome ? chartText(outcome) : '', outcome && outcome.getAttribute('data-goto') ? '> ' + outcome.getAttribute('data-goto') : ''];
+        while (parts.length > 1 && !parts[parts.length - 1]) parts.pop();
+        return (item.hasAttribute('data-chosen') ? '* ' : '') + parts.join(' | ');
+      }),
+      write(el, lines) {
+        const root = el.querySelector('.fx-decision-tree > li'), list = root && root.querySelector(':scope > ul');
+        if (!list) return;
+        const parsed = lines.map(line => {
+          const chosen = /^\*\s*/.test(line), parts = fxParts(line.replace(/^\*\s*/, ''));
+          return { chosen, label: parts[0] || '', outcome: parts[1] || '', go: (parts[2] || '').replace(/^>\s*/, '').trim() };
+        });
+        const pick = Math.max(0, parsed.findIndex(item => item.chosen));
+        const kept = fxWriteItems(Array.from(list.querySelectorAll(':scope > li')), parsed, (item, row, index) => {
+          fxSetText(item.querySelector(':scope > .node'), row.label);
+          if (index === pick) item.setAttribute('data-chosen', ''); else item.removeAttribute('data-chosen');
+          let outcome = item.querySelector(':scope > ul');
+          if (!row.outcome && !row.go) { if (outcome) outcome.remove(); return; }
+          if (!outcome) { item.insertAdjacentHTML('beforeend', '<ul><li><span class="node out"></span></li></ul>'); outcome = item.querySelector(':scope > ul'); }
+          const node = outcome.querySelector('.node');
+          fxSetText(node, row.outcome);
+          if (row.go) node.setAttribute('data-goto', row.go); else node.removeAttribute('data-goto');
+        });
+        const choose = kept.length + 1;
+        kept.forEach((item, index) => {
+          item.setAttribute('data-reveal-step', index + 1);
+          const outcome = item.querySelector(':scope > ul > li');
+          if (outcome) { if (index === pick) outcome.setAttribute('data-reveal-step', choose); else outcome.removeAttribute('data-reveal-step'); }
+        });
+        let marker = root.querySelector(':scope > span[data-reveal-step]');
+        if (!marker) { marker = root.ownerDocument.createElement('span'); root.appendChild(marker); }
+        marker.setAttribute('data-reveal-step', choose);
+      } },
+  ], 'fx.hint.decision');
   /* EDITOR-ONLY-END */
 
   /* ---- The cover's big title (.hero h1): its size fits the room ----
