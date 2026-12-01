@@ -56,7 +56,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 **Black screen and hold.** **B** blacks out the screen. Press it again to return. **Shift+H** (in the presenter view) shows a hold screen to the audience with the talk title and a message you type. Tip: your own window keeps going while the audience sees the hold screen.
 
-**Click items.** Some slides need extra clicks before they move on, for example the car on slide 7.
+**Click items.** Some slides need extra clicks before they move on. On slide 7 the first click drives the car to the goal and the second shows the time saved. Every slide works this way, and you can change it in the editor like any other slide.
 
 ![Slide 7](slide-07-road.png)
 

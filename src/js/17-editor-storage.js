@@ -20,8 +20,6 @@
      Saved files stay readable for people and AI tools: the HTML keeps its
      comments and layout, slides get a numbered banner comment, and images
      go into the ASSETS block instead of the slides.
-     Slides with their own script (slideBehaviours, e.g. the car) are locked:
-     their texts, numbers and images can change, their layout cannot.
      =========================================================================== */
 
   /** Whether the browser database stopped answering (the time it was given up on, or 0): the editor then opens without drafts and says so. */

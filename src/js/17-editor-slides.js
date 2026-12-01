@@ -108,7 +108,6 @@
         put them (move, resize, recolour them there). */
     duplicateSlide(glide) {
       if (!this.selected) return;
-      if (isScriptedSlide(this.selected)) { showToast(ui('editor.scriptedNoCopy')); return; }
       let added = null, named = 0;
       this.edit(() => {
         if (glide) {
@@ -539,8 +538,7 @@
         item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
         const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
           (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
-          (scene.querySelector('[data-editor-note]') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '') +
-          (isScriptedSlide(scene) ? '<span class="editor-badge" data-ui="editor.badgeScripted"></span>' : '');
+          (scene.querySelector('[data-editor-note]') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
         item.innerHTML = '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
         const pictureStage = item.querySelector('.editor-thumb-stage');

@@ -174,9 +174,8 @@
         [scene].concat(Array.from(scene.querySelectorAll(effect.selector))).forEach(host => { if (host.matches(effect.selector) && !hosts.includes(host)) hosts.push(host); });
       });
       hosts.sort((one, other) => (one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      const locked = editorCanvas.locked();
       hosts.forEach(host => {
-        const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, locked ? ' disabled' : '', true), '');
+        const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, true), '');
         if (html) groups.push({ type: 'effect', node: host, html, key: 'F:' + this.pathText(host) });
       });
       // what the form shows: drawn anew when any of this changes (a point added, an effect's value, another slide)
@@ -229,8 +228,6 @@
     /** The whole form: the head (picture, ‹ ›, where), the fields, the speaker notes. */
     formHtml(plan) {
       const scenes = editor.modelScenes(), index = scenes.indexOf(editor.selected);
-      const locked = editorCanvas.locked();
-      const off = locked ? ' disabled' : '';
       const where = escapeHtml(ui('editor.formWhere', { number: index + 1, count: scenes.length }));
       const slideTitle = escapeHtml(editor.selected ? editor.selected.getAttribute('data-title') || editor.selected.getAttribute('data-name') || '' : '');
       let html = '<div class="editor-form-layout"><div class="editor-form-mini"><div class="editor-form-mini-bar">' +
@@ -244,14 +241,13 @@
         '<p class="editor-form-where"><span><b>' + escapeHtml(ui('editor.formWhere', { number: index + 1, count: scenes.length })) + '</b> · ' + escapeHtml(editor.selected ? editor.selected.getAttribute('data-title') || editor.selected.getAttribute('data-name') || '' : '') + '</span>' +
         '<button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p>' +
         '</header><div class="editor-form-body">';
-      if (locked) html += '<p class="editor-note">' + escapeHtml(ui('editor.formLocked')) + '</p>';
       const itemCounts = {}, announced = new Set();
       // "from table X" with Unlink, once above the first group that holds numbers a table writes
       const linkNote = parts => parts.reduce((text, part) => {
         const host = editorTables.writtenBy(part.element);
         if (!host || announced.has(host)) return text;
         announced.add(host);
-        return text + '<p class="editor-note editor-form-linked">' + escapeHtml(ui('data.linkedField', { name: host.getAttribute('data-from-table') })) + ' <button type="button" data-form="unlink-table" data-form-host="' + escapeHtml(this.pathText(host)) + '"' + off + ' data-ui="data.unlink"></button></p>';
+        return text + '<p class="editor-note editor-form-linked">' + escapeHtml(ui('data.linkedField', { name: host.getAttribute('data-from-table') })) + ' <button type="button" data-form="unlink-table" data-form-host="' + escapeHtml(this.pathText(host)) + '"' + ' data-ui="data.unlink"></button></p>';
       }, '');
       plan.groups.forEach(group => {
         html += group.type === 'field' ? linkNote([group.part]) : group.type === 'effect' ? '' : linkNote(group.type === 'list' ? Array.from(group.rows.values()).flat() : group.parts);
@@ -274,11 +270,11 @@
             html += '<div class="editor-form-row" data-form-row="' + escapeHtml(this.pathText(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
               row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
               '<div class="editor-form-row-tools">' +
-              '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : off) + '>↑</button>' +
-              '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : off) + '>↓</button>' +
-              '<button data-form="remove" data-ui-title="editor.formRemovePoint" data-ui-aria-label="editor.formRemovePoint"' + off + '>×</button></div></div>';
+              '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
+              '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +
+              '<button data-form="remove" data-ui-title="editor.formRemovePoint" data-ui-aria-label="editor.formRemovePoint"' + '>×</button></div></div>';
           });
-          html += '<button class="editor-form-add" data-form="add"' + off + ' data-ui="editor.formAddPoint"></button></section>';
+          html += '<button class="editor-form-add" data-form="add"' + ' data-ui="editor.formAddPoint"></button></section>';
           return;
         }
         if (group.type === 'table') {
@@ -313,7 +309,7 @@
       const plan = scene ? this.plan(scene) : { groups: [], keys: [] };
       const name = editor.selected ? editor.selected.getAttribute('data-name') : '';
       const scenes = editor.modelScenes();
-      const signature = name + '|' + scenes.indexOf(editor.selected) + '/' + scenes.length + '|' + (editor.selected ? editor.selected.getAttribute('data-title') : '') + '|' + editorCanvas.locked() + '|' + plan.keys.join(',');
+      const signature = name + '|' + scenes.indexOf(editor.selected) + '/' + scenes.length + '|' + (editor.selected ? editor.selected.getAttribute('data-title') : '') + '|' + '|' + plan.keys.join(',');
       if (signature === this.signature && this.element.querySelector('.editor-form-body')) { this.refreshValues(); this.thumbLater(0); return; }
       const sameSlide = this.signature.split('|')[0] === name && !!name;
       const active = document.activeElement;
@@ -459,7 +455,7 @@
       event.preventDefault();
       if (event.shiftKey && input.isContentEditable) { this.insertLineBreak(input); return; }
       const row = input.closest('.editor-form-row');
-      if (row && input.isContentEditable && row.querySelectorAll('.editor-form-input').length === 1 && !editorCanvas.locked()) {
+      if (row && input.isContentEditable && row.querySelectorAll('.editor-form-input').length === 1) {
         this.addPoint(row.closest('[data-form-list]').dataset.formList, row.dataset.formRow);
         return;
       }
@@ -560,7 +556,6 @@
     },
     /** One undo step named `label` that changes the canvas slide; the form is drawn anew. */
     pointChange(label, work) {
-      if (editorCanvas.locked()) { showToast(ui('editor.formLocked')); return; }
       editor.nextLabel = label;
       try { editorCanvas.change(work, { rerender: true }); } finally { editor.nextLabel = null; }
     },

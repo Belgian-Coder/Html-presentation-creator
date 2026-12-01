@@ -250,10 +250,9 @@
 
     panelHtml() {
       const element = editorCanvas.selected && editorCanvas.scene && editorCanvas.scene.contains(editorCanvas.selected) ? editorCanvas.selected : null;
-      const locked = editorCanvas.locked() ? ' disabled' : '';
-      const field = (place, text, rows, note, count) => '<textarea class="editor-code" data-code="' + place + '" rows="' + rows + '" spellcheck="false" autocapitalize="off" autocomplete="off"' + (place !== 'deck' ? locked : '') + '>' + escapeHtml(text) + '</textarea>' +
+      const field = (place, text, rows, note, count) => '<textarea class="editor-code" data-code="' + place + '" rows="' + rows + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
         '<div class="editor-code-foot"><span class="editor-note" data-code-count="' + place + '">' + escapeHtml(count) + '</span>' +
-        '<select data-code-snippet="' + place + '"' + (place !== 'deck' ? locked : '') + '><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
+        '<select data-code-snippet="' + place + '"><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
         CODE_SNIPPETS[place].map(([label], index) => '<option value="' + index + '">' + escapeHtml(ui(label)) + '</option>').join('') + '</select></div>' +
         '<p class="editor-note">' + escapeHtml(ui(note)) + '</p>';
       let html = '<p class="editor-note is-tip">' + escapeHtml(ui('editor.codeIntro')) + '</p>';
@@ -263,12 +262,12 @@
           field('element', css, Math.max(4, css.split('\n').length + 1), 'editor.codeElementNote', ui('editor.codeDeclarations', { count: css ? css.split('\n').length : 0 }));
         const rules = this.elementRules(element);
         html += '<h4 data-ui="editor.codeRulesTitle"></h4>' + field('rules', rules, Math.max(3, rules.split('\n').length + 1), 'editor.codeRulesNote', ui('editor.codeRules', { count: this.rulesCount(rules) }));
-        html += this.htmlPartHtml('element', this.elementHtml(element), locked);
+        html += this.htmlPartHtml('element', this.elementHtml(element));
       } else html += '<h4 data-ui="editor.codeElementNone"></h4><p class="editor-note" data-ui="editor.codeElementPick"></p>';
       const slide = this.slideCss(editorCanvas.scene);
       html += '<h4 data-ui="editor.codeSlide"></h4>' + field('slide', slide, Math.max(5, slide.split('\n').length + 1), 'editor.codeSlideNote', ui('editor.codeRules', { count: slide ? this.ruleCount('@scope {' + slide + '}') : 0 }));
-      html += this.htmlPartHtml('slide', editor.selected ? editor.selected.outerHTML : '', locked);
-      html += this.jsPartHtml('slide', this.slideJs(editorCanvas.scene), locked);
+      html += this.htmlPartHtml('slide', editor.selected ? editor.selected.outerHTML : '');
+      html += this.jsPartHtml('slide', this.slideJs(editorCanvas.scene));
       const deckText = this.deckCss();
       html += '<h4 data-ui="editor.codeDeck"></h4>' + field('deck', deckText, Math.max(5, deckText.split('\n').length + 1), 'editor.codeDeckNote', ui('editor.codeRules', { count: deckText ? this.ruleCount(deckText) : 0 }));
       html += this.jsPartHtml('deck', this.deckJs(), '');
@@ -282,11 +281,11 @@
 
     /* ======== JAVASCRIPT ======== */
 
-    jsPartHtml(place, text, locked) {
+    jsPartHtml(place, text) {
       const open = this.htmlOpen['js-' + place] === undefined ? !!text : this.htmlOpen['js-' + place];   // (closed by you: stays closed)
       return '<details class="editor-code-html" data-html-open="js-' + place + '"' + (open ? ' open' : '') + '><summary>' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlide' : 'editor.jsDeck')) + '</summary>' +
-        '<textarea class="editor-code" data-js="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off"' + locked + '>' + escapeHtml(text) + '</textarea>' +
-        '<div class="editor-code-foot"><span class="editor-note" data-js-status="' + place + '"></span><select data-js-snippet="' + place + '"' + locked + '><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
+        '<textarea class="editor-code" data-js="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
+        '<div class="editor-code-foot"><span class="editor-note" data-js-status="' + place + '"></span><select data-js-snippet="' + place + '"><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
         JS_SNIPPETS[place].map(([label], index) => '<option value="' + index + '">' + escapeHtml(ui(label)) + '</option>').join('') + '</select></div>' +
         '<p class="editor-note">' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlideNote' : 'editor.jsDeckNote')) + '</p></details>';
     },
@@ -316,7 +315,7 @@
       this.stopOnCanvas();
       if (place === 'slide') {
         const scene = editorCanvas.scene;
-        if (!scene || editorCanvas.locked()) return;
+        if (!scene) return;
         editor.nextLabel = ui('editor.jsHistorySlide');
         editorCanvas.change(() => {
           let block = scene.querySelector(':scope > script[data-slide-js]');
@@ -380,10 +379,10 @@
     /* ======== HTML ======== */
 
     /** ▸ HTML: the element or the slide as the file holds it, in a field. */
-    htmlPartHtml(place, text, locked) {
+    htmlPartHtml(place, text) {
       this.htmlBase[place] = text;   // what the field started from (a change made elsewhere since: see onHtmlChange)
       return '<details class="editor-code-html" data-html-open="' + place + '"' + (this.htmlOpen[place] ? ' open' : '') + '><summary>' + escapeHtml(ui(place === 'element' ? 'editor.htmlElement' : 'editor.htmlSlide')) + '</summary>' +
-        '<textarea class="editor-code" data-html="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off"' + locked + '>' + escapeHtml(text) + '</textarea>' +
+        '<textarea class="editor-code" data-html="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
         '<div class="editor-code-foot"><span class="editor-note" data-html-status="' + place + '"></span></div>' +
         '<p class="editor-note">' + escapeHtml(ui(place === 'element' ? 'editor.htmlElementNote' : 'editor.htmlSlideNote')) + '</p></details>';
     },
@@ -452,7 +451,6 @@
     /** Leaving an HTML field (or Ctrl+Enter): the new HTML in its place, one undo step. */
     onHtmlChange(field) {
       const place = field.dataset.html;
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); editor.renderPanel(); return; }
       const result = this.parseHtml(field.value, place);
       if (result.error) { showToast(result.error); return; }   // kept in the field to fix
       const now = this.currentHtml(place);

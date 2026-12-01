@@ -12,8 +12,7 @@
 //   Documented exceptions (not compared): a slide without clicks plays by itself, so only its click items are compared;
 //   at the end the still copy (a handout) shows nothing dimmed and the written items of an effect that draws itself live
 //   (a terminal), so only is-revealed is compared there; the run-state marks of an effect (fx-live, fx-first,
-//   fx-still, fx-paused, fx-open, *-instant, is-*), its run-time parts and the words it draws itself (a rolling number); the words of the six
-//   slides with their own script (timeline, mindset, flow, docs, product, reuse); the inert / aria-hidden marks (a still
+//   fx-still, fx-paused, fx-open, *-instant, is-*), its run-time parts and the words it draws itself (a rolling number); the inert / aria-hidden marks (a still
 //   copy is hidden from assistive technology as a whole); the layer boxes of the pyramid (drawn undrawn live, so a box is shown
 //   before its click, hidden in a copy: only is-revealed is compared); a faded-out click item counts as hidden (opacity under .15).
 //   Exit code 1 when there are differences, 2 when the check could not run.
@@ -44,9 +43,7 @@ const { call, evaluate, waitFor, key, errors, close } = await launch({ width, he
 
 const ACTIVE = `document.querySelector('#stage > section.scene.is-active')`;
 const SETTLED = `(() => typeof window.__deckSettled !== 'function' || window.__deckSettled())()`;
-const BUSY = `typeof window.__deckBusy === 'function' && window.__deckBusy()`;
 const LIVE = `(() => { const state = window.__deckCue.live(); return state ? JSON.stringify(state) : 'null'; })()`;
-const OWN_CLICKS = new Set(['timeline', 'mindset', 'flow', 'docs', 'product', 'reuse']);   // slides whose clicks run their own script: their words are not compared
 const report = { file: page, slides: 0, comparisons: 0, differences: [], notes: [] };
 
 /** Differences between the live state and a still state of one slide at one step. */
@@ -58,7 +55,7 @@ function compare(slide, step, total, path, live, still) {
   if (!total) return found;   // (a slide without clicks plays by itself: its effects and words move with time, a still shows them settled)
   if (!end && live.focus !== still.focus) add('focus', live.focus, still.focus);
   same('effects', live.fx, still.fx);
-  if (!OWN_CLICKS.has(slide) && live.text.replace(/\s/g, '') !== still.text.replace(/\s/g, '')) add('words', live.text, still.text);
+  if (live.text.replace(/\s/g, '') !== still.text.replace(/\s/g, '')) add('words', live.text, still.text);
   return found;
 }
 
@@ -82,7 +79,6 @@ try {
       for (let attempt = 0; attempt < 3; attempt++) {   // (a slide that plays holds the next press: it is tried again)
         await key('ArrowRight', 'ArrowRight', 39);
         if (await waitFor(`window.__deckCue.live()?.step === ${step}`, 1500)) break;
-        await waitFor(`!(${BUSY})`, 5000);
       }
       if (!points.includes(step)) { await wait(250); continue; }
       await wait(500);

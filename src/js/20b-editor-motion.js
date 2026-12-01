@@ -191,7 +191,7 @@
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) return '<p class="editor-note">' + escapeHtml(ui('editor.quickPick')) + '</p>';
       const current = element.getAttribute('data-animation') || '';
-      const locked = editorCanvas.locked() || editorLayers.isLocked(element) ? ' disabled' : '';
+      const locked = editorLayers.isLocked(element) ? ' disabled' : '';
       const labels = new Map(QUICK_ANIMATIONS.flatMap(([, presets]) => presets));
       const recent = this.recentQuick().filter(name => labels.has(name));
       // When it plays, right where the animation is chosen (a first-time user looked for "on a click" here, not in the panel)
@@ -258,7 +258,7 @@
     applyMine(name) {
       const element = editorCanvas.selected;
       const definition = this.cleanDefinition(this.myAnimations()[name]);
-      if (!element || !definition || editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (!element || !definition || editorLayers.refuses([element])) return;
       editor.nextLabel = ui('editor.historyMine', { name });
       editorCanvas.change(() => {
         const definitions = editor.animations();
@@ -355,7 +355,7 @@
     /** A quick animation (or none) for the selected element: one undo step. */
     applyQuick(name) {
       const element = editorCanvas.selected;
-      if (!element || editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (!element || editorLayers.refuses([element])) return;
       const before = element.getAttribute('data-animation') || '';   // (one animation per element: say which one it replaces)
       if (name) this.rememberQuick(name);   // (the Recent row, at the top: before the panel is drawn again)
       editor.nextLabel = ui('editor.historyQuick');
@@ -488,7 +488,7 @@
       const ruler = event.target.closest('.anim-ruler');
       if (ruler && event.button === 0) { event.preventDefault(); this.startScrub(event, ruler); return true; }
       const key = event.target.closest('.anim-key');
-      if (key && event.button === 0 && !editorCanvas.locked() && !endKey) { event.preventDefault(); this.startKeyDrag(event, key); return true; }
+      if (key && event.button === 0 && !endKey) { event.preventDefault(); this.startKeyDrag(event, key); return true; }
       return false;
     },
     startScrub(event, ruler) {

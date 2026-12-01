@@ -54,10 +54,6 @@
 
     window.addEventListener('resize', fitStageToWindow);
     fitStageToWindow();
-    Object.keys(slideBehaviours).forEach(name => {
-      const behaviour = slideBehaviours[name];
-      if (behaviour.init) runSafely('slide "' + name + '" (start-up)', () => behaviour.init());
-    });
     customCode.start();            // your own scripts give their hooks (section 16b; ?safe=1: off)
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)

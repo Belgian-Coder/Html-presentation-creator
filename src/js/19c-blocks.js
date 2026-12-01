@@ -206,7 +206,7 @@
     /** Make reusable: the selected element becomes the master of a new block and its first instance. */
     make() {
       const element = editorCanvas.selected;
-      if (!element || editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (!element || editorLayers.refuses([element])) return;
       if (this.instanceOf(element)) { showToast(ui('block.alreadyOne')); return; }
       if (editorTools.group.length > 1) { showToast(ui('block.groupFirst')); return; }
       editorCanvas.finishTyping();
@@ -233,7 +233,6 @@
       editorCanvas.finishTyping();
       const instance = this.instanceOf(editorCanvas.selected);
       if (!instance) { showToast(ui('block.notOne')); return; }
-      if (editorCanvas.locked()) return;
       const name = instance.getAttribute('data-block'), list = this.list(), entry = list.find(other => other.name === name);
       const master = this.masterOf(instance, name);
       if (!master) return;
@@ -247,7 +246,7 @@
     detach() {
       const instance = this.instanceOf(editorCanvas.selected);
       if (!instance) { showToast(ui('block.notOne')); return; }
-      if (editorCanvas.locked() || editorLayers.refuses([instance])) return;
+      if (editorLayers.refuses([instance])) return;
       const name = instance.getAttribute('data-block');
       editor.nextLabel = ui('block.historyDetach', { name });
       try { editorCanvas.change(() => { instance.removeAttribute('data-block'); editorCanvas.selected = instance; }, { rerender: true }); } finally { editor.nextLabel = null; }
@@ -255,7 +254,7 @@
     /** Insert: a new instance of the block `name` on the slide (after the selected element, or free where the master was). */
     insert(name) {
       const entry = this.list().find(other => other.name === name);
-      if (!entry || editorCanvas.locked()) return;
+      if (!entry) return;
       const probe = this.instantiate(entry, null);
       if (!probe) return;
       const free = probe.classList.contains('is-free');
@@ -280,10 +279,10 @@
 
     /* ---- The Element tab ---- */
     /** The "Reusable block" section: the block's name and uses, Update all and Detach; or the Make reusable button. */
-    sectionHtml(element, disabled) {
+    sectionHtml(element) {
       if (!element || element === editorCanvas.scene) return '';
       const instance = this.instanceOf(element);
-      const button = (action, label, tip) => '<button data-action="' + action + '"' + disabled + ' data-ui="' + label + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + '></button>';
+      const button = (action, label, tip) => '<button data-action="' + action + '" data-ui="' + label + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + '></button>';
       if (!instance) return '<h4 data-ui="block.section"></h4><div class="editor-buttons">' + button('block-make', 'block.make', 'block.makeTip') + '</div>';
       const name = instance.getAttribute('data-block'), known = this.list().some(entry => entry.name === name);
       return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, count: this.usesOf(name).length })) + '</p>' +

@@ -409,7 +409,7 @@
       } finally { host.remove(); }
     },
 
-    /** The deck box of one slide's picture, laid out in `host` (a box out of sight): the still copy, its footer and its own script's preview. */
+    /** The deck box of one slide's picture, laid out in `host` (a box out of sight): the still copy and its footer. */
     pictureBox(modelScene, options, host) {
       const assets = editor.modelAssets(), deckModel = editor.model.getElementById('deck');
       const name = modelScene.getAttribute('data-name');
@@ -435,8 +435,6 @@
       area.appendChild(copy);
       box.appendChild(area);
       host.appendChild(box);
-      const behaviour = slideBehaviours[name];   // (a slide with its own script draws what it needs, as in print and on the canvas)
-      if (behaviour && behaviour.preparePreview) runSafely('picture preview', () => behaviour.preparePreview(copy, atEnd));
       fitHeroTitles(copy);
       return { box, copy };
     },

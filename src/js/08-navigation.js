@@ -5,8 +5,6 @@
      8. NAVIGATION
      =========================================================================== */
 
-  const brokenScenes = new Set();   // slides whose script failed when they came on screen (see runSafely)
-
   /* ---- Screen reader (round 29B): a new slide says its title and place once; a click step says the words it brings in ----
      Both go through announce() (a polite live region), never move the focus, and do not depend on motion: with reduced
      motion the slide jumps to its end state and the same words are said. */
@@ -191,16 +189,7 @@
     revealStepsBehaviour.showingEnd = !!showEndState;   // (its click items' numbers show their end too, section 6)
     revealStepsBehaviour.restoring = !!restoring;
     if (showEndState && scene.hasAttribute('data-end-state')) scene.classList.add('is-finished', 'is-returning');
-    const behaviour = behaviourOf(scene);
-    if (behaviour.enter) {
-      // a slide whose script failed to start skips its own clicks from now on, so Next simply moves on
-      const result = runSafely(slideLabel(scene, 'enter'), () => { behaviour.enter(scene, showEndState); return 'ok'; }, 'failed');
-      if (result === 'failed') brokenScenes.add(scene);
-      if (restoring && !showEndState && state.step > 0 && behaviour.showStep && result !== 'failed') runSafely(slideLabel(scene, 'step'), () => behaviour.showStep(scene, Math.min(state.step, ownStepsOf(scene))));
-      showRevealSteps(scene, state.step);
-    } else {
-      showStepOf(scene, state.step);   // step 0, or the last step after Back
-    }
+    showRevealSteps(scene, state.step);   // step 0, or the last step after Back
     revealStepsBehaviour.showingEnd = false;
     revealStepsBehaviour.restoring = false;
     runSafely('slide components', () => slideComponents.enter(scene, showEndState));   // break timers, agenda marks, effects (section 7)
@@ -208,23 +197,7 @@
     if (state.step > 0 && currentScene() === scene) customCode.step(scene, state.step, !!restoring);   // reached with Back: at its last click
   }
 
-  /** Shows step `step` of a slide: its own behaviour, plus any data-reveal-step elements on it. */
-  function showStepOf(scene, step) {
-    const behaviour = behaviourOf(scene);
-    if (behaviour === revealStepsBehaviour) {
-      showRevealSteps(scene, step);
-      return;
-    }
-    if (behaviour.showStep) {   // its own code only sees its own steps
-      runSafely(slideLabel(scene, 'step'), () => behaviour.showStep(scene, Math.min(step, ownStepsOf(scene))));
-    }
-    showRevealSteps(scene, step);
-  }
-
-  /** 'slide "flow" (enter)': names the slide in error reports. */
-  function slideLabel(scene, what) { return 'slide "' + scene.dataset.name + '" (' + what + ')'; }
-
-  /** The data-reveal-step elements of a step, and the components that follow steps (videos). */
+  /** Shows step `step` of a slide: its data-reveal-step elements, and the components that follow steps (videos). */
   function showRevealSteps(scene, step) {
     revealStepsBehaviour.showStep(scene, step);
     slideComponents.step(scene, step);
@@ -254,8 +227,6 @@
       clearFocus(scene);   // Dim the rest on this click: nothing dimmed on the next visit (section 6)
       dropKeptZoom(scene);
       state.resetTimers.delete(scene);
-      const behaviour = behaviourOf(scene);
-      if (behaviour.afterLeave) runSafely(slideLabel(scene, 'leave'), () => behaviour.afterLeave(scene));
       quietHiddenSlide(scene);   // (nothing keeps animating in the hidden slide)
     }, CONFIG.sceneResetAfterLeaveMs * (stage.dataset.transitionSpeed === 'slow' ? CONFIG.slowTransitionFactor : 1)));   // (a slow transition: once its slower fade-out is done)
   }
@@ -304,8 +275,6 @@
 
   /** Returns true when the current slide used the Next click itself. */
   function advanceWithinScene(scene) {
-    const behaviour = behaviourOf(scene);
-    if (behaviour.next && !brokenScenes.has(scene) && runSafely(slideLabel(scene, 'next'), () => behaviour.next(scene), false)) { selfRunning.schedule(); rehearsals.ownClick(); return true; }   // (its own click: the wait starts again)
     if (state.step >= stepsOf(scene)) return false;
     state.step++;
     showCurrentStep(scene);
@@ -319,7 +288,7 @@
     return true;
   }
 
-  /** Jumps to a step of the current slide (used by the product tabs). */
+  /** Jumps to a step of the current slide (a quiz answer, a transcript line). */
   function goToStep(step) {
     state.step = step;
     showCurrentStep(currentScene());
@@ -328,7 +297,7 @@
   }
 
   function showCurrentStep(scene) {
-    showStepOf(scene, state.step);
+    showRevealSteps(scene, state.step);
     screenReader.step(scene);   // (what the click brings in, said once)
     sendToPeer('step', { slideName: scene.dataset.name, step: state.step });
     selfRunning.schedule();

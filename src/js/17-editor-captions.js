@@ -13,22 +13,22 @@
       return kind === 'video' || kind === 'sound' ? (element.matches('video, audio') ? element : element.querySelector('video, audio')) : null;
     },
     /** The Captions part of the Element tab: what the media has, and the buttons. */
-    sectionHtml(media, disabled) {
+    sectionHtml(media) {
       const track = media.querySelector(':scope > track[data-asset]');
       const count = track ? mediaCaptions.cuesOfTrack(track, editor.modelAssets()).length : 0;
       return '<h4 data-ui="editor.captionsSection"></h4>' +
         '<p class="editor-note">' + escapeHtml(count ? ui('editor.captionsHave', { count }) : ui('editor.captionsNone')) + '</p>' +
-        '<div class="editor-buttons">' + (track ? '<button data-action="captions-edit"' + disabled + ' data-ui="cmd.captionsEdit"></button>' : '') +   // (round 23A)
-        '<button data-action="captions"' + disabled + ' data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
-        (track ? '<button data-action="captions-remove"' + disabled + ' data-ui="editor.captionsRemove"></button>' : '') + '</div>' +
-        (track ? this.placeHtml(media, disabled) : '') +
+        '<div class="editor-buttons">' + (track ? '<button data-action="captions-edit" data-ui="cmd.captionsEdit"></button>' : '') +   // (round 23A)
+        '<button data-action="captions" data-ui="' + (track ? 'editor.captionsReplace' : 'editor.captionsButton') + '"></button>' +
+        (track ? '<button data-action="captions-remove" data-ui="editor.captionsRemove"></button>' : '') + '</div>' +
+        (track ? this.placeHtml(media) : '') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.captionsNote')) + '</p>';
     },
     /** Caption place (round 22B): below the media (the default when it fits), the top or the bottom of the slide, kept as data-caption-place on the media; and the switch of the long-cue preview on the canvas. */
-    placeHtml(media, disabled) {
+    placeHtml(media) {
       const current = media.getAttribute('data-caption-place') || '';
       const option = (value, label) => '<option value="' + value + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>';
-      return editor.field('editor.captionsPlace', '<select data-element-field="captionPlace"' + disabled + '>' + option('', 'editor.captionsPlaceAuto') + option('below', 'editor.captionsPlaceBelow') + option('top', 'editor.captionsPlaceTop') + option('bottom', 'editor.captionsPlaceBottom') + '</select>', ui('editor.captionsPlaceNote')) +
+      return editor.field('editor.captionsPlace', '<select data-element-field="captionPlace">' + option('', 'editor.captionsPlaceAuto') + option('below', 'editor.captionsPlaceBelow') + option('top', 'editor.captionsPlaceTop') + option('bottom', 'editor.captionsPlaceBottom') + '</select>', ui('editor.captionsPlaceNote')) +
         '<label class="editor-check"><input type="checkbox" data-caption-preview' + (this.preview ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.captionsPreview')) + '</span></label>';
     },
     preview: true,   // a long caption is drawn on the canvas at the chosen place (never saved)
@@ -60,7 +60,7 @@
     },
     /** Captions…: the file chooser, then the file is read and kept. */
     choose(media) {
-      if (!media || editorCanvas.locked()) return;
+      if (!media) return;
       showToast(ui('editor.captionsChoose'));
       editorCanvas.pickFile('.vtt,.srt,text/vtt,application/x-subrip,text/plain', file => this.take(media, file));
     },
@@ -96,7 +96,7 @@
     },
     /** Remove captions (one undo step). */
     remove(media) {
-      if (!media || editorCanvas.locked() || !media.querySelector(':scope > track')) return;
+      if (!media || !media.querySelector(':scope > track')) return;
       this.change(ui('editor.historyCaptionsRemove'), () => media.querySelectorAll(':scope > track').forEach(old => old.remove()));
       showToast(ui('editor.captionsRemoved'));
     },
@@ -139,7 +139,7 @@
 
     /** The window for the captions of `media`. */
     open(media) {
-      if (!media || editorCanvas.locked()) return;
+      if (!media) return;
       const track = media.querySelector(':scope > track[data-asset]');
       const cues = track ? mediaCaptions.cuesOfTrack(track, editor.modelAssets()) : [];
       if (!cues.length) { showToast(ui('capEdit.none')); return; }

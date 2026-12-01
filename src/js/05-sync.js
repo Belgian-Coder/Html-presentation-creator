@@ -51,9 +51,6 @@
                               presenter's slide goes on
        go                     { slideIndex, showEndState }  go to a slide
        step                   { slideName, step }      show a step of a slide with data-steps
-       timeline-start         slide 3: start the car
-       timeline-fast-forward  slide 3: play the rest faster
-       flow-finish            slide 6: show the end of the flow
        blank                  { on }  black screen on/off
        fx-value               { slideName, index, value }  a number of an effect changed on the slide (section 7)
        fx-message             { slideName, index, data }  an effect tells its copy in the other window (section 7)
@@ -230,7 +227,7 @@
           if (scene.dataset.name === payload.slideName) {
             state.step = payload.step;
             revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
-            try { showStepOf(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
+            try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
             selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
           }
           break;
@@ -295,9 +292,7 @@
           break;
         default: {
           const take = sync.kind.receive && sync.kind.receive[message.type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
-          if (take) { take(payload); break; }
-          const behaviour = behaviourOf(scene);
-          if (behaviour.onPeerMessage) runSafely('slide "' + scene.dataset.name + '" (message)', () => behaviour.onPeerMessage(message.type, scene));
+          if (take) take(payload);
         }
       }
       updatePresenterView();

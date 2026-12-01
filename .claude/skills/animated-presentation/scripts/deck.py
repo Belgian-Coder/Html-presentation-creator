@@ -55,7 +55,6 @@ BLOCKS = {   # short name -> (selector attribute, id, kind)
     'custom-js': ('deckCustomJs', 'text'), 'tables': ('deckTables', 'json'), 'blocks': ('deckBlocks', 'json'),
 }
 SLIDE_REFS = ('data-goto', 'data-until', 'data-branch', 'data-rejoin')   # attributes that name a slide (data-branch: a quiz answer's extra help; data-rejoin: where it ends); the page's slideRefs lists the same
-SCRIPTED = {'timeline', 'mindset', 'flow', 'docs', 'product', 'reuse'}   # slides run by their own code (js section 6): layout fixed
 NAME_RE = re.compile(r'^[^\W_](?:[^\W_]|-)*$')   # letters and digits of any alphabet, dashes (and lower case: see valid_name)
 ALLOWED_MEDIA = re.compile(r'^data:(image/(png|jpeg|gif|webp|svg\+xml|avif)|video/(mp4|webm|ogg)|audio/(mpeg|mp4|wav|ogg|webm|x-m4a|aac)|text/vtt(;charset=[a-z0-9-]+)?|font/[a-z0-9-]+|application/(font-woff2?|x-font-[a-z]+));base64,')
 
@@ -1019,8 +1018,6 @@ def main(argv):
             changes[name] = value if '=' in pair else None
         old_name = slide.get('data-name')
         edit.replace(slide.start, slide.open_end, start_tag_with(deck, slide, changes, options.get('--remove', [])))
-        if 'data-name' in changes and old_name in SCRIPTED:
-            raise SystemExit('"%s" is run by its own code, which finds it by this name: keep its data-name.' % old_name)
         if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
             for node in deck.nodes:
                 for attribute in SLIDE_REFS:
@@ -1062,8 +1059,6 @@ def main(argv):
     if command in ('add-slide', 'duplicate-slide'):
         if command == 'duplicate-slide':
             source = deck.slide(rest[0])
-            if rest[0] in SCRIPTED:
-                raise SystemExit('"%s" is run by its own code (its layout is fixed): it cannot be copied. Use a template instead (templates).' % rest[0])
             fragment = deck.outer(source)
             base = options.get('--name') or source.get('data-name')
         elif '--template' in options:

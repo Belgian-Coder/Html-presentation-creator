@@ -329,7 +329,7 @@
     /** The element's path to change (one undo step): change(frames) gets its keyframes, sorted; false: nothing changed. */
     editPath(label, change) {
       const element = editorCanvas.selected;
-      if (!element || editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (!element || editorLayers.refuses([element])) return;
       const definitions = editor.animations(), name = element.getAttribute('data-animation');
       if (!definitions[name]) return;
       const frames = sortedKeyframes(definitions[name]);
@@ -445,7 +445,6 @@
         const element = editorCanvas.selected;
         if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) { showToast(ui('editor.drawPathPick')); return; }
         if (editorTools.group.length > 1) { showToast(ui('editor.recordOneElement')); return; }
-        if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
         if (editorLayers.refuses([element])) return;
         this.drawAt = this.playhead;   // ⏱: a path drawn now starts at the red line (stopping the slide takes the line away)
         if (editorTools.playStep >= 0 || this.playhead !== null) editorTools.stopPlaying();
@@ -464,7 +463,7 @@
       const overlay = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-overlay');
       // the same checks as when it was switched on: the slide or the element may have changed since
       const refused = !element || !overlay || !editorCanvas.scene.contains(element) || editorTools.group.length > 1 || editorTools.playStep >= 0 ||
-        (editorCanvas.locked() && (showToast(ui('editor.scriptedNote')), true)) || editorLayers.refuses([element]);
+        editorLayers.refuses([element]);
       if (refused) { this.setDrawing(false); editor.renderPanel(); return; }
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'editor-path-drawing');
@@ -582,7 +581,6 @@
     canMove(element) {
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) { showToast(ui('editor.drawPathPick')); return false; }
       if (editorTools.group.length > 1) { showToast(ui('editor.recordOneElement')); return false; }
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return false; }
       return !editorLayers.refuses([element]);
     },
     /** ◯ ⌒ ∿ ∞: a ready way for the element (from where it is, CONFIG.editor.pathShapePx big), the same speed all the way. */
@@ -611,7 +609,7 @@
       if (!shape.matches('.shape')) { showToast(ui('editor.followNeedsShape')); return; }
       if (!editorCanvas.isFree(element)) { showToast(ui('editor.followNeedsFree')); return; }
       if (parseFloat(shape.style.rotate) || editorTools.refusesInTurnedGroup()) { if (parseFloat(shape.style.rotate)) showToast(ui('editor.followTurned')); return; }
-      if (editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (editorLayers.refuses([element])) return;
       let part = shape.querySelector('svg :is(path, polygon, rect, ellipse, circle, polyline, line)');
       if (!part || typeof part.getTotalLength !== 'function') return;
       // a path of several strokes (the cross): only its first one (between strokes the element would cut across)
@@ -682,15 +680,15 @@
         !(node.matches('img') && node.parentElement.matches('.image-frame')) && (editorTools.textOf(node) || node.matches('img, .image-frame, .video-frame, .shape')));
     },
     /** The Morph group of the Element tab: the name, where it glides to and from, Pair with the next slide. */
-    morphSectionHtml(element, disabled) {
+    morphSectionHtml(element) {
       const { to, from, index } = this.morphPartners(element);
       const hasNext = !!editor.modelScenes()[index + 1];
       const where = (node, number) => ui('editor.morphWhere', { label: editorTools.labelOf(node), number });
       return '<h4 data-ui="editor.sectionMorph"></h4>' +
-        editor.field('editor.morphName', '<input data-element-field="morph"' + disabled + ' value="' + escapeHtml(element.getAttribute('data-morph') || '') + '">', ui('editor.morphNote')) +
+        editor.field('editor.morphName', '<input data-element-field="morph" value="' + escapeHtml(element.getAttribute('data-morph') || '') + '">', ui('editor.morphNote')) +
         (to ? '<p class="editor-note morph-link">→ ' + escapeHtml(ui('editor.morphTo', { where: where(to, index + 2) })) + '</p>' : '') +
         (from ? '<p class="editor-note morph-link">← ' + escapeHtml(ui('editor.morphFrom', { where: where(from, index) })) + '</p>' : '') +
-        (hasNext ? '<div class="editor-buttons"><button data-action="morph-pair"' + disabled + ' data-ui="editor.morphPair" data-ui-title="editor.morphPairTooltip"></button></div>' : '');
+        (hasNext ? '<div class="editor-buttons"><button data-action="morph-pair" data-ui="editor.morphPair" data-ui-title="editor.morphPairTooltip"></button></div>' : '');
     },
     /** The next slide's elements to choose from. */
     openMorphPicker(button) {
@@ -713,7 +711,6 @@
       const scenes = editor.modelScenes(), index = scenes.indexOf(editor.selected), next = scenes[index + 1];
       const target = this.morphCandidates(next)[choice];
       if (!element || !target) return;
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       if (editorLayers.refuses([element])) return;
       const own = element.getAttribute('data-morph'), theirs = target.getAttribute('data-morph');
       const has = (scene, morph) => !!(scene && morph && scene.querySelector('[data-morph="' + CSS.escape(morph) + '"]'));
@@ -751,7 +748,7 @@
     dragPathDot(event) {
       const dot = event.target.closest('.motion-dot');
       const element = editorCanvas.selected;
-      if (!dot || !element || event.button !== 0 || editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (!dot || !element || event.button !== 0 || editorLayers.refuses([element])) return;
       event.preventDefault();
       event.stopPropagation();
       const definitions = editor.animations(), name = element.getAttribute('data-animation');

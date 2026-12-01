@@ -79,7 +79,7 @@ Search for the `====` banners (in `Presentation.html`, or by file in `src/`). Fr
 | `THEMES`, `INTERFACE TEXTS`, `ANIMATIONS`, `TEXT STYLES`, `deckTables`, `deckBlocks` | JSON blocks |
 | `CUSTOM CSS`, `CUSTOM JAVASCRIPT` | the user's own code (JS runs through `show.onEnter / onStep / onLeave`) |
 | `BINARY DATA` | fonts and the `ASSETS` block (pictures, video). Encoded: skip it |
-| `MAIN SCRIPT` | one IIFE: 1 config · 4b slide languages · 5 window sync · 6 slide behaviours · 7 components and effects (`effects.push`) · 8 navigation · 10–12 presenter view · 13 settings · 17–20 editor · 23 start-up |
+| `MAIN SCRIPT` | one IIFE: 1 config · 4b slide languages · 5 window sync · 6 click steps and the cue state · 7 components and effects (`effects.push`) · 8 navigation · 10–12 presenter view · 13 settings · 17–20 editor · 23 start-up |
 
 **Effects** (`.fx-*`, one block each between `EFFECTS START/END` in JS section 7 and `EFFECTS CSS START/END` in CSS 5b):
 the HTML as written is the end state; the script adds class `fx-live` and run-time parts marked `data-fx-runtime`
@@ -94,7 +94,7 @@ caller. Never set `is-revealed` or an effect's click state elsewhere. A still co
 `still` at the end. After a change to clicks, effects or still copies run `scripts/cue_parity.mjs F --templates` (0 differences expected).
 
 What is on show at a click is ONE question too (round 38A): `cueAccess.hidden(element)` (JS section 6). The reading view, the screen reader's words, the quiz choices, the agenda and the
-celebration ask it; a part held back until its click (`CUE_HELD_BACK`) is listed there, nowhere else. The reading view still reads computed styles for what the slide's own script hides.
+celebration ask it; a part held back until its click (`CUE_HELD_BACK`) is listed there, nowhere else.
 
 **One table of window kinds (round 38A):** `WINDOW_KINDS` (`src/js/05-sync.js`) has one row for the audience window and each extra window (second, split, frame, confidence, prompter, reading, operator,
 overlay): audience output (goes on hold), follows only, single instance, title, keys, the messages it receives and replies with. Section 12c adds the parts only the presenter view has. The role in the address,
@@ -111,8 +111,7 @@ unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk ov
 <section class="scene" data-name="numbers" data-title="Key numbers" data-estimate="50">
 ```
 
-- `data-name`: the slide's id (URL `#numbers`). Keep it: six names have code in JS section 6
-  (`timeline`, `product`, `mindset`, `flow`, `docs`, `reuse`), and talk versions name slides by it.
+- `data-name`: the slide's id (URL `#numbers`). Keep it: links, saved settings and talk versions name slides by it.
 - `data-title`: the chapter title. `data-estimate`: planned seconds. `data-backup`: a backup slide.
 - `class="reveal" style="--order:2"`: rises in with the slide. `data-reveal-step="1"`: appears on click 1.
   Never both on one element.

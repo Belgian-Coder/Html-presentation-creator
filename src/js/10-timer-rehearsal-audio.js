@@ -460,9 +460,6 @@
 
   /** Next clicks left before the next slide. */
   function clicksLeft() {
-    const scene = currentScene();
-    const behaviour = behaviourOf(scene);
-    if (behaviour.clicksLeft) return runSafely(slideLabel(scene, 'clicks'), () => behaviour.clicksLeft(scene), 1) + Math.max(0, stepsOf(scene) - state.step);
-    return Math.max(0, stepsOf(scene) - state.step) + 1;
+    return Math.max(0, stepsOf(currentScene()) - state.step) + 1;
   }
 

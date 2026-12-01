@@ -133,7 +133,6 @@
       this.scale = { px, total, kind, fit };
       const x = ms => (ms * px).toFixed(1);
       const width = Math.ceil(total * px);
-      const locked = editorCanvas.locked();
       // the ruler: a label every ~80 px
       const step = [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000;
       let ticks = '';
@@ -150,7 +149,7 @@
         const what = this.whatDragDoes(row);
         const loop = timing.length === Infinity;
         const barWidth = Math.max(6, (loop ? total - timing.start : timing.length) * px);
-        const handles = locked ? '' : (what.start ? '<span class="tl-handle is-start" data-tl="start" title="' + escapeHtml(ui('editor.tlStartTooltip')) + '"></span>' : '') +
+        const handles = (what.start ? '<span class="tl-handle is-start" data-tl="start" title="' + escapeHtml(ui('editor.tlStartTooltip')) + '"></span>' : '') +
           (what.end && !loop ? '<span class="tl-handle is-end" data-tl="end" title="' + escapeHtml(ui('editor.tlEndTooltip')) + '"></span>' : '');
         let keys = '';
         if (definition) frames.forEach((frame, index) => {
@@ -158,7 +157,7 @@
           keys += this.keyHtml(path, index, x(keyAt(frame)), Math.round(keyAt(frame)), !own);
         });
         const twist = definition && frames.length ? '<button class="tl-twist" data-tl="expand" aria-expanded="' + this.expanded.has(path) + '" title="' + escapeHtml(ui('editor.tlExpand')) + '">' + (this.expanded.has(path) ? '▾' : '▸') + '</button>' : '<span class="tl-twist"></span>';
-        const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + (locked ? ' disabled' : '') + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
+        const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
         html += '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '">' +
           '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + escapeHtml(this.nameOf(element)) + '</button>' + stepField + '</div>' +
           '<div class="tl-track" style="width:' + width + 'px" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: loop ? '∞' : Math.round(timing.length) }) + ' · ' + ui(what.note)) + '">' +
@@ -221,11 +220,11 @@
     },
     /* ---- Property lines ---- */
     laneRemoveHtml(row, lane) {
-      return row.own && !editorCanvas.locked() ? '<button class="tl-lane-remove" data-tl="lane-remove" data-lane="' + lane + '" title="' + escapeHtml(ui('editor.tlLaneRemove')) + '" aria-label="' + escapeHtml(ui('editor.tlLaneRemove')) + '">×</button>' : '';
+      return row.own ? '<button class="tl-lane-remove" data-tl="lane-remove" data-lane="' + lane + '" title="' + escapeHtml(ui('editor.tlLaneRemove')) + '" aria-label="' + escapeHtml(ui('editor.tlLaneRemove')) + '">×</button>' : '';
     },
     /** "+ property": the properties the animation does not use yet. */
     addLaneHtml(row, frames, width) {
-      if (!row.own || editorCanvas.locked()) return '';
+      if (!row.own) return '';
       const missing = TIMELINE_LANES.filter(lane => !frames.some(frame => frame[lane] !== undefined && frame[lane] !== ''));
       if (!missing.length) return '';
       return '<div class="tl-row tl-lane tl-add-lane" data-path="' + row.path + '"><div class="tl-label"><span class="tl-twist"></span><select data-tl-add-lane data-path="' + row.path + '" aria-label="' + escapeHtml(ui('editor.tlLaneAdd')) + '">' +
@@ -273,7 +272,7 @@
       const definition = name && editor.animations()[name];
       if (!clip || !clip.length) { showToast(ui('editor.tlPasteNothing')); return; }
       const shared = definition && editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1;
-      if (!definition || shared || editorCanvas.locked()) { showToast(ui(shared ? 'editor.tlShared' : 'editor.tlKeyNeedsOwn')); return; }
+      if (!definition || shared) { showToast(ui(shared ? 'editor.tlShared' : 'editor.tlKeyNeedsOwn')); return; }
       const frames = sortedKeyframes(definition), duration = Math.max(1, Number(definition.duration) || 800), delay = Math.max(0, Number(definition.delay) || 0);
       const times = frames.map(frame => delay + frame.at / 100 * duration);
       const base = this.section === 0 && editorMotion.playhead !== null && definition.trigger !== 'click' ? editorMotion.playhead : times[times.length - 1] + 100;
@@ -325,7 +324,6 @@
     },
     /** What dragging this row's bar and its ends changes. */
     whatDragDoes(row) {
-      if (editorCanvas.locked()) return { note: 'editor.scriptedNote' };
       if (row.shared) return { note: 'editor.tlShared' };
       if (row.own) return { bar: 'delay', start: 'start', end: 'duration', note: 'editor.tlOwnNote' };
       if (row.definition) return { note: 'editor.tlShared' };
@@ -345,12 +343,12 @@
       const ruler = target.closest('.tl-ruler:not(.is-off)');
       if (ruler) { event.preventDefault(); this.startScrub(event, ruler); return; }
       const dot = target.closest('.tl-dot');
-      if (dot && !dot.classList.contains('is-fixed') && !editorCanvas.locked()) { event.preventDefault(); this.startDotDrag(event, dot); return; }
+      if (dot && !dot.classList.contains('is-fixed')) { event.preventDefault(); this.startDotDrag(event, dot); return; }
       const key = target.closest('.tl-key');
-      if (key && !key.classList.contains('is-fixed') && !editorCanvas.locked()) { event.preventDefault(); this.startKeyDrag(event, key); return; }
+      if (key && !key.classList.contains('is-fixed')) { event.preventDefault(); this.startKeyDrag(event, key); return; }
       if (target.matches('.tl-track, .tl-grid, .tl-curve, .tl-curve *') && !target.closest('.tl-label')) { event.preventDefault(); this.startBoxSelect(event); return; }
       const part = target.closest('[data-tl="start"], [data-tl="end"], [data-tl="seg"], .tl-bar:not(.is-fixed)');
-      if (part && !editorCanvas.locked()) { event.preventDefault(); this.startBarDrag(event, part); }
+      if (part) { event.preventDefault(); this.startBarDrag(event, part); }
     },
     onClick(event) {
       const button = event.target.closest('[data-tl]');
@@ -380,7 +378,7 @@
     },
     onDoubleClick(event) {
       const track = event.target.closest('.tl-row:not(.tl-lane) .tl-track');
-      if (!track || !this.scale || this.scale.kind !== 'slide' || editorCanvas.locked() || event.target.closest('.tl-key')) return;
+      if (!track || !this.scale || this.scale.kind !== 'slide' || event.target.closest('.tl-key')) return;
       const row = this.rowOf(track.closest('.tl-row').dataset.path);
       if (!row || !row.own) { showToast(ui('editor.tlKeyNeedsOwn')); return; }
       const ms = Math.max(1, Math.round((event.clientX - track.getBoundingClientRect().left) / this.scale.px / 10) * 10);
@@ -396,7 +394,7 @@
       if (!part || !rowBox) return;
       const row = this.rowOf(rowBox.dataset.path);
       event.preventDefault();
-      if (!row || !row.own || editorCanvas.locked()) { showToast(ui(row && row.definition ? 'editor.tlShared' : 'editor.tlKeyNeedsOwn')); return; }
+      if (!row || !row.own) { showToast(ui(row && row.definition ? 'editor.tlShared' : 'editor.tlKeyNeedsOwn')); return; }
       const count = sortedKeyframes(row.definition).length;
       const segmentOf = index => Math.min(index, count - 2);   // the last ◆: the segment into it
       let targets;
@@ -417,7 +415,7 @@
         const name = element && element.getAttribute('data-animation');
         const definition = name && editor.animations()[name];
         const shared = definition && editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1;
-        if (!definition || shared || editorCanvas.locked()) { showToast(ui(shared ? 'editor.tlShared' : 'editor.tlEaseNothing')); return; }   // (shown in this part or not)
+        if (!definition || shared) { showToast(ui(shared ? 'editor.tlShared' : 'editor.tlEaseNothing')); return; }   // (shown in this part or not)
         targets = [{ row: { name, definition }, indexes: Array.from({ length: sortedKeyframes(definition).length - 1 }, (unused, index) => index) }];
       }
       const box = button.getBoundingClientRect();
@@ -495,7 +493,7 @@
       const field = event.target.closest('[data-tl-step]');
       if (!field) return;
       const element = this.elementAt(field.dataset.path);
-      if (!element || editorCanvas.locked()) return;
+      if (!element) return;
       const number = clamp(parseInt(field.value, 10) || 1, 1, 40);
       editorCanvas.change(() => { if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number); else element.setAttribute('data-reveal-step', number); }, { rerender: true });
       this.section = number;   // follow it to its click

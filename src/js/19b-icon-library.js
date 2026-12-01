@@ -63,7 +63,6 @@
 
     /** Open the window (mode 'insert': a new icon; 'replace': the selected icon gets another drawing). */
     open(mode) {
-      if (editorCanvas.locked()) return;
       this.mode = mode;
       this.target = mode === 'replace' ? editorCanvas.selected : null;
       this.load();
@@ -305,14 +304,14 @@
       editorCanvas.change(() => elements.forEach(element => this.strokeParts(element).forEach(part => part.setAttribute('stroke-width', value))));
     },
     /** The Element tab part of icons: replace, line thickness, draws itself in, the credit. */
-    panelHtml(members, disabled) {
+    panelHtml(members) {
       const element = members[0], thicknesses = ['1', '1.5', '2', '3'];
       const current = members.every(item => this.strokeParts(item).length) ? this.strokeParts(element)[0].getAttribute('stroke-width') : null;
       const options = (current && !thicknesses.includes(current) ? [current] : []).concat(thicknesses);
-      return '<div class="editor-buttons">' + (members.length === 1 ? '<button data-action="replace-icon-art"' + disabled + ' data-ui="editor.iconReplace"></button>' : '') + '</div>' +
-        (current ? editor.field('editor.iconStroke', '<select data-tool-field="iconStroke"' + disabled + '>' +
+      return '<div class="editor-buttons">' + (members.length === 1 ? '<button data-action="replace-icon-art" data-ui="editor.iconReplace"></button>' : '') + '</div>' +
+        (current ? editor.field('editor.iconStroke', '<select data-tool-field="iconStroke">' +
           options.map(value => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(value) + '</option>').join('') + '</select>') : '') +
-        '<label class="editor-check"><input type="checkbox" data-tool-field="shapeDraw"' + disabled + (members.every(item => item.hasAttribute('data-draw')) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.shapeDraw')) + '</span></label>' +
+        '<label class="editor-check"><input type="checkbox" data-tool-field="shapeDraw"' + (members.every(item => item.hasAttribute('data-draw')) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.shapeDraw')) + '</span></label>' +
         (members.length === 1 && element.getAttribute('data-icon-credit') ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.iconCredit', { credit: element.getAttribute('data-icon-credit') })) + '</p>' : '');
     },
   };

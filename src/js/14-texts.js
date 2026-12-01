@@ -16,7 +16,7 @@
      a slide, in HTML order, becomes an item named "<slide name>#<number>";
      "<slide name>#title" is its chapter title (data-title). Numbers that count
      up (class count-up) are one item; an element with data-edit-attr="x" is
-     edited through its attribute x (slide 9's typed words); svg and elements
+     edited through its attribute x (a QR code's link); svg and elements
      with data-no-edit are skipped. A saved change remembers the text it
      replaced: when the HTML of that text was changed since, the old change is
      ignored instead of landing on the wrong text.
@@ -83,8 +83,6 @@
       const oldValue = item.element.getAttribute(item.attribute);
       item.element.setAttribute(item.attribute, value);
       if (item.attribute === 'data-qr') followQrLink(item.element, oldValue, value);   // (the link written beside the code follows, unless it was typed over)
-      // the still copies and the saved copy show the words too (not while slide 9 is typing them: it finishes with the old words)
-      if (item.attribute === 'aria-label' && !item.element.querySelector('.typing-caret')) item.element.textContent = value;
     } else {
       const spacesBefore = item.original.match(/^\s*/)[0];
       const spacesAfter = item.original.match(/\s*$/)[0];
@@ -212,11 +210,6 @@
       presenter.panel.dataset.previewFor = '';   // draws the next-slide preview and the notes again
     }
     if (hasPresenterView()) slidesDrawer.markOutOfDate();
-    Object.keys(slideBehaviours).forEach(name => {
-      const behaviour = slideBehaviours[name];
-      if (slideNames && !slideNames.includes(name)) return;
-      if (behaviour.onTextChange) runSafely('slide "' + name + '" (text change)', () => behaviour.onTextChange());
-    });
     slideComponents.textChanged(scenes.filter(scene => !slideNames || slideNames.includes(scene.dataset.name)));
     if (settingsPanel.isOpen()) settingsPanel.render();
     updatePresenterView();

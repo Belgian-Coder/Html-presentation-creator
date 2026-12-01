@@ -397,8 +397,6 @@
     copy.classList.add('is-active');
     copy.inert = true;
     copy.setAttribute('aria-hidden', 'true');
-    const behaviour = behaviourOf(scenes[index]);
-    if (behaviour.preparePreview) runSafely(slideLabel(scenes[index], 'preview'), () => behaviour.preparePreview(copy));
     runSafely('still copy', () => slideComponents.prepareStill(copy, step));   // (the cue state of that click: click items, numbers, dimming, effects)
     return copy;
   }

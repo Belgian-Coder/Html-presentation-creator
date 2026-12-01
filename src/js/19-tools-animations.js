@@ -242,7 +242,7 @@
         order; the order numbers of those (without an animation of their own) are then 0, 1, 2, … in one undo step. */
     moveInOrder(path, direction) {
       const element = editorCanvas.elementAtPath(String(path).split('/').filter(Boolean).map(Number));
-      if (!element || editorCanvas.locked()) return;
+      if (!element) return;
       const list = this.animatedElements().slide.filter(item => !item.hasAttribute('data-animation'));
       const index = list.indexOf(element), other = index + direction;
       if (index < 0 || other < 0 || other >= list.length) { showToast(ui(direction < 0 ? 'editor.alreadyFirst' : 'editor.alreadyLast')); return; }
@@ -286,8 +286,6 @@
     animationsPanelHtml() {
       this.makeTimingProbe();
       const { slide, clicks } = this.animatedElements();
-      const locked = editorCanvas.locked();
-      const disabled = locked ? ' disabled' : '';
       const row = (element, kind) => {
         const path = editorCanvas.pathOf(element).join('/');
         const value = kind === 'slide' ? (parseFloat(element.style.getPropertyValue('--order')) || 0) : (revealStepOf(element) || playStepOf(element));
@@ -298,16 +296,16 @@
         // drag the bar: "with the slide" changes its order; its own animation (used only here) changes its delay
         const name = element.getAttribute('data-animation');
         const ownAnimation = !!name && editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length === 1;
-        const drag = locked ? '' : kind === 'slide' && !name ? 'order' : ownAnimation ? 'delay' : '';
+        const drag = kind === 'slide' && !name ? 'order' : ownAnimation ? 'delay' : '';
         const dragData = drag ? ' data-drag="' + drag + '" data-path="' + path + '" data-total="' + Math.round(total) + '" data-start="' + Math.round(timing.start) + '"' +
           (drag === 'order' ? ' data-order="' + value + '" data-stagger="' + Math.round(stagger) + '"' : '') : '';
         return '<div class="anim-row' + (element === editorCanvas.selected ? ' is-selected' : '') + '" data-path="' + path + '">' +
           '<button class="anim-label" data-action="select-path" data-path="' + path + '" title="' + escapeHtml(this.labelOf(element) + ' · ' + this.actionOf(element)) + '">' + escapeHtml(this.labelOf(element)) + '</button>' +
           '<span class="anim-action">' + escapeHtml(this.actionOf(element)) + '</span>' +
           // (with the slide: ▲ comes in before the one above it, ▼ after the one below it, in one undo step)
-          (kind === 'slide' && editable && !locked ? '<span class="anim-move"><button data-action="anim-earlier" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearEarlier')) + '" aria-label="' + escapeHtml(ui('editor.appearEarlier')) + '">▲</button>' +
+          (kind === 'slide' && editable ? '<span class="anim-move"><button data-action="anim-earlier" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearEarlier')) + '" aria-label="' + escapeHtml(ui('editor.appearEarlier')) + '">▲</button>' +
             '<button data-action="anim-later" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearLater')) + '" aria-label="' + escapeHtml(ui('editor.appearLater')) + '">▼</button></span>' : '') +
-          (editable ? '<label class="anim-num"><small>' + escapeHtml(ui(kind === 'slide' ? 'editor.orderShort' : 'editor.clickShort')) + '</small><input type="number" min="' + (kind === 'slide' ? 0 : 1) + '" max="40" data-tool-field="' + (kind === 'slide' ? 'order' : 'step') + '" data-path="' + path + '" value="' + value + '"' + disabled + ' title="' + escapeHtml(ui(kind === 'slide' ? 'editor.order' : 'editor.clickNumber')) + '"></label>' : '<span></span>') +
+          (editable ? '<label class="anim-num"><small>' + escapeHtml(ui(kind === 'slide' ? 'editor.orderShort' : 'editor.clickShort')) + '</small><input type="number" min="' + (kind === 'slide' ? 0 : 1) + '" max="40" data-tool-field="' + (kind === 'slide' ? 'order' : 'step') + '" data-path="' + path + '" value="' + value + '" title="' + escapeHtml(ui(kind === 'slide' ? 'editor.order' : 'editor.clickNumber')) + '"></label>' : '<span></span>') +
           '<div class="anim-track' + (drag ? ' is-draggable' : '') + '"' + dragData + ' data-from="' + Math.round(timing.start) + '" data-length="' + (timing.length === Infinity ? '' : Math.round(timing.length)) + '" data-ktotal="' + Math.round(total) + '" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: timing.length === Infinity ? '∞' : Math.round(timing.length) }) + (drag ? ' · ' + ui('editor.dragTiming') : '')) + '">' +
             '<span class="anim-bar' + (timing.length === Infinity ? ' is-loop' : '') + '" style="' + bar + '"></span>' + editorMotion.keysHtml(element, timing, total) + '</div>' +
         '</div>';
@@ -327,7 +325,7 @@
       clicks.forEach((elements, step) => { html += '<h4>' + escapeHtml(ui('editor.onClick', { number: step })) + '</h4>' + elements.map(element => row(element, 'click')).join(''); });
       if (!clicks.size) html += '<h4 data-ui="editor.clicksHeading"></h4><p class="editor-note" data-ui="editor.noClicks"></p>';
       // (folded unless this slide has a pace of its own; the Animations tab has no folding headings)
-      html += '<details class="anim-pace"' + (this.slidePace() || this.paceOpen ? ' open' : '') + '><summary data-ui="editor.paceHeading"></summary>' + this.timingPresetsHtml(slide, disabled) + '</details>';
+      html += '<details class="anim-pace"' + (this.slidePace() || this.paceOpen ? ' open' : '') + '><summary data-ui="editor.paceHeading"></summary>' + this.timingPresetsHtml(slide) + '</details>';
       // (then the quick animations for the selected element: the slide's steps come first, as a beginner looks for them)
       html += '<h4 data-ui="editor.quickHeading"></h4>' + editorMotion.quickHtml();
       return html;
@@ -335,16 +333,16 @@
 
     /** Timing presets for this slide: its pace (time between items; the presentation's, calm, brisk, all at once, or a
         number) and the order (as you read it, or the other way round). The pace is the slide's own --reveal-stagger. */
-    timingPresetsHtml(slide, disabled) {
+    timingPresetsHtml(slide) {
       const own = this.slidePace();
-      const chip = (value, label) => '<button data-action="slide-pace" data-pace="' + value + '"' + disabled + (own === value ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>';
+      const chip = (value, label) => '<button data-action="slide-pace" data-pace="' + value + '"' + (own === value ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>';
       const ordered = slide.filter(element => !element.hasAttribute('data-animation')).length > 1;
       return '<div class="anim-quick anim-timing"><div class="anim-quick-group"><span>' + escapeHtml(ui('editor.pace')) + '</span>' +
         chip('', 'editor.paceDeck') + chip('240', 'editor.paceCalm') + chip('70', 'editor.paceBrisk') + chip('0', 'editor.paceTogether') +
-        '<input type="number" min="0" max="2000" step="10" data-tool-field="slidePace"' + disabled + ' value="' + escapeHtml(own) + '" placeholder="' + Math.round(this.deckStaggerMs()) + '" title="' + escapeHtml(ui('editor.paceTooltip')) + '" aria-label="' + escapeHtml(ui('editor.paceTooltip')) + '"></div>' +
+        '<input type="number" min="0" max="2000" step="10" data-tool-field="slidePace" value="' + escapeHtml(own) + '" placeholder="' + Math.round(this.deckStaggerMs()) + '" title="' + escapeHtml(ui('editor.paceTooltip')) + '" aria-label="' + escapeHtml(ui('editor.paceTooltip')) + '"></div>' +
         (ordered ? '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.orderPresets')) + '</span>' +
-          '<button data-action="slide-order" data-order="reading"' + disabled + ' title="' + escapeHtml(ui('editor.orderReadingTooltip')) + '">' + escapeHtml(ui('editor.orderReading')) + '</button>' +
-          '<button data-action="slide-order" data-order="reverse"' + disabled + ' title="' + escapeHtml(ui('editor.orderReverseTooltip')) + '">' + escapeHtml(ui('editor.orderReverse')) + '</button></div>' : '') + '</div>';
+          '<button data-action="slide-order" data-order="reading" title="' + escapeHtml(ui('editor.orderReadingTooltip')) + '">' + escapeHtml(ui('editor.orderReading')) + '</button>' +
+          '<button data-action="slide-order" data-order="reverse" title="' + escapeHtml(ui('editor.orderReverseTooltip')) + '">' + escapeHtml(ui('editor.orderReverse')) + '</button></div>' : '') + '</div>';
     },
     /** This slide's own time between items in ms as text ('' = the presentation's). */
     slidePace() {
@@ -362,7 +360,7 @@
     /** The slide's pace: '' (the presentation's) or a number of ms. One undo step. */
     setSlidePace(value) {
       const scene = editor.selected;
-      if (!scene || editorCanvas.locked()) return;
+      if (!scene) return;
       const ms = value === '' || value === null ? '' : String(clamp(Math.round(Number(value) || 0), 0, 2000));
       if (ms === this.slidePace()) return;
       editor.nextLabel = ui('editor.historyPace');
@@ -375,7 +373,6 @@
     },
     /** "With the slide" in reading order (top to bottom, left to right on a line) or the other way round: orders 0, 1, 2 … */
     setSlideOrder(how) {
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       if (this.playStep >= 0 || editorMotion.playhead !== null) this.stopPlaying();   // measured on the still slide (not while items rise in)
       const all = this.animatedElements().slide.filter(element => !element.hasAttribute('data-animation'));
       const items = all.filter(element => element.getClientRects().length);   // (one that is not shown keeps its order; a locked one takes part: locking is about its place)

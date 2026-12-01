@@ -62,14 +62,14 @@
         if (area && (event.offsetX >= area.clientWidth || event.offsetY >= area.clientHeight)) return;   // its scroll bar (zoomed in)
         if (event.target.closest('.editor-stage-box') || event.target.matches('.editor-canvas, .editor-canvas-scroll')) {
           if (!event.shiftKey) this.selectElement(null);
-          if (event.button === 0 && !this.locked()) { event.preventDefault(); this.armMarquee(event); }   // drawn from around the slide: a box that selects what is in it
+          if (event.button === 0) { event.preventDefault(); this.armMarquee(event); }   // drawn from around the slide: a box that selects what is in it
         }
         return;
       }
       // an element sent "To the back" lies under the slide's content: a click on it (not on a text) still selects it
       const behindAt = () => document.elementsFromPoint(event.clientX, event.clientY).map(node => node.closest && node.closest('.is-free'))
         .find(node => node && this.scene.contains(node) && parseInt(getComputedStyle(node).zIndex, 10) < 0);
-      if (event.button === 0 && this.isEmptySpot(event.target) && !this.locked() && !behindAt()) {   // an empty spot: a drag draws a box that selects (a click: as before)
+      if (event.button === 0 && this.isEmptySpot(event.target) && !behindAt()) {   // an empty spot: a drag draws a box that selects (a click: as before)
         event.preventDefault();   // no text cursor, no words selected on the way
         const active = document.activeElement;
         if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
@@ -87,7 +87,7 @@
       const isText = node => node.isContentEditable || !!node.querySelector('[contenteditable="true"]');
       // (a shape's text counts as a part too: the first press takes the shape, a click on the selected shape types in it)
       const holder = block && !this.isFree(block) && (!isText(block) || block.matches('.shape > .shape-text')) && block.parentElement ? block.parentElement.closest('.is-free') : null;
-      const canDrag = node => event.button === 0 && !this.locked() && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);   // not on a slide with its own script
+      const canDrag = node => event.button === 0 && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);
       const part = block;
       const inShapeText = part && part.matches('.shape > .shape-text');
       if (holder && this.scene.contains(holder) && (event.shiftKey || holder !== this.selected) && !(inShapeText && typingHere)) {   // (typing in a shape's text: a click stays in it)
@@ -106,7 +106,7 @@
         event.preventDefault();   // the press takes the group: no cursor in a text of it (keys move or ungroup the group)
         if (document.activeElement && document.activeElement.isContentEditable && outside.contains(document.activeElement)) document.activeElement.blur();
       }
-      if (event.shiftKey && block && !this.locked() && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
+      if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
       if (holder && holder === this.selected && block === part) {
         if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
       }
@@ -121,7 +121,7 @@
     /** A picture placeholder (the "image and text" layout): a picture chosen for it takes its place (same place in the
         layout, same way of appearing), one undo step. */
     fillPlaceholder(placeholder) {
-      if (!placeholder || this.locked()) return;
+      if (!placeholder) return;
       const replay = { kind: 'placeholder', slide: editor.selected.getAttribute('data-name'), tag: '.image-placeholder', index: Array.from(this.scene.querySelectorAll('.image-placeholder')).indexOf(placeholder) };
       this.pickFile('image/*', file => this.readFile(file, dataUrl => this.useForPlaceholder(placeholder, file, dataUrl), replay));
     },
@@ -150,7 +150,7 @@
       if (placeholder) { event.preventDefault(); if (placeholder !== this.selected) this.selectElement(placeholder); this.fillPlaceholder(placeholder); return; }
       // a picture: choose another one (the placeholder picture says so on itself)
       const picture = event.button === 0 && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && event.target.closest('img');
-      if (picture && !this.locked() && !editorLayers.isLocked(picture)) {
+      if (picture && !editorLayers.isLocked(picture)) {
         event.preventDefault();
         const block = this.blockOf(picture) || picture;
         if (block !== this.selected) this.selectElement(block);
@@ -270,7 +270,7 @@
       Object.assign(outline.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', rotate: angle ? angle + 'deg' : '' });
       outline.style.setProperty('--outline-turn', angle + 'deg');   // the angle label stays upright (css/13)
       outline.classList.toggle('is-free', this.isFree(this.selected));
-      outline.classList.toggle('can-reorder', !this.isFree(this.selected) && this.canReorder(this.selected) && !this.locked());
+      outline.classList.toggle('can-reorder', !this.isFree(this.selected) && this.canReorder(this.selected));
       outline.classList.toggle('can-free-resize', this.canFreeResize(this.selected));   // a picture in the layout: its corners size it (css/13)
       outline.classList.toggle('is-group', this.selected.hasAttribute('data-group'));   // a group: its members scale with it when it is resized   // a block in the layout: the move grip
       outline.classList.toggle('is-locked', editorLayers.isLocked(this.selected));   // no drag handles (section 20)
@@ -362,7 +362,6 @@
         or turned goes back into the layout. What was put on the slide itself (a text box, a shape) stays where it is. */
     resetLayout() {
       if (!this.scene) return;
-      if (this.locked()) { showToast(ui('editor.scriptedNote')); return; }
       const moved = Array.from(this.scene.querySelectorAll('.is-free')).filter(element => element.parentElement !== this.scene && !element.closest('[data-group]') && !element.parentElement.closest('.is-free') && !editorLayers.isLocked(element));   // (a locked layer stays as it is)
       // rows and columns whose order was changed by dragging (data-editor-home: each part's first place)
       const homes = Array.from(this.scene.querySelectorAll('[data-editor-home]')).filter(element => !editorLayers.isLocked(element));
@@ -426,7 +425,7 @@
     /** A picture or video in the layout: its four corners show, and a corner drag places it freely first (startDrag), so a
         basic user can size it as in any slide program without knowing Place freely. */
     canFreeResize(element) {
-      return !!element && !this.isFree(element) && !this.locked() && !editorLayers.isLocked(element) && !element.closest('[data-group]') &&
+      return !!element && !this.isFree(element) && !editorLayers.isLocked(element) && !element.closest('[data-group]') &&
         element.parentElement !== this.scene && (element.matches('.image-frame, .video-frame') || (element.matches('img, video') && !element.parentElement.matches('.image-frame, .video-frame')));
     },
     /** A block that lies in a layout (not the slide's own column, not the slide itself): it can move to another place there. */
@@ -438,7 +437,7 @@
     startReorder(downEvent) {
       downEvent.preventDefault();
       const element = this.selected;
-      if (!element || this.isFree(element) || !this.canReorder(element) || this.locked() || editorLayers.refuses([element])) return false;
+      if (!element || this.isFree(element) || !this.canReorder(element) || editorLayers.refuses([element])) return false;
       this.finishTyping();
       const parent = element.parentElement;
       const overlay = this.stageElement.querySelector('.editor-overlay');
@@ -525,7 +524,7 @@
       event.preventDefault();
       const together = mode === 'move' && this.movesAsGroup() && !editorMotion.records(mode) ? this.groupLayoutMembers() : [];   // several selected: the layout ones are placed freely first
       const freeFirst = mode === 'resize' && dir && dir.length === 2 && this.canFreeResize(this.selected);   // a picture in the layout, by a corner
-      if ((!this.isFree(this.selected) && !together.includes(this.selected) && !freeFirst) || this.locked() || editorLayers.refuses([this.selected])) return false;
+      if ((!this.isFree(this.selected) && !together.includes(this.selected) && !freeFirst) || editorLayers.refuses([this.selected])) return false;
       if (editorMotion.records(mode) && editorTools.group.length > 1) { showToast(ui('editor.recordOneElement')); return false; }   // Record: one element at a time
       editor.element.classList.add('is-dragging-handle');   // the selection bar hides meanwhile (section 20c)
       const connected = this.selected.getAttribute('data-connect');   // a connected arrow moved by hand: an ordinary arrow from now on (not on a click without a move)
