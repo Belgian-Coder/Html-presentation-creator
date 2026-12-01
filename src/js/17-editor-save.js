@@ -567,10 +567,8 @@
         slides = [first];
       }
       const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
-      slides.forEach((slide, index) => {
-        [copy.createTextNode('\n\n  '), copy.createComment(' ==================== SLIDE ' + String(index + 1).padStart(2, '0') + ' · ' + slide.getAttribute('data-name') + ' ==================== '), copy.createTextNode('\n  '), slide, copy.createTextNode('\n\n  ')]
-          .forEach(node => copyStage.insertBefore(node, end));
-      });
+      slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
+      renumberSlideBanners(copy);
       copy.title = ui('editor.newTitle');
       applyCopyPolicy(copy, copyDestinations({ newDeck: true }));   // (what belongs to this presentation stays with it: its recordings, tables, blocks, animations, talk versions and speakers)
       applyGlobalSettingsTo(copy);

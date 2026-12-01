@@ -34,13 +34,7 @@
         if (target) ref.node.setAttribute('data-goto', target.getAttribute('data-name')); else ref.node.removeAttribute(ref.attribute);
       });
       if (/^template-/.test(source.getAttribute('data-name') || '')) editorTools.markLayoutSamples(scene);   // (its example texts: until typed over)
-      const banner = this.model.createComment(' ==================== SLIDE ' + name + ' ==================== ');
-      const anchor = after ? after.nextSibling : this.endOfSlidesMarker();
-      const parent = after ? after.parentNode : this.modelStage();
-      parent.insertBefore(this.model.createTextNode('\n\n  '), anchor);
-      parent.insertBefore(banner, anchor);
-      parent.insertBefore(this.model.createTextNode('\n  '), anchor);
-      parent.insertBefore(scene, anchor);
+      placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
     endOfSlidesMarker() {
@@ -96,15 +90,7 @@
           if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
           editorLanguages.addToNotes(notes, unplaced);
         }
-        // the old slide goes, with its banner comment
-        for (let node = old.previousSibling; node && (node.nodeType === Node.TEXT_NODE && !node.nodeValue.trim() || node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data));) {
-          const previous = node.previousSibling;
-          const banner = node.nodeType === Node.COMMENT_NODE;
-          node.remove();
-          node = previous;
-          if (banner) break;
-        }
-        old.remove();
+        this.detachSlide(old);   // (the old slide goes, with its banner comment)
         made.setAttribute('data-name', name);
       }, { render: false });
       this.select(made);
@@ -155,15 +141,9 @@
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
       showToast(ui('editor.slideDeleted', { title }));   // (as an element's Delete: what went, and how it comes back)
     },
-    /** The SLIDE banner comment right before a slide, if there is one. */
-    bannerOf(scene) {
-      let node = scene.previousSibling;
-      while (node && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) node = node.previousSibling;
-      return node && node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data) ? node : null;
-    },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {
-      const banner = this.bannerOf(scene);
+      const banner = slideBannerOf(scene);
       let first = banner || scene;
       while (first.previousSibling && first.previousSibling.nodeType === Node.TEXT_NODE && !first.previousSibling.textContent.trim()) first.previousSibling.remove();
       if (banner) {
@@ -181,17 +161,11 @@
       try {
         this.edit(() => {
           const banner = this.detachSlide(scene);
-          const parent = this.modelStage();
-          const anchorNode = target ? (this.bannerOf(target) || target) : this.endOfSlidesMarker();
-          // the new slide goes before the blank lines that lead to the anchor, so the layout stays tidy
+          const anchorNode = target ? (slideBannerOf(target) || target) : this.endOfSlidesMarker();
+          // the slide goes before the blank lines that lead to the anchor, so the layout stays tidy
           let anchor = anchorNode;
           while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
-          parent.insertBefore(this.model.createTextNode('\n\n  '), anchor);
-          if (banner) {
-            parent.insertBefore(banner, anchor);
-            parent.insertBefore(this.model.createTextNode('\n  '), anchor);
-          }
-          parent.insertBefore(scene, anchor);
+          placeSlide(this.modelStage(), scene, anchor, banner);
         }, { node: scene });
       } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
     },

@@ -15,65 +15,74 @@
                 are listed in a window, jump back to the slide (view-only copy) or the reading page (reading view), and leave as
                 Markdown or a web page with the slide titles and links (#slide-name).
      =========================================================================== */
-  /** One slide as reading text (round 34A): the same reading order the editor's reading version uses, made from the live slide (it is only read). */
+  /** One slide as reading text, for both uses: the live reading view (round 34A) and the editor's Save a reading version. The reading order is made here;
+      the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
   const readingText = {
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),
-    // parts that stay hidden on screen but are read once their click has come (the written number of an odometer, behind its rolling digits)
-    SHOWN: '.fx-odometer.is-rolled > .fx-odometer-number',
-    heading: null,   // the element that gave the slide's title (not written twice)
-    liveScene: null, // the live slide being read (its parts that are not on screen yet are left out), else null
-    hiddenMemo: null,
+    cx: null,   // the context of the slide being read
 
-    /** The slide: { title, html } (the title in words, the page in HTML); live: the slide is the one on screen, so what the audience cannot see yet stays out. */
+    /** A context: headingTag (in-slide headings), hidden(element) (live slide: a part not on screen), effect(element) (html of an effect, null when it is none), imageUrl(image) and backgroundUrl(name) (the picture's address, '' when there is none), linkAttrs (on web links), altCaption (a picture's description shown as its caption), anchors (slide name to #id), gaps (what the page cannot show), title (the slide's heading element). */
+    context(own) {
+      return Object.assign({ headingTag: 'h4', hidden: null, effect: null, linkAttrs: '', altCaption: false, anchors: new Map(), gaps: new Set(), title: null,
+        imageUrl: image => image.getAttribute('src') || '', backgroundUrl: () => '' }, own);
+    },
+    /** The slide read with this context: { heading (the element that gave the title, or null), html }. */
+    render(scene, cx) {
+      this.cx = cx;
+      try {
+        const heading = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(candidate => !this.skipped(candidate) && this.text(candidate)) || null;
+        cx.title = heading;
+        return { heading, html: this.backgroundHtml(scene) + this.childrenHtml(scene) };
+      } finally { this.cx = null; }
+    },
+    /** The slide for the live reading view: { title, html }; live: the slide is the one on screen, so what the audience cannot see yet stays out. */
     read(scene, live) {
-      this.liveScene = live ? scene : null;
-      this.hiddenMemo = new Map();
+      const memo = new Map();
+      // a part is not shown now: the cue state keeps it back (a click not come, an answer behind its click), or the slide hides it (not displayed, see-through: a screen the slide's script has not brought on)
+      const notShown = element => {
+        if (element === scene || !scene.contains(element)) return false;
+        if (!memo.has(element)) {
+          let hidden = cueAccess.hidden(element);
+          if (!hidden) {
+            // (the written number of an odometer stays hidden on screen behind its rolling digits, but is read once its click has come)
+            const own = element.matches('.fx-odometer.is-rolled > .fx-odometer-number') ? null : getComputedStyle(element);
+            hidden = !!own && (own.display === 'none' || own.visibility === 'hidden' || (own.opacity === '0' && !(element.getAnimations && element.getAnimations().length)));
+            if (!hidden && element.parentElement) hidden = notShown(element.parentElement);
+          }
+          memo.set(element, hidden);
+        }
+        return memo.get(element);
+      };
+      const cx = this.context({ headingTag: 'h3', hidden: live ? notShown : null, linkAttrs: ' target="_blank" rel="noopener"', altCaption: true,
+        backgroundUrl: name => { const url = String(assetUrl(name)); return /^(data:image\/|https?:|file:|blob:)/i.test(url) || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(url) ? url : ''; } });
       // (the reading window hides its stage, which every part inherits: lift that for the moment this reads, nothing is painted in between)
-      const lifted = !!this.liveScene && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
+      const lifted = live && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
       if (lifted) deck.classList.add('rv-measure');
       try {
-        const found = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(heading => !this.skipped(heading) && this.text(heading));
-        this.heading = found || null;
-        const title = found ? this.text(found, true) : (scene.getAttribute('data-title') || '');
-        const html = this.backgroundHtml(scene) + Array.from(scene.childNodes).map(node => this.nodeHtml(node)).join('');
-        return { title, html };
+        const { heading, html } = this.render(scene, cx);
+        return { title: heading ? this.text(heading, true) : (scene.getAttribute('data-title') || ''), html };
       } finally {
         if (lifted) deck.classList.remove('rv-measure');
-        this.liveScene = null;
-        this.hiddenMemo = null;
       }
     },
-    /** True when a part is left out of the reading: the skip list, or (live slide) a part that is not on screen. */
-    skipped(element) { return element.closest(this.SKIP) ? true : this.notShown(element); },
-    /** On the live slide: true for a part that is not shown now: the cue state keeps it back (cueAccess.hidden: a click not come, an answer behind its click), or the slide hides it (not displayed, see-through: a screen the slide's script has not brought on). */
-    notShown(element) {
-      const scene = this.liveScene;
-      if (!scene || !scene.contains(element) || element === scene) return false;
-      if (this.hiddenMemo.has(element)) return this.hiddenMemo.get(element);
-      let hidden = cueAccess.hidden(element);
-      if (!hidden) {
-        const own = element.matches(this.SHOWN) ? null : getComputedStyle(element);
-        hidden = !!own && (own.display === 'none' || own.visibility === 'hidden' || (own.opacity === '0' && !(element.getAnimations && element.getAnimations().length)));
-        if (!hidden && element.parentElement) hidden = this.notShown(element.parentElement);
-      }
-      this.hiddenMemo.set(element, hidden);
-      return hidden;
-    },
+    /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
+    skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && this.cx.hidden(element)); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
       if (!element) return '';
       if (!spaced) return element.textContent.replace(/\s+/g, ' ').trim();
       const label = (element.getAttribute('aria-label') || '').trim();
-      if (label) return label.replace(/\s+/g, ' ');
-      const single = node => node && node.nodeType === Node.ELEMENT_NODE && node.textContent.trim().length === 1;
+      if (label) return label.replace(/\s+/g, ' ');   // (a heading read as one word, e.g. letters in spans: its label says it)
+      const single = node => node && node.nodeType === Node.ELEMENT_NODE && node.textContent.trim().length === 1;   // (one letter each: one word)
       const parts = [];
+      // two elements side by side (the lines of a split heading) and a line break are word breaks, even with no space between them in the file
       const walk = node => {
         if (node.nodeType === Node.TEXT_NODE) parts.push(node.data);
         else if (node.nodeType === Node.ELEMENT_NODE) {
           const before = node.previousSibling;
-          if (node.localName === 'br' || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node)))) parts.push(' ');
+          if (node.localName === 'br' || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node)))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
           node.childNodes.forEach(walk);
         }
       };
@@ -83,54 +92,60 @@
     /** A node in reading order (a block, or loose text as a paragraph). */
     nodeHtml(node) {
       if (node.nodeType === Node.TEXT_NODE) return node.data.trim() ? '<p>' + escapeHtml(node.data.replace(/\s+/g, ' ').trim()) + '</p>\n' : '';
-      if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || this.notShown(node)) return '';
+      if (node.nodeType !== Node.ELEMENT_NODE || this.skipped(node)) return '';
       return this.elementHtml(node);
     },
     childrenHtml(element) { return Array.from(element.childNodes).map(node => this.nodeHtml(node)).join(''); },
     hasBlocks(element) { return !!element.querySelector(this.BLOCKS); },
-    /** The background picture of a slide or block (data-asset-background) as a figure, with its description. */
+    /** The background picture of a slide or block (data-asset-background) as a figure, with its description (or a note that it has none). */
     backgroundHtml(element) {
       const name = element.getAttribute('data-asset-background');
       if (!name) return '';
-      const url = String(assetUrl(name));
-      if (!/^(data:image\/|https?:|file:|blob:)/i.test(url) && !/\.(png|jpe?g|gif|webp|svg|avif)$/i.test(url)) return '';
+      const url = this.cx.backgroundUrl(name);
+      if (!url) { this.cx.gaps.add('picture'); return ''; }
       const alt = (element.getAttribute('data-background-alt') || '').replace(/\s+/g, ' ').trim();
       return '<figure class="background"><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt) + '"><figcaption' + (alt ? '' : ' class="no-description"') + '>' + escapeHtml(alt ? ui('reading.backgroundOf', { description: alt }) : ui('reading.backgroundNone')) + '</figcaption></figure>\n';
     },
-    /** An element by its kind (a poll, a chart, a drawing, a list, a table, a picture, a medium, a container). */
-    elementHtml(element) {
-      const tag = element.tagName;
-      const background = element.hasAttribute('data-asset-background') && element.tagName !== 'SECTION' ? this.backgroundHtml(element) : '';
-      if (element.matches('.fx-poll-list')) return background + this.pollHtml(element);
-      if (element.matches('figure.chart, .chart') && element.querySelector('table')) return background + this.chartHtml(element);
-      if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return background + '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';
-      if (tag === 'svg' || tag === 'SVG') return background + this.svgHtml(element);
-      if (tag === 'FIGURE') return background + this.figureHtml(element);
-      if (/^H[1-6]$/.test(tag)) return element === this.heading || !this.text(element) ? '' : '<h3>' + this.inlineHtml(element) + '</h3>\n';
+    /** An element with a background picture (a block): the picture as a figure, before its content. */
+    elementHtml(element) { return this.backgroundHtml(element) + this.elementBody(element); },
+    /** An element's reading by its kind (a poll, an effect, a chart, a drawing, a list, a table, a picture, a medium, a container). */
+    elementBody(element) {
+      const tag = element.tagName, cx = this.cx;
+      if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
+      if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
+      const made = cx.effect ? cx.effect(element) : null;
+      if (made !== null) return made;
+      if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
+      if (tag === 'svg' || tag === 'SVG') return this.svgHtml(element);
+      if (tag === 'FIGURE') return this.figureHtml(element);
+      if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !item.matches(this.SKIP) && !this.notShown(item)).map(item => this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)).filter(Boolean);
+        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)).filter(Boolean);
         const kind = tag === 'OL' ? 'ol' : 'ul';
-        return background + (items.length ? '<' + kind + '>\n' + items.map(item => '<li>' + item + '</li>').join('\n') + '\n</' + kind + '>\n' : '');
+        return items.length ? '<' + kind + '>\n' + items.map(item => '<li>' + item + '</li>').join('\n') + '\n</' + kind + '>\n' : '';
       }
-      if (tag === 'TABLE') return background + this.tableHtml(element);
-      if (tag === 'IMG') return background + this.pictureHtml(element);
+      if (tag === 'TABLE') return this.tableHtml(element);
+      if (tag === 'IMG') return this.pictureHtml(element);
       if (tag === 'VIDEO' || tag === 'AUDIO') {
+        cx.gaps.add('media');
         const name = element.getAttribute('aria-label') || element.getAttribute('title') || String(element.getAttribute('data-asset') || '').split('/').pop() || '';
-        return background + '<p>' + escapeHtml(ui(tag === 'VIDEO' ? 'reading.video' : 'reading.sound', { name }).replace(/:\s*$/, '')) + '</p>\n' + this.transcriptHtml(element);
+        return '<p>' + escapeHtml(ui(tag === 'VIDEO' ? 'reading.video' : 'reading.sound', { name }).replace(/:\s*$/, '')) + '</p>\n' + this.transcriptHtml(element);
       }
       if (element.matches('.qr-code')) {
         const link = element.getAttribute('data-qr') || '';
-        return background + (link ? '<p>' + escapeHtml(ui('reading.qr')) + ' ' + this.linkHtml(link, escapeHtml(link)) + '</p>\n' : '');
+        return link ? '<p>' + escapeHtml(ui('reading.qr')) + ' ' + this.linkHtml(link, escapeHtml(link)) + '</p>\n' : '';
       }
-      if (tag === 'PRE') return background + '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
-      if (tag === 'BLOCKQUOTE') return background + '<blockquote>\n' + this.blockHtml(element) + '</blockquote>\n';
-      return background + this.blockHtml(element);
+      if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
+      if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element) + '</blockquote>\n';
+      return this.blockHtml(element);
     },
-    /** A container: its parts one after another, or (only words inside) one paragraph. */
+    /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */
     blockHtml(element) {
       if (this.hasBlocks(element)) return this.childrenHtml(element);
       const inner = this.inlineHtml(element);
-      return inner ? '<p>' + inner + '</p>\n' : '';
+      if (!inner) return '';
+      const target = element.getAttribute('data-goto'), anchors = this.cx.anchors;
+      return '<p>' + (target && anchors.has(target) ? '<a href="#' + anchors.get(target) + '">' + inner + '</a>' : inner) + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
     inlineHtml(element) {
@@ -138,7 +153,7 @@
       let html = '', afterElement = false, afterTag = '';
       element.childNodes.forEach(node => {
         if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
-        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || this.notShown(node) || node.tagName.toLowerCase() === 'svg') return;
+        if (node.nodeType !== Node.ELEMENT_NODE || this.skipped(node) || node.tagName.toLowerCase() === 'svg') return;
         if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
         const inner = this.inlineHtml(node);
         if (!inner) return;
@@ -151,57 +166,73 @@
         afterTag = node.tagName;
       });
       html = html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
-      const own = element.getAttribute('lang');   // a part in a language of its own says so
+      const own = element.getAttribute('lang');   // a part in a language of its own says so (round 26B)
       return own && html ? '<span lang="' + escapeHtml(own) + '">' + html + '</span>' : html;
     },
     /** A link to the web or an e-mail address (other addresses: only the words). */
     linkHtml(href, inner) {
-      return /^(https?:|mailto:)/i.test(href.trim()) ? '<a href="' + escapeHtml(href.trim()) + '" target="_blank" rel="noopener">' + inner + '</a>' : inner;
+      return /^(https?:|mailto:)/i.test(href.trim()) ? '<a href="' + escapeHtml(href.trim()) + '"' + this.cx.linkAttrs + '>' + inner + '</a>' : inner;
     },
-    /** A picture with its description (its alt text), or a note that it has none. */
+    /** A picture with its description (its alt text), or a note that it has none (or that it cannot be shown). */
     pictureHtml(image, caption) {
-      const url = image.getAttribute('src') || '';
+      const url = this.cx.imageUrl(image);
       const alt = (image.getAttribute('alt') || '').replace(/\s+/g, ' ').trim();
-      if (!url) return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n';
+      if (!url) { this.cx.gaps.add('picture'); return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n'; }
+      const shown = caption || (alt ? (this.cx.altCaption ? escapeHtml(alt) : '') : '');
       return '<figure><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt) + '"' + (image.getAttribute('lang') ? ' lang="' + escapeHtml(image.getAttribute('lang')) + '"' : '') + '>' +
-        (caption ? '<figcaption>' + caption + '</figcaption>' : alt ? '<figcaption>' + escapeHtml(alt) + '</figcaption>' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
+        (shown ? '<figcaption>' + shown + '</figcaption>' : alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
     },
-    /** A figure: its content, then its caption. */
+    /** A figure: its content, then its caption as the figure's own caption. */
     figureHtml(figure) {
       const caption = figure.querySelector(':scope > figcaption');
       const image = figure.querySelector(':scope > img');
-      if (image && !figure.querySelector(':scope > :not(img):not(figcaption)')) return this.pictureHtml(image, caption ? this.inlineHtml(caption) : '');
+      if (image && !figure.querySelector(':scope > :not(img):not(figcaption)')) return this.pictureHtml(image, caption ? this.inlineHtml(caption) : '');   // (a picture with its caption: one figure)
       const inner = Array.from(figure.childNodes).filter(node => node !== caption).map(node => this.nodeHtml(node)).join('');
       const words = caption ? this.inlineHtml(caption) : '';
       return inner || words ? '<figure>' + inner + (words ? '<figcaption>' + words + '</figcaption>' : '') + '</figure>\n' : '';
     },
-    /** The words a drawing (svg) says: its label, title and description, the words drawn in it; nothing for an icon. */
-    svgHtml(svg) {
-      const described = [], label = (svg.getAttribute('aria-label') || '').trim();
-      if (label) described.push(label);
-      (svg.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).forEach(id => { const target = document.getElementById(id); if (target && target.textContent.trim()) described.push(target.textContent.replace(/\s+/g, ' ').trim()); });
-      ['title', 'desc'].forEach(name => { const node = svg.querySelector(':scope > ' + name); if (node && node.textContent.trim()) described.push(node.textContent.replace(/\s+/g, ' ').trim()); });
+    /** The words a drawing (svg) says: its label, its title and description (described), the words drawn in it (drawn). */
+    svgWords(svg) {
+      const words = [], label = (svg.getAttribute('aria-label') || '').trim();
+      if (label) words.push(label);
+      (svg.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).forEach(id => { const target = svg.ownerDocument.getElementById(id); if (target && target.textContent.trim()) words.push(target.textContent.replace(/\s+/g, ' ').trim()); });
+      ['title', 'desc'].forEach(name => { const node = svg.querySelector(':scope > ' + name); if (node && node.textContent.trim()) words.push(node.textContent.replace(/\s+/g, ' ').trim()); });
       const drawn = Array.from(svg.querySelectorAll('text')).map(node => node.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      const unique = Array.from(new Set(described));
-      return (unique.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawing', { description: unique.join('. ') })) + '</p>\n' : '') +
+      return { described: Array.from(new Set(words)), drawn };
+    },
+    /** A drawing: what it says; without any words only a note (in the gaps) when it is a real drawing, not an icon. */
+    svgHtml(svg) {
+      const { described, drawn } = this.svgWords(svg);
+      if (!described.length && !drawn.length) {
+        const box = String(svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+        const width = box.length === 4 ? box[2] : Number(svg.getAttribute('width')) || 0;
+        if (width >= 60 && !svg.closest('.shape, .icon-art, .logo, button')) this.cx.gaps.add('drawing');   // (an icon or a shape is decoration; a big drawing is content)
+        return '';
+      }
+      return (described.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawing', { description: described.join('. ') })) + '</p>\n' : '') +
         (drawn.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawingWords', { words: drawn.join(', ') })) + '</p>\n' : '');
     },
     /** The captions of a video or sound as a transcript under it: one line a cue, with its time. */
     transcriptHtml(media) {
       const track = media.querySelector(':scope > track[data-asset]');
-      const cues = track ? mediaCaptions.cuesOfTrack(track) : [];
+      const cues = track ? mediaCaptions.cuesOfTrack(track, this.cx.assets) : [];
       if (!cues.length) return '';
-      const time = seconds => { const whole = Math.floor(seconds); return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0'); };
-      return '<div class="transcript">\n<h3>' + escapeHtml(ui('reading.transcript')) + '</h3>\n' +
+      const time = seconds => {
+        const whole = Math.floor(seconds), hours = Math.floor(whole / 3600), rest = String(whole % 60).padStart(2, '0');
+        return hours ? hours + ':' + String(Math.floor(whole / 60) % 60).padStart(2, '0') + ':' + rest : Math.floor(whole / 60) + ':' + rest;
+      };
+      const tag = this.cx.headingTag;
+      return '<div class="transcript">\n<' + tag + '>' + escapeHtml(ui('reading.transcript')) + '</' + tag + '>\n' +
         cues.map(cue => '<p><span class="time">' + time(cue.start) + '</span> ' + escapeHtml(cue.text).replace(/\n/g, '<br>') + '</p>').join('\n') + '\n</div>\n';
     },
-    /** A table with its structure: head, body and foot as written, spans and header scopes; a first row stands in for a missing head. */
+    /** A table with its structure: head, body groups and foot as written, column and row spans, header scopes. A table with
+        no head and no header cell at all gets its first row as the header row (a row that is all header cells too). */
     tableHtml(table, caption) {
       const usable = rows => Array.from(rows).filter(row => !row.matches(this.SKIP) && row.cells.length);
       let head = table.tHead ? usable(table.tHead.rows) : [];
       let bodies = Array.from(table.tBodies).map(body => usable(body.rows)).filter(rows => rows.length);
       const foot = table.tFoot ? usable(table.tFoot.rows) : [];
-      const loose = usable(Array.from(table.children).filter(child => child.tagName === 'TR'));
+      const loose = usable(Array.from(table.children).filter(child => child.tagName === 'TR'));   // (rows outside any group)
       if (loose.length) bodies.unshift(loose);
       if (!head.length && bodies.length) {
         const first = bodies[0][0], hasHeaders = table.querySelectorAll('th').length > 0;
@@ -223,11 +254,18 @@
         bodies.map(rows => '<tbody>\n' + rows.map(row => rowHtml(row, false)).join('\n') + '\n</tbody>\n').join('') +
         (foot.length ? '<tfoot>\n' + foot.map(row => rowHtml(row, false)).join('\n') + '\n</tfoot>\n' : '') + '</table></div>\n';
     },
-    /** A table from plain rows: columns (the header), rows ([first cell (a row header), other cells]). */
+    /** A table from rows of plain values: columns (the header), rows ([first cell (a row header), other cells]). */
     dataTableHtml(caption, columns, rows) {
       if (!rows.length) return '';
       return '<div class="rv-table"><table><caption>' + escapeHtml(caption) + '</caption>\n<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n<tbody>\n' +
         rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(value) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
+    },
+    /** "42 %" of the total, one decimal at most. */
+    shareText(value, total) { return total ? (Math.round(value / total * 1000) / 10) + '%' : ''; },
+    /** One number with its label (waffle, gauge, odometer): a table of one row. */
+    oneValueHtml(name, label, value) {
+      if (!value) return '';
+      return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colValue')], [[label || name, value]]);
     },
     /** A chart (figure.chart): its rows as a table, under the kind of chart. */
     chartHtml(figure) {
@@ -236,16 +274,15 @@
       const kind = figure.getAttribute('data-chart') || 'bar';
       const kindName = ui(kind === 'line' ? 'chart.kindLine' : kind === 'pie' ? 'chart.kindPie' : kind === 'hbar' ? 'chart.kindBarsH' : 'chart.kindBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
-      const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);
-      const share = row => row.value < 0 ? ui('chart.negativeNotShown') : (total ? (Math.round(row.value / total * 1000) / 10) + '%' : '');
+      const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const columns = [ui('reading.colItem'), ui('reading.colValue') + (unit ? ' (' + unit + ')' : '')].concat(kind === 'pie' ? [ui('reading.colShare')] : []);
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.valueText].concat(kind === 'pie' ? [share(row)] : [])));
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.valueText].concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : [])));
     },
     /** Poll bars: answer, votes and share. */
-    pollHtml(element) {
-      const rows = Array.from(element.querySelectorAll('.fx-poll')).map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
-      const figures = pollFigures(rows.map(row => pollVotes(row[1])));
+    pollHtml(element, polls) {
+      const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
+      const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
       return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
         rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], figures.percents[index] + '%']));
     },

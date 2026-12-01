@@ -203,19 +203,15 @@
     cueSheet(picked, now) {
       const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
-      let done = 0;
-      const rows = talk.map((scene, at) => {
-        const speaker = editorSpeakers.inForce(scene);   // (from the whole talk: a version may start after the name was given)
-        const seconds = parseInt(scene.getAttribute('data-estimate'), 10) || 0;
-        done += seconds;
-        const clicks = [];
-        for (let step = 1; step <= stepsOf(scene); step++) clicks.push(this.clickCue(scene, step));
-        const notes = Array.from((scene.querySelector('.speaker-notes') || { children: [] }).children).map(part => {
+      const rows = cueRowsOf(talk, {
+        number: (scene, at) => at + 1, title: slideTitle, seconds: scene => parseInt(scene.getAttribute('data-estimate'), 10) || 0, by: formatMinutesSeconds,
+        speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
+        clicks: scene => stepCues(scene, this.clickCue),
+        notes: scene => Array.from((scene.querySelector('.speaker-notes') || { children: [] }).children).map(part => {
           const text = part.textContent.replace(/\s+/g, ' ').trim();
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
           return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) + '</p>' : '';
-        }).join('');
-        return { number: at + 1, title: slideTitle(scene), speaker, clicks, cues: productionCues.of(scene), notes, seconds, by: formatMinutesSeconds(done) };
+        }).join(''),
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + this.timeText(now)];
@@ -292,9 +288,6 @@
 
   const readingVersion = {
     PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
-    BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
-    FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),
     // effects that only move or decorate their words: their words are read, no name in front
     QUIET: new Set(['kinetic', 'decode', 'split-flap', 'particles', 'parallax', 'fireworks', 'emoji-rain', 'scratch']),
     withNotes: false,
@@ -348,7 +341,10 @@
       }
       // the reading version is in the language shown; a part without a translation keeps the original's language mark (round 26B)
       const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
-      const context = { assets, pictures, anchors, notes: !!(options && options.notes), gaps: new Set(), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '' };
+      const context = readingText.context({ assets, pictures, anchors, notes: !!(options && options.notes), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '',
+        effect: element => this.effectHtml(element),
+        imageUrl: image => pictures.get(this.pictureUrl(image, assets)),
+        backgroundUrl: name => pictures.get(String(assetUrl(name, assets))) });
       // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
       const chapters = [];
       ordered.forEach((scene, index) => {
@@ -405,187 +401,36 @@
       ].join('\n');
     },
 
+    /** An effect as words or a table (null: not an effect, or one that only moves its words, which are read as they are; '' when nothing in it can be read). */
+    effectHtml(element) {
+      const effect = effects.find(candidate => element.matches(candidate.selector));
+      if (!effect) return null;
+      const reader = this.EFFECT_READERS[effect.name];
+      const made = reader ? reader.call(readingText, element, effectTitle(effect)) : '';
+      if (made) return made;
+      if (this.QUIET.has(effect.name)) return null;
+      const words = readingText.blockHtml(element);
+      if (!words) { readingText.cx.gaps.add('effect'); return ''; }   // (an effect with no words in it: nothing to read)
+      return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: effectTitle(effect) })) + '</p>\n' + words;
+    },
+
     /** One slide: its heading (h3), its texts in reading order, its speaker notes when asked. */
     slideHtml(scene, index, context) {
-      const title = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(heading => !heading.closest(this.SKIP) && this.text(heading));
-      const heading = title ? this.text(title, true) : (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
-      const headingLang = title ? title.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
-      context.title = title || null;
       context.gaps = new Set();   // what this slide has that the reading version cannot show (one short note at its end)
-      scene.querySelectorAll('iframe, canvas').forEach(frame => { if (!(frame.parentElement && frame.parentElement.closest(this.SKIP))) context.gaps.add('embedded'); });
-      const content = this.backgroundHtml(scene, context) + Array.from(scene.childNodes).map(node => this.nodeHtml(node, context)).join('');
+      scene.querySelectorAll('iframe, canvas').forEach(frame => { if (!(frame.parentElement && frame.parentElement.closest(readingText.SKIP))) context.gaps.add('embedded'); });
+      const { heading: title, html: content } = readingText.render(scene, context);
+      const heading = title ? readingText.text(title, true) : (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
+      const headingLang = title ? title.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
       let notes = '';
       const aside = scene.querySelector(':scope > .speaker-notes');
       if (context.notes && aside) {
-        const lines = Array.from(aside.querySelectorAll('p, li')).map(line => this.inlineHtml(line)).filter(Boolean);
-        if (!lines.length && this.text(aside)) lines.push(escapeHtml(this.text(aside)));
+        const lines = Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line)).filter(Boolean);
+        if (!lines.length && readingText.text(aside)) lines.push(escapeHtml(readingText.text(aside)));
         if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
       }
       const gaps = context.gaps.size ? '<p class="not-included">' + escapeHtml(ui('reading.notIncluded', { list: Array.from(context.gaps).map(gap => ui('reading.gap_' + gap)).join(', ') })) + '</p>\n' : '';
       return '<section class="slide"' + (context.fallbackLang ? ' lang="' + escapeHtml(context.fallbackLang) + '"' : '') + ' aria-labelledby="' + context.anchors.get(scene.getAttribute('data-name')) + '">\n<h3 id="' + context.anchors.get(scene.getAttribute('data-name')) + '"' + (headingLang ? ' lang="' + escapeHtml(headingLang) + '"' : '') + '>' +
         escapeHtml((index + 1) + '. ' + heading) + '</h3>\n' + content + gaps + notes + '</section>';
-    },
-
-    /** The words of an element, spaces tidied (spaced: also a word break between elements side by side and at a line break, for headings). */
-    text(element, spaced) {
-      if (!element) return '';
-      if (!spaced) return element.textContent.replace(/\s+/g, ' ').trim();
-      const label = (element.getAttribute('aria-label') || '').trim();
-      if (label) return label.replace(/\s+/g, ' ');   // (a heading read as one word, e.g. letters in spans: its label says it)
-      const single = node => node && node.nodeType === Node.ELEMENT_NODE && node.textContent.trim().length === 1;   // (one letter each: one word)
-      const parts = [];
-      // two elements side by side (the lines of a split heading) and a line break are word breaks, even with no space between them in the file
-      const walk = node => {
-        if (node.nodeType === Node.TEXT_NODE) parts.push(node.data);
-        else if (node.nodeType === Node.ELEMENT_NODE) {
-          const before = node.previousSibling;
-          if (node.localName === 'br' || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node)))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
-          node.childNodes.forEach(walk);
-        }
-      };
-      element.childNodes.forEach(walk);
-      return parts.join('').replace(/\s+/g, ' ').trim();
-    },
-
-    /** The HTML for a node in reading order (a block, or loose text as a paragraph). */
-    nodeHtml(node, context) {
-      if (node.nodeType === Node.TEXT_NODE) return node.data.trim() ? '<p>' + escapeHtml(node.data.replace(/\s+/g, ' ').trim()) + '</p>\n' : '';
-      if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP)) return '';
-      return this.elementHtml(node, context);
-    },
-    childrenHtml(element, context) { return Array.from(element.childNodes).map(node => this.nodeHtml(node, context)).join(''); },
-    hasBlocks(element) { return !!element.querySelector(this.BLOCKS); },
-
-    /** An element with a background picture (a slide, or a block): the picture as a figure with its description, before its content. */
-    elementHtml(element, context) {
-      const background = element.hasAttribute('data-asset-background') ? this.backgroundHtml(element, context) : '';
-      return background + this.elementBody(element, context);
-    },
-    /** The background picture of an element (data-asset-background) as a figure: description from data-background-alt, else marked as having none. */
-    backgroundHtml(element, context) {
-      const name = element.getAttribute('data-asset-background');
-      if (!name) return '';
-      const small = context.pictures.get(String(assetUrl(name, context.assets)));
-      if (!small) { context.gaps.add('picture'); return ''; }
-      const alt = (element.getAttribute('data-background-alt') || '').replace(/\s+/g, ' ').trim();
-      return '<figure class="background"><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '"><figcaption' + (alt ? '' : ' class="no-description"') + '>' + escapeHtml(alt ? ui('reading.backgroundOf', { description: alt }) : ui('reading.backgroundNone')) + '</figcaption></figure>\n';
-    },
-    /** The words a drawing (svg) says: its label, its title and description, the words drawn in it; '' for an icon or decoration. */
-    svgWords(svg) {
-      const words = [];
-      const label = (svg.getAttribute('aria-label') || '').trim();
-      if (label) words.push(label);
-      const byId = (svg.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map(id => { const target = svg.ownerDocument.getElementById(id); return target ? target.textContent.replace(/\s+/g, ' ').trim() : ''; }).filter(Boolean);
-      words.push(...byId);
-      ['title', 'desc'].forEach(name => { const node = svg.querySelector(':scope > ' + name); if (node && node.textContent.trim()) words.push(node.textContent.replace(/\s+/g, ' ').trim()); });
-      const drawn = Array.from(svg.querySelectorAll('text')).map(node => node.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      return { described: Array.from(new Set(words)), drawn };
-    },
-    /** A drawing: what it says (label, title, description), the words drawn in it; without any of these only a note when it is a real drawing, not an icon. */
-    svgHtml(svg, context) {
-      const { described, drawn } = this.svgWords(svg);
-      if (!described.length && !drawn.length) {
-        const box = String(svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
-        const width = box.length === 4 ? box[2] : Number(svg.getAttribute('width')) || 0;
-        if (width >= 60 && !svg.closest('.shape, .icon-art, .logo, button')) context.gaps.add('drawing');   // (an icon or a shape is decoration; a big drawing is content)
-        return '';
-      }
-      return (described.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawing', { description: described.join('. ') })) + '</p>\n' : '') +
-        (drawn.length ? '<p class="drawing">' + escapeHtml(ui('reading.drawingWords', { words: drawn.join(', ') })) + '</p>\n' : '');
-    },
-    /** A figure: its content, then its caption as the figure's own caption. */
-    figureHtml(figure, context) {
-      const caption = figure.querySelector(':scope > figcaption');
-      const image = figure.querySelector(':scope > img');
-      if (image && !figure.querySelector(':scope > :not(img):not(figcaption)')) return this.pictureHtml(image, context, caption ? this.inlineHtml(caption) : '');   // (a picture with its caption: one figure)
-      const inner = Array.from(figure.childNodes).filter(node => node !== caption).map(node => this.nodeHtml(node, context)).join('');
-      const words = caption ? this.inlineHtml(caption) : '';
-      return inner || words ? '<figure>' + inner + (words ? '<figcaption>' + words + '</figcaption>' : '') + '</figure>\n' : '';
-    },
-    /** An element's reading by its kind (a poll, an effect, a drawing, a list, a table, a picture, a container). */
-    elementBody(element, context) {
-      const tag = element.tagName;
-      if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
-      if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
-      const effect = effects.find(candidate => element.matches(candidate.selector));
-      if (effect) {
-        const reader = this.EFFECT_READERS[effect.name];
-        const made = reader ? reader.call(this, element, effectTitle(effect), context) : '';
-        if (made) return made;
-        if (!this.QUIET.has(effect.name)) {
-          const words = this.blockHtml(element, context);
-          if (!words) { context.gaps.add('effect'); return ''; }   // (an effect with no words in it: nothing to read)
-          return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: effectTitle(effect) })) + '</p>\n' + words;
-        }
-      }
-      if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
-      if (tag === 'svg' || tag === 'SVG') return this.svgHtml(element, context);
-      if (tag === 'FIGURE') return this.figureHtml(element, context);
-      if (/^H[1-6]$/.test(tag)) return element === context.title || !this.text(element) ? '' : '<h4>' + this.inlineHtml(element) + '</h4>\n';
-      if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !item.matches(this.SKIP)).map(item => this.hasBlocks(item) ? this.childrenHtml(item, context) : this.inlineHtml(item)).filter(Boolean);
-        const kind = tag === 'OL' ? 'ol' : 'ul';
-        return items.length ? '<' + kind + '>\n' + items.map(item => '<li>' + item + '</li>').join('\n') + '\n</' + kind + '>\n' : '';
-      }
-      if (tag === 'TABLE') return this.tableHtml(element);
-      if (tag === 'IMG') return this.pictureHtml(element, context);
-      if (tag === 'VIDEO' || tag === 'AUDIO') {
-        context.gaps.add('media');
-        const name = element.getAttribute('aria-label') || element.getAttribute('title') || String(element.getAttribute('data-asset') || '').split('/').pop() || '';
-        return '<p>' + escapeHtml(ui(tag === 'VIDEO' ? 'reading.video' : 'reading.sound', { name })) + '</p>\n' + this.transcriptHtml(element, context);
-      }
-      if (element.matches('.qr-code')) {
-        const link = element.getAttribute('data-qr') || '';
-        return link ? '<p>' + escapeHtml(ui('reading.qr')) + ' ' + this.linkHtml(link, escapeHtml(link)) + '</p>\n' : '';
-      }
-      if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
-      if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element, context) + '</blockquote>\n';
-      return this.blockHtml(element, context);
-    },
-    /** The captions of a video or sound as a transcript under it: one line a cue, with its time (round 19A). */
-    transcriptHtml(media, context) {
-      const track = media.querySelector(':scope > track[data-asset]');
-      const cues = track ? mediaCaptions.cuesOfTrack(track, context.assets) : [];
-      if (!cues.length) return '';
-      const time = seconds => {
-        const whole = Math.floor(seconds), hours = Math.floor(whole / 3600), rest = String(whole % 60).padStart(2, '0');
-        return hours ? hours + ':' + String(Math.floor(whole / 60) % 60).padStart(2, '0') + ':' + rest : Math.floor(whole / 60) + ':' + rest;
-      };
-      return '<div class="transcript">\n<h4>' + escapeHtml(ui('reading.transcript')) + '</h4>\n' +
-        cues.map(cue => '<p><span class="time">' + time(cue.start) + '</span> ' + escapeHtml(cue.text).replace(/\n/g, '<br>') + '</p>').join('\n') + '\n</div>\n';
-    },
-    /** A container: its parts one after another, or (only words inside) one paragraph. */
-    blockHtml(element, context) {
-      if (this.hasBlocks(element)) return this.childrenHtml(element, context);
-      const inner = this.inlineHtml(element);
-      if (!inner) return '';
-      const target = element.getAttribute('data-goto');
-      return '<p>' + (target && context.anchors.has(target) ? '<a href="#' + context.anchors.get(target) + '">' + inner + '</a>' : inner) + '</p>\n';
-    },
-    /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
-    inlineHtml(element) {
-      let html = '', afterElement = false, afterTag = '';
-      element.childNodes.forEach(node => {
-        if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
-        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || node.tagName.toLowerCase() === 'svg') return;
-        if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
-        const inner = this.inlineHtml(node);
-        if (!inner) return;
-        if (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName))) html += ' ';
-        const tag = node.tagName.toLowerCase();
-        if (this.FORMATS.has(node.tagName)) html += '<' + tag + '>' + inner + '</' + tag + '>';
-        else if (tag === 'a' && node.getAttribute('href')) html += this.linkHtml(node.getAttribute('href'), inner);
-        else html += inner;
-        afterElement = true;
-        afterTag = node.tagName;
-      });
-      html = html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
-      const own = element.getAttribute('lang');   // a part in a language of its own says so (round 26B)
-      return own && html ? '<span lang="' + escapeHtml(own) + '">' + html + '</span>' : html;
-    },
-    /** A link to the web or an e-mail address (other addresses: only the words). */
-    linkHtml(href, inner) {
-      return /^(https?:|mailto:)/i.test(href.trim()) ? '<a href="' + escapeHtml(href.trim()) + '">' + inner + '</a>' : inner;
     },
 
     /* ---- Pictures ---- */
@@ -615,76 +460,6 @@
         return null;
       }
     },
-    pictureHtml(image, context, caption) {
-      const small = context.pictures.get(this.pictureUrl(image, context.assets));
-      const alt = (image.getAttribute('alt') || '').replace(/\s+/g, ' ').trim();
-      if (!small) { context.gaps.add('picture'); return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n'; }
-      return '<figure><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '"' + (image.getAttribute('lang') ? ' lang="' + escapeHtml(image.getAttribute('lang')) + '"' : '') + '>' + (caption ? '<figcaption>' + caption + '</figcaption>' : alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
-    },
-
-    /* ---- Tables ---- */
-    /** A table with its structure: head, body groups and foot as written, column and row spans, header scopes. A table with
-        no head and no header cell at all gets its first row as the header row (a row that is all header cells too). */
-    tableHtml(table, caption) {
-      const usable = rows => Array.from(rows).filter(row => !row.matches(this.SKIP) && row.cells.length);
-      let head = table.tHead ? usable(table.tHead.rows) : [];
-      let bodies = Array.from(table.tBodies).map(body => usable(body.rows)).filter(rows => rows.length);
-      const foot = table.tFoot ? usable(table.tFoot.rows) : [];
-      const loose = usable(Array.from(table.children).filter(child => child.tagName === 'TR'));   // (rows outside any group)
-      if (loose.length) bodies.unshift(loose);
-      if (!head.length && bodies.length) {
-        const first = bodies[0][0], hasHeaders = Array.from(table.querySelectorAll('th')).length > 0;
-        if (Array.from(first.cells).every(cell => cell.tagName === 'TH') || !hasHeaders) { head = [first]; bodies[0] = bodies[0].slice(1); }
-      }
-      bodies = bodies.filter(rows => rows.length);
-      if (!head.length && !bodies.length && !foot.length) return '';
-      const cell = (node, inHead) => {
-        const header = node.tagName === 'TH' || inHead;
-        const given = (node.getAttribute('scope') || '').toLowerCase();
-        const scope = ['row', 'col', 'rowgroup', 'colgroup'].includes(given) ? given : inHead ? (node.colSpan > 1 ? 'colgroup' : 'col') : (node.rowSpan > 1 ? 'rowgroup' : 'row');
-        const tag = header ? 'th' : 'td';
-        return '<' + tag + (header ? ' scope="' + scope + '"' : '') + (node.colSpan > 1 ? ' colspan="' + node.colSpan + '"' : '') + (node.rowSpan > 1 ? ' rowspan="' + node.rowSpan + '"' : '') + '>' + this.inlineHtml(node) + '</' + tag + '>';
-      };
-      const rowHtml = (row, inHead) => '<tr>' + Array.from(row.cells).map(node => cell(node, inHead)).join('') + '</tr>';
-      const tableCaption = caption || this.text(table.querySelector('caption'));
-      return '<table>' + (tableCaption ? '<caption>' + escapeHtml(tableCaption) + '</caption>' : '') + '\n' +
-        (head.length ? '<thead>\n' + head.map(row => rowHtml(row, true)).join('\n') + '\n</thead>\n' : '') +
-        bodies.map(rows => '<tbody>\n' + rows.map(row => rowHtml(row, false)).join('\n') + '\n</tbody>\n').join('') +
-        (foot.length ? '<tfoot>\n' + foot.map(row => rowHtml(row, false)).join('\n') + '\n</tfoot>\n' : '') + '</table>\n';
-    },
-    /** A table from rows of plain values: columns (the header), rows ([first cell (a row header), other cells]). */
-    dataTableHtml(caption, columns, rows) {
-      if (!rows.length) return '';
-      return '<table><caption>' + escapeHtml(caption) + '</caption>\n<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n<tbody>\n' +
-        rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(value) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table>\n';
-    },
-    /** "42 %" of the total, one decimal at most. */
-    shareText(value, total) { return total ? (Math.round(value / total * 1000) / 10) + '%' : ''; },
-    /** A chart (figure.chart): its rows as a table, under the kind of chart. */
-    chartHtml(figure) {
-      const rows = chartRowsOf(figure);
-      const unit = figure.getAttribute('data-unit') || '';
-      const kind = figure.getAttribute('data-chart') || 'bar';
-      const kindName = ui(kind === 'line' ? 'chart.kindLine' : kind === 'pie' ? 'chart.kindPie' : kind === 'hbar' ? 'chart.kindBarsH' : 'chart.kindBar');
-      const caption = this.text(figure.querySelector('figcaption')) || kindName;
-      const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
-      const columns = [ui('reading.colItem'), ui('reading.colValue') + (unit ? ' (' + unit + ')' : '')].concat(kind === 'pie' ? [ui('reading.colShare')] : []);
-      return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (row.highlight ? ' (' + ui('reading.highlighted') + ')' : ''), row.valueText].concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : [])));
-    },
-    /** Poll bars: answer, votes and share. */
-    pollHtml(element, polls) {
-      const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
-      const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
-      return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
-        rows.map((row, index) => [row[0] + (figures.winners[index] ? ' (' + ui('reading.winner') + ')' : ''), row[1], figures.percents[index] + '%']));
-    },
-    /** One number with its label (waffle, gauge, odometer): a table of one row. */
-    oneValueHtml(name, label, value) {
-      if (!value) return '';
-      return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colValue')], [[label || name, value]]);
-    },
-
     /** Data effects as tables and effects that need a sentence, by effect name (the authored HTML is the end state). */
     EFFECT_READERS: {
       donut(element, name) {

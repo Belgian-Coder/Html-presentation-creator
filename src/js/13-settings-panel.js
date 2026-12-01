@@ -1,4 +1,5 @@
 //@ Section 13: settingsPanel and projectorCheck.
+//@ inside: const settingsPanel = { ... } (from 13-settings; the object ends here)
 //@ uses: byId, CONFIG, colorSettings, themeLibrary, scenes, liveCaptions, showToast, formatMinutesSeconds (from 02-state, 01-config, 13-settings, 16-transcript-captions, 03-helpers, 10-timer-rehearsals)
 //@ where: shared
     colorInputs: [],      // { token, input }

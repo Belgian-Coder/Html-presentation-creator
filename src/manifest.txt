@@ -54,6 +54,8 @@ js/07-fx-what-if.js
 js/07-effect-settings.js
 js/07-cover-title.js
 js/08-navigation.js
+js/09-controls-bar.js
+js/09-controls-modal.js
 js/09-controls-input.js
 js/10-timer-rehearsals.js
 js/10-timer-rehearsal-audio.js
