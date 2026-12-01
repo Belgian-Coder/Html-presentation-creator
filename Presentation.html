@@ -713,6 +713,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-headings="mono"] .scene { --font-display: var(--font-theme-mono); }
 #deck[data-font-headings="serif"] .scene { --font-display: Georgia, "Times New Roman", serif; }
 #deck[data-font-headings="system"] .scene { --font-display: "Segoe UI", system-ui, sans-serif; }
+#deck:is([data-font-headings="body"], [data-font-headings="mono"], [data-font-headings="serif"], [data-font-headings="system"]) .scene { --font-numbers: var(--font-display); }   /* (titles in another font: the numbers follow them) */
 #deck[data-font-text="display"] .scene { --font-body: var(--font-theme-display); font-family: var(--font-body); }
 #deck[data-font-text="mono"] .scene { --font-body: var(--font-theme-mono); font-family: var(--font-body); }
 #deck[data-font-text="serif"] .scene { --font-body: Georgia, "Times New Roman", serif; font-family: var(--font-body); }
@@ -2205,12 +2206,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 
 /* ---- fx-wheel: a coloured wheel with a pointer; each click spins it and lands on a name ---- */
-.fx-wheel { position: relative; display: grid; grid-template-columns: 500px 1fr; gap: 64px; align-items: center; }
+.fx-wheel { position: relative; display: grid; grid-template-columns: 500px minmax(0, 560px); gap: 48px; justify-content: center; align-items: center; }   /* (round 30B: the wheel and its result column stand as one group in the middle of the safe area) */
 .fx-wheel .wheel-names { grid-column: 2; grid-row: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 1.8rem; font-weight: 600; }
 .fx-wheel .wheel-names li { padding: 8px 18px; border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
 .fx-wheel .wheel-spin { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-wheel .wheel-stage { position: relative; width: 500px; height: 500px; grid-column: 1; grid-row: 1; }
-.fx-wheel .wheel-result { grid-column: 2; grid-row: 1; display: grid; gap: 14px; align-content: center; min-height: 220px; }
+.fx-wheel .wheel-result { grid-column: 2; grid-row: 1; display: grid; gap: 14px; align-content: center; justify-items: center; text-align: center; min-height: 220px; }   /* (centred in its column: the group stays balanced whatever name wins) */
 
 /* live: the wheel shows the names, the list stays in the page but out of sight */
 .fx-wheel:not(.fx-live) .wheel-result { display: none; }
@@ -3062,6 +3063,11 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
 .stat .stat-label { font-size: 1.6rem; line-height: 1.3; }
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
+/* round 30B: the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
+   figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
+.stat .stat-value, .sonar .stat-value, .section-number, .process-steps b, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
+.fx-gauge .fx-gauge-value, .fx-gauge .fx-gauge-readout, .fx-plans .plan-price, .fx-ranking .rank-num, .fx-timer .timer-clock, .fx-timer .timer-readout, .fx-poll .poll-percent,
+.fx-zoom-detail .zd-num, .fx-waterfall li span, .fx-line-draw li b, .fx-odometer .fx-odometer-number, .fx-odometer .fx-od-roll, .fx-notifications .fx-lock b { font-family: var(--font-numbers, var(--font-display)); }
 /* numbers: figures of one width wherever numbers sit under each other or change */
 .data-table td, .data-table th, .agenda-number, .process-steps li::before, .chart-value, .chart-label, .fx-bar-race .fx-br-num, .fx-funnel li span, .fx-donut .fx-donut-data li span,
 .fx-poll .poll-votes, .fx-plans .plan-price, .fx-checklist .cl-count, .fx-line-draw li b, .fx-ranking .rank-num, .break-until .break-time { font-variant-numeric: tabular-nums; }
@@ -3086,6 +3092,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .fx-decision .fx-decision-path li { max-width: 560px; }
 /* the sankey's own labels: a thicker halo so the words stay clear where a band runs under them */
 .fx-sankey .lab.halo { stroke-width: 10px; }
+/* round 30B: the label of a middle node sits in a pill (no band under its words, any theme) */
+.fx-sankey .pill { fill: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); stroke: var(--color-line); stroke-width: 1.5px; }
 
 /* ===========================================================================
    8. CONTROLS BAR (outside the stage, at the bottom of the window)
@@ -3504,6 +3512,46 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .text-row textarea { font-size: .95rem; }
 }
 
+/* ==== Presenter view on a phone or a portrait tablet (round 30B, js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
+   one column: the slide on top, the timer and the next cue, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
+.presenter-phone-nav, .presenter-sheet-close { display: none; }
+@media (max-width: 699px), (orientation: portrait) and (max-width: 1100px) {
+  .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 36vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); overflow-x: hidden; }
+  .deck.is-presenter .controls { display: none; }
+  .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
+  .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  .deck.is-presenter .presenter-timer { font-size: 1.8rem; }
+  .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
+  .deck.is-presenter .presenter-tools { gap: 8px; }
+  .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom,
+  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks { display: none; }
+  .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
+  .deck.is-presenter .presenter-more-panel { position: static; flex: 1 1 100%; min-width: 0; box-sizing: border-box; }
+  .deck.is-presenter .presenter-hold-row { display: none; }
+  .deck.is-presenter .presenter-tools { flex-wrap: wrap; }
+  .deck.is-presenter .presenter-next-row { grid-template-columns: minmax(0, 1fr); }
+  .deck.is-presenter .presenter-cue { font-size: 1rem; }
+  .deck.is-presenter .presenter-notes-label { margin-top: 0; align-items: center; }
+  .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: 1.1rem; padding: 0; }
+  .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; }
+  .deck.is-presenter .presenter-phone-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 8px; align-items: center; position: absolute; left: 8px; right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 12; }
+  .presenter-phone-nav button { all: unset; box-sizing: border-box; height: 64px; display: grid; place-items: center; cursor: pointer; border-radius: 14px; border: 1px solid var(--color-line);
+    background: var(--color-surface); color: var(--color-text); font-size: 1.2rem; font-weight: 600; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+  .presenter-phone-nav button:active { filter: brightness(1.2); }
+  .presenter-phone-nav button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+  .presenter-phone-count { font-family: var(--font-mono); font-size: .95rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
+  /* the four drawers are sheets here: closed they are gone, open they rise from the bottom with a Close button */
+  .deck.is-presenter .presenter-drawer { display: none; }
+  .deck.is-presenter .presenter-drawer.is-open { display: flex; position: fixed; inset: 10vh 0 0 0; width: auto; transform: none; clip-path: none; z-index: 40; overflow: auto; border: 1px solid var(--color-line);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .4); padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .deck.is-presenter .presenter-drawer-tab { display: none; }
+  .deck.is-presenter .presenter-drawer.is-open .presenter-sheet-close { display: grid; place-items: center; align-self: flex-end; min-width: 88px; min-height: 44px; box-sizing: border-box; cursor: pointer;
+    border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 1rem; }
+  .deck.is-presenter .presenter-chapters button { min-height: 44px; }
+}
 
 /* Images tab of the Texts drawer, and an image you drag a file onto */
 .image-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-left: 8px; border-left: 3px solid transparent; }
@@ -7818,6 +7866,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "--font-display": "\"Fraunces\", Georgia, \"Times New Roman\", serif",
       "--font-body": "\"Hanken Grotesk\", \"Segoe UI\", system-ui, sans-serif",
       "--font-mono": "\"Spline Sans Mono\", ui-monospace, Consolas, monospace",
+      "--font-numbers": "\"Newsreader\", Georgia, \"Times New Roman\", serif",
       "--radius-scale": "0.25",
       "--title-tracking": "-.01em"
     },
@@ -8262,6 +8311,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "presenter.sheetClose": "Close",
+  "presenter.phoneNavLabel": "Slide navigation",
   "sr.slide": "{title}. Slide {number} of {total}.",
   "sr.backupSlide": "{title}. Backup slide {number} of {total}.",
   "sr.clicksOne": "1 click.",
@@ -11789,7 +11840,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Besides its colours, a theme can set its look: the three fonts (titles, text, labels), how round the corners are
       (a factor: 0 square, 1 as designed), the letter spacing of titles, how wide titles are drawn (font-stretch), and a
       darker accent for small text (--color-accent-text, when --color-accent is too light to read at a small size). */
-  const THEME_STYLE_TOKENS = ['--font-display', '--font-body', '--font-mono', '--radius-scale', '--title-tracking', '--display-stretch', '--title-scale', '--color-accent-text'];
+  const THEME_STYLE_TOKENS = ['--font-display', '--font-body', '--font-mono', '--font-numbers', '--radius-scale', '--title-tracking', '--display-stretch', '--title-scale', '--color-accent-text'];
 
   /* ===========================================================================
      2. PAGE ELEMENTS AND STATE
@@ -19142,9 +19193,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (node.depth === 0) needLeft = Math.max(needLeft, all); else if (node.depth === last) needRight = Math.max(needRight, all);
     });
     const left = Math.max(260, Math.min(380, Math.ceil(needLeft + 14))), right = Math.max(260, Math.min(380, Math.ceil(needRight + 14)));
-    const lines = new Map();
+    const columnStep = (1280 - left - right - 26) / Math.max(1, last);
+    const middleRoom = Math.max(130, Math.floor(columnStep - 26 - 8 - 24 - 24));   // (a middle label sits in a pill between its node and the next column)
+    const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
-      if (node.depth !== 0 && node.depth !== last) return;
+      if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs (round 30B)
+        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('+' + chartNumber(node.total)).length);
+        if (size.name + size.extra > middleRoom) {
+          const words = node.name.split(/\s+/), rows = [];
+          let row = '';
+          words.forEach(word => {
+            const tryRow = row ? row + ' ' + word : word;
+            if (row && measure.name(tryRow) > limit) { rows.push(row); row = word; } else row = tryRow;
+          });
+          rows.push(row);
+          if (rows.length > 3) {
+            let rest = rows.slice(2).join(' ');
+            while (rest.length > 1 && measure.name(rest + '…') > limit) rest = rest.slice(0, -1);
+            rows.splice(2, rows.length - 2, rest.trimEnd() + '…');
+          }
+          lines.set(node.name, rows);
+        }
+        const rows = lines.get(node.name) || [node.name], valueWidth = measure.value(String(Math.round(node.total * 100) / 100));
+        middleWidth.set(node.name, Math.max(...rows.map((row, at) => measure.name(row) + (at === rows.length - 1 ? 8 + valueWidth : 0))));
+        return;
+      }
       const size = widthOf(node), room = (node.depth === 0 ? left : right) - 14;
       if (size.name + size.extra <= room) return;
       const limit = Math.max(140, room - size.extra), words = node.name.split(/\s+/), rows = [];
@@ -19162,7 +19235,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       lines.set(node.name, rows);
     });
     measure.done();
-    return { left, right, lines };
+    return { left, right, lines, middleWidth };
   }
   /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
   function sankeyRibbon(x0, y0, x1, y1, thick) {
@@ -19226,9 +19299,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         rect.setAttribute('data-hit', hit.join(' '));
         nodeLayer.appendChild(rect);
         const isSource = node.depth === 0, isOutcome = !node.out.length;
-        const rows = room.lines.get(node.name) || [node.name], labelX = isSource ? node.x - 14 : node.x + node.w + 14;
+        const rows = room.lines.get(node.name) || [node.name];
+        // a middle node (round 30B): its words sit in a pill beside the node, so no band runs under them; the other labels stand on the page
+        const inPill = !isSource && !isOutcome;
+        const labelX = isSource ? node.x - 14 : node.x + node.w + (inPill ? 20 : 14);
+        if (inPill) {
+          const pillHeight = rows.length * 26 + 6, pillWidth = Math.ceil((room.middleWidth.get(node.name) || 120) + 24);
+          const pill = chartSvg('rect', { class: 'pill', x: node.x + node.w + 8, y: node.y + node.h / 2 - pillHeight / 2, width: pillWidth, height: pillHeight, rx: Math.min(16, pillHeight / 2) });
+          pill.setAttribute('data-w', pillWidth);
+          nodeLayer.appendChild(pill);
+        }
         const label = chartSvg('text', {
-          class: 'lab' + (isSource ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
+          class: 'lab' + (isSource || inPill ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
           x: labelX, y: node.y + node.h / 2,
         });
         if (rows.length === 1) label.setAttribute('dy', '.35em');
@@ -19258,6 +19340,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.classList.toggle('is-tracing', now > 0);
       el.querySelectorAll('.trace, .amt').forEach(part => part.classList.toggle('is-on', Number(part.getAttribute('data-s')) === now));
       el.querySelectorAll('.nd').forEach(rect => rect.classList.toggle('is-hit', (rect.getAttribute('data-hit') || '').split(' ').includes(String(now))));
+      el.querySelectorAll('.pill').forEach(pill => {   // a label pill grows to hold the amount a click adds after the words (round 30B)
+        let wide = 0;
+        try { const label = pill.nextElementSibling, box = label.getBBox(), pillX = Number(pill.getAttribute('x')); wide = box.width > 0 ? box.x + box.width + 12 - pillX : 0; } catch (error) { wide = 0; }
+        pill.setAttribute('width', Math.max(Number(pill.getAttribute('data-w')), Math.ceil(wide)));
+      });
     },
     /** A still copy before the first click: all bands, nothing traced. */
     first(el) {
@@ -21184,7 +21271,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-checks button, .review-bar button, .review-pin')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin')) return;
     // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return;
     if (textEditor.isTyping()) {
@@ -22607,6 +22694,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scrollChapterListTo(index);
     }
     notesView.highlightStep(state.step);
+    panel.querySelector('.presenter-phone-count').textContent = slideCounterText(index);   // (the phone layout's Back / Next bar, round 30B)
     panel.querySelector('.presenter-spotlight').classList.toggle('is-on', pointerTools.spotlight);
     panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
     presenterMore.markBusy();
@@ -22656,8 +22744,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('toast.presenterNeedsFile'));
       return;
     }
-    const audience = peerWindow();
-    if (audience) {
+    const solo = soloScreen();   // (a phone or tablet presents from its own screen: no second window, round 30B)
+    const audience = solo ? null : peerWindow();
+    if (solo) {
+      sync.helloReceived = false;
+    } else if (audience) {
       try { audience.focus(); } catch (e) { /* not allowed */ }
       audienceConnection.onOpened();   // the check row waits for its next answer
       audienceConnection.lastPingAt = 0;
@@ -22676,6 +22767,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (presenter.panel) { updatePresenterView(); return; }
     buildPresenterPanel();
+  }
+
+  /** True on a phone or a touch tablet: the presenter view is the speaker's own screen there, no audience window is opened (round 30B). */
+  function soloScreen() {
+    return window.innerWidth < 700 || window.matchMedia('(pointer: coarse)').matches;
   }
 
   function buildPresenterPanel() {
@@ -22739,24 +22835,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button></div>' +
         '<div class="presenter-notes"></div>' +
       '</aside>' +
+      // a phone or a portrait tablet: big Back and Next under the notes (round 30B; hidden on a wide screen, see CSS "Presenter view on a phone")
+      '<div class="presenter-phone-nav" role="group" data-ui-aria-label="presenter.phoneNavLabel">' +
+        '<button type="button" class="presenter-phone-back" data-ui="controls.previous"></button>' +
+        '<span class="presenter-phone-count" aria-hidden="true"></span>' +
+        '<button type="button" class="presenter-phone-next" data-ui="controls.next"></button></div>' +
       // right edge: Chapters (upper half) and Keys (lower half); left edge: Slides and Texts
       '<nav class="presenter-drawer chapters-drawer" data-ui-aria-label="chapters.title">' +
+        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="chapters.title"></div>' +
         '<div class="presenter-label"><span data-ui="chapters.title"></span> <small data-ui="chapters.hint"></small></div>' +
         '<div class="presenter-chapters"></div>' +
       '</nav>' +
       '<aside class="presenter-drawer keys-drawer" data-ui-aria-label="keys.title">' +
+        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="keys.title"></div>' +
         '<div class="presenter-label"><span data-ui="keys.title"></span> <small data-ui="keys.hint"></small></div>' +
         '<div class="presenter-keys"></div>' +
         '<div class="presenter-last-key"><span data-ui="keys.lastKey"></span> <kbd>–</kbd></div>' +
       '</aside>' +
       '<nav class="presenter-drawer is-left slides-drawer" data-ui-aria-label="slides.title">' +
+        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="slides.title"></div>' +
         '<div class="presenter-label"><span data-ui="slides.title"></span> <small data-ui="slides.hint"></small></div>' +
         '<div class="slide-grid"></div>' +
       '</nav>' +
       '<aside class="presenter-drawer is-left texts-drawer" data-ui-aria-label="texts.title">' +
+        '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="texts.title"></div>' +
         '<div class="texts-editor"></div>' +
       '</aside>';
@@ -22824,6 +22929,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notesView.applySize();
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
+    // phone layout (round 30B): Back and Next buttons (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
+    panel.querySelector('.presenter-phone-back').addEventListener('click', event => { event.currentTarget.blur(); goBack(); });
+    panel.querySelector('.presenter-phone-next').addEventListener('click', event => { event.currentTarget.blur(); goNext(); });
+    panel.addEventListener('click', event => {
+      const close = event.target.closest('.presenter-sheet-close');
+      if (close) close.closest('.presenter-drawer').classList.remove('is-open');
+    });
     presenterMore.setUp(panel);
     if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
@@ -22840,6 +22952,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       updatePresenterView();
     }, CONFIG.presenter.refreshMs);
     presenterLog.add('view', 'open');   // (round 23A)
+    keepScreenAwake();   // the screen stays on while presenting, also on a phone (round 30B)
     fitStageToWindow();
     updatePresenterView();
   }
