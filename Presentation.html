@@ -8463,6 +8463,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "editor.reviewUnplaced": "(could not place: its element is gone)",
+  "editor.reviewUnplacedCount": "{count} could not be placed on an element: they are notes on the slide, marked as such.",
+  "pictures.zipType": "Zip file",
+  "editor.narrationMedia": "The slide's own video or sound",
+  "editor.narrationMediaDuck": "Goes quiet while the voice speaks",
+  "editor.narrationMediaPause": "The voice waits while it plays",
+  "editor.narrationMediaBoth": "Plays at full volume with the voice",
+  "editor.narrationMediaNone": "This slide has no video or sound of its own.",
+  "editor.narrationHistoryMedia": "Narration: the slide's own sound",
+  "capEdit.errBeyond": "This caption starts after the clip ends ({length}): nobody would see it.",
+  "capEdit.warnOverlap": "It starts before caption {number} ends: both show at the same time.",
+  "capEdit.warnFast": "Reads fast: {speed} characters a second ({max} or fewer is easy to read).",
+  "capEdit.warnings": "{count} with a warning.",
   "cmd.translations": "Translations (every text in each language)…",
   "cmd.languageAdd": "Add a language of the slides…",
   "cmd.languageNext": "Show the next language of the slides",
@@ -11704,7 +11717,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (typeof payload.lang === 'string' && deckLanguages.choose(payload.lang, true)) return;   // (the presenter's language of the slides: this window reloads in it, then asks again; round 25A)
     sync.snapshotApplied = true;
     sync.waitingForSnapshot = false;
-    applyAudienceHold(payload.hold || { on: false });   // (the hold screen, round 23A: up or gone as the presenter's is)
+    applyAudienceHold(payload.hold || { on: false }, true);   // (the hold screen, round 23A: up or gone as the presenter's is; a release waits for the slide)
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
     if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
@@ -11739,7 +11752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), hold: heldForResume(), savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -11755,7 +11768,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const step = Math.max(0, Math.round(Number(place.step) || 0));
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank } : null;
+      const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold } : null;
     },
   };
 
@@ -20507,10 +20521,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
   /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
   function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
-  function applyAudienceHold(payload) { if (hasPresenterView()) audienceHold.apply(payload); }
+  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView()) audienceHold.apply(payload, afterSlide); }
   /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
   function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
   function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
+  /** The hold (on, message) the presenting window keeps across a reload, or null when the audience is not held. */
+  function heldForResume() { return hasPresenterView() && audienceHold.on ? audienceHold.payload() : null; }
+  /** A reloaded presenting window: the audience is still held (its window finds the hold in the snapshot). */
+  function restoreAudienceHold(hold) { if (hasPresenterView()) audienceHold.restore(hold); }
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
   /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
@@ -21825,12 +21843,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Presenter window: the hold screen on or off; going off brings the audience window to the slide the talk is at. */
     set(on) {
       this.on = !!on;
-      sendToPeer('hold', this.payload());
-      if (!this.on) sendSnapshot();
+      if (this.on) sendToPeer('hold', this.payload());
+      else sendSnapshot();   // (the release is the snapshot alone: its hold is off, so the screen goes after the slide is in place, never before)
       logPresenterEvent('hold', this.on);
       this.render();
       if (this.on && !peerWindow()) showToast(ui('hold.noAudience'));
       updatePresenterView();
+    },
+    /** Presenter window, after a reload: the audience was held and still is (nothing is sent: the audience window's next presence brings the snapshot). */
+    restore(hold) {
+      this.on = !!(hold && hold.on);
+      this.message = this.clean(hold && hold.message);
     },
     /** Presenter window: the message was typed (a hold screen that is up shows the new words at once). */
     setMessage(value) {
@@ -21858,8 +21881,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */
     onAnswer(payload) {
       if (typeof payload.held !== 'boolean' || payload.held === this.on) return;
-      sendToPeer('hold', this.payload());
-      if (!this.on) sendSnapshot();
+      if (this.on) sendToPeer('hold', this.payload());
+      else sendSnapshot();
     },
     /** Keys while the message field or the log's file type has the keyboard: Esc and Enter leave the field, a remote's PageDown and PageUp still move the talk. */
     fieldKey(event) {
@@ -21871,9 +21894,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /** Audience window: the hold screen up or gone (from the presenter's message or snapshot). */
-    apply(payload) {
+    apply(payload, afterSlide) {
       this.on = !!(payload && payload.on);
       this.message = this.clean(payload && payload.message);
+      if (afterSlide && !this.on && this.box) {   // (released by a snapshot: the screen stays until the slide has been drawn, no flash of the old slide)
+        clearInterval(this.quietTimer);
+        this.quietTimer = 0;
+        const box = this.box;
+        this.box = null;
+        requestAnimationFrame(() => requestAnimationFrame(() => box.remove()));
+        return;
+      }
       if (this.on) {
         this.draw();
         if (!this.quietTimer) this.quietTimer = setInterval(() => this.silence(), 400);
@@ -26301,6 +26332,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (table) texts.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !/^(editor\.|cmd\.|fx\.set\.|fx\.hint\.)/.test(key))), null, 2) + '\n';
       }
       if (withoutEditor) copy.querySelectorAll('[data-editor-note]').forEach(element => element.removeAttribute('data-editor-note'));
+      if (withoutEditor && !review) copy.querySelectorAll('[data-rid]').forEach(element => element.removeAttribute('data-rid'));   // (the ids that tie a review comment to its element: only a copy for review carries them)
       if (withoutEditor) copy.querySelectorAll('[data-review-ids]').forEach(element => element.removeAttribute('data-review-ids'));   // (the comments imported from reviewers)
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
       if (withoutEditor) copy.getElementById('deck').removeAttribute('data-editor-guides');   // (so do its guides)
@@ -26618,7 +26650,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Writes the work into `handle`; this file: the page then opens it again (reloadAfterSave). */
     async saveInto(handle) {
-      if (handle.name === currentFileName() && !this.lockHeld) { await this.withSaveLock(() => this.saveInto(handle)); return; }   // (this file: one tab writes at a time)
+      if (handle.name === currentFileName() && !this.lockHeld) { await this.withSaveLock(() => this.writeInto(handle)); return; }   // (this file: one tab writes at a time)
+      await this.writeInto(handle);
+    },
+    /** The write itself, without taking the lock (saveInto, or a caller that holds it, takes care of that; without Web Locks nobody holds it). */
+    async writeInto(handle) {
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
       const savedAt = new Date().toISOString();
       const savedRevision = this.revision || 0;   // (the work as written: edits are blocked meanwhile, see runSave)
@@ -31286,6 +31322,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Save a copy for review…: asks where to put the file, like the other copies to share. */
     async exportCopy() {
       editorCanvas.finishTyping();
+      this.ensureIds();
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
       await editor.writeNewFile(name, editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, review: true }));
     },
@@ -31293,15 +31330,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       editorCanvas.pickFile('.json,application/json', file => file.text().then(text => this.importText(text)).catch(() => showToast(ui('editor.reviewUnreadable'))));
     },
+    /** Gives every element a reviewer can name a stable id (data-rid, kept in this file, so a comment finds its element again after
+        elements were moved, copied or reworded). An element that has one keeps it; a copy of it in the same slide gets a new one. */
+    ensureIds() {
+      const scenes = editor.modelScenes();
+      let next = 0;
+      scenes.forEach(scene => scene.querySelectorAll('[data-rid]').forEach(element => { const n = parseInt(element.getAttribute('data-rid').slice(1), 36); if (n >= next) next = n + 1; }));
+      let touched = 0;
+      scenes.forEach(scene => {
+        const used = new Set();
+        scene.querySelectorAll('*').forEach(element => {
+          if (element.closest('aside, style, script, [data-fx-runtime]') || !reviewMode.textOf(element)) return;
+          const have = element.getAttribute('data-rid');
+          if (have && /^[\w-]{1,20}$/.test(have) && !used.has(have)) { used.add(have); return; }
+          const id = 'e' + (next++).toString(36);
+          element.setAttribute('data-rid', id);
+          used.add(id);
+          editor.changedNodes.add(scene);
+          touched++;
+        });
+      });
+      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids are part of the file from the next Save on; no undo step: nothing visible changed; the canvas is drawn again so that what is typed on it keeps them)
+      return touched;
+    },
     /** A short code of a text (for a comment that came without an id). */
     codeOf(text) {
       let code = 5381;
       for (let at = 0; at < text.length; at++) code = ((code * 33) ^ text.charCodeAt(at)) >>> 0;
       return code.toString(36);
     },
-    /** The element a comment is written on in the editor's slide: the one it names, else the first heading, else the first element. */
+    /** The element a comment is written on in the editor's slide: the one it names ({ element, placed: true }), else a slide-level
+        note on the first heading or element ({ element, placed: false }: the note says so). */
     placeFor(scene, comment) {
-      return reviewMode.findElement(scene, comment.target) || scene.querySelector('h1, h2, h3') || Array.from(scene.children).find(child => !/^(aside|style|script)$/i.test(child.localName)) || scene;
+      const found = reviewMode.findElement(scene, comment.target);
+      if (found) return { element: found, placed: true };
+      return { element: scene.querySelector('h1, h2, h3') || Array.from(scene.children).find(child => !/^(aside|style|script)$/i.test(child.localName)) || scene, placed: false };
     },
     /** The comments of a downloaded file are added as editor notes. Returns { added, skipped, name } (null: not a review file). */
     importText(text) {
@@ -31325,17 +31388,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const skipped = data.comments.length - fresh.length;
       if (!fresh.length) { showToast(ui('editor.reviewNothingNew')); return { added: 0, skipped, name }; }
       editor.nextLabel = ui('editor.reviewHistory');
+      let unplaced = 0;
       try {
         editor.edit(() => fresh.forEach(({ id, scene, comment, text }) => {
-          const element = this.placeFor(scene, comment);
+          const { element, placed } = this.placeFor(scene, comment);
+          if (!placed && comment.target) unplaced++;   // (a comment of the whole slide has no element to lose)
           const note = (element.getAttribute('data-editor-note') || '').trim();
-          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + '] ' + text);
+          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + '] ' + (!placed && comment.target ? ui('editor.reviewUnplaced') + ' ' : '') + text);
           element.setAttribute('data-review-ids', ((element.getAttribute('data-review-ids') || '') + ' ' + id).trim());
           editor.changedNodes.add(scene);
         }));
       } finally { editor.nextLabel = null; }
-      showToast([ui('editor.reviewImported', { count: fresh.length, name }), skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
-      return { added: fresh.length, skipped, name };
+      showToast([ui('editor.reviewImported', { count: fresh.length, name }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
+      return { added: fresh.length, skipped, unplaced, name };
     },
   };
 
@@ -46809,13 +46874,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let element = start && start.nodeType === 1 ? start : null;
       const runtime = element && element.closest('[data-fx-runtime]');
       if (runtime && runtime.parentElement) element = runtime.parentElement;
-      while (element && element !== scene && !this.textOf(element)) element = element.parentElement;
+      const ided = !!scene.querySelector('[data-rid]');   // (a copy made with ids: the place is the nearest element that has one)
+      while (element && element !== scene && !(ided ? element.hasAttribute('data-rid') : this.textOf(element))) element = element.parentElement;
       if (!element || element === scene || !scene.contains(element)) return null;
-      const tag = element.localName, text = this.textOf(element);
-      return { tag, text, nth: Math.max(0, this.candidates(scene, tag, text).indexOf(element)) };
+      const tag = element.localName, text = this.textOf(element), rid = element.getAttribute('data-rid');
+      const place = { tag, text, nth: Math.max(0, this.candidates(scene, tag, text).indexOf(element)) };
+      if (rid) place.rid = rid;   // (stable: the same element whatever was moved, renamed or reworded since)
+      return place;
     },
-    /** The element a place names in `scene` (this page's or the editor's file), or null. */
+    /** The element a place names in `scene` (this page's or the editor's file), or null. A place with an id is found by the id alone
+        (a deleted element is not guessed from its words); a place from an older copy is found by its tag, words and number. */
     findElement(scene, target) {
+      if (target && typeof target.rid === 'string') return /^[\w-]{1,20}$/.test(target.rid) ? Array.from(scene.querySelectorAll('[data-rid="' + target.rid + '"]')).find(element => !element.closest('[data-fx-runtime], .review-pins')) || null : null;
       if (!target || typeof target.tag !== 'string' || typeof target.text !== 'string' || !/^[a-z][a-z0-9-]*$/i.test(target.tag)) return null;
       const found = this.candidates(scene, target.tag, target.text);
       return found[Math.min(Math.max(0, Number(target.nth) || 0), found.length - 1)] || null;
@@ -47044,6 +47114,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
+    if (keptPlace && keptPlace.hold) restoreAudienceHold(keptPlace.hold);   // (before the view: its message field starts with the words)
     if (keptPlace && keptPlace.presenter) presenterView.restore();   // (the presenter view that was open; its audience window finds it again by itself)
     if (keptPlace && keptPlace.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
     boothMode.setUp();             // ?booth=20 starts it at once
