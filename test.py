@@ -3,6 +3,7 @@
 
   python test.py            unit tests, build --check, deck.py validate, render_check --fast (every slide)
   python test.py --quick    the first three only (no browser)
+  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies; a minute or two more)
 
 The browser step runs through the shared browser lock when .work/tools/locked-render.mjs exists (set LOCKED_RENDER to
 another path to use that), else render_check.mjs directly. Standard library only.
@@ -24,6 +25,16 @@ def render_command():
     return ['node', os.path.join(SKILL, 'render_check.mjs'), PAGE, '--fast']
 
 
+def run(name, command):
+    """The exit code of a step; cue_parity prints only its summary line (all of it when it fails)."""
+    if not name.startswith('cue_parity'):
+        return subprocess.call(command, cwd=ROOT)
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding='utf-8')
+    lines = result.stdout.splitlines()
+    print('\n'.join(lines if result.returncode else lines[:1]), result.stderr, flush=True)
+    return result.returncode
+
+
 def main():
     steps = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
@@ -32,11 +43,13 @@ def main():
     ]
     if '--quick' not in sys.argv:
         steps.append(('render_check --fast', render_command()))
+    if '--full' in sys.argv:
+        steps.append(('cue_parity --fast', ['node', os.path.join(SKILL, 'cue_parity.mjs'), PAGE, '--fast']))
     start = time.time()
     for name, command in steps:
         print('\n=== %s' % name, flush=True)
         began = time.time()
-        code = subprocess.call(command, cwd=ROOT)
+        code = run(name, command)
         print('--- %s: %s in %.1f s' % (name, 'ok' if code == 0 else 'FAILED (exit %d)' % code, time.time() - began), flush=True)
         if code:
             return 1

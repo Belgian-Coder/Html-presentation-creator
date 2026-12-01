@@ -14,3 +14,9 @@ __pycache__/
 
 # local tools, tests and screenshots (not part of the product)
 .work/
+
+# test output and Python caches
+*.pyc
+report.json
+deck-render-check/
+.pytest_cache/

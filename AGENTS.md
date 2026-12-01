@@ -45,10 +45,10 @@ The EDITOR-ONLY and PRESENTER-ONLY marks are in the parts, where they are in the
 holds it in its first line, one that closes it in its last. All JS parts are one script and one function scope (`(function () {` in
 `shell/script-open.html`, `})();` in `shell/end.html`): a function is visible to every part after the section that
 defines it, the way it was in one file. A new part: add the file and a line in `src/manifest.txt`; a new slide: add the file
-and a line in `src/slides/order.txt`. Its first two lines must differ from every other part's (extract finds parts by them).
+and a line in `src/slides/order.txt`. Extract finds a part by its first lines (a banner comment of its own), so start every part with a banner that no other part has.
 
 - **Commands:** `python build.py` (build), `python build.py --check` (exit 1 when the built file differs),
-  `python test.py` (unit tests, build check, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser).
+  `python test.py` (unit tests, build check, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser; `--full` adds `cue_parity --fast`).
 - **A file saved by the editor** (File › Save, or a copy of it): `python build.py --extract SAVED.html [PREFIX ...]` writes what changed
   back into `src/`: slides (new, removed and reordered ones too), data blocks, and other parts. A part is left alone when the
   editor only wrote it its own way (`<path/>` as `<path></path>`, `hidden=""`, `\u003c`, an added `<tbody>`). A `PREFIX`
@@ -155,7 +155,7 @@ unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk ov
 - **After a change:** run `python .claude/skills/animated-presentation/scripts/deck.py validate Presentation.html`
   and `node .claude/skills/animated-presentation/scripts/render_check.mjs Presentation.html`. Fix every error. After a change
   to colours, themes or layouts also run `node .claude/skills/animated-presentation/scripts/theme_check.mjs Presentation.html --templates`.
-- **Speed (round 30A):** measured on a 150-slide deck, see `.work/tests/r30a/perf.md`. In CSS, a `:has()` rule that styles children after it
+- **Speed (round 30A):** measured on a 150-slide deck. In CSS, a `:has()` rule that styles children after it
   (`X:has(> li:nth-child(5)) > li`, `X:has(> .a) > :not(.b)`) makes the browser style the whole page again after every DOM change (5-10 ms each, and
   one such rule is enough): give the element a class or a custom property instead (round 31A did this for the equation, multiples, decision, mind map, cycle and `.big-list` rules: a count of list lines is `li:first-child:nth-last-child(n+4)` and `~ li`, or `li:nth-of-type(k):nth-last-of-type(n)`; what only the parent can know is a class that the effect's `build()` sets, `fx-drawn`, `fx-mul-many`, `fx-dec-tight`, and that a `canvasDrawing` effect lists in `canvasFlags` so the editor canvas copies it and `cleanCopy` removes it). In the editor, read geometry once per redraw (a read after a
   write lays the page out again), and never measure every slide-list picture (the lines out of view are skipped: content-visibility).

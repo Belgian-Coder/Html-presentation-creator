@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 /** A stand-in element: tag, attributes and descendants (querySelectorAll returns them all: slideRefs reads what it needs). */
+const ids = new Set();   // the ids of the stand-in document: a link to one of them is an anchor in the page, not a slide link
 const node = (tag, attributes = {}, children = []) => ({
-  tag, attributes: { ...attributes },
+  tag, attributes: { ...attributes }, ownerDocument: { getElementById: id => (ids.has(id) ? {} : null) },
   getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; },
   setAttribute(name, value) { this.attributes[name] = String(value); },
   removeAttribute(name) { delete this.attributes[name]; },
@@ -48,4 +49,19 @@ test('remapSlideRefs: a slide that is not there is cut; a rejoin becomes empty, 
   assert.equal(quiz.querySelectorAll()[2].getAttribute('data-goto'), 'intro');
   assert.equal(help.getAttribute('data-rejoin'), '');
   assert.equal(helpEnd.getAttribute('data-rejoin'), '');
+});
+
+test('slideRefs and remapSlideRefs: a link to an element of the page is left alone, with its href', () => {
+  ids.add('footnote');
+  const note = node('a', { href: '#footnote' });
+  const gone = node('a', { href: '#gone-slide' });
+  const outside = node('a', { href: 'https://example.com/#x' });
+  const quiz = node('section', {}, [note, gone, outside]);
+  assert.deepEqual(plain(slideRefs([quiz]).map(ref => ref.target)), ['gone-slide']);
+  const cut = remapSlideRefs([quiz], () => '');   // every slide is "not there" (a narrowed copy, an import, a restore)
+  assert.equal(cut.length, 1);
+  assert.equal(note.attributes.href, '#footnote');
+  assert.equal(outside.attributes.href, 'https://example.com/#x');
+  assert.equal(gone.getAttribute('href'), null);
+  ids.clear();
 });

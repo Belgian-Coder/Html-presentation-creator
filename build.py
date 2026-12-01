@@ -82,12 +82,19 @@ def clean_saved(text):
     return re.sub(r' data-(?:saved-at|spotlight)="[^"]*"', '', text)
 
 
-def find_part(lines, anchor, at):
-    """The first line from `at` where `anchor` (the first two lines of a part, cut short) starts."""
+def find_part(lines, first, at):
+    """The first line from `at` where a part starts. A part is known by its first line (cut short) with its second line
+    within the next three lines; when the editor changed those lines, by its banner (the first `====` line of the part)."""
+    key = lambda text: text[:30]
     for k in range(at, len(lines) - 1):
-        if lines[k].startswith(anchor[0]) and lines[k + 1].startswith(anchor[1]):
+        if lines[k].startswith(key(first[0])) and any(line.startswith(key(first[1])) for line in lines[k + 1:k + 4]):
             return k
-    raise SystemExit('extract: the part that starts with "%s" is not in the file' % anchor[0].strip()[:60])
+    for offset, line in enumerate(first[:6]):
+        if '====' in line:
+            for k in range(at + offset, len(lines)):
+                if lines[k].startswith(line[:60]):
+                    return k - offset
+    raise SystemExit('extract: the part that starts with "%s" is not in the file' % first[0].strip()[:60])
 
 
 def extract(saved_path, prefixes):
@@ -102,7 +109,7 @@ def extract(saved_path, prefixes):
             at = 0
         else:
             first = read(os.path.join(SRC, item)).decode('utf-8').split('\n')
-            at = find_part(lines, (first[0][:30], first[1][:30]), at + 1)
+            at = find_part(lines, first, at + 1)
         starts.append((item, at))
     changed = []
     wanted = lambda path: not prefixes or any(path.startswith(prefix) for prefix in prefixes)

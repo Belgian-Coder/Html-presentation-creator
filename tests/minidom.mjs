@@ -1,6 +1,6 @@
 // A tiny DOM for the unit tests: parses a small HTML text and supports what the copy policy and the asset walk use
 // (attributes, children, template content, #id / .class / tag / [attribute] selectors, outerHTML). Not a general DOM.
-export class El {
+class El {
   constructor(tag, doc) { this.tag = tag; this.doc = doc; this.attrs = new Map(); this.children = []; this.parent = null; if (tag === 'template') this.content = new El('#fragment', doc); }
   get localName() { return this.tag; }
   getAttribute(name) { return this.attrs.has(name) ? this.attrs.get(name) : null; }
@@ -30,7 +30,7 @@ export class El {
 const VOID = new Set(['img', 'br', 'input', 'meta']);
 
 /** Parses `html` into `root` (script text stays text, a template's children go to its content). */
-export function parseInto(root, html, doc) {
+function parseInto(root, html, doc) {
   const stack = [root];
   const token = /<!--[\s\S]*?-->|<(\/?)([a-z0-9]+)((?:\s+[\w-]+(?:="[^"]*"|='[^']*')?)*)\s*>|([^<]+)/gi;
   let match;
