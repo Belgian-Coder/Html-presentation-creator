@@ -8585,6 +8585,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.lessonRejoinAt": "Back to the lesson at: {title}",
   "editor.lessonRejoinNote": "Extra help can be one slide or a few in a row. The last one says where the lesson goes on. A single slide with no choice here goes back after the quiz by itself.",
   "editor.lessonRejoinHistory": "Where extra help ends",
+  "editor.lessonBranchNormal": "{title} (normal run: not used as extra help)",
+  "editor.routesIgnoredBranch": "Not used: the quiz \"{quiz}\" sends to \"{name}\", a slide of the normal run. Make it a backup slide or tick Skip.",
+  "editor.routesIgnoredRejoin": "Extra help of the quiz \"{quiz}\" goes on at \"{name}\", which is at or before the quiz. The lesson goes on after the quiz instead.",
   "cmd.lessonRoutes": "Preview every route…",
   "editor.routesTitle": "Every route through the lesson",
   "editor.routesIntro": "A route is one path a learner can take, depending on their answers. Press a route to play it in a new tab.",
@@ -8620,6 +8623,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.recBrowser": "this browser",
   "rehearse.recFile": "in the file",
   "rehearse.recBoth": "this browser and the file",
+  "rehearse.recPartial": "partial (the page was closed while recording)",
   "rehearse.recTotal": "{count} recordings in this browser use {size}.",
   "rehearse.recTotalOne": "1 recording in this browser uses {size}.",
   "rehearse.recPlay": "Play",
@@ -9631,6 +9635,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.set.whatifBadLine": "This line of the model is not understood and is left out: {line}",
   "fx.set.whatifUnknown": "\"{line}\" uses \"{name}\", which no line above it defines. The line is left out.",
   "fx.set.whatifNoSlider": "The model has no slider line. Add one first, such as: price = 10..50 step 5 base 20",
+  "fx.set.whatifPresetNumber": "The preset \"{label}\" is written as {written}, which is not a number. It gets no button and no click.",
   "fx.set.whatifNumber": "\"{label}\" is written as {written}, but the model gives {value}. The slide shows {value}. Change the written number, or the model.",
   "fx.set.intervalRows": "Rows",
   "fx.set.intervalRowsNote": "One per line: name | estimate | low | high (North | 2.4 | 1.1 | 3.7). A line starting with # begins a group (# Europe); each group appears with one click.",
@@ -20167,12 +20172,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 5 ? 5 : 10) * power;
     }
     if (span / step > 1000) step = span / 1000;   // (never more than a thousand places)
-    const count = Math.max(1, Math.floor(span / step + 1e-9));
+    const count = Math.max(1, Math.ceil(span / step - 1e-9));   // (the last step may be shorter: the range always ends at its end value, never past it)
     const places = value => { const text = String(value), cut = /e-(\d+)$/.exec(text), dot = text.indexOf('.'); return cut ? Number(cut[1]) : dot < 0 ? 0 : text.length - dot - 1; };
     const digits = Math.min(10, Math.max(places(step), places(lo)));   // (a place is lo + n steps, rounded to the decimals they have: -0.3 + 3 x 0.1 is 0, not 5e-17)
-    const at = index => Number((lo + index * step).toFixed(digits));
-    const baseIndex = clamp(base === undefined ? Math.round(count / 2) : Math.round((base - lo) / step), 0, count);
-    return { name, lo, step, count, baseIndex, at, hi: at(count), indexOf: value => clamp(Math.round((value - lo) / step), 0, count) };
+    const at = index => (index >= count ? hi : Number((lo + index * step).toFixed(digits)));
+    const nearest = value => {   // (the place closest to a value; the short last step makes the guess from the step size a place off)
+      const guess = clamp(Math.round((value - lo) / step), 0, count);
+      return [guess - 1, guess, guess + 1].filter(index => index >= 0 && index <= count).reduce((best, index) => (Math.abs(at(index) - value) < Math.abs(at(best) - value) ? index : best), guess);
+    };
+    const baseIndex = base === undefined ? Math.round(count / 2) : nearest(base);
+    return { name, lo, step, count, baseIndex, at, hi, indexOf: nearest };
   }
   /** The model of a what-if: { slider, measures: [{ name, tree }], problems: [{ kind: line | slider | unknown, line, name }] } (see the comment above formulaTokens). */
   function whatIfModel(text) {
@@ -20225,6 +20234,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ok: parsed.ok, decimals: parsed.ok ? parsed.decimals : 0, value: parsed.value,
       format(value, decimals, plus) {
         if (!Number.isFinite(value)) return '–';
+        if (Math.abs(value) >= 1e15) {   // (a quadrillion and more: compact, 1.23e15, so it never runs out of its box)
+          const [mantissa, exponent] = Math.abs(value).toExponential(2).split('e');
+          return (value < 0 ? '−' : plus ? '+' : '') + prefix + mantissa.replace(/\.?0+$/, '').replace('.', mark) + 'e' + Number(exponent) + suffix;
+        }
         const factor = Math.pow(10, decimals), rounded = Math.round(Math.abs(value) * factor) / factor;
         const sign = rounded === 0 ? '' : value < 0 ? '−' : plus ? '+' : '';
         return sign + prefix + formatWrittenNumber(rounded, { decimals, mark, group }) + suffix;
@@ -20337,7 +20350,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function whatIfChecks(el) {
     const parts = whatIfParts(el), slider = parts.model.slider, series = whatIfSeries(parts.model), checks = [];
     const inputLook = whatIfLook(parts.rowWritten ? chartText(parts.rowWritten) : '');
-    const input = { label: parts.rowLabel, look: inputLook, decimals: slider ? Math.max(inputLook.ok ? inputLook.decimals : 0, whatIfDecimals(slider.step), whatIfDecimals(slider.lo)) : 0 };
+    const input = { label: parts.rowLabel, look: inputLook, decimals: slider ? Math.max(inputLook.ok ? inputLook.decimals : 0, whatIfDecimals(slider.step), whatIfDecimals(slider.lo), whatIfDecimals(slider.hi)) : 0 };
     const measures = parts.items.filter(entry => series.has(entry.name) && entry.written).map(entry => {
       const values = series.get(entry.name), look = whatIfLook(chartText(entry.written));
       return { entry, name: entry.name, label: entry.label, values, look, decimals: look.ok ? look.decimals : whatIfDecimals(slider ? values[slider.baseIndex] : 0) };
@@ -20375,7 +20388,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     wi.range.value = at;
     wi.range.setAttribute('aria-valuetext', text);
     wi.reset.disabled = at === base;
-    wi.chips.forEach(chip => { chip.button.classList.toggle('is-on', chip.index === at); chip.button.setAttribute('aria-pressed', chip.index === at ? 'true' : 'false'); });
+    wi.chips.forEach(chip => { if (!chip.button) return; chip.button.classList.toggle('is-on', chip.index === at); chip.button.setAttribute('aria-pressed', chip.index === at ? 'true' : 'false'); });
     if (wi.chart && wi.chartEntry) wi.chart.move(at, wi.chartEntry.look.format(wi.chartEntry.values[at], wi.chartEntry.decimals));
     el.classList.toggle('is-base', at === base);
   }
@@ -20428,8 +20441,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         name.textContent = preset.label;
         value.textContent = preset.text;
         button.append(name, value);
+        const parsed = parseWrittenNumber(preset.text);
+        if (!parsed.ok) { chips.push({ button: null, index: -1 }); return; }   // (a preset that is not a number, "n/a", gets no button: it would mean 0; the Element tab says so)
         chipBox.appendChild(button);
-        chips.push({ button, index: slider.indexOf(parseWrittenNumber(preset.text).value) });
+        chips.push({ button, index: slider.indexOf(parsed.value) });
       });
       if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
       const chartEntry = shown.find(entry => entry.name === String(el.getAttribute('data-chart') || '').toLowerCase()) || shown[0] || null;
@@ -20451,7 +20466,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       press(less, () => go(wi.index - 1, true));
       press(more, () => go(wi.index + 1, true));
       press(reset, () => go(slider.baseIndex, true));
-      chips.forEach(chip => press(chip.button, () => go(chip.index, true)));
+      chips.forEach(chip => { if (chip.button) press(chip.button, () => go(chip.index, true)); });
       range.addEventListener('pointerup', () => range.blur());
       [controls, chipBox].filter(Boolean).forEach(box => {
         ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no swipe and no click of the slide)
@@ -20476,7 +20491,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!wi) return;
       let last = -1;
       effectTriggers(el).forEach((marker, at) => { if (revealStepOf(marker) <= step) last = at; });
-      whatIfShow(el, last >= 0 && wi.chips[last] ? wi.chips[last].index : wi.slider.baseIndex);
+      whatIfShow(el, last >= 0 && wi.chips[last] && wi.chips[last].index >= 0 ? wi.chips[last].index : wi.slider.baseIndex);
       if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();   // (the keys belong to the slides again)
     },
     /** The state before the first click for a still copy (Save slides as pictures: At the start): the baseline, with its controls. */
@@ -20533,10 +20548,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A shared axis for `values`: { lo, hi, ticks } at round numbers, about `target` of them. */
   function intervalAxis(values, target) {
+    values = values.filter(Number.isFinite);
+    if (!values.length) return { lo: 0, hi: 1, ticks: [0, 1] };
     let min = Math.min(...values), max = Math.max(...values);
-    if (!(max > min)) { min -= 1; max += 1; }
+    if (!(max > min)) { const pad = Math.max(1, Math.abs(min) * 1e-6); min -= pad; max += pad; }   // (equal values: room around them, in proportion for huge numbers)
     const raw = (max - min) / Math.max(2, target - 1), power = Math.pow(10, Math.floor(Math.log10(raw))), part = raw / power;
     const step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
+    if (!(step > 0) || !Number.isFinite(step) || Math.ceil(max / step) - Math.floor(min / step) > 200) return { lo: min, hi: max, ticks: [min, max] };   // (never a loop that does not end)
     const ticks = [];
     for (let at = Math.floor(min / step + 1e-9); at <= Math.ceil(max / step - 1e-9); at++) ticks.push(Number((at * step).toPrecision(12)));
     return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
@@ -21271,6 +21289,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { parts, checks } = whatIfChecks(el), found = [];
     parts.model.problems.forEach(problem => found.push(problem.kind === 'unknown' ? ui('fx.set.whatifUnknown', { line: problem.line, name: problem.name }) : ui('fx.set.whatifBadLine', { line: problem.line })));
     if (!parts.model.slider) found.push(ui('fx.set.whatifNoSlider'));
+    parts.presets.forEach(preset => { if (!parseWrittenNumber(preset.text).ok) found.push(ui('fx.set.whatifPresetNumber', { label: preset.label, written: preset.text || '–' })); });
     checks.forEach(item => {
       if (item.fixed && Number.isFinite(item.value)) found.push(ui('fx.set.whatifNumber', { label: item.label, written: item.written || '–', value: item.value.toLocaleString('en-US', { maximumFractionDigits: 2 }) }));
     });
@@ -21302,7 +21321,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       read: el => whatIfParts(el).presets.map(preset => preset.label + ': ' + preset.text),
       write(el, lines) {
         const parts = whatIfParts(el), look = whatIfLook(chartText(parts.rowWritten)), slider = parts.model.slider;
-        const decimals = Math.max(look.ok ? look.decimals : 0, slider ? whatIfDecimals(slider.step) : 0);
+        const decimals = Math.max(look.ok ? look.decimals : 0, slider ? Math.max(whatIfDecimals(slider.step), whatIfDecimals(slider.hi)) : 0);
         const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > ol > li')), lines, (item, line) => {
           const [label, written] = fxPair(line), parsed = parseWrittenNumber(written);
           item.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());
@@ -23031,7 +23050,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (voice) kept.audio = voice;
       const list = this.saved().concat([kept]);
       storage.write(CONFIG.storageKeys.rehearsals, list.slice(-this.keep));
+      if (!rehearsalAudio.leaving) rehearsalAudio.prune(false);   // (the recordings of runs that fell out of the last few go)
       return kept;
+    },
+    /** Takes the recording ids `ids` out of the kept runs (those recordings do not exist): a run never names a recording that is not there. */
+    forgetAudio(ids) {
+      const list = storage.read(CONFIG.storageKeys.rehearsals);
+      if (!Array.isArray(list)) return;
+      let changed = false;
+      list.forEach(run => { if (run && typeof run === 'object' && ids.includes(run.audio)) { delete run.audio; changed = true; } });
+      if (changed) storage.write(CONFIG.storageKeys.rehearsals, list);
     },
     /** Rehearse (presenter view): on starts a rehearsal from here, off keeps it. */
     toggle() {
@@ -23285,13 +23313,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      (IndexedDB, per deck id, never saved into the file); the rehearsal that made it notes its id (`audio`). In the Rehearsals report
      a slide card, a run's bar and a click time press to hear what you said there (the sound seeks to the cue). The list at the end
      shows each recording with its size, and deletes it. In the editor "Keep in the file" stores one like a narration (an asset, listed in
-     data-rehearsal-audio on #deck); copies for the audience and for review never carry it. */
+     data-rehearsal-audio on #deck); copies for the audience and for review never carry it.
+     While recording, each piece of sound (every second) is written to IndexedDB at once (store `chunks`) together with a note of the recording (store `recordings`,
+     partial: true, with the cues so far). A finished recording puts the pieces together into one record. When the page is left, the pieces stored so far are the
+     recording (marked partial; put together the next time the list is read), and a rehearsal never names a recording that does not exist. */
   const rehearsalAudio = {
     MAX_CUES: 800,
     TYPES: ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'],   // what a recording may be made as, best first
     current: null,        // the recording in progress: { id, at, recorder, stream, chunks, cues, started (performance.now), mime }
     asking: 0,            // counts the starts: a microphone request that answers after its rehearsal ended is dropped
     pending: null,        // where the rehearsal was while the microphone was being asked for: the first cue
+    finishing: new Set(), // ids of recordings that are being finished (their sound is put together): not touched by a clean-up
+    leaving: false,       // the page is being left (pagehide): what is stored so far is kept and marked partial
     dbPromise: null,
     player: null,         // the one sound element, kept between the redraws of the report
     heard: '',            // the id of the recording the player holds
@@ -23323,10 +23356,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let recorder;
       const type = this.TYPES.find(name => MediaRecorder.isTypeSupported(name)) || '';
       try { recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (error) { stream.getTracks().forEach(track => track.stop()); this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
-      const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType || type };
-      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) recording.chunks.push(event.data); });
+      const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType || type, seq: 0, size: 0, writes: Promise.resolve() };
+      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
       this.current = recording;
+      this.journal(recording);
       if (this.pending) this.mark(this.pending.name, this.pending.step);
       this.pending = null;
       rehearsals.renderButton();
@@ -23337,9 +23371,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.current) { if (this.pending) this.pending = { name, step: click }; return; }
       const cues = this.current.cues, last = cues[cues.length - 1];
       if (last && last[0] === name && last[1] === click) return;
-      if (cues.length < this.MAX_CUES) cues.push([name, click, Math.max(0, Math.round(performance.now() - this.current.started))]);
+      if (cues.length < this.MAX_CUES) { cues.push([name, click, Math.max(0, Math.round(performance.now() - this.current.started))]); this.journal(this.current); }
     },
-    /** The rehearsal ended (rehearsals.stop): the recording is kept in this browser (keep) or thrown away. Returns the id the rehearsal notes ('' for none). */
+    /** Writes one piece of sound to the store (in order with the other writes of its recording) and updates the note of the recording. */
+    saveChunk(recording, blob) {
+      const seq = recording.seq++;
+      recording.size += blob.size;
+      recording.writes = recording.writes.then(() => this.ask('readwrite', store => store.put({ id: recording.id, seq, blob }), 'chunks'));
+      this.journal(recording);
+    },
+    /** Writes the note of a recording in progress (its length, size and cues so far; partial until it is finished). */
+    journal(recording) {
+      const note = { id: recording.id, at: recording.at, ms: Math.round(performance.now() - recording.started), size: recording.size, mime: recording.mime || 'audio/webm', cues: recording.cues.slice(), partial: true, updated: Date.now() };
+      recording.writes = recording.writes.then(() => recording.done ? null : this.ask('readwrite', store => store.put(note)));
+    },
+    /** The rehearsal ended (rehearsals.stop): the recording is kept in this browser (keep) or thrown away. Returns the id the rehearsal notes ('' for none:
+        a recording that holds no sound is never named). When the page is being left, what is stored so far is the recording (partial). */
     end(keep) {
       this.asking++;   // (a microphone request still open is dropped when it answers)
       this.pending = null;
@@ -23350,16 +23397,62 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const finished = recording.recorder.state === 'inactive' ? Promise.resolve() : new Promise(resolve => recording.recorder.addEventListener('stop', resolve, { once: true }));
       try { if (recording.recorder.state !== 'inactive') recording.recorder.stop(); } catch (error) { /* it had stopped */ }
       recording.stream.getTracks().forEach(track => track.stop());   // (the microphone is free again)
-      if (!keep) return '';
-      finished.then(() => this.store(recording, ms));
+      if (!keep) { finished.then(() => recording.writes).then(() => { recording.done = true; return this.forget(recording.id); }); return ''; }
+      if (this.leaving) {
+        if (!recording.seq) { recording.done = true; this.forget(recording.id); return ''; }   // (no sound stored yet: nothing to name)
+        this.journal(recording);   // (the last cues; the pieces already stored are the recording)
+      }
+      this.finishing.add(recording.id);
+      finished.then(() => this.store(recording, ms)).finally(() => this.finishing.delete(recording.id));
       return recording.id;
     },
-    /** Writes a finished recording to this browser's store. */
+    /** Puts a finished recording together and writes it to this browser's store (its pieces then go); one that holds no sound is dropped, with the id a rehearsal noted. */
     async store(recording, ms) {
+      await recording.writes;
+      recording.done = true;
       const blob = new Blob(recording.chunks, { type: recording.mime || 'audio/webm' });
-      if (!blob.size) return;
-      const done = await this.ask('readwrite', store => store.put({ id: recording.id, at: recording.at, ms, size: blob.size, mime: blob.type, cues: recording.cues, blob }));
+      if (!blob.size) { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); return; }
+      const done = await this.ask('readwrite', store => store.put({ id: recording.id, at: recording.at, ms, size: blob.size, mime: blob.type, cues: recording.cues, blob, partial: false, updated: Date.now() }));
+      if (done) await this.dropChunks(recording.id); else { await this.forget(recording.id); rehearsals.forgetAudio([recording.id]); }
       showToast(done ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage'));
+    },
+    /** Deletes the stored pieces of a recording. */
+    dropChunks(id) { return this.ask('readwrite', store => store.delete(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks'); },
+    /** Deletes a recording of this browser: its record and its pieces. */
+    async forget(id) { await this.ask('readwrite', store => store.delete(id)); await this.dropChunks(id); },
+    /** The stored pieces of a recording, in order. */
+    async chunksOf(id) {
+      const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER])), 'chunks');
+      return (got && Array.isArray(got.value) ? got.value : []).sort((first, second) => first.seq - second.seq).map(row => row.blob).filter(Boolean);
+    },
+    /** A recording the page left unfinished: its stored pieces become its sound (it stays marked partial). Null when no sound was stored (the recording is dropped). */
+    async recover(record) {
+      const blob = new Blob(await this.chunksOf(record.id), { type: record.mime || 'audio/webm' });
+      if (!blob.size) { await this.forget(record.id); return null; }
+      const whole = Object.assign({}, record, { blob, size: blob.size, partial: true, updated: Date.now() });
+      const done = await this.ask('readwrite', store => store.put(whole));
+      if (done) await this.dropChunks(record.id);
+      return done ? whole : null;
+    },
+    /** Clean-up: this browser's recordings that no kept rehearsal names (the runs kept are the last few) go, and a run whose recording is gone loses its id. `inEditor` as `all`. */
+    async prune(inEditor) {
+      const got = await this.ask('readonly', store => store.getAllKeys());
+      const keys = new Set(got && Array.isArray(got.value) ? got.value : []), runs = rehearsals.saved();
+      const named = new Set(runs.map(run => run.audio).filter(id => typeof id === 'string' && id));
+      const inFile = new Set(this.kept(inEditor).map(item => item.id));
+      const busy = id => this.finishing.has(id) || (this.current && this.current.id === id);
+      for (const id of keys) if (!named.has(id) && !inFile.has(id) && !busy(id)) {
+        const record = (await this.ask('readonly', store => store.get(id)) || {}).value;
+        if (record && record.partial && !record.blob && Date.now() - (Number(record.updated) || 0) < 86400000) continue;   // (a recording another window may be making)
+        await this.forget(id);
+      }
+      const gone = Array.from(named).filter(id => !keys.has(id) && !inFile.has(id) && !busy(id));
+      if (gone.length) rehearsals.forgetAudio(gone);
+    },
+    /** Hand-edited or damaged cues made safe: [[slide name, click, ms], …]. */
+    cleanCues(list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter(cue => Array.isArray(cue) && typeof cue[0] === 'string').slice(0, this.MAX_CUES).map(cue => [cue[0], Number(cue[1]) || 0, Number(cue[2]) || 0]);
     },
 
     /* ---- This browser's store (IndexedDB) ---- */
@@ -23368,8 +23461,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.dbPromise) this.dbPromise = new Promise(resolve => {
         if (typeof indexedDB === 'undefined') { resolve(null); return; }
         try {
-          const request = indexedDB.open(DECK_ID + '-deck-rehearsal-audio', 1);
-          request.onupgradeneeded = () => request.result.createObjectStore('recordings', { keyPath: 'id' });
+          const request = indexedDB.open(DECK_ID + '-deck-rehearsal-audio', 2);   // (version 2 adds the pieces of a recording in progress)
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains('recordings')) db.createObjectStore('recordings', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('chunks')) db.createObjectStore('chunks', { keyPath: ['id', 'seq'] });
+          };
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => resolve(null);
           request.onblocked = () => resolve(null);
@@ -23378,29 +23475,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.dbPromise;
     },
     /** One request on the store, as a promise of { value } (null when it failed). */
-    async ask(mode, make) {
+    async ask(mode, make, storeName = 'recordings') {
       const db = await this.open();
       if (!db) return null;
       return new Promise(resolve => {
         try {
-          const transaction = db.transaction('recordings', mode), request = make(transaction.objectStore('recordings'));
+          const transaction = db.transaction(storeName, mode), request = make(transaction.objectStore(storeName));
           transaction.oncomplete = () => resolve({ value: request ? request.result : undefined });
           transaction.onerror = transaction.onabort = () => resolve(null);
         } catch (error) { resolve(null); }
       });
     },
-    /** The recordings of this browser: [{ id, at, ms, size, cues, browser: true }]. */
+    /** The recordings of this browser: [{ id, at, ms, size, cues, browser: true, partial }]. One the page left unfinished is put together here once nothing has written to it for 20 s. */
     async stored() {
       const got = await this.ask('readonly', store => store.getAll());
-      return (got && Array.isArray(got.value) ? got.value : []).filter(record => record && typeof record.id === 'string' && record.blob)
-        .map(record => ({ id: record.id, at: Number(record.at) || 0, ms: Number(record.ms) || 0, size: Number(record.size) || 0, cues: Array.isArray(record.cues) ? record.cues : [], browser: true }));
+      const list = [];
+      for (const record of got && Array.isArray(got.value) ? got.value : []) {
+        if (!record || typeof record.id !== 'string' || this.finishing.has(record.id) || (this.current && this.current.id === record.id)) continue;
+        let whole = record;
+        if (!record.blob) {
+          if (!record.partial || Date.now() - (Number(record.updated) || 0) < 20000) continue;
+          whole = await this.recover(record);
+          if (!whole) continue;
+        }
+        list.push({ id: whole.id, at: Number(whole.at) || 0, ms: Number(whole.ms) || 0, size: Number(whole.size) || 0, cues: this.cleanCues(whole.cues), browser: true, partial: !!whole.partial });
+      }
+      return list;
     },
     /** The recordings kept in the file: [{ id, asset, at, ms, size, cues, file: true }] (`inEditor`: the editor's work, else the page's file). */
     kept(inEditor) {
       const holder = inEditor && editorIsOpen() ? editor.model.getElementById('deck') : deck;
       const list = parseJsonOr(holder && holder.getAttribute('data-rehearsal-audio'), []);
       return (Array.isArray(list) ? list : []).filter(item => item && typeof item.id === 'string' && typeof item.asset === 'string')
-        .map(item => ({ id: item.id, asset: item.asset, at: Number(item.at) || 0, ms: Number(item.ms) || 0, size: Number(item.size) || 0, cues: Array.isArray(item.cues) ? item.cues : [], file: true }));
+        .map(item => ({ id: item.id, asset: item.asset, at: Number(item.at) || 0, ms: Number(item.ms) || 0, size: Number(item.size) || 0, cues: this.cleanCues(item.cues), file: true }));
     },
     /** Every recording, oldest first: this browser's and the file's (one that is in both says so). */
     async all(inEditor) {
@@ -23494,7 +23601,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The report ---- */
     /** Part of the Rehearsals view (rehearsals.renderView): once the recordings are read, the player, the cards, bars and click times that press to hear, and the list. */
     async decorate(box, inEditor) {
-      const token = ++this.token, items = await this.all(inEditor);
+      const token = ++this.token;
+      await this.prune(inEditor);   // (recordings no run names are gone; a run whose recording is gone loses its id)
+      const items = await this.all(inEditor);
       if (token !== this.token || !box.isConnected) return;
       const runs = rehearsals.saved(), byId = new Map(items.map(item => [item.id, item]));
       const slideText = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
@@ -23544,7 +23653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const clicks = card.querySelector('.rehearsal-clicks[data-run]');
         const clicksRun = clicks && voiced.find(one => String(one.at) === clicks.dataset.run);
         if (clicksRun) {
-          const item = byId.get(clicksRun.audio), steps = clicksRun.slides[name].steps || [];
+          const item = byId.get(clicksRun.audio), steps = Array.isArray(clicksRun.slides[name].steps) ? clicksRun.slides[name].steps : [];
           const parts = ui('rehearse.clicks', { times: '\u0000' }).split('\u0000');
           clicks.textContent = parts[0];
           steps.forEach((ms, click) => {
@@ -23583,13 +23692,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.dataset.recording = item.id;
         const where = item.browser && item.file ? 'rehearse.recBoth' : item.file ? 'rehearse.recFile' : 'rehearse.recBrowser';
         const text = document.createElement('span');
-        text.textContent = ui('rehearse.recLine', { when: rehearsals.whenText(item.at), length: formatMinutesSeconds(item.ms / 1000), size: this.sizeText(item.size) }) + ' · ' + ui(where);
+        text.textContent = ui('rehearse.recLine', { when: rehearsals.whenText(item.at), length: formatMinutesSeconds(item.ms / 1000), size: this.sizeText(item.size) }) + ' · ' + ui(where) + (item.partial ? ' · ' + ui('rehearse.recPartial') : '');
         row.appendChild(text);
         addButton(row, 'rehearse.recPlay', () => this.playAt(item, 0, ui('rehearse.playing', { when: rehearsals.whenText(item.at), slide: ui('rehearse.recTitle'), time: '0:00' }), inEditor));
         if (item.browser) addButton(row, 'rehearse.recDelete', async () => {
           if (!askToConfirm(ui('rehearse.recConfirm'))) return;
           this.release(item.id);
-          await this.ask('readwrite', store => store.delete(item.id));
+          await this.forget(item.id);
           redraw();
         });
         if (inEditor && editorIsOpen()) {
@@ -23607,6 +23716,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!askToConfirm(ui('rehearse.recConfirmAll'))) return;
         stored.forEach(item => this.release(item.id));
         await this.ask('readwrite', store => store.clear());
+        await this.ask('readwrite', store => store.clear(), 'chunks');
         redraw();
       });
       box.appendChild(section);
@@ -23660,7 +23770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return (Array.isArray(list) ? list : []).map(item => item && item.asset).filter(name => typeof name === 'string');
     },
   };
-  window.addEventListener('pagehide', () => rehearsals.onPresenterClose());   // (a run being recorded is kept when the page is left)
+  window.addEventListener('pagehide', () => { rehearsalAudio.leaving = true; try { rehearsals.onPresenterClose(); } finally { rehearsalAudio.leaving = false; } });   // (a run being recorded is kept when the page is left; its voice is what was stored so far, marked partial)
 
   /** "07:42" */
   function formatDuration(ms) {
@@ -29387,10 +29497,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const main = slides.filter(scene => !scene.hasAttribute('data-backup'));
       return { list: main.concat(slides.filter(scene => scene.hasAttribute('data-backup'))), mainCount: main.length };
     },
-    /** The place in `list` of the slide an answer sends to (its data-branch), or -1. */
-    targetOf(card, list) {
+    /** The place in `list` of the slide an answer names (its data-branch), whatever that slide is, or -1. */
+    rawTargetOf(card, list) {
       const name = (card.getAttribute('data-branch') || '').trim();
       return name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
+    },
+    /** The place in `list` of the extra help an answer sends to, or -1. Only a backup or skipped slide counts as help: a slide of the normal run would play twice or trap the learner, so it is ignored. */
+    targetOf(card, list) {
+      const at = this.rawTargetOf(card, list);
+      return at >= 0 && (list[at].hasAttribute('data-backup') || list[at].hasAttribute('data-skip')) ? at : -1;
+    },
+    /** What is wrong with the branches of the lesson: [{ quiz (a place), name (the slide named), kind: 'normal' (an answer names a slide of the normal run) | 'rejoin' (extra help goes on at or before its quiz) }]. */
+    problemsOf(list) {
+      const problems = [], targets = this.targetsIn(list);
+      list.forEach((scene, index) => {
+        const quiz = narratedLesson.quizOf(scene);
+        if (!quiz) return;
+        quiz.cards.forEach(card => {
+          const raw = this.rawTargetOf(card, list);
+          if (raw < 0 || raw === index) return;
+          if (this.targetOf(card, list) < 0) { problems.push({ quiz: index, name: this.nameOf(list[raw]), kind: 'normal' }); return; }
+          const run = this.runOf(list, raw, targets), name = (list[run[run.length - 1]].getAttribute('data-rejoin') || '').trim(), at = name ? list.findIndex(other => this.nameOf(other) === name) : -1;
+          if (at >= 0 && (at <= index || run.includes(at))) problems.push({ quiz: index, name, kind: 'rejoin' });
+        });
+      });
+      return problems;
     },
     /** The places some answer of a quiz sends to. */
     targetsIn(list) {
@@ -29425,11 +29556,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return { targets, remedial, owner };
     },
-    /** Where the lesson goes on after extra help `run`: the data-rejoin of its last slide, else `fallback` (the place after the quiz). */
-    rejoinOf(list, run, fallback) {
+    /** Where the lesson goes on after extra help `run` of the quiz at `quiz`: the data-rejoin of its last slide, else `fallback` (the place after the quiz).
+        A slide at or before the quiz, or in the extra help itself, would loop: the lesson goes on after the quiz then. */
+    rejoinOf(list, run, fallback, quiz) {
       const name = (list[run[run.length - 1]].getAttribute('data-rejoin') || '').trim();
       const at = name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
-      return at >= 0 ? at : fallback;
+      return at >= 0 && at > quiz && !run.includes(at) ? at : fallback;
     },
     /** How long a slide plays: its narration, else its planned time, else 5 seconds (as Play narrated does). */
     secondsOf(scene) {
@@ -29443,9 +29575,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let dropped = 0;
       const nextMain = from => { for (let at = from + 1; at < mainCount; at++) if (!list[at].hasAttribute('data-skip')) return at; return -1; };
       const add = (names, seconds, scene) => ({ names: names.concat(this.nameOf(scene)), seconds: seconds + this.secondsOf(scene) + (names.length ? this.GAP_SECONDS : 0) });
-      const walk = (start, startNames, picks, startSeconds) => {
+      const walk = (start, startNames, picks, startSeconds, passed) => {
         let names = startNames, seconds = startSeconds, index = start;
-        while (index >= 0 && !names.includes(this.nameOf(list[index]))) {
+        const visited = new Set(passed);   // (the places of the lesson already walked: a place is never walked twice, so every route ends; extra help shared by two quizzes may repeat in the names)
+        while (index >= 0 && !visited.has(index)) {
+          visited.add(index);
           ({ names, seconds } = add(names, seconds, list[index]));
           const quiz = narratedLesson.quizOf(list[index]), groups = [];
           if (quiz) quiz.cards.forEach((card, at) => {
@@ -29456,11 +29590,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             groups.forEach(group => {
               if (found.length >= this.MAX_ROUTES) { dropped++; return; }
               const picked = picks.concat({ quiz: index, cards: group.cards, target: group.target });
-              if (group.target < 0) { walk(nextMain(index), names, picked, seconds); return; }
+              if (group.target < 0) { walk(nextMain(index), names, picked, seconds, visited); return; }
               const run = this.runOf(list, group.target, targets);
               let more = { names, seconds };
               run.forEach(member => { more = add(more.names, more.seconds, list[member]); });
-              walk(this.rejoinOf(list, run, nextMain(index)), more.names, picked, more.seconds);
+              walk(this.rejoinOf(list, run, nextMain(index), index), more.names, picked, more.seconds, visited);
             });
             return;
           }
@@ -29469,7 +29603,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (found.length < this.MAX_ROUTES) found.push({ names, picks, seconds }); else dropped++;
       };
       const first = nextMain(-1);
-      walk(first >= 0 ? first : (mainCount > 0 ? 0 : -1), [], [], 0);
+      walk(first >= 0 ? first : (mainCount > 0 ? 0 : -1), [], [], 0, []);
       return { routes: found, dropped };
     },
   };
@@ -29484,7 +29618,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const narratedLesson = {
     on: false,             // a narrated copy that has a narration
     tracking: false,       // after the Start click: the slides seen are written down
-    progress: { seen: [], answers: {}, skipped: {}, at: '' },   // slides seen (names), the answers { name: { choice, right, print } }, quizzes passed without an answer { name: true }, the slide left last
+    progress: { seen: [], answers: {}, skipped: {}, at: '', via: '' },   // slides seen (names), the answers { name: { choice, right, print } }, quizzes passed without an answer { name: true }, the slide left last, the quiz that sent the learner to it when it is extra help (via)
     nextAt: 0,             // when Next was last pressed on an unanswered quiz (a second press within 4 s skips it)
     nextScene: null,
     toastedScene: null,    // the quiz that already showed the 'choose an answer' note on this visit
@@ -29497,7 +29631,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     startOverTimer: 0,
     info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf; round 33B)
     branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
-    preview: null,         // the editor's Preview every route, in its tab: { names } (this route only)
+    preview: null,         // the editor's Preview every route, in its tab: { names, at } (this route only; at: the place on the route, as a slide may come twice)
     total: 0,              // the slides the bar counts: the talk's own, without extra help
 
     /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
@@ -29526,7 +29660,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     load() {
       const saved = storage.read(this.storageKey());
       const names = new Set(scenes.map(scene => scene.dataset.name));
-      const progress = { seen: [], answers: {}, skipped: {}, at: '' };
+      const progress = { seen: [], answers: {}, skipped: {}, at: '', via: '' };
       if (saved && typeof saved === 'object') {
         if (Array.isArray(saved.seen)) progress.seen = saved.seen.filter((name, at, all) => names.has(name) && all.indexOf(name) === at);
         if (saved.answers && typeof saved.answers === 'object') {
@@ -29539,11 +29673,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         if (saved.skipped && typeof saved.skipped === 'object') Object.keys(saved.skipped).forEach(name => { if (names.has(name) && saved.skipped[name] === true && !hasOwn(progress.answers, name)) progress.skipped[name] = true; });
         if (typeof saved.at === 'string' && names.has(saved.at)) progress.at = saved.at;
+        if (typeof saved.via === 'string' && names.has(saved.via)) progress.via = saved.via;
       }
       this.progress = progress;
     },
     /** Writes the progress down (the browser may refuse: it then lasts until the page closes). */
-    save() { storage.write(this.storageKey(), { seen: this.progress.seen, answers: this.progress.answers, skipped: this.progress.skipped, at: this.progress.at, updated: Date.now() }); },
+    save() { storage.write(this.storageKey(), { seen: this.progress.seen, answers: this.progress.answers, skipped: this.progress.skipped, at: this.progress.at, via: this.progress.via, updated: Date.now() }); },
     /** The key of the saved progress: per deck id and per narrated copy (data-narrated-id, made when the copy was saved), so copies that share a deck id keep their own. */
     storageKey() { const id = (deck.getAttribute('data-narrated-id') || '').replace(/[^\w-]/g, ''); return id ? CONFIG.storageKeys.lesson + '.' + id : CONFIG.storageKeys.lesson; },
     /** A short fingerprint of a quiz's answers (their words and which one is right): an answer saved for other answers does not fit. */
@@ -29619,6 +29754,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     branchAt(index) {
       if (!this.info || !this.info.remedial.has(index)) return null;
       if (this.branch && this.branch.run.includes(index)) return this.branch;
+      const via = this.progress.via ? scenes.findIndex(scene => scene.dataset.name === this.progress.via) : -1;   // (extra help shared by two quizzes: the one that sent the learner, kept for a resume)
+      const first = via >= 0 ? this.branchFrom(via) : null;
+      if (first && first.run.includes(index)) { this.branch = first; return first; }
       for (let at = 0; at < scenes.length; at++) {
         const found = this.branchFrom(at);
         if (found && found.run.includes(index)) { this.branch = found; return found; }
@@ -29626,7 +29764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return null;
     },
     /** The place the lesson goes on at after extra help `branch`. */
-    rejoinOf(branch) { return lessonPaths.rejoinOf(scenes, branch.run, nextSlideIndex(branch.quiz)); },
+    rejoinOf(branch) { return lessonPaths.rejoinOf(scenes, branch.run, nextSlideIndex(branch.quiz), branch.quiz); },
     /** Next, from goNext: where it goes after the slide at `index` (`plain` is where it would go without branches; -1 is the end). An answered quiz
         goes into the extra help its answer names, extra help goes on through its slides and then back to the lesson; a route preview follows its route. */
     routeNext(index, plain) {
@@ -29649,24 +29787,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** In a route preview: the slide `step` places along the route from slide `index` (-1: the route's end), `plain` for a slide that is not on it. */
     previewMove(index, step, plain) {
-      const names = this.preview.names, at = names.indexOf(scenes[index].dataset.name);
+      const names = this.preview.names, at = this.previewAt(index);
       if (at < 0) return plain;
+      if (at + step < 0 || at + step >= names.length) return -1;
+      this.preview.at = at + step;
       return scenes.findIndex(scene => scene.dataset.name === names[at + step]);
+    },
+    /** In a route preview: the place on the route of the slide at `index` (the place the route is at when it is that slide, else its first or next one), -1 when it is not on the route. */
+    previewAt(index) {
+      const names = this.preview.names, name = scenes[index].dataset.name;
+      if (names[this.preview.at] === name) return this.preview.at;
+      const later = names.indexOf(name, this.preview.at);
+      return later >= 0 ? later : names.indexOf(name);
     },
     /** The editor's Preview every route opens a tab at #slide?narrated=1&lessonroute=a,b,c: that route is the whole talk there. */
     readPreview() {
       const found = /[?&]lessonroute=([^&]*)/.exec(location.hash + location.search);
       if (!found || sync.isAudience) return;
-      let text = found[1];
-      try { text = decodeURIComponent(text); } catch (e) { /* the text as it is */ }
-      const names = text.split(',').filter(name => scenes.some(scene => scene.dataset.name === name));
-      if (names.length) this.preview = { names };
+      const names = found[1].split(',').map(part => { try { return decodeURIComponent(part); } catch (e) { return part; } }).filter(name => scenes.some(scene => scene.dataset.name === name));
+      if (names.length) this.preview = { names, at: 0 };
     },
 
     /** A slide came on (goToSlide): its quiz gets its marks (or the prompt), the slide is written down, the transcript follows. */
     onSlide() {
       if (!this.on) return;
       this.hideBox();
+      if (this.preview) this.preview.at = Math.max(0, this.previewAt(state.currentIndex));   // (the place on the route follows the slide shown)
       if (this.branch) {   // (left the extra help and the places around it: it is over)
         const around = this.branch.run.concat(this.branch.quiz, this.rejoinOf(this.branch));
         if (!around.includes(state.currentIndex)) this.branch = null;
@@ -29704,6 +29850,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const fresh = !this.progress.seen.includes(name);
       if (fresh) this.progress.seen.push(name);
       this.progress.at = name;
+      const owner = this.branchAt(state.currentIndex);   // (extra help: the quiz that sent the learner is kept, so a resume goes on the right way)
+      this.progress.via = owner ? scenes[owner.quiz].dataset.name : '';
       this.save();
       this.updateBar();
       if (fresh && this.info && this.info.remedial.has(state.currentIndex) && narratedTranscript.opened) narratedTranscript.render();   // (the extra help just seen joins the transcript)
@@ -29722,7 +29870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     startOver(play) {
       const wasPlaying = narratedPlay.on;
       if (wasPlaying) narratedPlay.stop();
-      this.progress = { seen: [], answers: {}, skipped: {}, at: '' };
+      this.progress = { seen: [], answers: {}, skipped: {}, at: '', via: '' };
       this.branch = null;
       this.save();
       scenes.forEach(scene => { const quiz = this.quizOf(scene); if (quiz) this.clearCards(quiz); });
@@ -38219,7 +38367,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = editor.modelScenes().filter(scene => scene !== home);
       const lines = slides.map(scene => {
         const title = lessonPaths.titleOf(scene);
-        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : title);
+        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : ui('editor.lessonBranchNormal', { title }));
       });
       if (current && !slides.some(scene => lessonPaths.nameOf(scene) === current)) lines.push(option(current, current));   // (a slide that is gone stays visible, to be changed)
       return option('', ui('editor.lessonBranchNone')) + lines.join('');
@@ -38264,6 +38412,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.appendChild(box);
       const add = (parent, tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; parent.appendChild(node); return node; };
       add(box, 'p', 'editor-note', ui('editor.routesIntro'));
+      lessonPaths.problemsOf(list).forEach(problem => add(box, 'p', 'editor-note is-tip', ui(problem.kind === 'normal' ? 'editor.routesIgnoredBranch' : 'editor.routesIgnoredRejoin', { quiz: titles.get(lessonPaths.nameOf(list[problem.quiz])), name: titles.get(problem.name) || problem.name })));   // (answers the lesson ignores: flagged)
       if (routes.length === 1 && !routes[0].picks.length) add(box, 'p', 'editor-note is-tip', ui('editor.routesNoBranch'));
       const short = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
       const list2 = add(box, 'ol');
@@ -38301,7 +38450,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!route) return;
       editorCanvas.finishTyping();
       const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
-      const opened = window.open(url + '#' + route.names[0] + '?narrated=1&lessonroute=' + route.names.join(','), '_blank');
+      const opened = window.open(url + '#' + encodeURIComponent(route.names[0]) + '?narrated=1&lessonroute=' + route.names.map(encodeURIComponent).join(','), '_blank');
       showToast(ui(opened ? 'editor.routesOpened' : 'toast.popupBlockedTab'));
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     },

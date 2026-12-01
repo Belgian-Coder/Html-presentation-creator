@@ -545,10 +545,37 @@ def validate(deck):
             if target and target not in names:
                 slide = deck.slide_of(node)
                 errors.append('%s: %s="%s" points to no slide' % ((slide.get('data-name') if slide else 'deck'), attribute, target))
-    branch_targets = {n.get('data-branch') for n in deck.nodes if not n.in_template and n.get('data-branch')}   # (extra help in the normal run plays there too)
-    for slide in slides:
-        if slide.get('data-name') in branch_targets and slide.get('data-backup') is None and slide.get('data-skip') is None:
-            warnings.append('%s: an answer sends to this slide (data-branch) but it is in the normal run: make it a backup slide or tick Skip' % slide.get('data-name'))
+    # extra help after a quiz answer (data-branch): the target must be a backup or skipped slide, and its end (data-rejoin) must come after the quiz
+    order = [sl for sl in slides if sl.get('data-backup') is None] + [sl for sl in slides if sl.get('data-backup') is not None]   # (the order the page plays: the talk, then the backup slides)
+    position = {sl.get('data-name'): at for at, sl in enumerate(order)}
+    branch_pairs = []   # (quiz slide, target name)
+    for node in deck.nodes:
+        if node.in_template or not node.get('data-branch'):
+            continue
+        quiz_slide = deck.slide_of(node)
+        if quiz_slide is not None and node.get('data-branch') in position:
+            branch_pairs.append((quiz_slide, node.get('data-branch')))
+    branch_targets = {target for quiz_slide, target in branch_pairs if target != quiz_slide.get('data-name')}
+    for quiz_slide, target in branch_pairs:
+        if target == quiz_slide.get('data-name'):
+            continue
+        help_slide = order[position[target]]
+        if help_slide.get('data-backup') is None and help_slide.get('data-skip') is None:
+            errors.append('%s: an answer sends to "%s" (data-branch), a slide of the normal run: it would play twice and trap the learner. Make it a backup slide or tick Skip' % (quiz_slide.get('data-name'), target))
+            continue
+        run = [position[target]]   # (the extra help: from the target to the first slide with data-rejoin, through backup or skipped slides no other answer sends to)
+        if help_slide.get('data-rejoin') is None:
+            for at in range(run[0] + 1, min(len(order), run[0] + 12)):
+                other = order[at]
+                if other.get('data-name') in branch_targets or (other.get('data-skip') is None and other.get('data-backup') is None):
+                    break
+                if other.get('data-rejoin') is not None:
+                    run = list(range(run[0], at + 1))
+                    break
+        end = order[run[-1]]
+        goes_on = end.get('data-rejoin')
+        if goes_on and goes_on in position and (position[goes_on] <= position[quiz_slide.get('data-name')] or position[goes_on] in run):
+            errors.append('%s: its extra help ends with data-rejoin="%s" (on "%s"), which is at or before the quiz: the lesson would loop. Use a slide after the quiz, or leave it empty' % (quiz_slide.get('data-name'), goes_on, end.get('data-name')))
     # talk versions (data-routes on #deck): a JSON list of {"name", "slides": [data-name, ...], "order", "minutes"}
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     recordings = deck_node.get('data-rehearsal-audio') if deck_node else None   # a rehearsal voice recording kept in the file: [{"id", "asset", "at", "ms", "size", "cues"}]
