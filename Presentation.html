@@ -3485,6 +3485,85 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
 .presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor; round 28A): a second language, side by side, the confidence monitor ==== */
+.deck.is-extra .controls { display: none; }
+.deck.is-extra .stage { pointer-events: none; }
+.deck.is-confidence .stage, .deck.is-confidence .glow { visibility: hidden; }
+.split-panes { position: absolute; inset: 0; display: flex; flex-direction: row; background: var(--color-background); }
+.deck.is-split-column .split-panes { flex-direction: column; }
+.split-pane { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
+.split-pane + .split-pane { border-left: 2px solid var(--color-line); }
+.deck.is-split-column .split-pane + .split-pane { border-left: 0; border-top: 2px solid var(--color-line); }
+.split-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--color-background); }
+.split-label { position: absolute; left: 8px; bottom: 6px; z-index: 30; padding: 1px 10px; border-radius: 99px; background: rgb(0 0 0 / .55); color: #fff; font: .75rem var(--font-mono); letter-spacing: .06em; pointer-events: none; }
+.deck.is-blank .split-label { display: none; }
+.is-extra-frame .fullscreen-hint, .is-extra-frame .audience-waiting { display: none; }
+.confidence { --conf-bg: var(--color-background); --conf-fg: var(--color-text); --conf-accent: var(--color-accent);
+  --conf-muted: color-mix(in srgb, var(--conf-fg) 72%, var(--conf-bg)); --conf-line: color-mix(in srgb, var(--conf-fg) 38%, var(--conf-bg));
+  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 2.2vmin; padding: 3.5vmin 4vmin;
+  background: var(--conf-bg); color: var(--conf-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
+.confidence [hidden] { display: none !important; }
+.conf-top { grid-row: 1; } .conf-message { grid-row: 2; } .conf-main { grid-row: 3; } .conf-next { grid-row: 4; }   /* (a hidden message leaves its row empty, the others keep theirs) */
+.conf-top { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 1.5vmin 3vmin; }
+.conf-who { display: grid; gap: 1vmin; min-width: 0; }
+.conf-count { font-family: var(--font-mono); font-size: clamp(1rem, 2.8vmin, 2rem); letter-spacing: .1em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-speaker { display: grid; }
+.conf-speaker small { font-family: var(--font-mono); font-size: clamp(.8rem, 2vmin, 1.4rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-speaker b { font-size: clamp(1.6rem, 5.4vmin, 4.2rem); line-height: 1.1; color: var(--conf-accent); }
+.conf-flags { display: flex; flex-wrap: wrap; gap: 1vmin; align-self: center; }
+.conf-flag { padding: .4vmin 1.8vmin; border: .35vmin solid var(--conf-accent); border-radius: 99px; font-size: clamp(.9rem, 2.4vmin, 1.7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--conf-accent); }
+.conf-clock { display: flex; align-items: flex-end; gap: 4vmin; margin-left: auto; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.conf-clock b { display: block; font-size: clamp(2.8rem, 12vmin, 10rem); line-height: 1; font-weight: 700; }
+.conf-clock small { display: block; margin-top: .6vmin; font-size: clamp(.8rem, 2.2vmin, 1.6rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-elapsed b { font-size: clamp(1.8rem, 6.4vmin, 5.4rem); color: var(--conf-muted); }
+.conf-left.is-low b { color: var(--conf-accent); }
+.conf-left.is-over b, .conf-left.is-over small { color: var(--conf-rose, var(--conf-accent)); }
+.conf-message { padding: 1.4vmin 2.4vmin; border-radius: 1.8vmin; background: var(--conf-accent); color: var(--conf-bg); font-size: clamp(1.8rem, 6.6vmin, 5.2rem); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
+.conf-message.is-new { animation: conf-flash .6s ease 3; }
+@keyframes conf-flash { 50% { background: var(--conf-fg); } }
+@media (prefers-reduced-motion: reduce) { .conf-message.is-new { animation: none; } }
+.conf-main { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; overflow: hidden; }
+.conf-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(3rem, 13vmin, 12rem); line-height: 1.04; overflow-wrap: anywhere; }
+.conf-notes { flex: 1 1 0; min-height: 0; overflow: auto; font-size: clamp(1.3rem, 3.6vmin, 2.8rem); line-height: 1.3; color: var(--conf-fg); border-top: .3vmin solid var(--conf-line); padding-top: 1.4vmin; }
+.conf-notes p { margin: 0 0 .6em; }
+.conf-notes .is-current-step { color: var(--conf-accent); font-weight: 700; }
+.conf-next { display: flex; align-items: stretch; gap: 3vmin; padding-top: 2.2vmin; border-top: .35vmin solid var(--conf-line); }
+.conf-next-text { flex: 1 1 0; min-width: 0; display: grid; align-content: center; gap: 1vmin; }
+.conf-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1vmin 2vmin; font-family: var(--font-mono); font-size: clamp(.9rem, 2.4vmin, 1.7rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-clicks { padding: .2vmin 1.4vmin; border-radius: 99px; border: .3vmin solid var(--conf-line); letter-spacing: .04em; }
+.conf-cue { font-size: clamp(1.5rem, 5vmin, 3.8rem); font-weight: 700; line-height: 1.14; overflow-wrap: anywhere; }
+.conf-next-thumb { position: relative; flex: none; width: min(32vw, calc(24vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.2vmin; border: .35vmin solid var(--conf-line); background: var(--color-background); }
+.conf-next-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.conf-next-end { position: absolute; inset: 0; display: grid; place-items: center; padding: 1vmin; text-align: center; color: var(--color-text-muted); font-size: clamp(1rem, 2.6vmin, 2rem); }
+.presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-stage-row[hidden] { display: none; }
+.presenter-stage-message { flex: 1 1 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-stage-message:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-stage-notes-label { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
+.presenter-stage-row button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-stage-row button:hover { border-color: var(--color-accent); }
+.presenter-stage-row button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.second-window { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .6); color: var(--color-text); }
+.second-window[hidden] { display: none; }
+.second-card { width: min(560px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 10px; padding: 16px 20px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-presenter-background, var(--color-background)); box-shadow: 0 16px 48px rgb(0 0 0 / .5); outline: none; }
+.second-bar { display: flex; align-items: center; gap: 10px; }
+.second-bar h2 { flex: 1; margin: 0; font-size: 1.4rem; }
+.second-note, .second-none { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.second-none[hidden], .second-form[hidden], .second-listing[hidden] { display: none; }
+.second-form { display: grid; gap: 10px; }
+.second-field { display: flex; align-items: center; gap: 10px; }
+.second-field select { flex: 1; font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.second-layouts { display: grid; gap: 4px; margin: 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-line); }
+.second-layouts legend { padding: 0 6px; font-size: .85rem; color: var(--color-text-muted); }
+.second-layouts label { display: flex; align-items: center; gap: 8px; }
+.second-listing h3 { margin: 0 0 4px; font-size: 1rem; }
+.second-open-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.second-open-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.second-window button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.second-window button:hover { border-color: var(--color-accent); }
+.second-window button:focus-visible, .second-window select:focus-visible, .second-window input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.second-open { border-color: var(--color-accent) !important; font-weight: 600; }
+@media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
 .presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
@@ -8912,6 +8991,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "second.button": "Second audience window…",
+  "second.tooltip": "Open an extra audience window in another language of the talk, or with the original and the translation side by side.",
+  "second.title": "Second audience window",
+  "second.windowTitle": "Second audience window",
+  "second.note": "It follows the same slide and clicks as the audience window and shows the hold screen too. Your notes stay in your language.",
+  "second.noLanguages": "This talk has no other language yet. Add one in the editor first (Translations).",
+  "second.language": "Language",
+  "second.layout": "Window shows",
+  "second.only": "The translation only",
+  "second.split": "Side by side: {original} and the translation",
+  "second.open": "Open the window",
+  "second.openNow": "Open now",
+  "second.closeWindow": "Close window",
+  "second.close": "Close",
+  "second.listOnly": "{language}",
+  "second.listSplit": "{original} and {language}, side by side",
+  "second.opened": "Second window opened: {language}.",
+  "conf.button": "Confidence monitor…",
+  "conf.tooltip": "Open a screen for the stage: the title, the next slide, the time and your message to the speaker.",
+  "conf.windowTitle": "Confidence monitor",
+  "conf.messagePlaceholder": "Message to the speaker (shows on the confidence monitor)",
+  "conf.messageLabel": "Message to the speaker on the confidence monitor",
+  "conf.showNotes": "Show notes on the confidence monitor",
+  "conf.clear": "Clear",
+  "conf.close": "Close monitor",
+  "conf.slideOf": "Slide {number} of {total}",
+  "conf.speaker": "Speaker",
+  "conf.left": "left",
+  "conf.over": "over time",
+  "conf.elapsed": "elapsed",
+  "conf.held": "Audience on hold",
+  "conf.blank": "Audience sees black",
+  "conf.clicksLeft": "{clicks} clicks left",
+  "conf.noNotes": "No notes for this slide.",
   "cue.fx.sankey": "traces the next source through the flow",
   "cue.fx.decision": "opens the chosen branch",
   "fx.set.waterfall": "Bars",
@@ -11947,6 +12060,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */
     choose(wanted, fromPeer) {
+      if (fromPeer && sync.fixedLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
       const code = this.find(wanted);
       if (code === this.code) return false;
       storage.write(CONFIG.storageKeys.language, code || null);
@@ -12044,10 +12158,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b; round 25A)
        techcheck              { token, phase }  presenter -> audience: the Tech check's cue (phase cue: show a note and answer) or tone (play it) (round 27B)
        techcheck-ack          { token, width, height, screenWidth, screenHeight, fullscreen }  audience -> presenter: the cue arrived (round 27B)
+       confidence             { elapsed, leftMs, hasPlan, paused, speaker, message, showNotes, held, ... }  presenter -> confidence monitor, every second (round 28A)
+     Extra windows (round 28A, section 12c): a second audience window in another language (?view=second), a side-by-side window with
+     the original and the translation (?view=split; its translation is an iframe, ?view=frame, that gets what the window gets) and the
+     confidence monitor (?view=confidence) are audience windows of the same presenter. The presenter sends them every message the
+     audience window gets (also the hold screen; not the Tech check or move); hello, presence and pong carry { view } so the
+     presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
+  // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame' or 'confidence'
+  const EXTRA_VIEW = (/^(second|split|frame|confidence)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
   const sync = {
-    isAudience: new URLSearchParams(location.search).has('audience'),
+    view: EXTRA_VIEW,
+    fixedLanguage: EXTRA_VIEW === 'second' || EXTRA_VIEW === 'frame',   // these windows keep the language they were opened in
+    isAudience: new URLSearchParams(location.search).has('audience') || !!EXTRA_VIEW,
     audienceWindow: null,        // set in the presenter window
     applyingRemoteMessage: false,
     helloReceived: false,
@@ -12059,7 +12183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The other window, or null when it is closed. */
   function peerWindow() {
-    const other = sync.isAudience ? window.opener : sync.audienceWindow;
+    const other = sync.isAudience ? (window.opener || (sync.view === 'frame' ? window.parent : null)) : sync.audienceWindow;   // (the translation inside a side-by-side window has its window as the peer)
     try { return other && !other.closed ? other : null; } catch (e) { return null; }
   }
 
@@ -12073,16 +12197,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
+    if (sync.view && type !== 'hello' && type !== 'presence' && type !== 'pong') return;   // (an extra window only follows the presenter: it says nothing about its own slide)
     if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'techcheck-ack') return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (sync.isAudience && (type === 'hello' || type === 'presence' || type === 'pong')) payload = Object.assign({ view: sync.view }, payload);   // (the presenter tells the audience window from the extra windows)
+    const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
-    if (!other) return;
-    try { other.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
+    if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
+    if (!sync.isAudience) sendToExtraWindows(message);   // (the second language window, the side-by-side window and the confidence monitor get the same, section 12c)
+  }
+
+  /** One message to one window (an extra window that just said hello, the translation inside a side-by-side window). */
+  function postToWindow(target, type, payload) {
+    try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
   }
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
     const message = event.data;
     if (!message || message.source !== MESSAGE_SOURCE) return;
+    if (extraWindowMessage(event, message)) return;   // (from an extra window of the presenter, or from the translation inside a side-by-side window: section 12c)
     let other = peerWindow();
     let relinked = false;
     if (!other && (message.type === 'hello' || message.type === 'presence') && !sync.isAudience && isOwnAudienceWindow(event.source)) {
@@ -12092,6 +12225,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (!other || event.source !== other) return;
     if (sync.isAudience) sync.lastFromPresenterAt = performance.now();   // (the presenter is there: no need to announce this window)
+    if (sync.view === 'split') relayToFrames(message);   // (the translation inside the side-by-side window gets what this window gets)
     if (message.type === 'presence' && !relinked) return;   // (already linked: nothing to do)
     if (message.type === 'hello' || message.type === 'presence') {
       if (!sync.isAudience) {
@@ -12154,6 +12288,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'hold':   // the hold screen of the audience window (round 23A)
           if (sync.isAudience) applyAudienceHold(payload);
           break;
+        case 'confidence':   // the timer, the speaker and the message for the confidence monitor (round 28A)
+          if (sync.view === 'confidence') receiveConfidence(payload);
+          break;
         case 'snapshot':
           if (sync.isAudience) applySnapshot(payload);
           break;
@@ -12213,11 +12350,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Presenter: tells the audience window (after its hello, or P while it is open, or Resync) where the talk is, in one message:
       slide, click, each video's place, black screen, the way back to an agenda, animations forced on, break timers, the changed
       numbers, the wheel seed and the talk version; the spotlight and the drawn lines follow it. Only the audience window moves. */
-  function sendSnapshot() {
+  function sendSnapshot(onlyWindow) {
     const scene = currentScene();
     if (!scene) return;
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
-    sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
+    const send = onlyWindow ? (type, payload) => postToWindow(onlyWindow, type, payload) : sendToPeer;   // (an extra window that just said hello gets its own snapshot)
+    send('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
       blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
@@ -13817,7 +13955,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function updateVideos(scene, step) {
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
-      video.muted = video.defaultMuted || !!(presenter.panel && peerWindow());
+      video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || !!sync.view;   // (an extra window is always quiet: the audience window plays the sound)
       const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video);
       const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
       video.resumeAt = null;
@@ -20672,6 +20810,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
+    if (sync.view && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
@@ -20791,6 +20930,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       startY = event.touches[0].clientY;
     }, { passive: true });
     document.addEventListener('touchend', event => {
+      if (sync.view) return;   // (an extra window only follows the presenter)
       if (startX === null || settingsPanel.isOpen() || editorIsOpen() || ink.mode) return;   // (a line drawn with a finger is no swipe)   // a drag inside the settings panel never changes slides
       const deltaX = event.changedTouches[0].clientX - startX;
       const deltaY = event.changedTouches[0].clientY - startY;
@@ -21721,7 +21861,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
   /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
   function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
-  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView()) audienceHold.apply(payload, afterSlide); }
+  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && sync.view !== 'confidence') audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
   /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
   function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
   function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
@@ -21739,6 +21879,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
   function answerTechCheck(payload) { if (hasPresenterView()) presenterView.techCheckCue(payload); }
   function receiveTechCheckAck(payload) { if (hasPresenterView()) presenterView.techCheckAck(payload); }
+  /** Extra windows (round 28A, section 12c): the presenter's copies go to every extra window, their messages are theirs, the translation in a side-by-side window follows its window. */
+  function sendToExtraWindows(message) { if (hasPresenterView()) extraWindows.send(message); }
+  function extraWindowMessage(event, message) { return hasPresenterView() && extraWindows.onMessage(event, message); }
+  function relayToFrames(message) { if (hasPresenterView()) splitHost.relay(message); }
+  function receiveConfidence(payload) { if (hasPresenterView()) confidenceMonitor.receive(payload); }
+  function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
@@ -22177,6 +22323,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
             '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
+            '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
+            '<button class="presenter-confidence" data-ui="conf.button" data-ui-title="conf.tooltip"></button>' +   // the confidence monitor for the stage (round 28A)
             (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
             '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
@@ -22184,6 +22332,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '</div>' +
         '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" hidden data-ui="hold.note"></span></div>' +   // (round 23A)
+        '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
+          '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
+          '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
             '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
@@ -22277,6 +22428,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
     audienceHold.setUp(panel);
+    extraWindows.setUpPanel(panel);   // the message to the speaker (round 28A)
+    onToolClick('.presenter-second', () => extraWindows.openDialog());   // the second audience window (round 28A)
+    onToolClick('.presenter-confidence', () => extraWindows.openConfidence());   // the confidence monitor (round 28A)
     presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
@@ -23674,9 +23828,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Keys while the message field or the log's file type has the keyboard: Esc and Enter leave the field, a remote's PageDown and PageUp still move the talk. */
     fieldKey(event) {
       const active = document.activeElement;
-      if (!active || !active.matches('.presenter-hold-message, .presenter-log-format')) return false;
+      if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message')) return false;
       if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
-      if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message'))) { event.preventDefault(); active.blur(); }
+      if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) { event.preventDefault(); active.blur(); }
       return true;
     },
 
@@ -23845,6 +23999,481 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
       downloadFile(name, content, csv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');
       showToast(ui('log.exported', { file: name }));
+    },
+  };
+
+  /* ===========================================================================
+     12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR (round 28A)
+     From the presenter view's More list. All three are audience windows of the same presenter (they follow its slide, click,
+     black screen and hold screen through the window sync of section 5) and only follow: keys and swipes do nothing there.
+       Second audience window...  a window in another language of the deck (?view=second&lang=nl). It keeps that language, whatever the
+                                  presenter's language is. "Side by side" (?view=split) shows the presenter's language and the
+                                  translation in one window for one projector: its own slides on one side, and on the other an
+                                  iframe (?view=frame) with the translation that gets every message the window gets (splitHost).
+       Confidence monitor...      a screen for the stage (?view=confidence): the slide's title very large, the next cue and the next
+                                  slide, the time left and the time elapsed, the speaker of the chapter, and a message the presenter
+                                  types in the presenter view. It never goes on hold (it says that the audience is held) and shows
+                                  no notes unless "Show notes on the confidence monitor" is ticked. In a theme with a light
+                                  background it is dark (the theme's colours turned round). Opened by hand it follows nobody and
+                                  keeps its own clock.
+     The presenter keeps a list of the windows it opened (extraWindows.list). A window that says hello (it carries its view) gets its
+     own snapshot; after a reload of the presenter, a window it opened is found again by its hello. Every second the presenter
+     sends the confidence message (the timer and the texts), which also tells every extra window that the presenter is there.
+     Nothing here is saved in the file.
+     =========================================================================== */
+  const extraWindows = {
+    list: [],           // presenter window: { win, view, code, layout }
+    timer: 0,           // presenter window: the one-second tick
+    message: '',        // presenter window: the message to the speaker
+    showNotes: false,   // presenter window: notes on the confidence monitor
+    dialog: null,       // presenter window: the Second audience window... dialog
+    chosenCode: '',
+    chosenLayout: 'only',
+    rowKey: '',
+
+    /** The windows still open (the list drops the closed ones). */
+    alive() {
+      this.list = this.list.filter(item => { try { return !!item.win && !item.win.closed; } catch (e) { return false; } });
+      return this.list;
+    },
+    find(source) { return this.list.find(item => item.win === source) || null; },
+    /** The name of a language of the deck ('' is the original). */
+    languageName(code) {
+      if (!code || code === deckLanguages.originalCode) return deckLanguages.originalName();
+      const entry = deckLanguages.list().find(language => language.code === code);
+      return entry ? entry.name : code;
+    },
+
+    /** Presenter window: a copy of the presenter's message for every extra window (not the Tech check, not the move to the projector). */
+    send(message) {
+      if (!this.list.length || message.type === 'techcheck' || message.type === 'move') return;
+      this.alive().forEach(item => { try { item.win.postMessage(message, '*'); } catch (e) { /* window just closed */ } });
+    },
+    /** A message from an extra window (presenter side) or from the translation inside this side-by-side window: true when it was taken. */
+    onMessage(event, message) {
+      if (sync.view === 'split') return splitHost.fromFrame(event, message);
+      if (sync.isAudience) return false;
+      const payload = message.payload || {};
+      if (!payload.view) return false;   // the audience window: the usual way
+      let item = this.find(event.source);
+      if (!item && (message.type === 'hello' || message.type === 'presence') && isOwnAudienceWindow(event.source)) {   // (a window this page opened before it was reloaded)
+        item = { win: event.source, view: payload.view, code: '', layout: '' };
+        this.list.push(item);
+        this.startTimer();
+        this.renderRow();
+        this.greet(item);
+      } else if (item && message.type === 'hello') {
+        this.greet(item);
+      }
+      return true;   // (the answers to a ping and the presence of a known window need nothing)
+    },
+    /** A window said hello: it goes to the slide and click the talk is at, and gets the confidence message. */
+    greet(item) {
+      sendSnapshot(item.win);
+      postToWindow(item.win, 'confidence', this.payload());
+    },
+
+    /** Presenter window: what the confidence monitor shows besides the slide. */
+    payload() {
+      const index = state.currentIndex;
+      const timed = presenter.panel && presenterTimer.initialized;
+      return {
+        elapsed: timed ? presenterTimer.elapsedMs() : null,
+        paused: !!presenterTimer.paused,
+        leftMs: timed ? plannedTimeLeftMs() : null,
+        hasPlan: timed && timePlan.totalMs() > 0,
+        speaker: speakers.any() && index >= 0 && !isBackupSlide(index) ? speakers.of(index) || '' : '',
+        message: this.message,
+        showNotes: this.showNotes,
+        held: audienceHold.on,
+      };
+    },
+    /** Presenter window: sends the confidence message now. */
+    sendState() {
+      if (!this.alive().length) return;
+      this.send({ source: MESSAGE_SOURCE, type: 'confidence', payload: this.payload() });
+    },
+    startTimer() {
+      if (this.timer) return;
+      this.timer = setInterval(() => {
+        if (!this.alive().length) { clearInterval(this.timer); this.timer = 0; this.renderRow(); return; }
+        this.sendState();
+        this.renderRow();
+      }, 1000);
+    },
+
+    /** Presenter window: opens a window of kind `view` ('second', 'split' or 'confidence') and remembers it. */
+    open(view, code) {
+      if (!/^(https?|file):$/.test(location.protocol)) { showToast(ui('toast.presenterNeedsFile')); return null; }
+      const url = new URL(audienceUrl());
+      const mine = deckLanguages.code || deckLanguages.originalCode;
+      url.searchParams.set('view', view);
+      url.searchParams.set('lang', view === 'second' ? code : mine);
+      if (view === 'split') url.searchParams.set('pair', code);
+      const win = window.open(url.href, 'presentation-' + view + (view === 'confidence' ? '' : '-' + code), 'popup,width=1280,height=720');
+      if (!win) { showToast(ui('toast.popupBlocked')); return null; }
+      this.list = this.list.filter(old => !(old.view === view && old.code === (view === 'confidence' ? '' : code)));   // (the same name is the same window)
+      const item = { win, view, code: view === 'confidence' ? '' : code, layout: view };
+      this.list.push(item);
+      this.startTimer();
+      this.renderRow();
+      return item;
+    },
+    /** More › Confidence monitor...: opens it, or brings the open one forward. */
+    openConfidence() {
+      const open = this.alive().find(item => item.view === 'confidence');
+      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
+      this.open('confidence', '');
+    },
+    closeWindow(item) {
+      try { item.win.close(); } catch (e) { /* already gone */ }
+      this.list = this.list.filter(other => other !== item);
+      this.renderRow();
+      this.renderDialog();
+    },
+
+    /** Presenter window: the message row under the hold row (only while a confidence monitor is open) and the marks on the More items. */
+    setUpPanel(panel) {
+      const input = panel.querySelector('.presenter-stage-message'), notes = panel.querySelector('.presenter-stage-notes');
+      input.value = this.message;
+      notes.checked = this.showNotes;
+      input.addEventListener('input', () => { this.message = input.value.replace(/\s+/g, ' ').slice(0, 140); this.sendState(); });
+      notes.addEventListener('change', () => { this.showNotes = notes.checked; notes.blur(); this.sendState(); });
+      panel.querySelector('.presenter-stage-clear').addEventListener('click', event => { event.currentTarget.blur(); input.value = ''; this.message = ''; this.sendState(); });
+      panel.querySelector('.presenter-stage-close').addEventListener('click', event => {
+        event.currentTarget.blur();
+        this.alive().filter(item => item.view === 'confidence').forEach(item => this.closeWindow(item));
+      });
+      this.rowKey = '';
+      this.renderRow();
+    },
+    renderRow() {
+      const panel = presenter.panel;
+      if (!panel) return;
+      const confidence = this.alive().some(item => item.view === 'confidence'), second = this.alive().some(item => item.view !== 'confidence');
+      const key = (confidence ? 'c' : '') + (second ? 's' : '');
+      if (key === this.rowKey) return;
+      this.rowKey = key;
+      panel.querySelector('.presenter-stage-row').hidden = !confidence;
+      panel.querySelector('.presenter-confidence').classList.toggle('is-on', confidence);
+      panel.querySelector('.presenter-second').classList.toggle('is-on', second);
+      presenterMore.markBusy();
+      if (this.dialog && !this.dialog.hidden) this.renderDialog();
+    },
+
+    /** More › Second audience window...: the dialog. */
+    openDialog() {
+      if (!this.dialog) this.buildDialog();
+      this.returnFocus = focusReturn.take(this.dialog);
+      this.renderDialog();
+      this.dialog.hidden = false;
+      this.dialog.querySelector('.second-card').focus();
+    },
+    closeDialog() {
+      if (!this.dialog || this.dialog.hidden) return;
+      this.dialog.hidden = true;
+      focusReturn.restore(this.returnFocus);
+      this.returnFocus = null;
+    },
+    buildDialog() {
+      const element = this.dialog = document.createElement('div');
+      element.className = 'second-window';
+      element.hidden = true;
+      element.setAttribute('role', 'dialog');
+      element.setAttribute('aria-modal', 'true');
+      element.setAttribute('aria-labelledby', 'secondWindowTitle');
+      element.innerHTML =
+        '<div class="second-card" tabindex="-1">' +
+          '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close" data-ui="second.close"></button></div>' +
+          '<p class="second-note" data-ui="second.note"></p>' +
+          '<p class="second-none" data-ui="second.noLanguages" hidden></p>' +
+          '<div class="second-form">' +
+            '<label class="second-field"><span data-ui="second.language"></span><select class="second-language"></select></label>' +
+            '<fieldset class="second-layouts"><legend data-ui="second.layout"></legend>' +
+              '<label><input type="radio" name="secondLayout" value="only"> <span data-ui="second.only"></span></label>' +
+              '<label><input type="radio" name="secondLayout" value="split"> <span data-ui="second.split"></span></label></fieldset>' +
+            '<div class="second-actions"><button type="button" class="second-open" data-ui="second.open"></button></div>' +
+          '</div>' +
+          '<div class="second-listing"><h3 data-ui="second.openNow"></h3><ul class="second-open-list"></ul></div>' +
+        '</div>';
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      element.querySelector('.second-close').addEventListener('click', () => this.closeDialog());
+      element.querySelector('.second-language').addEventListener('change', event => { this.chosenCode = event.target.value; });
+      element.querySelectorAll('input[name="secondLayout"]').forEach(radio => radio.addEventListener('change', () => { if (radio.checked) this.chosenLayout = radio.value; }));
+      element.querySelector('.second-open').addEventListener('click', () => {
+        const code = element.querySelector('.second-language').value;
+        const item = this.open(this.chosenLayout === 'split' ? 'split' : 'second', code);
+        if (item) showToast(ui('second.opened', { language: this.languageName(code) }));
+        this.renderDialog();
+      });
+      element.addEventListener('click', event => { if (event.target === element) this.closeDialog(); });
+      // the keys belong to the dialog while it is open (Esc closes it); the slides stay where they are
+      element.addEventListener('keydown', event => {
+        event.stopPropagation();
+        if (event.key === 'Escape') { event.preventDefault(); this.closeDialog(); }
+      });
+    },
+    /** The languages to choose from (the original too, but never the one this window shows), the layout and the windows that are open. */
+    renderDialog() {
+      const element = this.dialog;
+      if (!element) return;
+      const mine = deckLanguages.code || deckLanguages.originalCode;
+      const choices = [{ code: deckLanguages.originalCode, name: deckLanguages.originalName() }].concat(deckLanguages.list()).filter(entry => entry.code !== mine);
+      const hasOther = deckLanguages.list().length > 0;
+      element.querySelector('.second-none').hidden = hasOther;
+      element.querySelector('.second-form').hidden = !hasOther;
+      const select = element.querySelector('.second-language');
+      if (!choices.some(entry => entry.code === this.chosenCode)) this.chosenCode = choices.length ? choices[0].code : '';
+      select.replaceChildren(...choices.map(entry => new Option(entry.name, entry.code)));
+      select.value = this.chosenCode;
+      element.querySelectorAll('input[name="secondLayout"]').forEach(radio => { radio.checked = radio.value === this.chosenLayout; });
+      element.querySelector('[name="secondLayout"][value="split"] + span').textContent = ui('second.split', { original: this.languageName(mine) });
+      const listing = element.querySelector('.second-open-list');
+      const open = this.alive().filter(item => item.view !== 'confidence');
+      element.querySelector('.second-listing').hidden = !open.length;
+      listing.replaceChildren(...open.map(item => {
+        const row = document.createElement('li');
+        const text = document.createElement('span');
+        text.textContent = item.view === 'split' ? ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) }) : ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = ui('second.closeWindow');
+        close.addEventListener('click', () => this.closeWindow(item));
+        row.append(text, close);
+        return row;
+      }));
+    },
+
+    /** Start-up of an extra window (this page was opened with ?view=): its look and its parts. */
+    setUp() {
+      deck.classList.add('is-extra', 'is-extra-' + sync.view);
+      if (sync.view === 'confidence') { document.title = DEFAULT_TITLE + ' · ' + ui('conf.windowTitle'); confidenceMonitor.setUp(); }
+      else if (sync.view === 'split') { document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle'); splitHost.setUp(); }
+      else document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle');
+    },
+  };
+
+  /* ---- Side by side (view 'split'): this window's slides and, next to them or under them, the translation as an iframe ---- */
+  const splitHost = {
+    frames: [],
+
+    /** The panes: this window's stage in the first, the translation (?view=frame&lang=<pair>) in the second; stacked or side by side, whichever gives bigger slides. */
+    setUp() {
+      const pair = new URLSearchParams(location.search).get('pair') || '';
+      const panes = document.createElement('div');
+      panes.className = 'split-panes';
+      const first = document.createElement('div');
+      first.className = 'split-pane';
+      deck.insertBefore(panes, stage);
+      panes.appendChild(first);
+      first.appendChild(stage);
+      first.appendChild(this.label(extraWindows.languageName(deckLanguages.code || deckLanguages.originalCode)));
+      if (pair) {
+        const second = document.createElement('div');
+        second.className = 'split-pane';
+        const url = new URL(location.href);
+        url.searchParams.set('view', 'frame');
+        url.searchParams.set('lang', pair);
+        url.searchParams.set('audience', '1');
+        url.searchParams.delete('pair');
+        const frame = document.createElement('iframe');
+        frame.className = 'split-frame';
+        frame.title = extraWindows.languageName(pair);
+        frame.src = url.href;
+        second.append(frame, this.label(extraWindows.languageName(pair)));
+        panes.appendChild(second);
+        this.frames.push(frame);
+      }
+      this.fit();
+      window.addEventListener('resize', () => this.fit());
+    },
+    label(text) {
+      const label = document.createElement('span');
+      label.className = 'split-label';
+      label.textContent = text;
+      return label;
+    },
+    /** Stacked when that gives the bigger slides, else side by side. */
+    fit() {
+      const width = window.innerWidth, height = window.innerHeight;
+      const sideBySide = Math.min(width / 2 / CONFIG.stage.width, height / CONFIG.stage.height);
+      const stacked = Math.min(width / CONFIG.stage.width, height / 2 / CONFIG.stage.height);
+      deck.classList.toggle('is-split-column', stacked > sideBySide);
+    },
+    /** What the translation says to this window: its hello is the presenter's cue to send the snapshot again (this window passes it on). */
+    fromFrame(event, message) {
+      if (!this.frames.some(frame => frame.contentWindow === event.source)) return false;
+      if (message.type === 'hello' || message.type === 'presence') sendToPeer('hello');
+      return true;
+    },
+    /** Passes a message of the presenter on to the translation (not what is only between this window and the presenter). */
+    relay(message) {
+      if (!this.frames.length || ['hello', 'presence', 'ping', 'pong', 'move', 'techcheck', 'techcheck-ack'].includes(message.type)) return;
+      this.frames.forEach(frame => { if (frame.contentWindow) postToWindow(frame.contentWindow, message.type, message.payload); });
+    },
+  };
+
+  /* ---- The confidence monitor (view 'confidence') ---- */
+  const confidenceMonitor = {
+    box: null,
+    data: null,          // the presenter's last confidence message
+    receivedAt: 0,       // when it came (performance.now())
+    openedAt: 0,         // when this window started (the clock of a monitor opened by hand)
+    shown: {},           // what is on screen: the parts only change when their words do
+    interval: 0,
+
+    /** Builds the screen and keeps it up to date. */
+    setUp() {
+      this.openedAt = performance.now();
+      const box = this.box = document.createElement('div');
+      box.className = 'confidence';
+      box.innerHTML =
+        '<div class="conf-top">' +
+          '<div class="conf-who"><div class="conf-count"></div><div class="conf-speaker" hidden><small data-ui="conf.speaker"></small><b></b></div></div>' +
+          '<div class="conf-flags"><span class="conf-flag conf-flag-held" hidden data-ui="conf.held"></span><span class="conf-flag conf-flag-blank" hidden data-ui="conf.blank"></span></div>' +
+          '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
+        '</div>' +
+        '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
+        '<div class="conf-main"><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
+        '<div class="conf-next">' +
+          '<div class="conf-next-text"><div class="conf-label"><span data-ui="presenter.nextLabel"></span><span class="conf-clicks" hidden></span></div><div class="conf-cue"></div></div>' +
+          '<div class="conf-next-thumb still-slide"></div>' +
+        '</div>';
+      deck.appendChild(box);
+      applyInterfaceTexts(box);
+      window.addEventListener('resize', () => this.refresh());
+      this.interval = setInterval(() => this.refresh(), 250);
+      this.refresh();
+    },
+    /** The presenter's message: the timer, the speaker, the message to the speaker. */
+    receive(payload) {
+      this.data = payload;
+      this.receivedAt = performance.now();
+      this.refresh();
+    },
+    /** The theme's colours for the stage: a dark background always (a light theme is turned round), the accent only where it can be read. */
+    colours() {
+      const style = getComputedStyle(root);
+      const read = token => style.getPropertyValue(token).trim();
+      let back = read('--color-background'), text = read('--color-text');
+      if (!isDarkColor(back)) [back, text] = [text, back];   // (a light theme: its dark variant, text and background turned round)
+      const legible = colour => (colour && isDarkColor(colour) !== isDarkColor(back) ? colour : text);
+      return { '--conf-bg': back, '--conf-fg': text, '--conf-accent': legible(read('--color-accent')), '--conf-rose': legible(read('--color-rose')), '--conf-teal': legible(read('--color-teal')) };
+    },
+    /** Sets a part's text only when it changed; true when it did. */
+    put(name, value, apply) {
+      if (this.shown[name] === value) return false;
+      this.shown[name] = value;
+      apply(value);
+      return true;
+    },
+    /** The time in milliseconds a number from the presenter has now (the presenter's seconds run on here, so the clock never jumps). */
+    now(value, direction) {
+      const gone = this.data && !this.data.paused ? performance.now() - this.receivedAt : 0;
+      return value + direction * gone;
+    },
+    refresh() {
+      const box = this.box, scene = currentScene();
+      if (!box || !scene) return;
+      const index = state.currentIndex;
+      const colours = this.colours();
+      this.put('colours', JSON.stringify(colours), () => Object.keys(colours).forEach(name => box.style.setProperty(name, colours[name])));
+      // the slide
+      this.put('count', ui('conf.slideOf', { number: slideNumberText(index), total: mainSlideCount }), text => { box.querySelector('.conf-count').textContent = text; });
+      const title = titleOf(scene);
+      if (this.put('title', title + '|' + box.clientWidth + 'x' + box.clientHeight, () => { box.querySelector('.conf-title').textContent = title; })) this.fitTitle();
+      const speaker = this.data ? this.data.speaker : '';
+      this.put('speaker', speaker, name => {
+        const part = box.querySelector('.conf-speaker');
+        part.hidden = !name;
+        part.querySelector('b').textContent = name;
+      });
+      // the clock
+      const elapsed = this.data && this.data.elapsed !== null ? Math.max(0, this.now(this.data.elapsed, 1)) : performance.now() - this.openedAt;
+      this.put('elapsed', formatDuration(elapsed), text => { box.querySelector('.conf-elapsed b').textContent = text; });
+      const hasPlan = !!(this.data && this.data.hasPlan && this.data.leftMs !== null);
+      const left = hasPlan ? this.now(this.data.leftMs, -1) : 0;
+      const over = hasPlan && left <= -1000;
+      this.put('left', hasPlan ? (over ? '+' + formatDuration(-left) : formatDuration(Math.max(0, Math.ceil(left / 1000) * 1000))) + '|' + over + '|' + (left < 60000) : '', value => {
+        const part = box.querySelector('.conf-left');
+        part.hidden = !value;
+        if (!value) return;
+        const [text] = value.split('|');
+        part.querySelector('b').textContent = text;
+        part.querySelector('small').textContent = ui(over ? 'conf.over' : 'conf.left');
+        part.classList.toggle('is-over', over);
+        part.classList.toggle('is-low', !over && left < 60000);
+      });
+      // what the audience sees
+      this.put('held', !!(this.data && this.data.held), held => { box.querySelector('.conf-flag-held').hidden = !held; });
+      this.put('blank', isBlank(), blank => { box.querySelector('.conf-flag-blank').hidden = !blank; });
+      // the message to the speaker
+      const message = this.data ? this.data.message : '';
+      this.put('message', message, text => {
+        const part = box.querySelector('.conf-message');
+        part.hidden = !text;
+        part.textContent = text;
+        part.classList.remove('is-new');
+        if (text) { forceReflow(part); part.classList.add('is-new'); }
+        this.shown.title = null;   // (the room for the title changed: it fits again at the next look)
+      });
+      // the next click and the next slide
+      const clicks = clicksLeft();
+      const isLastClick = nextSlideIndex(index) < 0 && clicks <= 1;
+      const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextClickCue() || ui('cue.goesOn'));
+      this.put('cue', cue + '|' + clicks + '|' + isLastClick, () => {
+        box.querySelector('.conf-cue').textContent = cue;
+        const badge = box.querySelector('.conf-clicks');
+        badge.hidden = isLastClick || clicks <= 1;
+        badge.textContent = ui('conf.clicksLeft', { clicks });
+      });
+      const next = agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index);
+      this.put('preview', index + '|' + next + '|' + box.clientWidth, () => this.drawPreview(next));
+      // the notes, only when the presenter ticked "Show notes on the confidence monitor"
+      const showNotes = !!(this.data && this.data.showNotes);
+      if (this.put('notes', showNotes + '|' + index, () => this.drawNotes(showNotes, scene))) this.shown.title = null;
+      if (showNotes) this.lightStep(state.step);
+    },
+    /** The title as large as fits its place (shrinks until it does). */
+    fitTitle() {
+      const title = this.box.querySelector('.conf-title'), room = this.box.querySelector('.conf-main');
+      title.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(title).fontSize);
+      for (let round = 0; round < 14 && title.scrollHeight > room.clientHeight * (this.shown.notes && this.shown.notes.startsWith('true') ? .5 : 1) + 1 && size > 28; round++) {
+        size *= .9;
+        title.style.fontSize = size + 'px';
+      }
+    },
+    /** The next slide as a still copy in its box (or the end of the talk). */
+    drawPreview(next) {
+      const box = this.box.querySelector('.conf-next-thumb');
+      box.replaceChildren();
+      if (next < 0) {
+        const end = document.createElement('div');
+        end.className = 'conf-next-end';
+        end.textContent = ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation');
+        box.appendChild(end);
+        return;
+      }
+      const previewStage = document.createElement('div');
+      previewStage.className = 'conf-next-stage';
+      previewStage.appendChild(makeStillCopy(next));
+      box.appendChild(previewStage);
+      previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
+    },
+    drawNotes(show, scene) {
+      const part = this.box.querySelector('.conf-notes');
+      part.hidden = !show;
+      part.dataset.step = '';
+      part.innerHTML = show ? notesOf(scene) || '<p class="notes-empty">' + escapeHtml(ui('conf.noNotes')) + '</p>' : '';
+    },
+    /** Lights the notes line of the current click. */
+    lightStep(step) {
+      const part = this.box.querySelector('.conf-notes');
+      if (part.dataset.step === String(step)) return;
+      part.dataset.step = step;
+      part.querySelectorAll('[data-note-step]').forEach(line => line.classList.toggle('is-current-step', parseInt(line.dataset.noteStep, 10) === step));
     },
   };
 /* PRESENTER-ONLY-END */
@@ -49142,6 +49771,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)
     if (sync.isAudience) setUpAudienceWindow();
+    if (sync.view) setUpExtraWindow();   // (a second language window, a side-by-side window, the confidence monitor: section 12c)
 
     keepScreenAwake();
     ['keydown', 'pointerdown', 'visibilitychange', 'fullscreenchange'].forEach(type => document.addEventListener(type, keepScreenAwake));
