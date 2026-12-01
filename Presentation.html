@@ -33,6 +33,7 @@
   --color-rose: #ef7d6d;                 /* watch-outs, plans that changed */
   --color-on-rose: var(--color-background);   /* text on a rose fill: the theme's background reads on its rose in every theme (white did not) */
   --color-violet: #a99cf4;               /* the developer lane */
+  --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme (round 32A) */
   --color-presenter-background: #071216;
 
   /* fonts */
@@ -76,8 +77,8 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck img { -webkit-user-drag: none; user-drag: none; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
 
-/* faint grid behind everything */
-.deck::before {
+/* faint grid behind everything (also behind the original in a side-by-side window, round 32A) */
+.deck::before, .split-pane.is-host::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
   background-size: 64px 64px; opacity: .22;
@@ -2627,19 +2628,19 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-decision { width: 1280px; }
 .fx-decision .fx-decision-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 30px; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 1.35rem; color: var(--color-text-muted); }
 .fx-decision .fx-decision-path li { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fx-decision .fx-decision-path li + li::before { content: "›"; margin-right: 10px; color: var(--color-line); font-size: 1.6rem; }
+.fx-decision .fx-decision-path li + li::before { content: "›"; margin-right: 10px; color: var(--color-diagram-line); font-size: 1.6rem; }
 .fx-decision .fx-decision-path li.is-last, .fx-decision:not(.fx-live) .fx-decision-path li:last-child { color: var(--color-text); font-weight: 700; }
 .fx-decision-tree, .fx-decision-tree ul { list-style: none; margin: 0; padding: 0; }
 .fx-decision-tree li { position: relative; display: flex; align-items: center; }
 .fx-decision-tree ul { position: relative; display: flex; flex-direction: column; margin-left: 64px; }
 .fx-decision-tree ul > li { padding: 10px 0; }
-.fx-decision-tree ul::before { content: ""; position: absolute; left: -64px; top: 50%; width: 32px; border-top: 2px solid var(--color-line); transition: opacity .3s var(--ease-out); }
-.fx-decision-tree ul > li::before { content: ""; position: absolute; left: -32px; top: 50%; width: 32px; border-top: 2px solid var(--color-line); }
-.fx-decision-tree ul > li::after { content: ""; position: absolute; left: -32px; top: 0; bottom: 0; border-left: 2px solid var(--color-line); }
+.fx-decision-tree ul::before { content: ""; position: absolute; left: -64px; top: 50%; width: 32px; border-top: 2px solid var(--color-diagram-line); transition: opacity .3s var(--ease-out); }
+.fx-decision-tree ul > li::before { content: ""; position: absolute; left: -32px; top: 50%; width: 32px; border-top: 2px solid var(--color-diagram-line); }
+.fx-decision-tree ul > li::after { content: ""; position: absolute; left: -32px; top: 0; bottom: 0; border-left: 2px solid var(--color-diagram-line); }
 .fx-decision-tree ul > li:first-child::after { top: 50%; }
 .fx-decision-tree ul > li:last-child::after { bottom: 50%; }
 .fx-decision-tree ul > li:only-child::after { display: none; }
-.fx-decision-tree .node { box-sizing: border-box; padding: 18px 26px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface);
+.fx-decision-tree .node { position: relative; box-sizing: border-box; padding: 18px 26px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface);
   font-size: 1.8rem; font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
 .fx-decision-tree > li > .node { width: 340px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; font-size: 2.1rem; }
 .fx-decision-tree > li > ul > li > .node { width: 300px; }
@@ -2649,6 +2650,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* the chosen branch: lit, and its lines too; while presenting the others step back (a still copy and the editor show every branch in full) */
 .fx-decision-tree li.is-chosen > .node, .fx-decision:not(.fx-live) li[data-chosen] > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
 .fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before { border-color: var(--color-accent); }
+/* round 32A: the whole chosen path is lit and heavier: the line into the chosen alternative, the line out of the question, the lines on to its outcome, and an arrow at the outcome */
+.fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before,
+:is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul::before,
+:is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul > li::before,
+.fx-decision.fx-live .fx-decision-tree ul.fx-dec-path::before, .fx-decision:not(.fx-live) .fx-decision-tree ul.fx-dec-picked::before { border-top-width: 4px; margin-top: -1px; border-color: var(--color-accent); }
+:is(.fx-decision-tree li.is-chosen, .fx-decision:not(.fx-live) li[data-chosen]) > ul > li > .node::before { content: ""; position: absolute; left: -17px; top: 50%; transform: translateY(-50%); border-style: solid; border-width: 9px 0 9px 12px; border-color: transparent transparent transparent var(--color-accent); }
 .fx-decision-tree li.is-passed > .node { color: var(--color-text-muted); border-color: color-mix(in srgb, var(--color-line) 55%, transparent); }   /* (only while presenting; colour, not opacity: the words stay readable) */
 .fx-decision.fx-live .fx-decision-tree ul.fx-dec-picked > li:not([data-chosen]) > ul { display: none; }   /* (what an alternative that was not taken leads to never shows while presenting, and takes no room) */
 /* four or five alternatives: tighter boxes and smaller words, so the tree (every outcome shows in a still copy and the editor) stays on the slide */
@@ -3033,11 +3040,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .closing .subtitle { font-size: 2.4rem; }
 /* the e-mail address and a large QR code (a contact card: a phone offers to save it) beside "Thank you" */
 .thanks-contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 64px; align-items: center; min-height: 790px; }
-.thanks-contact > .thanks-qr { align-self: end; margin-right: 80px; margin-bottom: 20px; }   /* (under the large logo of the last slide, top right) */
+.thanks-contact > .thanks-qr { align-self: center; margin-right: 80px; }   /* (round 32A: centred on the text block; it was low on the right) */
 .contact-mail { margin: 18px 0 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-accent); overflow-wrap: anywhere; }
 .thanks-qr { margin: 0; display: grid; gap: 14px; justify-items: center; }
-.thanks-qr .qr-code { width: 370px; padding: 14px; box-sizing: border-box; }
+.thanks-qr .qr-code { width: 330px; padding: 10px; box-sizing: border-box; }   /* (the white square keeps the code's own 4-module quiet zone, drawn in the SVG, and a little more) */
 .thanks-qr figcaption { font-size: 1.8rem; color: var(--color-text-muted); }
+.thanks-qr .qr-link { margin: -4px 0 0; max-width: 330px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
 
 /* ===========================================================================
    7z. DESIGN PASS (round 29a): the shared fine-tuning of type, depth and rhythm, in one place
@@ -5297,18 +5305,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-child { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-/* + Slide with a mouse: ▶ Preview and ☆ Favourite show when the pointer is on the tile or the keyboard is in it (a starred ☆ stays), so they never hide a picture's corner */
-@media (hover: hover) and (pointer: fine) {
-  .editor:not(.is-touch) .layout-tile-tools button { opacity: 0; transition: opacity .12s; }
-  .editor:not(.is-touch) .layout-tile:is(:hover, :focus-within, .is-previewing) .layout-tile-tools button, .editor:not(.is-touch) .layout-tile-tools .layout-fav.is-on { opacity: 1; }
-}
-/* + Slide with a finger (phone or tablet): one row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture).
-   A phone shows one layout a line, so the words fit in the row */
+/* + Slide on every screen (round 32A): one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
+   Nothing plays until ▶ Preview is pressed. A finger gets bigger buttons, a phone shows one layout a line so the words fit in the row */
+.editor .editor-template-grid .layout-tile > button { padding-bottom: 52px; }
 .editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
-.editor.is-touch .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
-.editor.is-touch .editor-template-grid .layout-tile-tools button { position: static; }
+.editor .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
+.editor .editor-template-grid .layout-tile-tools button { position: static; }
 .editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); border: 1px solid currentColor; }
-.editor.is-touch .layout-add-pill { position: absolute; left: 8px; bottom: 8px; z-index: 1; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 40px; padding: 0 16px; font-size: .9rem; }   /* (the left end of the row: the tools box holds the other two) */
+.editor .layout-add-pill { position: absolute; left: 8px; bottom: 8px; z-index: 1; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 34px; padding: 0 14px; }   /* (the left end of the row: the tools box holds the other two) */
+.editor.is-narrow .layout-add-pill { min-width: 0; padding: 0 10px; }
+.editor.is-touch .layout-add-pill { min-width: 76px; min-height: 40px; padding: 0 16px; font-size: .9rem; }
 .editor.is-touch .editor-template-grid .layout-preview-pill { padding: 0 12px; }
 .editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .editor.is-touch.is-narrow .layout-tile-tools { justify-content: flex-end; }
@@ -6044,6 +6050,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <figure class="thanks-qr reveal" style="--order:4">
         <div class="qr-code" data-qr="https://example.com" data-edit-attr="data-qr"></div>
         <figcaption>Scan for the slides</figcaption>
+        <p class="qr-link">example.com</p>
       </figure>
     </div>
     <aside class="speaker-notes"><p>Change the QR link in the editor (Element tab) or in the Texts drawer.</p></aside>
@@ -12545,6 +12552,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   // messages from the audience window that the presenter does not pass on to the extra windows (window-specific, or answers)
+  // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
+  let sharedStageScale = 0;
   const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang'];
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
@@ -12580,6 +12589,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (message.type === 'pong') {
       if (!sync.isAudience && hasPresenterView()) audienceConnection.onAnswer(message.payload || {});
+      return;
+    }
+    if (message.type === 'stage-scale') {   // the side-by-side window says which scale both panes use (round 32A)
+      if (sync.view === 'frame') { sharedStageScale = Number((message.payload || {}).scale) || 0; fitStageToWindow(); }
       return;
     }
     if (message.type === 'techcheck') {   // the Tech check's cue (round 27B): the audience window shows a note and confirms, or plays the tone
@@ -14025,6 +14038,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       },
     };
   })();
+
+  /** A short, typeable form of a QR address: no scheme, no www., no query or trailing slash ("https://www.example.com/feedback/?x=1" gives "example.com/feedback"). */
+  function qrShortLink(link) {
+    return String(link || '').trim().replace(/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)/i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  }
 
   /** Draws the QR code of data-qr into the element, as an SVG (dark modules on a white square). */
   function drawQrCode(element) {
@@ -19616,6 +19634,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           kid.classList.toggle('is-chosen', picked && kid === next.chosen && kid.hasAttribute('data-chosen'));
           kid.classList.toggle('is-passed', picked && kid !== next.chosen && next.kids.length > 1);
         });
+        if (next.kids.length) next.kids[0].parentElement.classList.toggle('fx-dec-path', picked && next.chosen.hasAttribute('data-chosen'));   // (its line out of the question is part of the chosen path)
       });
       const crumbs = el.querySelector(':scope > .fx-decision-path');
       if (!crumbs) return;
@@ -19636,7 +19655,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The slide goes: back to the start. */
     leave(el) {
       el.classList.remove('is-instant');
-      el.querySelectorAll('.is-chosen, .is-passed').forEach(part => part.classList.remove('is-chosen', 'is-passed'));
+      el.querySelectorAll('.is-chosen, .is-passed, .fx-dec-path').forEach(part => part.classList.remove('is-chosen', 'is-passed', 'fx-dec-path'));
     },
   });
 
@@ -25149,7 +25168,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const panes = document.createElement('div');
       panes.className = 'split-panes';
       const first = document.createElement('div');
-      first.className = 'split-pane';
+      first.className = 'split-pane is-host';
       deck.insertBefore(panes, stage);
       panes.appendChild(first);
       deck.querySelectorAll(':scope > .glow').forEach(glow => first.appendChild(glow));   // (the background glow stays behind this window's slides)
@@ -25186,11 +25205,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const sideBySide = Math.min(width / 2 / CONFIG.stage.width, height / CONFIG.stage.height);
       const stacked = Math.min(width / CONFIG.stage.width, height / 2 / CONFIG.stage.height);
       deck.classList.toggle('is-split-column', stacked > sideBySide);
+      this.shareScale();
+    },
+    /** One scale for both panes, from their real inner sizes (the iframe's own room, not the window's half): this window's stage uses it and the translation is told. */
+    shareScale() {
+      const scales = Array.from(deck.querySelectorAll('.split-pane')).map(pane => Math.min(pane.clientWidth / CONFIG.stage.width, pane.clientHeight / CONFIG.stage.height)).filter(value => value > 0);
+      if (!scales.length) return;
+      const scale = Math.min(...scales);
+      sharedStageScale = scale;
+      fitStageToWindow();
+      this.frames.forEach(frame => { if (frame.contentWindow) postToWindow(frame.contentWindow, 'stage-scale', { scale }); });
     },
     /** What the translation says to this window: its hello is the presenter's cue to send the snapshot again (this window passes it on). */
     fromFrame(event, message) {
       if (!this.frames.some(frame => frame.contentWindow === event.source)) return false;
-      if (message.type === 'hello' || message.type === 'presence') sendToPeer('hello');
+      if (message.type === 'hello' || message.type === 'presence') { sendToPeer('hello'); this.shareScale(); }   // (a translation that just loaded gets the scale)
       if (message.type === 'pong') { this.answer = message.payload || {}; this.answeredAt = performance.now(); }   // (the translation is there, and where it is)
       return true;
     },
@@ -31730,7 +31759,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.querySelector('span').textContent = label;
         button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
         pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
-        if (editorTouch.on) button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (a finger: the tile says what a tap does)
+        button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does; round 32A)
         tile.appendChild(button);
         tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
           '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
@@ -32395,10 +32424,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       node.data = lines.join('\n');
     });
   }
-  /* ---- + Slide: a live preview of the layout under the pointer ----
-     When the pointer rests on a layout (about 250 ms) or the keyboard is on it, its thumbnail plays: a live copy with the
+  /* ---- + Slide: a live preview of a layout ----
+     Only the layout's ▶ Preview button plays it (round 32A: moving over the tiles keeps them still): its thumbnail plays a live copy with the
      entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
-     holds 2 s and starts again. Leaving the button puts the still thumbnail back. One at a time. The copy is a clone of
+     holds 2 s and starts again. ■ Stop (or leaving the tile with the keyboard) puts the still thumbnail back. One at a time. The copy is a clone of
      the layout: the deck's own slides, the editor's model and the saved file are never touched; none with reduced motion. */
   const layoutPreview = {
     scenes: new WeakMap(),   // layout button -> its slide in the editor's model
@@ -32414,9 +32443,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.layoutPreviewWatched = true;
       const tileOf = node => node && node.closest && (node.closest('.layout-tile') || node.closest('button[data-action="add-template"]'));
       const buttonOf = event => { const tile = tileOf(event.target), button = tile && (tile.matches('button') ? tile : tile.querySelector('button[data-action="add-template"]')); return button && grid.contains(button) ? button : null; };
-      grid.addEventListener('pointerover', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch') this.wait(button); });
-      grid.addEventListener('pointerout', event => { const button = buttonOf(event); if (button && event.pointerType !== 'touch' && !tileOf(button).contains(event.relatedTarget)) this.stop(); });   // (a finger's preview plays on after the lift)
-      // a finger: ▶ Preview on the picture plays it (again: stops it); a tap anywhere else on the layout adds it (+ Add)
+      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). Moving the pointer or the keyboard over the tiles plays nothing (round 32A)
       grid.addEventListener('click', event => {
         const pill = event.target.closest && event.target.closest('.layout-preview-pill');
         const button = pill && buttonOf(event);
@@ -32427,16 +32454,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.stop();
         runSafely('layout preview', () => this.start(button));
       }, true);
-      grid.addEventListener('focusin', event => { const button = buttonOf(event); if (button && event.target === button && button.matches(':focus-visible')) this.wait(button); });
       grid.addEventListener('focusout', event => { const button = buttonOf(event); if (button && !tileOf(button).contains(event.relatedTarget) && this.button === button) this.stop(); });
-    },
-    /** The button gets its live preview after a short rest (the previous one stops at once). */
-    wait(button) {
-      if (this.button === button || this.waiting === button) return;
-      this.stop();
-      if (motion.reduced) return;
-      this.waiting = button;
-      this.timer = setTimeout(() => { this.waiting = null; runSafely('layout preview', () => this.start(button)); }, 250);
     },
     /** Starts the live copy in the button's thumbnail. */
     start(button) {
@@ -37949,7 +37967,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           editor.saveAnimations(definitions);
           this.chooseAnimation(element, name);   // (its click is added or taken away there)
         },
-        qr: () => element.setAttribute('data-qr', value.trim()),
+        qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
+          const old = element.getAttribute('data-qr') || '';
+          element.setAttribute('data-qr', value.trim());
+          const group = element.closest('.thanks-qr, .qr-block'), written = group && group.querySelector('.qr-link');
+          const shown = written ? written.textContent.trim() : null;
+          if (written && (shown === '' || shown === qrShortLink(old) || shown === old.trim())) written.textContent = qrShortLink(value);
+        },
         tableHeader: () => { const table = element.closest('table.data-table'); if (table) table.toggleAttribute('data-table-header', !!value); },   // the header row in the accent colour (css/05)
         tableStyle: () => { const table = element.closest('table.data-table'); if (table) { if (['striped', 'grid'].includes(value)) table.setAttribute('data-table-style', value); else table.removeAttribute('data-table-style'); } },   // lines (the default), striped rows, a full grid (css/05)
         bullets: () => { const list = element.closest('.big-list'); if (list) { if (LIST_BULLETS.includes(value) && value) list.setAttribute('data-bullets', value); else list.removeAttribute('data-bullets'); } },
@@ -51195,7 +51219,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room, round 32A)
     const height = container === deck ? window.innerHeight : container.clientHeight;
-    stage.style.setProperty('--stage-scale', Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));
+    stage.style.setProperty('--stage-scale', sharedStageScale || Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
     if (presenter.panel && presenter.panel.dataset.previewFor) scalePreview();
     if (hasPresenterView()) slidesDrawer.rescale();
   }
