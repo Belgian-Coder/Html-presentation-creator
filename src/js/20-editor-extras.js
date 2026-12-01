@@ -161,6 +161,7 @@
         'preview-appear': () => this.previewAppear(editorCanvas.selected),
         'preview-transition': () => this.previewTransition(),
         'pick-gradient': () => { this.closeHistory(); editorTools.setBackgroundGradient(button.dataset.value); },
+        'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
         'paste-appear': () => this.pasteAppear(),
@@ -297,7 +298,7 @@
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';
-      const list = this.layerElements();
+      const list = this.layerElements().filter(element => element.children.length || !element.matches('.content'));   // (an empty slide's bare content box is no layer: the list says so)
       const listed = new Set(list);
       const rows = list.map(element => {
         let depth = 0;
@@ -318,7 +319,7 @@
       return '<details class="editor-intro"><summary data-ui="editor.layersHow"></summary><p class="editor-note is-tip" data-ui="editor.layersNote"></p></details>' +
         '<input type="search" class="layer-filter" value="' + escapeHtml(this.layerFilter) + '" placeholder="' + escapeHtml(ui('editor.layerFilter')) + '" aria-label="' + escapeHtml(ui('editor.layerFilter')) + '">' +
         '<p class="editor-note layer-none" hidden data-ui="editor.layerNone"></p>' +
-        (rows.length ? '<ol class="editor-layers">' + rows.join('') + '</ol>' : '<p class="editor-note" data-ui="editor.noLayers"></p>');
+        (rows.length ? '<ol class="editor-layers">' + rows.join('') + '</ol>' : emptyState('layers', 'editor.noLayers', 'editor.emptyLayersNext', '<button data-action="insert-menu" data-ui="editor.insertMenu"></button>'));
     },
     /** Hides the rows whose label does not have the typed letters (a parent of a match stays, so you see where it is). */
     applyLayerFilter(container) {

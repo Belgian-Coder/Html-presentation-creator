@@ -321,7 +321,7 @@
         '<button data-action="play-click"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playClick"></button>' +
         '<button data-action="play-pause"' + (this.playStep < 0 ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '" data-ui="' + (this.paused ? 'editor.playResume' : 'editor.playPause') + '"></button>' +
         '<button data-action="play-stop"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playStop" data-ui-title="editor.playStopTooltip"></button></div>';
-      html += '<h4 data-ui="editor.withSlide"></h4>' + editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : '<p class="editor-note" data-ui="editor.nothingHere"></p>');
+      html += '<h4 data-ui="editor.withSlide"></h4>' + editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : clicks.size ? '<p class="editor-note" data-ui="editor.nothingHere"></p>' : emptyState('animations', 'editor.emptyAnimTitle', 'editor.emptyAnimNext'));
       clicks.forEach((elements, step) => { html += '<h4>' + escapeHtml(ui('editor.onClick', { number: step })) + '</h4>' + elements.map(element => row(element, 'click')).join(''); });
       if (!clicks.size) html += '<h4 data-ui="editor.clicksHeading"></h4><p class="editor-note" data-ui="editor.noClicks"></p>';
       // (folded unless this slide has a pace of its own; the Animations tab has no folding headings)

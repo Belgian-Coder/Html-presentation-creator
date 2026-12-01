@@ -444,6 +444,10 @@
         });
         return true;
       }
+      if (action === 'bar-pick') {   // a panel field with pictured choices (font, border, space inside, shadow, speed)
+        editorGallery.openField(button);
+        return true;
+      }
       if (action === 'bar-gradient') {   // the slide's background gradients
         editorGallery.open(button, 'editor-gradient-menu', editorTools.gradientGalleryHtml());
         return true;
@@ -582,7 +586,7 @@
       if (!hint) {
         hint = document.createElement('div');
         hint.className = 'editor-empty-hint';
-        hint.innerHTML = '<p>' + escapeHtml(ui('cmd.hintTitle')) + '</p><ul><li>' + escapeHtml(ui('cmd.hintDoubleClick')) + '</li><li>' + escapeHtml(ui('cmd.hintInsert')) + '</li><li>' + escapeHtml(ui('cmd.hintFind')) + '</li><li>' + escapeHtml(ui('cmd.hintDrop')) + '</li></ul>';
+        hint.innerHTML = emptyState('slide', 'cmd.hintTitle', 'cmd.hintDoubleClick') + '<ul><li>' + escapeHtml(ui('cmd.hintInsert')) + '</li><li>' + escapeHtml(ui('cmd.hintFind')) + '</li><li>' + escapeHtml(ui('cmd.hintDrop')) + '</li></ul>';
         box.appendChild(hint);
       }
       hint.hidden = false;

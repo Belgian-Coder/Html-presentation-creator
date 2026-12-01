@@ -4949,7 +4949,7 @@ audio.capedit-player { background: none; max-height: none; }
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
    demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
 .editor-gallery-menu { width: 520px; max-width: calc(100vw - 16px); }
-.gallery-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 6px; }
+.gallery-group { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 6px; }
 .gallery-group > span:first-child { grid-column: 1 / -1; margin-top: 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .gallery-group > em { grid-column: 1 / -1; }
 .editor-gallery-menu .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }
@@ -4977,12 +4977,50 @@ audio.capedit-player { background: none; max-height: none; }
 .gallery-choose { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .gallery-choose > span { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gallery-choose .gallery-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-line); }
+/* a panel field with pictured choices (editorGallery.upgradeFields): a button with the value that opens a small gallery */
+.editor-pick-menu { width: 430px; }
+.editor .gallery-pick { position: relative; display: block; width: 100%; box-sizing: border-box; padding: 4px 26px 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font: inherit; font-size: .92rem; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; }
+.gallery-pick::after { content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: translate var(--motion-quick) var(--ease-out); }
+.gallery-pick:is(:hover, :focus-visible):not(:disabled)::after { translate: 0 -40%; }
+.gallery-pick:hover:not(:disabled) { border-color: var(--color-accent); }
+.gallery-sample { display: grid; place-items: center; }
+.gallery-sample > i { display: block; width: 44%; height: 50%; max-width: 100%; max-height: 100%; box-sizing: border-box; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 12%, transparent); font-style: normal; }
+.gallery-font { align-content: center; gap: 1px; background: var(--color-background); color: var(--color-text); text-align: center; }
+.gallery-font b { font-size: 2rem; font-weight: 400; line-height: 1; }
+.gallery-font small { font-size: .7rem; opacity: .75; white-space: nowrap; }
+.gallery-padding > i { display: grid; width: auto; height: auto; font-size: 10px; overflow: hidden; outline: 1px dashed color-mix(in srgb, var(--color-text) 35%, transparent); outline-offset: -1px; }   /* (em padding in a 10 px box) */
+.gallery-padding u { display: block; width: 34px; height: 10px; border-radius: 3px; background: var(--color-accent); }
+.gallery-shadow { background: color-mix(in srgb, var(--color-background) 62%, var(--color-text)); }
+.gallery-shadow > i { width: 40%; height: 50%; background: color-mix(in srgb, var(--color-text) 88%, var(--color-background)); }
+.gallery-speed { position: relative; }
+.gallery-speed > u { position: absolute; left: 14%; right: 14%; top: 50%; height: 2px; border-radius: 1px; background: var(--color-line); }
+.gallery-speed > i { position: absolute; left: 14%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--color-accent); animation: gallery-run var(--run) ease-in-out infinite alternate; }
+@keyframes gallery-run { to { left: 86%; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-speed > i { animation: none; left: 50%; } }
+/* an empty list: a small picture and one next step (section 20, emptyState) */
+.editor-empty { display: grid; justify-items: center; gap: 6px; padding: 18px 14px; text-align: center; animation: ui-in var(--motion-slow) var(--ease-out); }
+.editor-empty > b { font-size: .95rem; }
+.editor-empty p { margin: 0; max-width: 32ch; font-size: .85rem; line-height: 1.4; color: var(--color-text-muted); }
+.editor-empty button { margin-top: 6px; }
+.empty-art { width: 120px; height: 76px; fill: none; stroke: var(--color-text-muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.empty-art rect { fill: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.empty-art .accent { stroke: var(--color-accent); fill: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.empty-art .plus { stroke: var(--color-accent); stroke-width: 2.2; fill: none; }
+.empty-art .play { fill: var(--color-background); stroke: none; }
+.empty-art .float { animation: empty-float 2.4s ease-in-out infinite alternate; }
+@keyframes empty-float { to { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .empty-art .float { animation: none; } }
 /* a transition tile: an old slide A and a new slide B; B comes in from --from-* (tile-in), A goes to --to-* (tile-out); each kind only sets these variables */
 .gallery-transition { perspective: 160px; background: #0b0f14; }
 .gallery-transition, .gallery-theme { aspect-ratio: 16 / 9; }
-.gallery-transition i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .95rem; backface-visibility: hidden; }
-.tile-old { background: #3a4452; color: #d7dde5; }
-.tile-new { background: var(--color-accent); color: #1a1205; }
+.gallery-transition i { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 9%; box-sizing: border-box; padding: 15% 11% 0; font-style: normal; backface-visibility: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }   /* (a mini slide: a title bar and a few lines, so the motion reads) */
+.gallery-transition i :is(u, s) { display: block; flex: none; border-radius: 2px; background: currentColor; text-decoration: none; }
+.gallery-transition i u { width: 46%; height: 11%; }
+.gallery-transition i s { width: 82%; height: 6%; opacity: .45; }
+.gallery-transition i s + s { width: 58%; }
+.gallery-transition i b { position: absolute; right: 8%; top: 9%; font-size: .62rem; opacity: .7; }
+.tile-old { background: linear-gradient(160deg, #4a566d, #2c3544); color: #dfe5ee; }
+.tile-new { background: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 80%, #fff), var(--color-accent)); color: #1a1205; }
 .gallery-transition .tile-new { animation: tile-in 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; }
 .gallery-transition .tile-old { animation: tile-out 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; z-index: var(--old-z, 0); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-transition :is(.tile-new, .tile-old) { animation-duration: 1.8s !important; animation-delay: -.77s !important; animation-play-state: paused !important; } }   /* (still: each halfway, so they differ at a glance) */
@@ -4993,7 +5031,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-empty-hint { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; pointer-events: none; padding: 16px 22px; border-radius: 12px; border: 1px dashed var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); color: var(--color-text-muted); }
 .editor-empty-hint[hidden] { display: none; }
 .editor-empty-hint p { margin: 0 0 6px; color: var(--color-text); font-weight: 600; }
-.editor-empty-hint ul { margin: 0; padding-left: 18px; }
+.editor-empty-hint { box-sizing: border-box; max-width: min(380px, 90%); text-align: center; }
+@media (max-width: 600px) { .editor-empty-hint ul { display: none; } }   /* (a phone: the first step only) */
+.editor-empty-hint .editor-empty { padding: 0; }
+.editor-empty-hint ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: .85rem; }
 .editor-insert-menu { box-sizing: border-box; width: min(500px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow: auto; }
 /* + Insert: groups of tiles, each with a small picture (a shape draws itself) */
 .editor-insert-menu .insert-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-bottom: 4px; }
@@ -5001,22 +5042,44 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-menu .insert-tile { min-width: 0; overflow-wrap: anywhere; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; text-align: center; font-size: .74rem; line-height: 1.2; }
 .insert-icon { display: grid; place-items: center; width: 28px; height: 28px; font-size: 1.25rem; line-height: 1; color: var(--color-teal); }
 .insert-icon svg { width: 24px; height: 24px; overflow: visible; }
-/* the guided tour, the first time the editor opens (20c editorTour): a lit hole on one part, a card beside it */
-.editor-tour { position: absolute; inset: 0; z-index: 90; }
-.editor-tour-hole { position: absolute; border-radius: 10px; box-shadow: 0 0 0 4px var(--color-accent), 0 0 0 200vmax rgb(0 0 0 / .62);
+/* the guided tour, the first time the editor opens (20c editorTour): a glowing hole on one part, a glass card beside it with a welcome picture, step dots and a coloured edge */
+.editor-tour { position: absolute; inset: 0; z-index: 90; animation: tour-fade var(--motion-slow) var(--ease-out); }
+@keyframes tour-fade { from { opacity: 0; } }
+.editor-tour-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 2px var(--color-accent), 0 0 30px 4px color-mix(in srgb, var(--color-accent) 50%, transparent), 0 0 0 200vmax rgb(4 7 12 / .68);
   transition: left .35s var(--ease-out), top .35s var(--ease-out), width .35s var(--ease-out), height .35s var(--ease-out); pointer-events: none; }
-.editor-tour-hole.is-none { left: 50% !important; top: 42% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .62); }
-.editor-tour-card { position: absolute; box-sizing: border-box; width: min(380px, calc(100% - 32px)); padding: 18px 20px 14px; border-radius: 14px;
-  background: var(--color-presenter-background); border: 1px solid var(--color-accent); box-shadow: 0 18px 44px rgb(0 0 0 / .5);
-  transition: left .35s var(--ease-out), top .35s var(--ease-out); }
+.editor-tour-hole::after { content: ""; position: absolute; inset: 0; border-radius: inherit; animation: tour-ring 2.2s var(--ease-out) infinite; }
+@keyframes tour-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
+.editor-tour-hole.is-none { left: 50% !important; top: 42% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 200vmax rgb(4 7 12 / .68); }
+.editor-tour-hole.is-none::after { display: none; }
+.editor-tour-card { position: absolute; box-sizing: border-box; width: min(400px, calc(100% - 32px)); padding: 22px 24px 16px; overflow: hidden; border-radius: 18px;
+  background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line));
+  box-shadow: 0 24px 60px rgb(0 0 0 / .45); transition: left .35s var(--ease-out), top .35s var(--ease-out); animation: ui-in var(--motion-slow) var(--ease-out); }
+.editor-tour-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--color-accent), var(--color-teal), var(--color-violet)); }
+.editor-tour-card.is-stepping :is(h3, p) { animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-tour-card h3 { margin: 0 0 6px; font-size: 1.15rem; color: var(--color-accent-text, var(--color-accent)); }
-.editor-tour-card p { margin: 0 0 14px; line-height: 1.5; }
+.editor-tour-card p { margin: 0 0 16px; line-height: 1.5; }
 .editor-tour-foot { display: flex; align-items: center; gap: 8px; }
-.editor-tour-count { margin-right: auto; font-size: .8rem; color: var(--color-text-muted); }
-.editor-tour-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+.editor-tour-dots { display: flex; gap: 5px; margin-right: auto; }
+.editor-tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 22%, transparent); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
+.editor-tour-dots i.is-done { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.editor-tour-dots i.is-on { width: 18px; background: var(--color-accent); }
+.editor-tour-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 40%, transparent); }
 .editor-tour-skip { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-tour-card button[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour-hole, .editor-tour-card) { transition: none; } }
+.editor-tour-art { display: none; width: 104px; height: 78px; margin: 0 auto 10px; fill: none; stroke-width: 1.6; stroke-linecap: round; }
+.editor-tour-art rect { animation: tour-fan .6s var(--ease-out) backwards; }
+.editor-tour-art rect:nth-child(2) { animation-delay: .08s; }
+.editor-tour-art rect:nth-child(3) { animation-delay: .16s; }
+@keyframes tour-fan { from { transform: translate(8px, 8px); opacity: 0; } }
+.editor-tour-art .t { fill: color-mix(in srgb, var(--color-teal) 30%, transparent); stroke: var(--color-teal); }
+.editor-tour-art .v { fill: color-mix(in srgb, var(--color-violet) 30%, transparent); stroke: var(--color-violet); }
+.editor-tour-art .a { fill: color-mix(in srgb, var(--color-accent) 30%, var(--color-presenter-background)); stroke: var(--color-accent); }
+.editor-tour-art path { stroke: var(--color-accent); }
+.editor-tour-art .spark { fill: var(--color-accent); stroke: none; }
+.editor-tour-card.is-welcome { padding-top: 26px; text-align: center; }
+.editor-tour-card.is-welcome .editor-tour-art { display: block; }
+.editor-tour-card.is-welcome h3 { font-size: 1.5rem; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
 .editor-stage .scene .is-free:not([data-editor-locked]):not([contenteditable="true"]) { cursor: move; touch-action: none; }   /* touch: a drag moves it, it does not scroll */
@@ -12019,6 +12082,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fontDisplay": "Titles (display)",
   "editor.fontBody": "Running text",
   "editor.fontMono": "Mono (labels)",
+  "editor.fontSample": "Make an impact",
+  "editor.fontGroupTheme": "Theme fonts",
+  "editor.fontGroupMore": "Other fonts",
+  "editor.emptyLayersNext": "Add a text, picture or shape to begin.",
+  "editor.emptyAnimTitle": "Nothing moves yet",
+  "editor.emptyAnimNext": "Click an element on the slide, then choose an animation below.",
   "editor.weight": "Weight",
   "editor.weightNormal": "Normal",
   "editor.weightBold": "Bold",
@@ -34729,6 +34798,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else body.innerHTML = this.slidePanelHtml();
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
       applyInterfaceTexts(body);
+      editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       // nothing selected: the first thing the panel says is how to start (not the slide's technical fields)
       // More text options (Style): opened or folded, it stays so for the next element (this visit)
@@ -34808,7 +34878,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const current = this.selected.getAttribute('data-transition') || '';
       return editorGallery.group(ui('editor.slideTransition'), TRANSITION_KINDS.map(value => editorGallery.tile({
         attrs: 'data-action="pick-transition" data-value="' + value + '" data-kind="' + (value || 'slide') + '"',
-        demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old">A</i><i class="tile-new">B</i></span>',
+        demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old"><b>A</b><u></u><s></s><s></s></i><i class="tile-new"><b>B</b><u></u><s></s><s></s></i></span>',
         name: this.transitionLabel(value).replace(/\s*\(.*$/, ''), current: value === current, preview: 't:' + value })).join(''));
     },
     /** The slide's transition (one undo step); the one it has already: it plays again. */
@@ -43525,7 +43595,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button data-action="play-click"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playClick"></button>' +
         '<button data-action="play-pause"' + (this.playStep < 0 ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '" data-ui="' + (this.paused ? 'editor.playResume' : 'editor.playPause') + '"></button>' +
         '<button data-action="play-stop"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playStop" data-ui-title="editor.playStopTooltip"></button></div>';
-      html += '<h4 data-ui="editor.withSlide"></h4>' + editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : '<p class="editor-note" data-ui="editor.nothingHere"></p>');
+      html += '<h4 data-ui="editor.withSlide"></h4>' + editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : clicks.size ? '<p class="editor-note" data-ui="editor.nothingHere"></p>' : emptyState('animations', 'editor.emptyAnimTitle', 'editor.emptyAnimNext'));
       clicks.forEach((elements, step) => { html += '<h4>' + escapeHtml(ui('editor.onClick', { number: step })) + '</h4>' + elements.map(element => row(element, 'click')).join(''); });
       if (!clicks.size) html += '<h4 data-ui="editor.clicksHeading"></h4><p class="editor-note" data-ui="editor.noClicks"></p>';
       // (folded unless this slide has a pace of its own; the Animations tab has no folding headings)
@@ -46949,6 +47019,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'preview-appear': () => this.previewAppear(editorCanvas.selected),
         'preview-transition': () => this.previewTransition(),
         'pick-gradient': () => { this.closeHistory(); editorTools.setBackgroundGradient(button.dataset.value); },
+        'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
         'paste-appear': () => this.pasteAppear(),
@@ -47085,7 +47156,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';
-      const list = this.layerElements();
+      const list = this.layerElements().filter(element => element.children.length || !element.matches('.content'));   // (an empty slide's bare content box is no layer: the list says so)
       const listed = new Set(list);
       const rows = list.map(element => {
         let depth = 0;
@@ -47106,7 +47177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<details class="editor-intro"><summary data-ui="editor.layersHow"></summary><p class="editor-note is-tip" data-ui="editor.layersNote"></p></details>' +
         '<input type="search" class="layer-filter" value="' + escapeHtml(this.layerFilter) + '" placeholder="' + escapeHtml(ui('editor.layerFilter')) + '" aria-label="' + escapeHtml(ui('editor.layerFilter')) + '">' +
         '<p class="editor-note layer-none" hidden data-ui="editor.layerNone"></p>' +
-        (rows.length ? '<ol class="editor-layers">' + rows.join('') + '</ol>' : '<p class="editor-note" data-ui="editor.noLayers"></p>');
+        (rows.length ? '<ol class="editor-layers">' + rows.join('') + '</ol>' : emptyState('layers', 'editor.noLayers', 'editor.emptyLayersNext', '<button data-action="insert-menu" data-ui="editor.insertMenu"></button>'));
     },
     /** Hides the rows whose label does not have the typed letters (a parent of a match stays, so you see where it is). */
     applyLayerFilter(container) {
@@ -48020,8 +48091,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '" aria-pressed="' + !!current + '"' +
         (preview ? ' data-preview="' + escapeHtml(preview) + '"' : '') + (disabled ? ' disabled' : '') + '>' + demo + '<span class="gallery-name">' + escapeHtml(name) + '</span></button>';
     },
-    /** A headed group of tiles. */
-    group(heading, tilesHtml) { return '<div class="gallery-group"><span>' + escapeHtml(heading) + '</span>' + tilesHtml + '</div>'; },
+    /** A headed group of tiles (columns: 3 unless the caller wants fewer or more in a row). */
+    group(heading, tilesHtml, columns) { return '<div class="gallery-group"' + (columns ? ' style="--cols: ' + columns + '"' : '') + '><span>' + escapeHtml(heading) + '</span>' + tilesHtml + '</div>'; },
     /** The panel's line for a picker: its current value and the button that opens the pane (action: the one that calls open). */
     summary(valueHtml, action, labelKey, disabled) {
       return '<div class="gallery-choose"><span>' + valueHtml + '</span><button data-action="' + action + '"' + (disabled ? ' disabled' : '') + '>' + escapeHtml(ui(labelKey)) + '</button></div>';
@@ -48065,7 +48136,98 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs }));
       });
     },
+
+    /* ---- Panel fields with a few pictured choices (PICKS): the select stays, hidden (it holds the value and takes the
+       change, so undo, Ctrl+K and several selected work as before); the panel shows a button with the value, which opens the pane. ---- */
+    /** Every select named in PICKS becomes a button (called when the panel is drawn). */
+    upgradeFields(body) {
+      body.querySelectorAll('select').forEach(select => {
+        const name = select.dataset.toolField || select.dataset.deckField || select.dataset.elementField;
+        if (!PICKS[name]) return;
+        select.hidden = true;
+        select.insertAdjacentHTML('afterend', '<button type="button" class="gallery-pick" data-action="bar-pick" data-pick="' + name + '" aria-haspopup="true"' + (select.disabled ? ' disabled' : '') + '></button>');
+        this.showPick(select);
+      });
+    },
+    /** The button shows the select's value (a font in its own font). */
+    showPick(select) {
+      const button = select.nextElementSibling, option = select.selectedOptions[0];
+      button.textContent = option ? option.text : '';
+      button.style.fontFamily = PICKS[button.dataset.pick].font ? fontStack(select, select.value) : '';
+      button.setAttribute('aria-label', select.parentElement.firstElementChild.textContent + ': ' + button.textContent);
+    },
+    /** The pane of one field: a tile for every choice of its select, in groups when the field has them. */
+    openField(button) {
+      const select = button.parentElement.querySelector('select'), pick = PICKS[button.dataset.pick];
+      this.picked = select;
+      const chosen = select.selectedOptions[0] && !select.selectedOptions[0].disabled ? select.value : null;
+      const groups = new Map();   // (heading -> its tiles; a mixed value's placeholder is not a choice)
+      Array.from(select.options).filter(option => !option.disabled).forEach(option => {
+        const heading = pick.group ? ui(pick.group(option.value)) : select.parentElement.firstElementChild.textContent.trim();
+        if (!groups.has(heading)) groups.set(heading, []);
+        groups.get(heading).push(this.tile({ attrs: 'data-action="pick-field" data-value="' + escapeHtml(option.value) + '"', name: option.text, current: option.value === chosen,
+          preview: pick.preview ? 'v:' + option.value : '', demo: pick.demo(option.value, select) }));
+      });
+      const columns = groups.size === 1 && groups.values().next().value.length === 4 ? 4 : 0;
+      const start = pick.preview && (tile => pick.preview(tile.dataset.preview.slice(2), select));
+      this.open(button, 'editor-pick-menu', Array.from(groups, ([heading, tiles]) => this.group(heading, tiles.join(''), columns)).join(''), start);
+    },
+    /** A tile was chosen: the select changes as if by hand. */
+    choose(value) {
+      const select = this.picked;
+      if (!select || !select.isConnected) return;
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      if (select.isConnected) this.showPick(select);   // (the panel was not drawn again)
+    },
   };
+
+  /** A choice's demo: a sample on a small stage (css: .gallery-sample). */
+  const pickSample = (inner, className = '', style = '') => '<span class="gallery-demo gallery-sample ' + className + '" aria-hidden="true"' + (style ? ' style="' + style + '"' : '') + '>' + inner + '</span>';
+  const FONT_STACKS = { display: 'var(--font-theme-display)', body: 'var(--font-theme-body)', mono: 'var(--font-theme-mono)', serif: 'Georgia, "Times New Roman", serif', system: '"Segoe UI", system-ui, sans-serif' };
+  /** The font a choice of a font field stands for ('': what the element has now, or what the theme designed). */
+  const fontStack = (select, value) => {
+    if (select.dataset.deckField) return FONT_STACKS[value] || FONT_STACKS[select.dataset.deckField === 'fontHeadings' ? 'display' : 'body'];
+    return value || (editorCanvas.selected ? getComputedStyle(editorCanvas.selected).fontFamily : '');
+  };
+  const nowOf = property => (editorCanvas.selected ? getComputedStyle(editorCanvas.selected)[property] : '');
+  /** The pointer on a choice of an element's style field: it shows on the selected element(s) until it leaves. */
+  const previewStyle = field => (value, select) => {
+    const targets = (editorTools.group.length > 1 ? editorTools.group : [editorCanvas.selected]).filter(Boolean);
+    const before = targets.map(item => item.getAttribute('style'));
+    targets.forEach(item => { if (field === 'shadow') item.style.setProperty('--element-shadow', value); else item.style[field] = value; });
+    return () => targets.forEach((item, i) => { if (before[i] === null) item.removeAttribute('style'); else item.setAttribute('style', before[i]); });
+  };
+  /** The pointer on a font for all titles or all text: the whole presentation shows it until it leaves. */
+  const previewDeckFont = (value, select) => {
+    const name = select.dataset.deckField === 'fontHeadings' ? 'data-font-headings' : 'data-font-text', before = deck.getAttribute(name);
+    if (value) deck.setAttribute(name, value); else deck.removeAttribute(name);
+    return () => { if (before === null) deck.removeAttribute(name); else deck.setAttribute(name, before); };
+  };
+  const fontDemo = (value, select) => pickSample('<b>Aa</b><small>' + escapeHtml(ui('editor.fontSample')) + '</small>', 'gallery-font', 'font-family: ' + escapeHtml(fontStack(select, value)));
+  const fontGroup = value => (/mono|serif|system/.test(value) ? 'editor.fontGroupMore' : 'editor.fontGroupTheme');
+  /** Which panel fields have pictured choices: demo (a choice's picture), preview (the pointer on it), group (its heading), font (the value is shown in it). */
+  const PICKS = {
+    fontFamily: { demo: fontDemo, group: fontGroup, preview: previewStyle('fontFamily'), font: true },
+    fontHeadings: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
+    fontText: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
+    border: { demo: value => pickSample('<i style="color: var(--color-text); border: ' + escapeHtml(value || nowOf('border')) + '"></i>'), preview: previewStyle('border') },
+    padding: { demo: value => pickSample('<i style="padding: ' + escapeHtml(value || nowOf('paddingTop')) + '"><u></u></i>', 'gallery-padding'), preview: previewStyle('padding') },
+    shadow: { demo: value => pickSample('<i style="filter: ' + escapeHtml(value) + '"></i>', 'gallery-shadow'), preview: previewStyle('shadow') },
+    speed: { demo: value => pickSample('<u></u><i style="--run: ' + (/^[\d.]+m?s$/.test(value) ? value : '.6s') + '"></i>', 'gallery-speed') },   // (a dot runs to and fro at that speed)
+  };
+
+  /* ---- Empty states: a small picture in the theme's colours and one next step (a panel list with nothing in it) ---- */
+  const EMPTY_ART = {
+    layers: '<rect x="28" y="40" width="64" height="26" rx="6"/><rect x="22" y="30" width="64" height="26" rx="6"/><rect class="accent" x="16" y="20" width="64" height="26" rx="6" stroke-dasharray="4 3"/><path class="plus" d="M48 33h16M56 25v16"/>',
+    animations: '<path d="M14 58h92" stroke-dasharray="2 4"/><path d="M20 52q36-44 80 0" stroke-dasharray="3 4"/><circle cx="30" cy="40" r="4" opacity=".35"/><circle cx="48" cy="29" r="5" opacity=".6"/><circle class="accent float" cx="78" cy="27" r="7"/><path class="play" d="M76 24l6 3-6 3z"/>',
+    slide: '<rect x="14" y="10" width="92" height="52" rx="6" stroke-dasharray="5 4"/><path d="M28 28h40M28 38h56M28 47h30" opacity=".4"/><circle class="accent" cx="90" cy="50" r="11"/><path class="plus" d="M84 50h12M90 44v12"/>',
+  };
+  /** An empty list: its picture, a title (optional), one line for the next step and optionally a button (html). */
+  function emptyState(art, title, next, buttonHtml) {
+    return '<div class="editor-empty"><svg class="empty-art" viewBox="0 0 120 76" aria-hidden="true">' + EMPTY_ART[art] + '</svg>' +
+      (title ? '<b>' + escapeHtml(ui(title)) + '</b>' : '') + '<p>' + escapeHtml(ui(next)) + '</p>' + (buttonHtml || '') + '</div>';
+  }
   /* ===========================================================================
      20b. EDITOR MOTION: the timeline, easing and recording (the object editorMotion)
      TIMELINE (Animations tab)
@@ -49716,7 +49878,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
       layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" aria-labelledby="editorTourTitle">' +
-        '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-count"></span>' +
+        '<svg class="editor-tour-art" viewBox="0 0 104 78" aria-hidden="true"><rect class="t" x="30" y="4" width="68" height="44" rx="8"/><rect class="v" x="18" y="14" width="68" height="44" rx="8"/><rect class="a" x="6" y="24" width="68" height="46" rx="8"/>' +
+        '<path d="M18 40h28M18 50h42M18 59h20"/><path class="spark" d="M90 8l2.4 6 6 2.4-6 2.4L90 25l-2.4-6.2-6-2.4 6-2.4z"/></svg>' +
+        '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-dots" role="img"></span>' +
         '<button type="button" class="editor-tour-skip"></button><button type="button" class="editor-tour-back"></button>' +
         '<button type="button" class="editor-tour-next"></button></div></section>';
       layer.querySelector('.editor-tour-skip').textContent = ui('cmd.tourSkip');
@@ -49742,7 +49906,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const card = this.layer.querySelector('.editor-tour-card');
       card.querySelector('h3').textContent = ui(title);
       card.querySelector('p').textContent = ui(body);
-      card.querySelector('.editor-tour-count').textContent = ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length });
+      const dots = card.querySelector('.editor-tour-dots');
+      dots.setAttribute('aria-label', ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length }));
+      dots.innerHTML = this.steps.map((step, i) => '<i' + (i === this.index ? ' class="is-on"' : i < this.index ? ' class="is-done"' : '') + '></i>').join('');
+      card.classList.toggle('is-welcome', this.index === 0);
+      playAgain(card, 'is-stepping');
       card.querySelector('.editor-tour-back').hidden = this.index === 0;
       card.querySelector('.editor-tour-skip').hidden = this.index === this.steps.length - 1;   // (the last step ends it anyway)
       card.querySelector('.editor-tour-next').textContent = ui(this.index === this.steps.length - 1 ? 'cmd.tourDone' : 'cmd.tourNext');
@@ -50803,6 +50971,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         return true;
       }
+      if (action === 'bar-pick') {   // a panel field with pictured choices (font, border, space inside, shadow, speed)
+        editorGallery.openField(button);
+        return true;
+      }
       if (action === 'bar-gradient') {   // the slide's background gradients
         editorGallery.open(button, 'editor-gradient-menu', editorTools.gradientGalleryHtml());
         return true;
@@ -50941,7 +51113,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!hint) {
         hint = document.createElement('div');
         hint.className = 'editor-empty-hint';
-        hint.innerHTML = '<p>' + escapeHtml(ui('cmd.hintTitle')) + '</p><ul><li>' + escapeHtml(ui('cmd.hintDoubleClick')) + '</li><li>' + escapeHtml(ui('cmd.hintInsert')) + '</li><li>' + escapeHtml(ui('cmd.hintFind')) + '</li><li>' + escapeHtml(ui('cmd.hintDrop')) + '</li></ul>';
+        hint.innerHTML = emptyState('slide', 'cmd.hintTitle', 'cmd.hintDoubleClick') + '<ul><li>' + escapeHtml(ui('cmd.hintInsert')) + '</li><li>' + escapeHtml(ui('cmd.hintFind')) + '</li><li>' + escapeHtml(ui('cmd.hintDrop')) + '</li></ul>';
         box.appendChild(hint);
       }
       hint.hidden = false;
