@@ -1,0 +1,150 @@
+//@ Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list.
+//@ uses: deck, state, scenes, byId, sync, goToSlide (from 01-config, 02-state, 05-sync, 08-navigation)
+//@ where: shared
+  /* ---- Where the keyboard goes back to when Settings or the editor closes ----
+     Buttons drop focus after a click (below), so the control is noted first. Pressed with the keyboard (Tab, then
+     Enter), it gets the focus back; else (a mouse click, or a key such as S or E) the slides get it (the deck: it
+     takes no Space or Enter of its own, so a clicker goes on as before). */
+  const focusReturn = {
+    pressed: null,   // the control just pressed with the keyboard
+    pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
+    origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button; round 29B)
+    /** Notes a pressed control, when the keyboard pressed it (a mouse click shows no focus ring). */
+    note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; this.pressedAt = performance.now(); },
+    /** The control to go back to later: the focused one (outside `inside`), else the one just noted. */
+    take(inside) {
+      const active = document.activeElement;
+      const origin = this.origin && this.origin.isConnected && this.origin.getClientRects().length ? this.origin : null;   // (a menu item ran: its menu button, whatever still holds the focus)
+      const recent = performance.now() - this.pressedAt < 1000 ? this.pressed : null;   // (the press that opened it, not one from earlier)
+      const target = origin || (active && active !== document.body && !(inside && inside.contains(active)) ? active : recent);
+      this.pressed = null;
+      return target;
+    },
+    /** Puts the keyboard back on `target`; when it is gone, hidden or disabled, on the slides (in the editor: nowhere). */
+    restore(target) {
+      if (target && target.isConnected && target.getClientRects().length && !target.closest('[hidden], [inert]') && !target.disabled) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (editorIsOpen()) { if (document.activeElement) document.activeElement.blur(); return; }   // (the editor's keys need no focus)
+      if (!deck.hasAttribute('tabindex')) deck.tabIndex = -1;   // (focusable from the script only, never by Tab)
+      deck.focus({ preventScroll: true });
+    },
+  };
+
+  /* ---- One lifecycle for every window that takes the keyboard (round 37B) ----
+     The second-audience window, the notebook, the check windows and the editor's window all use it. `wire` once, when the
+     window is made: Tab stays inside it and, with `onEscape`, the window owns the keys (Esc closes it, no slide key fires).
+     `show` opens it: the rest of the page goes inert, the keyboard goes in (`focus`). `hide` gives the page and the
+     keyboard back, to where it was when the window opened. */
+  const modalWindow = {
+    returns: new WeakMap(),   // window -> the control the keyboard goes back to
+    behind: new WeakMap(),    // window -> what it made inert
+    wire(element, onEscape) {
+      element.setAttribute('role', 'dialog');
+      element.setAttribute('aria-modal', 'true');
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Tab') trapTab(element, event);
+        if (!onEscape) return;
+        event.stopPropagation();
+        if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
+      });
+    },
+    show(element, focus) {
+      if (element.hidden) {
+        this.returns.set(element, focusReturn.take(element));
+        element.hidden = false;
+        const behind = Array.from(element.parentNode.children).filter(node => node !== element && !node.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName));
+        behind.forEach(node => { node.inert = true; });
+        this.behind.set(element, behind);
+      }
+      if (focus) focus.focus({ preventScroll: true });
+    },
+    hide(element) {
+      const active = document.activeElement, lost = !active || active === document.body || element.contains(active);   // (a keyboard that moved on stays there)
+      element.hidden = true;
+      (this.behind.get(element) || []).forEach(node => { node.inert = false; });
+      this.behind.delete(element);
+      const back = this.returns.get(element);
+      this.returns.delete(element);
+      if (lost) focusReturn.restore(back);
+    },
+  };
+
+  /* ---- Buttons: they drop focus after a click, so a clicker's Space/Enter never fires them twice ---- */
+  function setUpButtons() {
+    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); event.currentTarget.blur(); action(); });
+    onClick('btnNext', goNext);
+    onClick('btnPrevious', goBack);
+    onClick('btnFullscreen', toggleFullscreen);
+    onClick('btnPresenter', openPresenterView);
+    onClick('btnPen', () => ink.toggle('pen'));
+    onClick('btnCaptions', () => mediaCaptions.toggle());
+    onClick('btnSettings', () => settingsPanel.open());
+    onClick('btnEditor', () => { if (hasEditor()) editor.open(); });
+    byId('slideCounter').addEventListener('click', event => slideJump.toggle(event.currentTarget));   // the list of all slides (below)
+  }
+
+  /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
+     arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
+  const slideJump = {
+    element: null,
+    opener: null,
+    isOpen() { return !!this.element && !this.element.hidden; },
+    toggle(opener) { if (this.isOpen()) this.close(); else this.open(opener); },
+    /** Builds the list again (titles may have changed) and puts the keyboard on the slide on screen. */
+    open(opener) {
+      this.opener = opener;
+      this.byKeyboard = !!opener && opener.matches(':focus-visible');   // (closing gives the keyboard back to it then)
+      if (!this.element) {
+        this.element = document.createElement('div');
+        this.element.className = 'slide-jump';
+        this.element.setAttribute('role', 'dialog');
+        this.element.addEventListener('keydown', event => this.onKey(event));
+        this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
+        deck.appendChild(this.element);
+      }
+      this.element.setAttribute('aria-label', ui('controls.slideList'));
+      const list = document.createElement('ol');
+      talkRoutes.listOrder().forEach(index => {   // (a route: its slides first, then the ones it leaves out, faint)
+        const scene = scenes[index];
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.classList.toggle('is-off-route', talkRoutes.isLeftOut(index));
+        button.innerHTML = '<b></b><span></span>';
+        button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
+        button.querySelector('span').textContent = titleOf(scene);
+        if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
+        // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)
+        button.addEventListener('click', () => { this.close(true); goToSlide(index); focusReturn.restore(null); });
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+      this.element.replaceChildren(list);
+      this.element.hidden = false;
+      if (opener) opener.setAttribute('aria-expanded', 'true');
+      const current = list.querySelector('[aria-current]') || list.querySelector('button');
+      if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+    },
+    /** Closes the list; the keyboard goes back to the counter (not when it already went elsewhere). */
+    close(focusMoved) {
+      if (!this.isOpen()) return;
+      this.element.hidden = true;
+      if (this.opener) this.opener.setAttribute('aria-expanded', 'false');
+      if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
+      else if (!focusMoved) focusReturn.restore(null);
+    },
+    /** Up, Down, Home, End move along the list; Enter or Space go; Esc and Tab close. The slides' keys wait meanwhile. */
+    onKey(event) {
+      const buttons = Array.from(this.element.querySelectorAll('button'));
+      const at = buttons.indexOf(document.activeElement);
+      const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
+      if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
+      if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); this.close(); }
+      else if (target !== undefined && buttons.length) { event.preventDefault(); buttons[clamp(target, 0, buttons.length - 1)].focus(); }
+      else if (event.key !== 'Enter' && event.key !== ' ') return;   // (Enter and Space press the button)
+      event.stopPropagation();
+    },
+  };
+

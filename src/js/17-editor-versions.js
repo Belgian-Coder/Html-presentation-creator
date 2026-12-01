@@ -651,7 +651,7 @@
           scene = editor.model.importNode(thenScene, true);
           this.bringAlong(scene, current);
           if (current) current.replaceWith(scene);
-          else this.placeSlide(scene, before, after);
+          else this.placeBack(scene, before, after);
           editor.changedNodes.add(scene);
         }, { render: false });
       } finally {
@@ -663,8 +663,7 @@
       this.renderCompare();
     },
     /** Puts a slide into the editor's stage with its banner line: after `before`, else before `after`, else at the end. */
-    placeSlide(scene, before, after) {
-      const model = editor.model;
+    placeBack(scene, before, after) {
       let parent = editor.modelStage(), anchor = editor.endOfSlidesMarker();
       if (before) { parent = before.parentNode; anchor = before.nextSibling; }
       else if (after) {
@@ -673,10 +672,7 @@
         const isBannerOrSpace = node => node && ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.data.trim()));
         while (isBannerOrSpace(anchor.previousSibling)) anchor = anchor.previousSibling;
       }
-      parent.insertBefore(model.createTextNode('\n\n  '), anchor);
-      parent.insertBefore(model.createComment(' ==================== SLIDE ' + scene.getAttribute('data-name') + ' ==================== '), anchor);
-      parent.insertBefore(model.createTextNode('\n  '), anchor);
-      parent.insertBefore(scene, anchor);
+      placeSlide(parent, scene, anchor);
     },
     /** What a brought-back slide needs here: its pictures and animations from the version (when they are missing or
         differ here), ids that are free here, and links only to slides that are here. */

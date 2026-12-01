@@ -130,21 +130,22 @@
     save(options) { storage.write(CONFIG.storageKeys.cueSheet, { start: options.start || '', thumbs: !!options.thumbs }); },
     /** The slides of the cue sheet in the order of the talk being presented (no backup slides, none marked Skip), each with
         its click cues, notes (HTML), planned seconds and the seconds from the start until it is done. */
-    rows() {
-      let done = 0;
-      return talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !isSkipped(scenes[index])).map(index => {
-        const scene = scenes[index], seconds = timePlan.seconds[index] || 0;
-        done += seconds;
-        const clicks = [];
-        const own = behaviourOf(scene).nextCue;   // (a slide that moves by itself: its own cues, one per click, as the presenter view says them)
-        if (own) for (let made = 0; made < 20; made++) { const cue = runSafely(slideLabel(scene, 'cue'), () => own(scene, made), null); if (!cue) break; clicks.push(cue); }
-        if (!clicks.length) for (let step = 1; step <= stepsOf(scene); step++) clicks.push(stepClickCue(scene, step));
-        return { index, scene, number: slideNumberText(index), title: titleOf(scene), speaker: speakers.of(index), clicks, cues: productionCues.of(scene), notes: notesOf(scene), seconds, doneAt: done };
+    rows(start) {
+      const talk = talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !isSkipped(scenes[index])).map(index => scenes[index]);
+      return cueRowsOf(talk, {
+        number: scene => slideNumberText(scenes.indexOf(scene)), title: titleOf, speaker: scene => speakers.of(scenes.indexOf(scene)), seconds: scene => timePlan.seconds[scenes.indexOf(scene)] || 0, notes: notesOf,
+        by: done => start !== null ? this.clockText(start + done) : formatMinutesSeconds(done),
+        clicks: scene => {
+          const own = behaviourOf(scene).nextCue;   // (a slide that moves by itself: its own cues, one per click, as the presenter view says them)
+          const clicks = [];
+          if (own) for (let made = 0; made < 20; made++) { const cue = runSafely(slideLabel(scene, 'cue'), () => own(scene, made), null); if (!cue) break; clicks.push(cue); }
+          return clicks.length ? clicks : stepCues(scene, stepClickCue);
+        },
       });
     },
     /** The printout as an element for .print-pages. options: { start: '09:30' or '', thumbs: bool }. */
     build(options) {
-      const rows = this.rows(), start = this.startSeconds(options.start), thumbs = !!options.thumbs;
+      const start = this.startSeconds(options.start), rows = this.rows(start), thumbs = !!options.thumbs;
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const sheet = document.createElement('section');
       sheet.className = 'cue-sheet';
@@ -155,10 +156,10 @@
       const perSpeaker = new Map();
       rows.forEach(row => { if (row.speaker) perSpeaker.set(row.speaker, (perSpeaker.get(row.speaker) || 0) + row.seconds); });
       if (withSpeakers) summary.push(ui('cuesheet.speakers', { list: Array.from(perSpeaker, ([name, seconds]) => name + ' ' + formatMinutesSeconds(seconds)).join(', ') }));
-      sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header>' + cueTableHtml(rows.map(row => ({ ...row, by: start !== null ? this.clockText(start + row.doneAt) : formatMinutesSeconds(row.doneAt) })), thumbs);
+      sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header>' + cueTableHtml(rows, thumbs);
       sheet.querySelector('h1').textContent = DEFAULT_TITLE;
       sheet.querySelector('.cue-head p').textContent = summary.join(' · ');
-      if (thumbs) sheet.querySelectorAll('tbody .cue-thumb-cell').forEach((cell, at) => cell.appendChild(this.thumbnail(rows[at].index)));
+      if (thumbs) sheet.querySelectorAll('tbody .cue-thumb-cell').forEach((cell, at) => cell.appendChild(this.thumbnail(scenes.indexOf(rows[at].scene))));
       return sheet;
     },
     /** A small picture of slide `index` (the end state, as in the handout). */

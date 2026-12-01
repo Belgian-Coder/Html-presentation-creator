@@ -7,7 +7,8 @@
                                   take a Presentation.html saved by the editor back into src/
                                   (only the parts whose path starts with a PREFIX, e.g. slides data)
   python build.py --index         write src/INDEX.md (one line per part: size, summary, names it defines); a plain build writes it too
-  python build.py --index --check exit 1 when src/INDEX.md is out of date or a part's header says another "where:" than the marks
+  python build.py --index --check exit 1 when src/INDEX.md is out of date, a part's header says another "where:" or "inside:" than the code,
+                                  a name is declared in two parts, or src/tasks.md (the task map, copied into INDEX.md) names something that does not exist
 
 src/manifest.txt lists the parts in order, one path per line (# starts a comment). The line @slides stands for
 the slides in src/slides/order.txt: each slide is one file holding its <section>; the numbered banner comment
@@ -169,6 +170,10 @@ DATA_BLOBS = ('data/fonts.html', 'data/assets.html', 'data/icon-library.html')
 BIG_BYTES = 100 * 1024
 JS_DEF = re.compile(r'^  (?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:const|let|var|class)\s+([A-Za-z_$][\w$]*))')
 JS_MEMBER = re.compile(r'^    (?:async\s+)?([A-Za-z_$][\w$]*)\([^)]*\)\s*\{')
+JS_OPEN = re.compile(r'^  (?:async\s+)?(?:function\*?\s+|(?:const|let|var|class)\s+)([A-Za-z_$][\w$]*)')
+JS_OBJECT = re.compile(r'^  (?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*\{\s*(?://.*)?$')
+KNOWN_DUPLICATES = {'chartNumber'}   # declared twice on purpose until one is renamed (the later one hides the earlier in the one script); remove the name then
+TASK_MAP = os.path.join(SRC, 'tasks.md')
 EFFECT_NAME = re.compile(r"effects\.push\(\{\s*name: '([\w-]+)'")
 CSS_TITLE = re.compile(r'^(?:/\* (?:-{3,}|={3,}) ([^(:=-][^(:]*?)(?: *(?:-{3,}|={3,}|\*/|\(|:).*)?$|   (\d+[a-z]?\. [^(:]+?) *(?:\(.*|:.*)?$)')
 
@@ -214,6 +219,32 @@ def part_info():
                 where = 'mixed'
         infos.append({'path': path, 'raw': raw, 'body': body, 'where': where, 'size': len(raw),
                       'lines': raw.count(b'\n') + (not raw.endswith(b'\n')), 'header': header_lines(raw)})
+    return scan_js(infos)
+
+
+def scan_js(infos):
+    """Walks the JS parts in build order and notes on each: the object it starts inside (an object opened in an earlier part), whether it closes that object,
+    its top-level names, and its methods as Owner.method. A top-level statement is a line indented 2 that ends in an opening bracket; the next line at 2 that starts with a closing one ends it."""
+    current, previous = None, None   # the open statement: (name, is it an object, the part it was opened in)
+    for info in infos:
+        if not info['path'].endswith('.js'):
+            continue
+        info.update(top=[], members=[], starts_in=current and current[0], from_part=previous, closes=False, opens=None)
+        for line in info['body'].split('\n'):
+            if current is None:
+                found = JS_OPEN.match(line)
+                if found:
+                    info['top'].append(found.group(1))
+                    if re.sub(r'\s*(//.*|/\*.*\*/)\s*$', '', line).endswith(('{', '[', '(')):
+                        current = (found.group(1), bool(JS_OBJECT.match(line)))
+                        info['opens'] = found.group(1)
+            elif re.match(r'^  [}\])]', line):
+                current, info['closes'] = None, True
+            elif current[1]:
+                member = JS_MEMBER.match(line)
+                if member:
+                    info['members'].append(current[0] + '.' + member.group(1))
+        previous = info['path']
     return infos
 
 
@@ -231,12 +262,12 @@ def names_of(info):
         effects = EFFECT_NAME.findall(body)
         starts = [number for number, _ in marks] + [len(lines)]
         inside = any(end - start >= 300 for start, end in zip(starts, starts[1:])) or not marks or any(line.startswith('inside:') for line in info['header'])
-        members = [m.group(1) for m in map(JS_MEMBER.match, lines) if m] if inside else []
+        members = info['members'] if inside else []
         found = [', '.join(cap(names, 14))] if names else []
         if effects:
             found.append('Effects: ' + ', '.join(effects))
         if members:
-            found.append('Methods: ' + ', '.join(cap(members, 18)))
+            found.append('Methods: ' + ', '.join(cap(members, 30)))
         return '. '.join(found)
     if path.endswith('.css'):
         titles = [(m.group(1) or m.group(2))[:36] for m in map(CSS_TITLE.match, lines) if m]
@@ -259,7 +290,12 @@ def index_text(infos):
            '- Parts are in build order. All `js/` parts are ONE script: a name defined in an earlier part is visible in every later one.',
            '- Each part starts with header lines (`//@`, `/*@`, `<!--@`): what it holds, what it uses, where it sits. The build drops them.',
            '- Tags: `[editor]` and `[presenter]` are between the EDITOR-ONLY / PRESENTER-ONLY marks (left out of a copy without them).',
-           '- A part marked DATA is a big block of encoded data: never read it, search it with grep if you must.', '']
+           '- A part marked DATA is a big block of encoded data: never read it, search it with grep if you must.',
+           '- Methods of an object are listed as `Owner.method` (the object continues over several parts: its header has an `inside:` line).', '']
+    tasks = task_text().strip()
+    if tasks:
+        out += [tasks, '']
+    out += ['## The parts', '']
     for info in infos:
         if info['path'] == 'slides/':
             out.append('- slides/ (%d files, one slide each, order in slides/order.txt): %s' % (len(info['files']), ', '.join(f[:-5] for f in info['files'])))
@@ -290,7 +326,43 @@ def index_problems(infos):
         says = [line[6:].strip() for line in info['header'] if line.startswith('where:')]
         if says != [info['where']]:
             problems.append('%s: header says where "%s", the marks say "%s"' % (info['path'], ', '.join(says), info['where']))
+        if info['path'].endswith('.js'):
+            problems += inside_problems(info)
+    problems += duplicate_problems(infos) + task_problems(infos)
     return problems
+
+
+def inside_problems(info):
+    """A part that continues an object opened in an earlier part says so: `inside: const NAME = { ... } (from PREVIOUS PART[; the object ends here])`; no other part has an inside: line."""
+    says = [line for line in info['header'] if line.startswith('inside:')]
+    wanted = ['inside: const %s = { ... } (from %s%s)' % (info['starts_in'], re.sub(r'^js/|\.js$', '', info['from_part']), '; the object ends here' if info['closes'] else '')] if info['starts_in'] else []
+    return [] if says == wanted else ['%s: header says %s, the code needs %s' % (info['path'], says or 'no inside: line', wanted or 'no inside: line')]
+
+
+def duplicate_problems(infos):
+    """One script, so two top-level declarations of a name hide each other (the later wins), whatever the syntax check says."""
+    places = {}
+    for info in infos:
+        for name in info.get('top', []):
+            places.setdefault(name, []).append(info['path'])
+    return ['%s is declared in %s: the later one hides the earlier' % (name, ' and '.join(paths)) for name, paths in places.items() if len(paths) > 1 and name not in KNOWN_DUPLICATES]
+
+
+def task_problems(infos):
+    """The task map names real things: each `Name` or `Owner.method` is defined in a part, each `tests/x.test.mjs` exists."""
+    known = {name for info in infos for name in info.get('top', []) + info.get('members', [])}
+    wrong = []
+    for name in re.findall(r'`([^`]+)`', task_text()):
+        if name.startswith('tests/'):
+            if not os.path.exists(os.path.join(ROOT, name)):
+                wrong.append(name)
+        elif re.fullmatch(r'[\w$]+(\.[\w$]+)?', name) and not name.endswith(('.py', '.md', '.js', '.mjs', '.html', '.css')) and name not in known:
+            wrong.append(name)
+    return ['src/tasks.md names %s, which does not exist' % name for name in wrong]
+
+
+def task_text():
+    return read(TASK_MAP).decode('utf-8') if os.path.exists(TASK_MAP) else ''
 
 
 def main(args):

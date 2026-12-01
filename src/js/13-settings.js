@@ -481,6 +481,25 @@
     });
   }
 
+  /** The SLIDE banner comment right before a slide (blank space between them skipped), or null. */
+  function slideBannerOf(scene) {
+    let node = scene.previousSibling;
+    while (node && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) node = node.previousSibling;
+    return node && node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data) && !/END OF THE SLIDES/.test(node.data) ? node : null;
+  }
+  /** Puts a slide into the stage before `anchor` (null: at the end), on lines of its own with its banner comment: the one given (a moved slide's own;
+      null: none), else a new one. Insert, move, bring back, New and a copy of some slides all go through here; the numbers in the banners are written when the file is saved (renumberSlideBanners). */
+  function placeSlide(parent, scene, anchor, banner) {
+    const owner = parent.ownerDocument;
+    if (banner === undefined) banner = owner.createComment(' ==================== SLIDE ' + scene.getAttribute('data-name') + ' ==================== ');
+    parent.insertBefore(owner.createTextNode('\n\n  '), anchor);
+    if (banner) {
+      parent.insertBefore(banner, anchor);
+      parent.insertBefore(owner.createTextNode('\n  '), anchor);
+    }
+    parent.insertBefore(scene, anchor);
+  }
+
   /** Narrows a copy of the file to the slides named in `names`, in that order (version: the file then presents one talk
       version, so its list of versions goes). The other slides leave with their banner comments, links to them (slideRefs)
       are cut, and the versions list loses their names. Returns how many links were cut. */
@@ -489,31 +508,23 @@
     if (!stageElement) return 0;
     const keep = new Set(names);
     const all = Array.from(stageElement.querySelectorAll(':scope > section.scene'));
-    const bannerOf = scene => {
-      let node = scene.previousSibling;
-      while (node && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) node = node.previousSibling;
-      return node && node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data) && !/END OF THE SLIDES/.test(node.data) ? node : null;
-    };
     const end = Array.from(stageElement.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
     const byName = new Map(all.map(scene => [scene.getAttribute('data-name'), scene]));
     const speakerOf = new Map(speakers.namesOf(all).map((who, at) => [all[at], who]));   // (who speaks each slide in the whole talk, before slides leave)
     // the line breaks between the slides go too: the kept ones come back each on its own lines, the end marker on its own line
-    const nodes = Array.from(stageElement.childNodes), firstAt = all.length ? nodes.indexOf(bannerOf(all[0]) || all[0]) : -1;
+    const nodes = Array.from(stageElement.childNodes), firstAt = all.length ? nodes.indexOf(slideBannerOf(all[0]) || all[0]) : -1;
     const spaces = firstAt < 0 ? [] : nodes.slice(firstAt, end ? nodes.indexOf(end) : undefined).filter(node => node.nodeType === Node.TEXT_NODE && !node.textContent.trim());
     spaces.forEach(node => node.remove());
     all.forEach(scene => {
       if (keep.has(scene.getAttribute('data-name'))) return;
-      const banner = bannerOf(scene);
+      const banner = slideBannerOf(scene);
       if (banner) banner.remove();
       scene.remove();
     });
     names.forEach(name => {   // the kept slides in the asked order, each with its banner, before the end marker
       const scene = byName.get(name);
       if (!scene) return;
-      const banner = bannerOf(scene);
-      stageElement.insertBefore(copy.createTextNode('\n\n  '), end);
-      if (banner) { stageElement.insertBefore(banner, end); stageElement.insertBefore(copy.createTextNode('\n  '), end); }
-      stageElement.insertBefore(scene, end);
+      placeSlide(stageElement, scene, end, slideBannerOf(scene));
     });
     if (end) stageElement.insertBefore(copy.createTextNode('\n  '), end);
     keepSpeakers(names.map(name => byName.get(name)).filter(Boolean), speakerOf);
