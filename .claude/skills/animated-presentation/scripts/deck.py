@@ -231,6 +231,14 @@ class Deck:
                         uses.setdefault(value, []).append('template' if node.in_template else slide.get('data-name') if slide else 'deck')
         for match in re.finditer(r'asset:([A-Za-z0-9_./-]+)', self.text):   # in custom CSS: url(asset:name)
             uses.setdefault(match.group(1), []).append('css')
+        deck_node = next((n for n in self.nodes if n.get('id') == 'deck' and not n.in_template), None)
+        try:   # a rehearsal recording kept in the file (data-rehearsal-audio on #deck: a JSON list of {"id", "asset", ...})
+            kept = json.loads(deck_node.get('data-rehearsal-audio') or '[]') if deck_node else []
+        except ValueError:
+            kept = []
+        for entry in kept if isinstance(kept, list) else []:
+            if isinstance(entry, dict) and isinstance(entry.get('asset'), str) and entry['asset']:
+                uses.setdefault(entry['asset'], []).append('deck')
         for block_name, markup in self.block_masters():   # a reusable block's master may hold the only picture
             for match in re.finditer(r'\bdata-asset(?:-[a-z]+)?\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', markup):
                 value = html.unescape(match.group(1) if match.group(1) is not None else match.group(2))
@@ -543,6 +551,19 @@ def validate(deck):
             warnings.append('%s: an answer sends to this slide (data-branch) but it is in the normal run: make it a backup slide or tick Skip' % slide.get('data-name'))
     # talk versions (data-routes on #deck): a JSON list of {"name", "slides": [data-name, ...], "order", "minutes"}
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
+    recordings = deck_node.get('data-rehearsal-audio') if deck_node else None   # a rehearsal voice recording kept in the file: [{"id", "asset", "at", "ms", "size", "cues"}]
+    if recordings:
+        try:
+            listed = json.loads(recordings)
+            if not isinstance(listed, list) or not all(isinstance(r, dict) and isinstance(r.get('id'), str) and isinstance(r.get('asset'), str) for r in listed):
+                errors.append('data-rehearsal-audio on #deck: must be a list of {"id": "...", "asset": "audio file in the assets block"}')
+            else:
+                assets_now = deck.assets()
+                for r in listed:
+                    if r['asset'] not in assets_now or not str(assets_now[r['asset']]).startswith('data:audio/'):
+                        errors.append('data-rehearsal-audio on #deck: "%s" is not a sound (audio) in the assets block' % r['asset'])
+        except ValueError as error:
+            errors.append('data-rehearsal-audio on #deck: not valid JSON (%s)' % error)
     routes = deck_node.get('data-routes') if deck_node else None
     backup_names = {s.get('data-name') for s in slides if s.get('data-backup') is not None}
     skipped_names = {s.get('data-name') for s in slides if s.get('data-skip') is not None}
