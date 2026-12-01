@@ -462,6 +462,14 @@ def validate(deck):
                 warnings.append(where + ': data-speaker is empty (it names no one)')
             elif slide.get('data-backup') is not None:
                 warnings.append(where + ': a backup slide has no speaker (data-speaker is ignored)')
+        cues = slide.get('data-cues')   # (round 34B) private production cues, one a line: "Sound: intro music | at click 2 | stand by 1 slide before"
+        if cues is not None:
+            lines = [line.strip() for line in cues.splitlines() if line.strip()]
+            if not lines:
+                warnings.append(where + ': data-cues is empty (it holds no cue)')
+            for number, line in enumerate(lines, 1):
+                for problem in cue_problems(line, clicks_of(deck, slide)):
+                    warnings.append('%s: data-cues line %d: %s' % (where, number, problem))
         for attribute, kind in (('data-estimate', float), ('data-steps', int), ('data-advance', float)):
             value = slide.get(attribute)
             if value not in (None, ''):
@@ -564,6 +572,19 @@ def validate(deck):
                         errors.append('data-rehearsal-audio on #deck: "%s" is not a sound (audio) in the assets block' % r['asset'])
         except ValueError as error:
             errors.append('data-rehearsal-audio on #deck: not valid JSON (%s)' % error)
+    roles = deck_node.get('data-speaker-roles') if deck_node else None   # the speakers' roles for the broadcast overlay (round 34B): {"Anna": "Head of product"}
+    if roles:
+        try:
+            listed = json.loads(roles)
+            if not isinstance(listed, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in listed.items()):
+                errors.append('data-speaker-roles on #deck: must be {"Speaker name": "role", ...}')
+            else:
+                speaking = {(s.get('data-speaker') or '').strip() for s in slides}
+                for name in listed:
+                    if name not in speaking:
+                        warnings.append('data-speaker-roles on #deck: "%s" is not the data-speaker of any slide' % name)
+        except ValueError as error:
+            errors.append('data-speaker-roles on #deck: not valid JSON (%s)' % error)
     routes = deck_node.get('data-routes') if deck_node else None
     backup_names = {s.get('data-name') for s in slides if s.get('data-backup') is not None}
     skipped_names = {s.get('data-name') for s in slides if s.get('data-skip') is not None}
@@ -731,6 +752,26 @@ def text_of(deck, node):
         if node.start <= start < node.end:
             parts.append(data)
     return ' '.join(' '.join(parts).split())
+
+
+def cue_problems(line, clicks):
+    """What is wrong in one production cue (data-cues line, the page's own rules): "Kind: text | at click N | stand by N slides before"."""
+    parts = [part.strip() for part in line.split('|')]
+    problems = []
+    first = re.match(r'^([^:]{1,24}):\s*(.*)$', parts[0])
+    kind, text = (first.group(1).strip(), first.group(2).strip()) if first else ('Cue', parts[0])
+    if not text and not re.match(r'^(lower[ -]?third|overlay)$', kind, re.I):
+        problems.append('no text after "%s:"' % kind)
+    for part in parts[1:]:
+        if not part or re.match(r'^(at\s+(start|end)|no\s+stand[ -]?by|stand[ -]?by\s+\d{1,2}\s+(slide|click|step)s?(\s+before)?)$', part, re.I):
+            continue
+        click = re.match(r'^at\s+click\s+(\d{1,3})$', part, re.I)
+        if click:
+            if int(click.group(1)) > clicks:
+                problems.append('"%s": the slide has only %d click(s), so the cue goes at its last click' % (part, clicks))
+            continue
+        problems.append('not understood: "%s" (use at start, at click N, at end, stand by N slides before, stand by N clicks before, no stand by)' % part)
+    return problems
 
 
 def clicks_of(deck, slide):

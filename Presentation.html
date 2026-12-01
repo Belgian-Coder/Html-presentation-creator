@@ -3939,6 +3939,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
 @media (pointer: coarse) { .tech-check button, .presenter-recover button { min-height: 44px; display: inline-flex; align-items: center; } }
+/* ==== Production cues on the cue sheet (js 10 productionCues; round 34B) ==== */
+.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
+.cue-cues li { margin: 0 0 2px; }
+.cue-cues span { color: #555; }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -8570,6 +8574,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.slideCues": "Production cues",
+  "editor.slideCuesNote": "One cue a line for whoever runs sound, lights or a demo, for example: Sound: intro music | at click 2 | stand by 1 slide before. Only you see them: copies for others do not carry them.",
+  "editor.slideCuesPlaceholder": "Sound: intro music | at click 2 | stand by 1 slide before",
+  "editor.slideCuesProblem": "Line {line}: {problem}",
+  "editor.slideCuesClick": "Line {line}: the last click of this slide is {steps}, so click {click} goes there",
+  "editor.speakerRole": "Role of this speaker",
+  "editor.speakerRoleNote": "Shown under {name} in the broadcast overlay.",
+  "editor.speakerRolePlaceholder": "For example: Head of product",
+  "cmd.slideCues": "Production cues…",
+  "cues.problemNoText": "no text after the kind",
+  "cues.problemUnknown": "not understood: {part}",
+  "cues.timeStart": "at the start of the slide",
+  "cues.timeClick": "at click {n}",
+  "cues.timeEnd": "at the last click",
+  "cues.standNone": "no stand by",
+  "cues.standOneClick": "stand by 1 click before",
+  "cues.standClicks": "stand by {n} clicks before",
+  "cues.standOneSlide": "stand by 1 slide before",
+  "cues.standSlides": "stand by {n} slides before",
   "lesson.extraHelp": "Extra help",
   "lesson.routePreview": "Playing one route of the lesson: {count} slides.",
   "transcript.extraSlide": "Extra help: {title}",
@@ -23968,6 +23991,64 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Production cues (round 34B): private cues for the person who runs sound, lights or a demo ----
+     A slide may carry data-cues, one cue a line (the editor's Slide tab › Production cues writes it):
+       Sound: intro music | at click 2 | stand by 1 slide before
+     The first part is "Kind: text" (the kind, such as Sound, Lights or Demo, is what stands before the first colon; a line
+     without a colon is a cue of kind Cue). Then, in any order: "at start" (default), "at click N" or "at end" says when it goes;
+     "stand by N slides before" or "stand by N clicks before" says when the operator is warned (default: 1 click before;
+     "no stand by" = no warning). A cue of kind Lower third (or Overlay) is not for the operator: it shows a lower third in the
+     broadcast overlay window; its text is "Name / Role", or empty for the chapter's speaker. The operator window and the presenter
+     view's light (js 12c operatorDesk) and the overlay (js 12c broadcastOverlay) use these; the cue sheets list them.
+     Private like the speaker notes: copies for the audience, review, narrated play and the show pack's audience copy do not carry
+     data-cues. data-speaker-roles on #deck ({"Anna": "Head of product"}) gives the speakers' roles to the overlay. This only reads. */
+  const productionCues = {
+    LOWER_THIRD: /^(lower[ -]?third|overlay)$/i,
+    /** The cues of a text, one a line: { raw, kind, text, click ('start', a number or 'end'), standN, standUnit ('click' or 'slide'), overlay (a lower third), problems: [{ key, part }] }. */
+    parse(text) {
+      return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(raw => {
+        const parts = raw.split('|').map(part => part.trim());
+        const cue = { raw, kind: 'Cue', text: '', click: 'start', standN: 1, standUnit: 'click', overlay: false, problems: [] };
+        const first = /^([^:]{1,24}):\s*(.*)$/.exec(parts[0]);
+        if (first) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
+        cue.overlay = this.LOWER_THIRD.test(cue.kind);
+        if (!cue.text && !cue.overlay) cue.problems.push({ key: 'cues.problemNoText', part: '' });
+        parts.slice(1).forEach(part => {
+          let match;
+          if (/^at\s+start$/i.test(part)) cue.click = 'start';
+          else if (/^at\s+end$/i.test(part)) cue.click = 'end';
+          else if ((match = /^at\s+click\s+(\d{1,3})$/i.exec(part))) cue.click = Number(match[1]);
+          else if (/^no\s+stand[ -]?by$/i.test(part)) cue.standN = 0;
+          else if ((match = /^stand[ -]?by\s+(\d{1,2})\s+(slide|click|step)s?(?:\s+before)?$/i.exec(part))) { cue.standN = Number(match[1]); cue.standUnit = match[2].toLowerCase() === 'slide' ? 'slide' : 'click'; }
+          else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
+        });
+        return cue;
+      });
+    },
+    /** The cues of a slide element (a slide of the page or of the editor's file). */
+    of(scene) { return scene && scene.hasAttribute('data-cues') ? this.parse(scene.getAttribute('data-cues')) : []; },
+    /** True when a slide of the page has cues. */
+    any() { return scenes.some(scene => scene.hasAttribute('data-cues')); },
+    /** The cue as words: "Sound: intro music". */
+    label(cue) { return cue.kind + (cue.text ? ': ' + cue.text : ''); },
+    /** When it goes and when the operator stands by, in words: "at click 2 · stand by 1 slide before". */
+    timing(cue) {
+      const when = cue.click === 'start' ? ui('cues.timeStart') : cue.click === 'end' ? ui('cues.timeEnd') : ui('cues.timeClick', { n: cue.click });
+      let stand = ui('cues.standNone');
+      if (cue.standN > 0) stand = ui(cue.standUnit === 'slide' ? (cue.standN === 1 ? 'cues.standOneSlide' : 'cues.standSlides') : (cue.standN === 1 ? 'cues.standOneClick' : 'cues.standClicks'), { n: cue.standN });
+      return when + ' · ' + stand;
+    },
+    /** A slide's cues as an HTML list for the cue sheets ('' without cues). */
+    sheetHtml(cues) {
+      return cues.length ? '<ul class="cue-cues">' + cues.map(cue => '<li><b>' + escapeHtml(this.label(cue)) + '</b> <span>' + escapeHtml(this.timing(cue)) + '</span></li>').join('') + '</ul>' : '';
+    },
+    /** The role of a speaker ('' none), from data-speaker-roles on #deck. */
+    roleOf(name) {
+      const roles = parseJsonOr(deck.getAttribute('data-speaker-roles'), null);
+      return roles && typeof roles === 'object' && hasOwn(roles, name) && typeof roles[name] === 'string' ? roles[name] : '';
+    },
+  };
+
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
     if (talkRoutes.sequence && !isBackupSlide(index)) return talkRoutes.positions.has(index) ? String(talkRoutes.positions.get(index) + 1) : ui('route.leftOutNumber');   // (numbered along the route)
@@ -24245,7 +24326,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const own = behaviourOf(scene).nextCue;   // (a slide that moves by itself: its own cues, one per click, as the presenter view says them)
         if (own) for (let made = 0; made < 20; made++) { const cue = runSafely(slideLabel(scene, 'cue'), () => own(scene, made), null); if (!cue) break; clicks.push(cue); }
         if (!clicks.length) for (let step = 1; step <= stepsOf(scene); step++) clicks.push(stepClickCue(scene, step));
-        return { index, scene, number: slideNumberText(index), title: titleOf(scene), speaker: speakers.of(index), clicks, notes: notesOf(scene), seconds, doneAt: done };
+        return { index, scene, number: slideNumberText(index), title: titleOf(scene), speaker: speakers.of(index), clicks, cues: productionCues.of(scene), notes: notesOf(scene), seconds, doneAt: done };
       });
     },
     /** The printout as an element for .print-pages. options: { start: '09:30' or '', thumbs: bool }. */
@@ -24273,7 +24354,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="cue-none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>';
         const by = start !== null ? this.clockText(start + row.doneAt) : formatMinutesSeconds(row.doneAt);
         line.innerHTML = '<td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') +
-          '<td class="cue-title">' + escapeHtml(row.title) + '</td>' + (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks">' + clicks + '</td>' +
+          '<td class="cue-title">' + escapeHtml(row.title) + '</td>' + (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +   // (the production cues of the slide, round 34B)
           '<td class="cue-notes">' + (row.notes || '<span class="cue-none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
           '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: by })) + '</span></td>';
         if (thumbs) line.querySelector('.cue-thumb-cell').appendChild(this.thumbnail(row.index));
@@ -26486,6 +26567,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     greet(item) {
       sendSnapshot(item.win);
       postToWindow(item.win, 'confidence', this.payload());
+
     },
 
     /** Presenter window: what the confidence monitor shows besides the slide. */
@@ -27174,8 +27256,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.position = clamp(before * this.range, 0, this.range);
       this.paint();
     },
-  };
-/* PRESENTER-ONLY-END */
+  };/* PRESENTER-ONLY-END */
   /* ===========================================================================
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
      Saved in this browser (localStorage). A change in one window reaches the
@@ -31344,6 +31425,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Production cues in the editor (round 34B; `productionCues` in section 10 says what the file means) ----
+     The Slide tab's Production cues field (one cue a line) writes data-cues on the open slide, and its Role field gives the speaker of
+     the slide a role for the broadcast overlay (data-speaker-roles on #deck, JSON name -> role). Each change is one undo step. */
+  const editorCues = {
+    /** The Slide tab's fields: the cues with what is wrong in them, and the role of the speaker in force (none without one). */
+    fieldHtml(scene) {
+      const cues = productionCues.parse(scene.getAttribute('data-cues')), notes = [], steps = stepsOf(scene);
+      cues.forEach((cue, at) => {
+        cue.problems.forEach(problem => notes.push(ui('editor.slideCuesProblem', { line: at + 1, problem: ui(problem.key, { part: problem.part }) })));
+        if (typeof cue.click === 'number' && cue.click > steps) notes.push(ui('editor.slideCuesClick', { line: at + 1, click: cue.click, steps }));
+      });
+      const name = scene.hasAttribute('data-backup') ? '' : editorSpeakers.inForce(scene);
+      return editor.field('editor.slideCues', '<textarea rows="4" spellcheck="false" data-slide-field="cues" placeholder="' + escapeHtml(ui('editor.slideCuesPlaceholder')) + '">' + escapeHtml(scene.getAttribute('data-cues') || '') + '</textarea>', ui('editor.slideCuesNote')) +
+        (notes.length ? '<p class="editor-note is-warning">' + notes.map(escapeHtml).join(' · ') + '</p>' : '') +
+        (name ? editor.field('editor.speakerRole', '<input data-slide-field="speakerRole" maxlength="80" autocomplete="off" value="' + escapeHtml(typeof this.rolesOf()[name] === 'string' ? this.rolesOf()[name] : '') + '" placeholder="' + escapeHtml(ui('editor.speakerRolePlaceholder')) + '">', ui('editor.speakerRoleNote', { name })) : '');
+    },
+    /** The roles written on the editor's file: { name: role }. */
+    rolesOf() {
+      const roles = parseJsonOr(editor.model.getElementById('deck').getAttribute('data-speaker-roles'), null);
+      return roles && typeof roles === 'object' && !Array.isArray(roles) ? roles : {};
+    },
+    /** Gives `scene` the cues in `text` (blank lines and doubled spaces tidied; '' takes them off), as ONE undo step. */
+    assign(scene, text) {
+      const value = String(text || '').split(/\r?\n/).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 40).join('\n').slice(0, 4000);
+      if (value === (scene.getAttribute('data-cues') || '')) { editor.renderPanel(); return; }
+      editor.edit(() => { if (value) scene.setAttribute('data-cues', value); else scene.removeAttribute('data-cues'); }, { node: scene });
+      editor.renderPanel();   // (what is wrong in the lines is noted again)
+    },
+    /** Gives the speaker in force on `scene` the role `text` ('' takes it off), as ONE undo step. */
+    assignRole(scene, text) {
+      const name = editorSpeakers.inForce(scene), role = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (!name || role === (this.rolesOf()[name] || '')) { editor.renderPanel(); return; }
+      editor.edit(() => {
+        const roles = Object.assign({}, this.rolesOf());
+        if (role) roles[name] = role; else delete roles[name];
+        const deckElement = editor.model.getElementById('deck');
+        if (Object.keys(roles).length) deckElement.setAttribute('data-speaker-roles', JSON.stringify(roles)); else deckElement.removeAttribute('data-speaker-roles');
+      });
+    },
+  };
+
   /* ---- Talk versions in the editor (section 10 talkRoutes presents them): the Slide tab's "In versions" ticks and
      All slides › Talk versions… (a window): make, rename and delete versions, tick their slides, drag them into an order
      of their own, and see each one's planned time against its length. Each change is one undo step (data-routes on
@@ -32128,6 +32250,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         routes: deckElement.getAttribute('data-routes'),   // the talk versions (editorRoutes)
         languages: deckElement.getAttribute('data-languages'),   // the languages of the slides (editorLanguages, round 25A)
         rehearsalAudio: deckElement.getAttribute('data-rehearsal-audio'),   // the rehearsal recordings kept in the file (rehearsalAudio, round 33B)
+        speakerRoles: deckElement.getAttribute('data-speaker-roles'),   // the speakers' roles for the broadcast overlay (editorCues, round 34B)
         footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'), optionalChapters: deckElement.getAttribute('data-optional-chapters'),   // (section 7; your guides, section 19)
         animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
         textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
@@ -32149,6 +32272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (typeof snapshot.routes === 'string') deckElement.setAttribute('data-routes', snapshot.routes); else deckElement.removeAttribute('data-routes');   // the talk versions (editorRoutes)
       if (typeof snapshot.languages === 'string') deckElement.setAttribute('data-languages', snapshot.languages); else deckElement.removeAttribute('data-languages');   // the languages of the slides (round 25A)
       if (typeof snapshot.rehearsalAudio === 'string') deckElement.setAttribute('data-rehearsal-audio', snapshot.rehearsalAudio); else deckElement.removeAttribute('data-rehearsal-audio');   // the recordings kept in the file (round 33B)
+      if (typeof snapshot.speakerRoles === 'string') deckElement.setAttribute('data-speaker-roles', snapshot.speakerRoles); else deckElement.removeAttribute('data-speaker-roles');   // the speakers' roles (round 34B)
       [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes], ['data-optional-chapters', snapshot.optionalChapters]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors] = JSON.parse(snapshot.themeState);
@@ -32359,6 +32483,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (withoutEditor && showPack) copy.getElementById('deck').setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
       if (withoutEditor) copy.querySelectorAll('[data-editor-note]').forEach(element => element.removeAttribute('data-editor-note'));
+      if (withoutEditor || review || narrated || withoutNotes || withoutPresenter) { copy.querySelectorAll('[data-cues]').forEach(element => element.removeAttribute('data-cues')); copy.getElementById('deck').removeAttribute('data-speaker-roles'); }   // (the production cues are private like the speaker notes: never in a copy for others, round 34B)
       if (withoutEditor && !review) { copy.querySelectorAll('[data-rid]').forEach(element => element.removeAttribute('data-rid')); copy.getElementById('deck').removeAttribute('data-rid-next'); }   // (the ids that tie a review comment to its element: only a copy for review carries them)
       if (withoutEditor) copy.querySelectorAll('[data-review-ids]').forEach(element => element.removeAttribute('data-review-ids'));   // (the comments imported from reviewers)
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
@@ -33987,6 +34112,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
+        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         editorTools.slideNotesHtml() +   // the notes for the editor on this slide
@@ -34131,6 +34257,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
         else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker (round 27B)
+        else if (field === 'cues') editorCues.assign(scene, value);   // the production cues of the slide (round 34B)
+        else if (field === 'speakerRole') editorCues.assignRole(scene, value);   // the role of the speaker, for the broadcast overlay (round 34B)
         else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends (round 33B)
         else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
         else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
@@ -35584,19 +35712,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
           return text ? (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) : '';
         }).filter(Boolean);
-        return { number: at + 1, title: slideTitle(scene), speaker, clicks, notes, seconds, done };
+        return { number: at + 1, title: slideTitle(scene), speaker, clicks, cues: productionCues.of(scene), notes, seconds, done };
       });
       const withSpeakers = rows.some(row => row.speaker);
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + this.timeText(now)];
       const body = rows.map(row => '<tr><td class="n">' + row.number + '</td><td class="t">' + escapeHtml(row.title) + '</td>' + (withSpeakers ? '<td>' + escapeHtml(row.speaker) + '</td>' : '') +
-        '<td>' + (row.clicks.length ? '<ol>' + row.clicks.map(cue => '<li>' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>') + '</td>' +
+        '<td>' + (row.clicks.length ? '<ol>' + row.clicks.map(cue => '<li>' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>') + productionCues.sheetHtml(row.cues) + '</td>' +
         '<td>' + (row.notes.length ? row.notes.map(text => '<p>' + text + '</p>').join('') : '<span class="none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
         '<td class="time"><b>' + formatMinutesSeconds(row.seconds) + '</b><br>' + escapeHtml(ui('cuesheet.by', { time: formatMinutesSeconds(row.done) })) + '</td></tr>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 20px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader p { margin: 0 0 10px; color: #444; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; text-align: left; }\nth { background: #eee; }\ntr { break-inside: avoid; }\n' +
-        'td.n { width: 2.2em; text-align: right; font-weight: 700; }\ntd.t { font-weight: 700; width: 11em; }\ntd.time { white-space: nowrap; width: 5.5em; }\nol { margin: 0; padding-left: 1.4em; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.none { color: #777; }\n</style>\n</head>\n<body>\n' +
+        'td.n { width: 2.2em; text-align: right; font-weight: 700; }\ntd.t { font-weight: 700; width: 11em; }\ntd.time { white-space: nowrap; width: 5.5em; }\nol { margin: 0; padding-left: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.none { color: #777; }\n</style>\n</head>\n<body>\n' +
         '<header><h1>' + escapeHtml(DEFAULT_TITLE) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n<table>\n<thead><tr><th>#</th><th>' + escapeHtml(ui('cuesheet.slide')) + '</th>' + (withSpeakers ? '<th>' + escapeHtml(ui('cuesheet.speaker')) + '</th>' : '') +
         '<th>' + escapeHtml(ui('cuesheet.clicks')) + '</th><th>' + escapeHtml(ui('cuesheet.notes')) + '</th><th>' + escapeHtml(ui('cuesheet.time')) + '</th></tr></thead>\n<tbody>\n' + body + '\n</tbody>\n</table>\n' +
         (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
@@ -48916,6 +49044,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues (round 34B)
     ['lesson-routes', 'cmd.lessonRoutes', '', () => editorLessonRoutes.open()],   // Slide or File › Preview every route… (round 33B)
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
