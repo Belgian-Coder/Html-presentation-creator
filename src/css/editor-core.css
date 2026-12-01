@@ -231,7 +231,6 @@
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
-.editor-transition-row > .editor-field:first-child { display: none; }
 /* Slide tab: the transition, its speed and ▶ Preview in one row (the pictures of all transitions open on demand) */
 .editor-transition-compact { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .editor-transition-compact > .editor-field { flex: 2 1 140px; min-width: 0; margin: 0; }
