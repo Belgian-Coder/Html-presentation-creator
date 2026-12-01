@@ -2984,6 +2984,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .review-list li small { grid-column: 2; color: var(--color-text-muted); }
 .review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 2px 8px rgb(0 0 0 / .4); }
+/* round 26B: the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
+.review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
+.scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
 @media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
 
@@ -3061,7 +3064,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
 .presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
-.presenter-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.presenter-tools { display: flex; gap: 6px; flex-wrap: wrap; position: relative; }
+/* round 26B: Hold audience is the strongest button; the setup list sits under More */
+.presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; padding-inline: 12px; }
+.presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
+.presenter-tools .presenter-more.is-on::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.presenter-more-panel[hidden] { display: none; }
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .presenter-tools button:hover { border-color: var(--color-accent); }
 .presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -3315,7 +3324,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
-.presenter-hold-note[hidden], .presenter-log[hidden] { display: none; }
+.presenter-hold-note[hidden] { display: block; visibility: hidden; }   /* (round 26B: its line stays reserved, so the next cue never moves) */
+.presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
 .presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
 .presenter-log { flex: 0 0 auto; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label bar" "list list"; align-items: center; }   /* (the label and the buttons share a row, so the list has the room; the list shows at least five rows, the notes give way) */
@@ -7714,6 +7724,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "review.pick": "Pick an element",
+  "review.pickHint": "Tab or the arrow keys move between the parts of the slide. Enter pins the comment to the one in focus. Esc stops.",
+  "review.pickEmpty": "This slide has no part to pin to. The comment is for the whole slide.",
+  "presenter.moreButton": "More",
+  "presenter.moreTooltip": "Setup and checks: Reset, Rehearse, Log, Chapters, Projector, Settings, Exit",
+  "settings.calmHeading": "Calm motion",
+  "settings.calmNote": "Stops the decorative movement that never ends (floating, drifting, glowing, flowing colours). Things still appear one after the other.",
+  "settings.calmOn": "Calm motion (for the whole presentation, in this browser)",
   "editor.narrationTitle": "Narration of this slide",
   "editor.narrationIntro": "Record your voice for this slide. It plays in Play narrated and in a narrated copy. While you record, press Next click (or the Right arrow key) at the moment each click step should appear.",
   "editor.narrationNone": "This slide has no narration yet.",
@@ -19694,6 +19712,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'exitPresenter')) {
       if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
       else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
+      else if (closePresenterMore()) { /* Esc first closes the More list of the presenter toolbar */ }
       else if (presenter.panel) closePresenterView();
       else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
     }
@@ -20546,6 +20565,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function updatePresenterView() { if (hasPresenterView()) presenterView.update(); }
   function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
+  /** Esc closes the presenter toolbar's More list first: true when it was open. */
+  function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
   function applyPresenterTexts() { if (hasPresenterView()) presenterView.applyTexts(); }
   function updateChapterListTitles() { if (hasPresenterView()) presenterView.updateChapterTitles(); }
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
@@ -20896,6 +20917,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notesView.highlightStep(state.step);
     panel.querySelector('.presenter-spotlight').classList.toggle('is-on', pointerTools.spotlight);
     panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
+    presenterMore.markBusy();
     chapterListButtons().forEach((button, buttonIndex) => {
       button.classList.toggle('is-current', buttonIndex === index);
       button.classList.toggle('is-past', talkPosition(buttonIndex) < talkPosition(index) && !isBackupSlide(buttonIndex));   // (along the route when one is chosen)
@@ -20978,24 +21000,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         // round 26B: what the talk needs stays in view (Pause, Hold audience, Spotlight, Zoom, Find); setup and checks are behind More
         '<div class="presenter-tools">' +
           '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
-          '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
-          '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
           '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen (round 23A)
-          (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
-          '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
-                    '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
+          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
           '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip"></button>' +
-          '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
           '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
-          (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
-          '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
-          '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
+          '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
+          '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
+            '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
+            '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
+            (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
+            '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
+            '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
+            (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
+            '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
+            '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
+          '</div>' +
         '</div>' +
         '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" hidden data-ui="hold.note"></span></div>' +   // (round 23A)
-        '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
-          '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
-          '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
             '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
@@ -21005,11 +21027,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '</div>' +
           '<div class="presenter-preview still-slide"></div>' +
         '</div>' +
+        '<div class="presenter-checks" aria-live="polite"></div>' +   // (the audience status and the other checks sit under the next cue, round 26B)
+        '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
+          '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
+          '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
         '<div class="presenter-label presenter-notes-label"><span data-ui="presenter.notesLabel"></span>' +
           '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
           '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button></div>' +
         '<div class="presenter-notes"></div>' +
-        '<div class="presenter-checks" aria-live="polite"></div>' +
       '</aside>' +
       // right edge: Chapters (upper half) and Keys (lower half); left edge: Slides and Texts
       '<nav class="presenter-drawer chapters-drawer" data-ui-aria-label="chapters.title">' +
@@ -21090,6 +21115,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notesView.applySize();
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
+    presenterMore.setUp(panel);
     if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
     checkRow.setUp(panel);
@@ -21207,8 +21233,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
+  /* ---- The More list of the presenter toolbar (round 26B) ----
+     Pause, Hold audience, Spotlight, Zoom and Find stay in view; Reset, Rehearse, Narrated, Log, Chapters, Projector, Settings and
+     Exit are in a list under one More button (a click on an item, a click elsewhere or Esc closes it). */
+  const presenterMore = {
+    list() { return presenter.panel ? presenter.panel.querySelector('.presenter-more-panel') : null; },
+    isOpen() { const list = this.list(); return !!list && !list.hidden; },
+    /** Opens or closes the list (and says so on the button). */
+    set(open) {
+      const list = this.list();
+      if (!list) return;
+      list.hidden = !open;
+      presenter.panel.querySelector('.presenter-more').setAttribute('aria-expanded', open ? 'true' : 'false');
+    },
+    /** Closes the list; true when it was open. */
+    close() {
+      if (!this.isOpen()) return false;
+      this.set(false);
+      return true;
+    },
+    /** The More button shows a dot while something in the list is switched on (a rehearsal recorded, the log open). */
+    markBusy() {
+      const panel = presenter.panel;
+      if (!panel) return;
+      panel.querySelector('.presenter-more').classList.toggle('is-on', !!panel.querySelector('.presenter-more-panel .is-on, .presenter-more-panel [aria-expanded="true"]'));
+    },
+    /** Wires the button, the items and the click elsewhere (once per presenter view). */
+    setUp(panel) {
+      panel.querySelector('.presenter-more').addEventListener('click', event => {
+        focusReturn.note(event.currentTarget);
+        this.set(!this.isOpen());
+      });
+      this.list().addEventListener('click', () => this.set(false));   // (after the item's own action)
+      document.addEventListener('pointerdown', event => { if (this.isOpen() && !event.target.closest('.presenter-tools')) this.set(false); });
+    },
+  };
+
   const presenterView = {
     update: renderPresenterView,
+    closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
     open: showPresenterView,
     close: hidePresenterView,
     applyTexts: translatePresenterView,
@@ -46946,7 +47009,54 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.refresh();
       deck.focus();
     },
-    slideChanged() { this.placing = null; this.refresh(); },
+    slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
+    /* ---- Keyboard placement (round 26B): an element picker. The elements of the slide that a place can name become tab stops;
+       Tab (or the arrow keys) moves between them, Enter pins the comment to the one in focus, Esc stops. ---- */
+    picking: null,       // while picking: [[element, its tabindex before]]
+    /** The elements of this slide a place can name, as the slide shows them now: the innermost ones with words, and pictures. */
+    pickable(scene) {
+      return Array.from(scene.querySelectorAll('*')).filter(element => {
+        if (element.closest('[data-fx-runtime], .review-pins, aside, script, style, template, svg') || !this.textOf(element)) return false;
+        if (Array.from(element.children).some(child => !child.closest('svg') && this.textOf(child))) return false;
+        const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+        return rect.width >= 2 && rect.height >= 2 && style.visibility !== 'hidden' && Number(style.opacity) > 0;
+      });
+    },
+    startPicking() {
+      const scene = currentScene(), list = scene ? this.pickable(scene) : [];
+      if (!list.length) { showToast(ui('review.pickEmpty')); return; }
+      this.stopPicking();
+      this.picking = list.map(element => [element, element.getAttribute('tabindex')]);
+      list.forEach(element => { element.setAttribute('tabindex', '0'); element.setAttribute('data-review-pick', ''); });
+      showToast(ui('review.pickHint'));
+      list[0].focus();
+    },
+    stopPicking() {
+      if (!this.picking) return;
+      this.picking.forEach(([element, before]) => { element.removeAttribute('data-review-pick'); if (before === null) element.removeAttribute('tabindex'); else element.setAttribute('tabindex', before); });
+      this.picking = null;
+    },
+    /** Keys while picking (the stage, capture): arrows and Tab move, Enter pins, Esc stops; nothing turns the slide. */
+    onPickKey(event) {
+      if (!this.picking || !event.target.closest || !event.target.closest('[data-review-pick]')) return;
+      const list = this.picking.map(entry => entry[0]), at = list.indexOf(event.target.closest('[data-review-pick]'));
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.stopPicking(); const open = this.bar.querySelector('.review-open'); if (open) open.focus(); }
+      else if (event.key === 'Enter' && at >= 0) { event.preventDefault(); event.stopPropagation(); this.pinElement(list[at]); }
+      else if (step && at >= 0) { event.preventDefault(); event.stopPropagation(); list[(at + step + list.length) % list.length].focus(); }
+      else if (event.key !== 'Tab') event.stopPropagation();   // (any other key: the slide does not turn while a place is chosen)
+    },
+    /** Pins the comment to the middle of an element (the same place as a click on it). */
+    pinElement(element) {
+      const box = stage.getBoundingClientRect(), rect = element.getBoundingClientRect(), scene = currentScene();
+      if (!scene || !box.width || !box.height) return;
+      const percent = (value, size) => Math.min(100, Math.max(0, Math.round(value / size * 1000) / 10));
+      this.placing = { x: percent(rect.left + rect.width / 2 - box.left, box.width), y: percent(rect.top + rect.height / 2 - box.top, box.height), target: this.describe(scene, element) };
+      this.stopPicking();
+      this.refresh();
+      const field = this.panel.querySelector('textarea');
+      if (field) field.focus();
+    },
     /** A click on the slide while the window is open: the spot (percent of the slide) and the element there. */
     onStagePointer(event) {
       if (!this.isOpen() || !this.reviewer || event.target.closest('.review-pin')) return;
@@ -46972,6 +47082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (button.classList.contains('review-name-ok')) this.setName(this.panel.querySelector('.review-name-field').value);
       else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
       else if (button.classList.contains('review-add')) this.add();
+      else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);
     },
     setName(value) {
@@ -47024,7 +47135,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' +
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? 'review.pinSet' : 'review.pinHint')) + '</p>' +
-        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button></div>' :
+        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui('review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' :
         '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
         '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
