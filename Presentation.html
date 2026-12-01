@@ -3261,6 +3261,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
 .lesson-progress-fill { height: 100%; width: 0; background: var(--color-accent); transition: width var(--duration-medium, .3s) ease; }
 .lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
+.lesson-progress.is-extra .lesson-progress-text { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .lesson-progress button, .narrated-transcript-button { font: inherit; font-size: .85rem; min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }
 .lesson-progress button:hover, .narrated-transcript-button:hover { border-color: var(--color-accent); }
 .lesson-progress button:focus-visible, .narrated-transcript-button:focus-visible, .lesson-continue:focus-visible, .narrated-transcript button:focus-visible, .narrated-transcript input:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
@@ -4475,6 +4476,18 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-template-grid .version-compare-row button, .editor-template-grid .version-compare-bar button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
 .editor-template-grid .rehearsal-always input, .version-compare-bar input { width: auto; margin: 0; accent-color: var(--color-accent); }
+/* ==== Preview every route (js 17 editorLessonRoutes, round 33B) ==== */
+.editor-template-grid > .lesson-routes { grid-column: 1 / -1; display: grid; gap: 8px; }
+.lesson-routes p { margin: 0; }
+.lesson-routes ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.lesson-route { all: unset; box-sizing: border-box; display: grid; gap: 3px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); cursor: pointer; }
+.lesson-route:hover { border-color: var(--color-accent); }
+.lesson-route:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.lesson-route-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-weight: 600; }
+.lesson-route-head small { font: .78rem var(--font-mono); color: var(--color-text-muted); font-weight: 400; }
+.lesson-route-answers { font-size: .85rem; color: var(--color-accent-text, var(--color-accent)); }
+.lesson-route-slides { font-size: .82rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.lesson-route-slides b { color: var(--color-text); font-weight: 600; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
@@ -8380,6 +8393,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "lesson.extraHelp": "Extra help",
+  "lesson.routePreview": "Playing one route of the lesson: {count} slides.",
+  "transcript.extraSlide": "Extra help: {title}",
+  "editor.lessonBranch": "After this answer, show",
+  "editor.lessonBranchNone": "— (carry on with the lesson)",
+  "editor.lessonBranchNote": "Pick a short slide of extra help for a learner who chooses this answer. It shows after Continue, then the lesson goes on after the quiz. Make it a backup slide or tick Skip, so it is not in the normal run.",
+  "editor.lessonBranchBackup": "{title} (backup)",
+  "editor.lessonBranchSkipped": "{title} (skipped)",
+  "editor.lessonBranchHistory": "Extra help after an answer",
+  "editor.lessonRejoin": "When this extra-help slide is done",
+  "editor.lessonRejoinNone": "Go on to the next extra-help slide",
+  "editor.lessonRejoinAfter": "Back to the lesson, after the quiz",
+  "editor.lessonRejoinAt": "Back to the lesson at: {title}",
+  "editor.lessonRejoinNote": "Extra help can be one slide or a few in a row. The last one says where the lesson goes on. A single slide with no choice here goes back after the quiz by itself.",
+  "editor.lessonRejoinHistory": "Where extra help ends",
+  "cmd.lessonRoutes": "Preview every route…",
+  "editor.routesTitle": "Every route through the lesson",
+  "editor.routesIntro": "A route is one path a learner can take, depending on their answers. Press a route to play it in a new tab.",
+  "editor.routesNoBranch": "No answer sends a learner to extra help yet, so the lesson has one route. To add a branch, select an answer of a quiz and pick a slide under “After this answer, show” in the Element tab.",
+  "editor.routesRoute": "Route {number}",
+  "editor.routesSlides": "{count} slides",
+  "editor.routesAnswers": "{quiz}: {answers}",
+  "editor.routesStraight": "Every quiz answer carries on with the lesson.",
+  "editor.routesTimeNote": "Times add up each slide's narration length (else its planned time, else 5 seconds) with a short gap between slides.",
+  "editor.routesMore": "{count} more routes are not listed.",
+  "editor.routesPlay": "Play this route",
+  "editor.routesOpened": "The route plays in a new tab. Press Start there.",
+  "editor.routesNoSlides": "This presentation has no slides.",
   "prompter.button": "Teleprompter…",
   "prompter.tooltip": "Open a window with only what you say now, in very large type. It follows your slide and click.",
   "prompter.windowTitle": "Teleprompter",
@@ -20778,7 +20819,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (held === true) return;
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
-    const next = nextSlideIndex(index);   // (-1: the end; skipped slides passed over)
+    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help and Preview every route decide here: round 33B)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
@@ -20792,7 +20833,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
       const index = state.currentIndex;
-      const previous = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
+      const plainPrevious = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
+      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson, Preview every route: round 33B)
       if (previous >= 0) goToSlide(previous, true);
     }
     rehearsals.follow();
@@ -27701,7 +27743,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mixSentAt: 0,         // when the audience window was last told to keep its clips quiet (performance.now()); 0: it is not
 
     /** True when some slide has a narration. */
-    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
+    hasAny() { return narratedLesson.preview !== null || scenes.some(scene => scene.hasAttribute('data-narration')); },   // (a route preview plays slides without a narration too)
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -27719,7 +27761,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
-      showToast(ui('narrated.playing'));
+      showToast(narratedLesson.preview ? ui('lesson.routePreview', { count: narratedLesson.preview.names.length }) : ui('narrated.playing'));
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -27966,8 +28008,116 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
     setUp() {
+      narratedLesson.readPreview();   // (#slide?narrated=1&lessonroute=a,b,c: the editor's Preview every route, round 33B)
       const asked = deck.hasAttribute('data-narrated') || /[?&]narrated\b/.test(location.hash + location.search);
       if (asked && !sync.isAudience && this.hasAny()) this.showStart();
+    },
+  };
+
+  /* ---- Branching lessons (round 33B): extra help after a quiz answer ----
+     An answer of a quiz may carry data-branch="slide-name": in a narrated copy, after the viewer's answer and Continue, the lesson
+     shows that slide (the extra help) and then goes on after the quiz. Extra help is one slide, or a few in a row: the slide
+     with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
+     are backup or Skip slides, so the normal run never meets them. A slide with no data-rejoin is a piece of extra help by itself
+     and the lesson goes on after the quiz. The editor's Preview every route lists every path by answer (routes). These are
+     plain functions on any list of slides, the page's or the editor's. */
+  const lessonPaths = {
+    MAX_RUN: 12,           // most slides in one piece of extra help
+    MAX_ROUTES: 40,        // most routes listed
+    GAP_SECONDS: .4,       // the quiet moment between two slides (as narratedPlay.GAP_MS)
+    DEFAULT_SECONDS: 5,    // a slide with no narration and no planned time (as narratedPlay.DEFAULT_SECONDS)
+
+    nameOf(scene) { return scene.getAttribute('data-name') || ''; },
+    titleOf(scene) { return scene.getAttribute('data-title') || this.nameOf(scene); },
+    /** The slides in the order the page plays them (the talk's slides, then the backup slides): { list, mainCount }. */
+    ordered(slides) {
+      const main = slides.filter(scene => !scene.hasAttribute('data-backup'));
+      return { list: main.concat(slides.filter(scene => scene.hasAttribute('data-backup'))), mainCount: main.length };
+    },
+    /** The place in `list` of the slide an answer sends to (its data-branch), or -1. */
+    targetOf(card, list) {
+      const name = (card.getAttribute('data-branch') || '').trim();
+      return name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
+    },
+    /** The places some answer of a quiz sends to. */
+    targetsIn(list) {
+      const targets = new Set();
+      list.forEach((scene, index) => {
+        const quiz = narratedLesson.quizOf(scene);
+        if (quiz) quiz.cards.forEach(card => { const at = this.targetOf(card, list); if (at >= 0 && at !== index) targets.add(at); });
+      });
+      return targets;
+    },
+    /** The slides of the extra help that starts at `start`: it ends at the first slide with data-rejoin (the ones between are backup or Skip slides
+        that no other answer sends to); without one it is the slide alone. */
+    runOf(list, start, targets) {
+      if (list[start].hasAttribute('data-rejoin')) return [start];
+      for (let at = start + 1; at < list.length && at - start < this.MAX_RUN; at++) {
+        const scene = list[at];
+        if (targets.has(at) || (!scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup'))) break;
+        if (scene.hasAttribute('data-rejoin')) return Array.from({ length: at - start + 1 }, (item, step) => start + step);
+      }
+      return [start];
+    },
+    /** What the lesson's branches are: { targets, remedial (every place that belongs to extra help), owner (place -> the quiz that sends there) }. */
+    infoOf(list) {
+      const targets = this.targetsIn(list), remedial = new Set(), owner = new Map();
+      list.forEach((scene, index) => {
+        const quiz = narratedLesson.quizOf(scene);
+        if (!quiz) return;
+        quiz.cards.forEach(card => {
+          const at = this.targetOf(card, list);
+          if (at >= 0 && at !== index) this.runOf(list, at, targets).forEach(member => { remedial.add(member); if (!owner.has(member)) owner.set(member, index); });
+        });
+      });
+      return { targets, remedial, owner };
+    },
+    /** Where the lesson goes on after extra help `run`: the data-rejoin of its last slide, else `fallback` (the place after the quiz). */
+    rejoinOf(list, run, fallback) {
+      const name = (list[run[run.length - 1]].getAttribute('data-rejoin') || '').trim();
+      const at = name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
+      return at >= 0 ? at : fallback;
+    },
+    /** How long a slide plays: its narration, else its planned time, else 5 seconds (as Play narrated does). */
+    secondsOf(scene) {
+      const length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
+      return scene.hasAttribute('data-narration') && length > 0 ? length : parseInt(scene.getAttribute('data-estimate'), 10) || this.DEFAULT_SECONDS;
+    },
+    /** Every route through the lesson: { routes: [{ names, picks: [{ quiz, cards, target }], seconds }], dropped }. A quiz where an answer sends
+        to extra help forks the route (answers that lead to the same place are one fork); every other quiz passes. */
+    routes(list, mainCount) {
+      const targets = this.targetsIn(list), found = [];
+      let dropped = 0;
+      const nextMain = from => { for (let at = from + 1; at < mainCount; at++) if (!list[at].hasAttribute('data-skip')) return at; return -1; };
+      const add = (names, seconds, scene) => ({ names: names.concat(this.nameOf(scene)), seconds: seconds + this.secondsOf(scene) + (names.length ? this.GAP_SECONDS : 0) });
+      const walk = (start, startNames, picks, startSeconds) => {
+        let names = startNames, seconds = startSeconds, index = start;
+        while (index >= 0 && !names.includes(this.nameOf(list[index]))) {
+          ({ names, seconds } = add(names, seconds, list[index]));
+          const quiz = narratedLesson.quizOf(list[index]), groups = [];
+          if (quiz) quiz.cards.forEach((card, at) => {
+            const target = this.targetOf(card, list), same = groups.find(group => group.target === target);
+            if (same) same.cards.push(at); else groups.push({ target, cards: [at] });
+          });
+          if (groups.some(group => group.target >= 0)) {
+            groups.forEach(group => {
+              if (found.length >= this.MAX_ROUTES) { dropped++; return; }
+              const picked = picks.concat({ quiz: index, cards: group.cards, target: group.target });
+              if (group.target < 0) { walk(nextMain(index), names, picked, seconds); return; }
+              const run = this.runOf(list, group.target, targets);
+              let more = { names, seconds };
+              run.forEach(member => { more = add(more.names, more.seconds, list[member]); });
+              walk(this.rejoinOf(list, run, nextMain(index)), more.names, picked, more.seconds);
+            });
+            return;
+          }
+          index = nextMain(index);
+        }
+        if (found.length < this.MAX_ROUTES) found.push({ names, picks, seconds }); else dropped++;
+      };
+      const first = nextMain(-1);
+      walk(first >= 0 ? first : (mainCount > 0 ? 0 : -1), [], [], 0);
+      return { routes: found, dropped };
     },
   };
 
@@ -27992,12 +28142,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     barFill: null,
     startOverButton: null,
     startOverTimer: 0,
+    info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf; round 33B)
+    branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
+    preview: null,         // the editor's Preview every route, in its tab: { names } (this route only)
+    total: 0,              // the slides the bar counts: the talk's own, without extra help
 
     /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
     setUp() {
       if (!deck.hasAttribute('data-narrated') || sync.isAudience || !narratedPlay.hasAny()) return;
       this.on = true;
-      scenes.forEach((scene, index) => { if (index < mainSlideCount) this.mainNames.add(scene.dataset.name); });
+      this.info = lessonPaths.infoOf(scenes);
+      scenes.forEach((scene, index) => { if (index < mainSlideCount && !this.info.remedial.has(index)) this.mainNames.add(scene.dataset.name); });   // (extra help is not part of the progress)
+      this.total = this.mainNames.size;
       this.load();
       deck.classList.add('is-lesson');
       scenes.forEach(scene => {
@@ -28099,10 +28255,69 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return true;
     },
 
+    /** The way into extra help from the quiz at `index`, when its saved answer has one: { quiz, run } or null. */
+    branchFrom(index) {
+      const scene = scenes[index], quiz = this.quizOf(scene), answer = this.answerFor(scene);
+      if (!quiz || !answer || !this.info) return null;
+      const start = lessonPaths.targetOf(quiz.cards[answer.choice], scenes);
+      return start < 0 || start === index ? null : { quiz: index, run: lessonPaths.runOf(scenes, start, this.info.targets) };
+    },
+    /** The extra help the slide at `index` is part of: the one being taken, else one that a saved answer leads to; null for any other slide. */
+    branchAt(index) {
+      if (!this.info || !this.info.remedial.has(index)) return null;
+      if (this.branch && this.branch.run.includes(index)) return this.branch;
+      for (let at = 0; at < scenes.length; at++) {
+        const found = this.branchFrom(at);
+        if (found && found.run.includes(index)) { this.branch = found; return found; }
+      }
+      return null;
+    },
+    /** The place the lesson goes on at after extra help `branch`. */
+    rejoinOf(branch) { return lessonPaths.rejoinOf(scenes, branch.run, nextSlideIndex(branch.quiz)); },
+    /** Next, from goNext: where it goes after the slide at `index` (`plain` is where it would go without branches; -1 is the end). An answered quiz
+        goes into the extra help its answer names, extra help goes on through its slides and then back to the lesson; a route preview follows its route. */
+    routeNext(index, plain) {
+      if (this.preview) return this.previewMove(index, 1, plain);
+      if (!this.on || !this.info) return plain;
+      const inside = this.branchAt(index);
+      if (inside) { const at = inside.run.indexOf(index); return at < inside.run.length - 1 ? inside.run[at + 1] : this.rejoinOf(inside); }
+      const into = this.branchFrom(index);
+      if (into) { this.branch = into; return into.run[0]; }
+      return plain;
+    },
+    /** Back, from goBack: the slide before `index` (`plain` without branches). Extra help goes back through its slides to its quiz; the slide the lesson went on at goes back into it. */
+    routePrevious(index, plain) {
+      if (this.preview) return this.previewMove(index, -1, plain);
+      if (!this.on || !this.info) return plain;
+      const inside = this.branchAt(index);
+      if (inside) { const at = inside.run.indexOf(index); return at > 0 ? inside.run[at - 1] : inside.quiz; }
+      if (this.branch && index === this.rejoinOf(this.branch)) return this.branch.run[this.branch.run.length - 1];
+      return plain;
+    },
+    /** In a route preview: the slide `step` places along the route from slide `index` (-1: the route's end), `plain` for a slide that is not on it. */
+    previewMove(index, step, plain) {
+      const names = this.preview.names, at = names.indexOf(scenes[index].dataset.name);
+      if (at < 0) return plain;
+      return scenes.findIndex(scene => scene.dataset.name === names[at + step]);
+    },
+    /** The editor's Preview every route opens a tab at #slide?narrated=1&lessonroute=a,b,c: that route is the whole talk there. */
+    readPreview() {
+      const found = /[?&]lessonroute=([^&]*)/.exec(location.hash + location.search);
+      if (!found || sync.isAudience) return;
+      let text = found[1];
+      try { text = decodeURIComponent(text); } catch (e) { /* the text as it is */ }
+      const names = text.split(',').filter(name => scenes.some(scene => scene.dataset.name === name));
+      if (names.length) this.preview = { names };
+    },
+
     /** A slide came on (goToSlide): its quiz gets its marks (or the prompt), the slide is written down, the transcript follows. */
     onSlide() {
       if (!this.on) return;
       this.hideBox();
+      if (this.branch) {   // (left the extra help and the places around it: it is over)
+        const around = this.branch.run.concat(this.branch.quiz, this.rejoinOf(this.branch));
+        if (!around.includes(state.currentIndex)) this.branch = null;
+      }
       this.nextAt = 0;
       this.nextScene = null;
       this.toastedScene = null;
@@ -28122,7 +28337,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.showPrompt();
         }
       }
-      if (this.tracking) this.record(scene);
+      if (this.tracking) this.record(scene); else this.updateBar();
       narratedTranscript.onSlide();
     },
     /** After the Start click (or Esc on the Start screen): from here the slides seen are written down. */
@@ -28133,17 +28348,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The slide is seen and the one left last. */
     record(scene) {
       const name = scene.dataset.name;
-      if (!this.progress.seen.includes(name)) this.progress.seen.push(name);
+      const fresh = !this.progress.seen.includes(name);
+      if (fresh) this.progress.seen.push(name);
       this.progress.at = name;
       this.save();
       this.updateBar();
+      if (fresh && this.info && this.info.remedial.has(state.currentIndex) && narratedTranscript.opened) narratedTranscript.render();   // (the extra help just seen joins the transcript)
     },
     /** Where a viewer left off, for the Start screen: { index, slide, total } or null (nothing saved, or only the first slide). */
     resumePoint() {
       if (!this.on) return null;
       const index = scenes.findIndex(scene => scene.dataset.name === this.progress.at);
       if (index < 0 || (index <= firstSlideOfTalk() && !Object.keys(this.progress.answers).length)) return null;
-      return { index, slide: index + 1, total: mainSlideCount };
+      const owner = this.branchAt(index);   // (left in extra help: it is said as the slide of its quiz)
+      return { index, slide: (owner ? owner.quiz : index) + 1, total: this.total };
     },
     /** Continue where you left off: that slide (its answers are back). */
     resume(point) { if (point && point.index !== state.currentIndex) goToSlide(point.index); else this.onSlide(); },
@@ -28152,6 +28370,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const wasPlaying = narratedPlay.on;
       if (wasPlaying) narratedPlay.stop();
       this.progress = { seen: [], answers: {}, skipped: {}, at: '' };
+      this.branch = null;
       this.save();
       scenes.forEach(scene => { const quiz = this.quizOf(scene); if (quiz) this.clearCards(quiz); });
       this.hideBox();
@@ -28297,9 +28516,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The bar: slides seen of the slides of the talk. */
     updateBar() {
       if (!this.bar) return;
-      const seen = this.progress.seen.filter(name => this.mainNames.has(name)).length, total = Math.max(1, mainSlideCount);
+      const seen = this.progress.seen.filter(name => this.mainNames.has(name)).length, total = Math.max(1, this.total);
+      const extra = !!this.info && this.info.remedial.has(state.currentIndex);   // (on a slide of extra help: it says so)
+      this.bar.classList.toggle('is-extra', extra);
       this.barFill.style.width = Math.round(100 * Math.min(seen, total) / total) + '%';
-      this.barText.textContent = ui('lesson.progress', { seen, total });
+      this.barText.textContent = (extra ? ui('lesson.extraHelp') + ' · ' : '') + ui('lesson.progress', { seen, total });
       this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', String(Math.round(100 * Math.min(seen, total) / total)));
       this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuetext', this.barText.textContent);
     },
@@ -28384,11 +28605,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Every slide of the talk that has words: its caption lines, else its notes. */
     build() {
       const entries = [];
+      const info = narratedLesson.info;
       scenes.forEach((scene, index) => {
-        if (index >= mainSlideCount) return;
+        const extra = !!info && info.remedial.has(index);   // (extra help: listed after its quiz, once the viewer has seen it)
+        if (index >= mainSlideCount && !extra) return;
         const lines = this.linesOf(scene);
-        if (lines.length) entries.push({ scene, index, title: titleOf(scene), lines });
+        if (lines.length) entries.push({ scene, index, title: titleOf(scene), lines, extra, order: extra ? info.owner.get(index) + .5 + index / 10000 : index });
       });
+      if (info && info.remedial.size) entries.sort((first, second) => first.order - second.order);
       return entries;
     },
     /** The lines of one slide as [{ start (seconds, or null), text, step (the click step showing at that time) }]. */
@@ -28417,12 +28641,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.entries.forEach(entry => {
         const lines = entry.lines.filter(line => !query || line.text.toLowerCase().includes(query));
         entry.lines.forEach(line => { line.button = null; });
-        if (!lines.length) return;
+        if (!lines.length || (entry.extra && !narratedLesson.progress.seen.includes(entry.scene.dataset.name))) return;   // (extra help the viewer has not met is not in their transcript)
         const item = document.createElement('li');
         item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
-        heading.textContent = ui('transcript.slide', { number: entry.index + 1, title: entry.title });
+        heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
         const sub = document.createElement('ul');
         lines.forEach(line => {
           const row = document.createElement('li');
@@ -30653,7 +30877,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A slide got another name: agenda buttons that point to it (data-goto, data-until) follow. */
     renameLinks(oldName, name) {
       if (!oldName || oldName === name) return;
-      ['data-goto', 'data-until'].forEach(attribute => this.model.querySelectorAll('[' + attribute + '="' + CSS.escape(oldName) + '"]').forEach(link => {
+      ['data-goto', 'data-until', 'data-branch', 'data-rejoin'].forEach(attribute => this.model.querySelectorAll('[' + attribute + '="' + CSS.escape(oldName) + '"]').forEach(link => {
         link.setAttribute(attribute, name);   // agenda buttons keep pointing to this slide
         this.changedNodes.add(link.closest('section.scene') || link);
       }));
@@ -32406,6 +32630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
+        editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         editorTools.slideNotesHtml() +   // the notes for the editor on this slide
         editorTools.slideSectionHtml(scene) +
@@ -32549,6 +32774,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
         else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker (round 27B)
+        else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends (round 33B)
         else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
         else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
         else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
@@ -36277,7 +36503,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + escapeHtml(ui('editor.narrationIntro')) + '</p>' +
         '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('record', 'editor.narrationRecord', ' class="is-primary"') + button('next-click', 'editor.narrationNextClick') + button('play', 'editor.narrationPlay') +
-        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + '</div>' +
+        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + button('routes', 'cmd.lessonRoutes') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationCaptions')) + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationMedia')) + '</h4><p class="narr-media-note"></p>' +
@@ -36329,6 +36555,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'import') this.importFile();
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
+      else if (what === 'routes' && this.state !== 'recording') editorLessonRoutes.open();   // (Preview every route, round 33B)
     },
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
@@ -36587,6 +36814,106 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + '#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1', '_blank');
       showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    },
+  };
+
+  /* ---- Branching lessons in the editor (round 33B) ----
+     An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
+     the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Preview every route (editorLessonRoutes) lists
+     every path through the lesson, by answer, with the slides and the time, and plays one in a new tab. Each choice is one undo step. */
+  const editorLesson = {
+    /** The options of "After this answer, show": every other slide (backup and skipped ones say so), the answer's own choice selected. */
+    branchOptionsHtml(answer) {
+      const current = answer.getAttribute('data-branch') || '', home = answer.closest('section.scene');
+      const option = (value, label) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      const slides = editor.modelScenes().filter(scene => scene !== home);
+      const lines = slides.map(scene => {
+        const title = lessonPaths.titleOf(scene);
+        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : title);
+      });
+      if (current && !slides.some(scene => lessonPaths.nameOf(scene) === current)) lines.push(option(current, current));   // (a slide that is gone stays visible, to be changed)
+      return option('', ui('editor.lessonBranchNone')) + lines.join('');
+    },
+    /** The Slide tab's "When this extra-help slide is done": only on a backup or skipped slide, on one with the mark, or on one an answer sends to. */
+    slideFieldHtml(scene) {
+      const name = lessonPaths.nameOf(scene), slides = editor.modelScenes();
+      const sent = slides.some(other => Array.from(other.querySelectorAll('.quiz-answers > [data-branch]')).some(card => card.getAttribute('data-branch') === name));
+      if (!(sent || scene.hasAttribute('data-rejoin') || scene.hasAttribute('data-backup') || scene.hasAttribute('data-skip'))) return '';
+      const current = scene.hasAttribute('data-rejoin') ? scene.getAttribute('data-rejoin') : '-';   // ('-': no mark; '': back after the quiz; else a slide's name)
+      const option = (value, label) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      const choices = option('-', ui('editor.lessonRejoinNone')) + option('', ui('editor.lessonRejoinAfter')) +
+        slides.filter(other => other !== scene).map(other => option(lessonPaths.nameOf(other), ui('editor.lessonRejoinAt', { title: lessonPaths.titleOf(other) }))).join('');
+      return editor.field('editor.lessonRejoin', '<select data-slide-field="rejoin">' + choices + '</select>', ui('editor.lessonRejoinNote'));
+    },
+    /** Writes the Slide tab's choice: '-' removes the mark, '' goes back after the quiz, a name goes on at that slide. */
+    assignRejoin(scene, value) {
+      editor.nextLabel = ui('editor.lessonRejoinHistory');
+      try { editor.edit(() => { if (value === '-') scene.removeAttribute('data-rejoin'); else scene.setAttribute('data-rejoin', value); }, { node: scene }); } finally { editor.nextLabel = null; }
+    },
+  };
+
+  /* ---- Preview every route (round 33B): the window of every path through a branching lesson ---- */
+  const editorLessonRoutes = {
+    routes: [],   // the routes of the open window
+
+    /** Slide › Preview every route…: the window with every route, by answer, with its slides and its time. */
+    open() {
+      editorCanvas.finishTyping();
+      const slides = editor.modelScenes();
+      if (!slides.length) { showToast(ui('editor.routesNoSlides')); return; }
+      const { list, mainCount } = lessonPaths.ordered(slides);
+      const { routes, dropped } = lessonPaths.routes(list, mainCount);
+      const titles = new Map(list.map(scene => [lessonPaths.nameOf(scene), lessonPaths.titleOf(scene)]));
+      const extra = new Set(Array.from(lessonPaths.infoOf(list).remedial, at => lessonPaths.nameOf(list[at])));
+      this.routes = routes;
+      const dialog = editor.openDialog(ui('editor.routesTitle'), { done: true });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = 'lesson-routes';
+      grid.appendChild(box);
+      const add = (parent, tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; parent.appendChild(node); return node; };
+      add(box, 'p', 'editor-note', ui('editor.routesIntro'));
+      if (routes.length === 1 && !routes[0].picks.length) add(box, 'p', 'editor-note is-tip', ui('editor.routesNoBranch'));
+      const short = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
+      const list2 = add(box, 'ol');
+      routes.forEach((route, at) => {
+        const button = add(add(list2, 'li'), 'button', 'lesson-route');
+        button.type = 'button';
+        button.dataset.route = String(at);
+        button.title = ui('editor.routesPlay');
+        const head = add(button, 'span', 'lesson-route-head');
+        add(head, 'b', '', ui('editor.routesRoute', { number: at + 1 }));
+        add(head, 'small', '', formatMinutesSeconds(route.seconds) + ' · ' + ui('editor.routesSlides', { count: route.names.length }));
+        if (route.picks.length) {
+          const answers = route.picks.map(pick => {
+            const quiz = narratedLesson.quizOf(list[pick.quiz]);
+            return ui('editor.routesAnswers', { quiz: titles.get(lessonPaths.nameOf(list[pick.quiz])), answers: pick.cards.map(index => short(narratedLesson.answerText(quiz.cards[index]))).join(' / ') });
+          });
+          add(button, 'span', 'lesson-route-answers', answers.join(' · '));
+        }
+        const chain = add(button, 'span', 'lesson-route-slides');
+        route.names.forEach((name, index) => {
+          if (index) chain.appendChild(document.createTextNode(' → '));
+          const label = titles.get(name) || name;
+          if (extra.has(name)) add(chain, 'b', '', label); else chain.appendChild(document.createTextNode(label));
+        });
+      });
+      if (dropped) add(box, 'p', 'editor-note', ui('editor.routesMore', { count: dropped }));
+      add(box, 'p', 'editor-note', ui('editor.routesTimeNote'));
+      box.addEventListener('click', event => {
+        const target = event.target.closest('[data-route]');
+        if (target) this.play(this.routes[Number(target.dataset.route)]);
+      });
+    },
+    /** Plays one route: the work as it is now in a new tab, whose slides follow the route (the tab asks for a Start click first). */
+    play(route) {
+      if (!route) return;
+      editorCanvas.finishTyping();
+      const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
+      const opened = window.open(url + '#' + route.names[0] + '?narrated=1&lessonroute=' + route.names.join(','), '_blank');
+      showToast(ui(opened ? 'editor.routesOpened' : 'toast.popupBlockedTab'));
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
   };
@@ -38336,6 +38663,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it (round 28B)
       if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionLesson"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback"' + disabled + ' placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
+      if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch"' + disabled + '>' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer: round 33B)
       html += editorEffects.sectionHtml(element, disabled);   // an effect's own fields (Effect section)
       html += editorTables.sectionHtml(element, disabled) + editorBlocks.sectionHtml(element, disabled);   // Data table and Reusable block (round 19B)
       const table = element.closest('table.data-table');   // a table (or a cell of it): rows and columns
@@ -38572,6 +38900,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const answer = element.closest('.quiz-answers > *'), text = String(value).replace(/\s+/g, ' ').trim().slice(0, 600);
           if (!answer) return;
           if (text) answer.setAttribute('data-feedback', text); else answer.removeAttribute('data-feedback');
+        },
+        lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer, round 33B)
+          const answer = element.closest('.quiz-answers > *');
+          if (!answer) return;
+          if (value) answer.setAttribute('data-branch', value); else answer.removeAttribute('data-branch');
         },
         authorNote: () => { const text = String(value).trim().slice(0, 20000); if (text) element.setAttribute('data-editor-note', text); else element.removeAttribute('data-editor-note'); },   // (editor only)
         linkSlide: () => { if (value) { element.setAttribute('data-goto', value); element.removeAttribute('data-href'); } else { element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back'); } },
@@ -47196,6 +47529,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['lesson-routes', 'cmd.lessonRoutes', '', () => editorLessonRoutes.open()],   // Slide or File › Preview every route… (round 33B)
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)

@@ -532,11 +532,15 @@ def validate(deck):
     for node in deck.nodes:
         if node.in_template:
             continue
-        for attribute in ('data-goto', 'data-until'):
+        for attribute in ('data-goto', 'data-until', 'data-branch', 'data-rejoin'):   # (data-branch: a quiz answer's extra help; data-rejoin: where it ends)
             target = node.get(attribute)
             if target and target not in names:
                 slide = deck.slide_of(node)
                 errors.append('%s: %s="%s" points to no slide' % ((slide.get('data-name') if slide else 'deck'), attribute, target))
+    branch_targets = {n.get('data-branch') for n in deck.nodes if not n.in_template and n.get('data-branch')}   # (extra help in the normal run plays there too)
+    for slide in slides:
+        if slide.get('data-name') in branch_targets and slide.get('data-backup') is None and slide.get('data-skip') is None:
+            warnings.append('%s: an answer sends to this slide (data-branch) but it is in the normal run: make it a backup slide or tick Skip' % slide.get('data-name'))
     # talk versions (data-routes on #deck): a JSON list of {"name", "slides": [data-name, ...], "order", "minutes"}
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
     routes = deck_node.get('data-routes') if deck_node else None
@@ -929,7 +933,7 @@ def main(argv):
             raise SystemExit('"%s" is run by its own code, which finds it by this name: keep its data-name.' % old_name)
         if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
             for node in deck.nodes:
-                for attribute in ('data-goto', 'data-until'):
+                for attribute in ('data-goto', 'data-until', 'data-branch', 'data-rejoin'):
                     if node.get(attribute) == old_name and node is not slide:
                         edit.replace(node.start, node.open_end, start_tag_with(deck, node, {attribute: changes['data-name']}))
         edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))
