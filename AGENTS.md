@@ -95,5 +95,9 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
 - **After a change:** run `python .claude/skills/animated-presentation/scripts/deck.py validate Presentation.html`
   and `node .claude/skills/animated-presentation/scripts/render_check.mjs Presentation.html`. Fix every error. After a change
   to colours, themes or layouts also run `node .claude/skills/animated-presentation/scripts/theme_check.mjs Presentation.html --templates`.
+- **Speed (round 30A):** measured on a 150-slide deck, see `.work/tests/r30a/perf.md`. In CSS, a `:has()` rule that styles children after it
+  (`X:has(> li:nth-child(5)) > li`, `X:has(> .a) > :not(.b)`) makes the browser style the whole page again after every DOM change (5-10 ms each, and
+  one such rule is enough): give the element a class or a custom property instead. In the editor, read geometry once per redraw (a read after a
+  write lays the page out again), and never measure every slide-list picture (the lines out of view are skipped: content-visibility).
 - **New features:** add them to `docs/GUIDE.md` in a sentence or two, with a screenshot when it helps.
 - Short, clear text everywhere. No YAML unless a tool needs it.
