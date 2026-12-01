@@ -48327,7 +48327,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The font a choice of a font field stands for ('': what the element has now, or what the theme designed). */
   const fontStack = (select, value) => {
     if (select.dataset.deckField) return FONT_STACKS[value] || FONT_STACKS[select.dataset.deckField === 'fontHeadings' ? 'display' : 'body'];
-    return value || (editorCanvas.selected ? getComputedStyle(editorCanvas.selected).fontFamily : '');
+    // (inside the editor --font-display and --font-body are the editor's own fonts: a tile shows the theme's)
+    return value ? value.replace(/var\(--font-(display|body|mono)\)/, 'var(--font-theme-$1)') : (editorCanvas.selected ? getComputedStyle(editorCanvas.selected).fontFamily : '');
   };
   const nowOf = property => (editorCanvas.selected ? getComputedStyle(editorCanvas.selected)[property] : '');
   /** The pointer on a choice of an element's style field: it shows on the selected element(s) until it leaves. */
