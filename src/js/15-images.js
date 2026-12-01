@@ -54,31 +54,39 @@
     return name;
   }
 
-  /** The file names the masters of the reusable blocks (the deckBlocks block) use: a picture used only there is still in use. */
-  function blockAssetNamesOf(documentNode) {
-    const names = new Set();
-    const block = documentNode.getElementById('deckBlocks');
-    const data = parseJsonOr(block && block.textContent, {});
+  /** The attributes that name a file of the ASSETS block (the last two: a slide's narration and its captions). */
+  const ASSET_ATTRIBUTES = ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'];
+  const ASSET_SELECTOR = ASSET_ATTRIBUTES.map(name => '[' + name + ']').join(', ');
+
+  /** Every reference to a file of the ASSETS block in `root` (an element and what is inside it, or a whole document), as
+      [{ name, attribute, element, where }]. The ONE walk that pruning, the media count, the checklist, the inventory and the
+      editor's file operations share. A document also counts its layouts (where: 'template'), the masters of its reusable blocks
+      ('block') and the recordings kept in it ('recording'); those two have no element. */
+  function assetRefsOf(root) {
+    const refs = [];
+    const add = (element, where) => ASSET_ATTRIBUTES.forEach(attribute => {
+      const name = element.getAttribute(attribute);
+      if (name) refs.push({ name, attribute, element, where });
+    });
+    const walk = (container, where) => container.querySelectorAll(ASSET_SELECTOR).forEach(element => add(element, where));
+    if (root.getAttribute) add(root, 'slide');
+    walk(root, 'slide');
+    if (!root.getElementById) return refs;
+    root.querySelectorAll('template').forEach(template => walk(template.content, 'template'));
+    const block = root.getElementById('deckBlocks'), data = parseJsonOr(block && block.textContent, {});
     (data && Array.isArray(data.blocks) ? data.blocks : []).forEach(entry => {
       if (!entry || typeof entry.html !== 'string') return;
-      const holder = documentNode.createElement('template');
+      const holder = root.createElement('template');
       holder.innerHTML = entry.html;
-      holder.content.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(element => {
-        ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(name => { if (element.getAttribute(name)) names.add(element.getAttribute(name)); });
-      });
+      walk(holder.content, 'block');
     });
-    return names;
+    rehearsalAudio.keptNamesOf(root).forEach(name => refs.push({ name, attribute: 'recording', element: null, where: 'recording' }));
+    return refs;
   }
 
-  /** Drops files from the block that no element (also in the slide templates and the masters of reusable blocks) uses any more. */
+  /** Drops files from the block that nothing in the document refers to any more. */
   function pruneAssetsOf(documentNode, assets) {
-    const used = blockAssetNamesOf(documentNode);
-    const collect = container => container.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background], [data-narration], [data-narration-captions]').forEach(element => {
-      ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'].forEach(name => { if (element.hasAttribute(name)) used.add(element.getAttribute(name)); });   // (the narration of a slide: round 24B)
-    });
-    collect(documentNode);
-    rehearsalAudio.keptNamesOf(documentNode).forEach(name => used.add(name));   // (a rehearsal recording kept in the file: round 33B)
-    documentNode.querySelectorAll('template').forEach(template => collect(template.content));
+    const used = new Set(assetRefsOf(documentNode).map(ref => ref.name));
     Object.keys(assets).forEach(path => { if (!used.has(path)) delete assets[path]; });
     return assets;
   }

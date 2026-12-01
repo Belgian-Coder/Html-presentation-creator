@@ -86,6 +86,11 @@ still copies (`makeStillCopy(index, step)`), the picture export and the reading 
 caller. Never set `is-revealed` or an effect's click state elsewhere. A still copy runs an effect's `first` at the start, `enter` + `step` in between,
 `still` at the end. After a change to clicks, effects or still copies run `scripts/cue_parity.mjs F --templates` (0 differences expected).
 
+**One copy policy (round 37A):** what stays private is ONE table, `COPY_POLICY` (`src/js/13-settings.js`): private attributes, data blocks, notes, layouts and
+editor texts by named destination (view, share, noPresenter, slidesOnly, preview, new). `serialize` and New presentation run `applyCopyPolicy` before
+unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk over file references. A new private thing is one row, never a new `if` in
+`serialize`; run `node --test "tests/*.test.mjs"`.
+
 ## A slide
 
 ```html

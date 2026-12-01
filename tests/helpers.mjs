@@ -14,6 +14,7 @@ export function sourceOf(name) {
     const lines = text.split('\n');
     const at = lines.findIndex(line => start.test(line));
     if (at < 0) continue;
+    if (/^ *const .*;\s*$/.test(lines[at])) return lines[at];   // a one-line const
     const indent = start.exec(lines[at])[1];
     const end = lines.findIndex((line, k) => k > at && new RegExp('^' + indent + '[}\\]][;,)]*$').test(line));
     return lines.slice(at, end + 1).join('\n');

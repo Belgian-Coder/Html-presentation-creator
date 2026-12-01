@@ -232,7 +232,7 @@
       const rows = chartRowsOf(figure);
       const unit = figure.getAttribute('data-unit') || '';
       const kind = figure.getAttribute('data-chart') || 'bar';
-      const kindName = ui(kind === 'line' ? 'editor.chartLine' : kind === 'pie' ? 'editor.chartPie' : kind === 'hbar' ? 'editor.chartBarsH' : 'editor.chartBar');
+      const kindName = ui(kind === 'line' ? 'chart.kindLine' : kind === 'pie' ? 'chart.kindPie' : kind === 'hbar' ? 'chart.kindBarsH' : 'chart.kindBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);
       const share = row => row.value < 0 ? ui('chart.negativeNotShown') : (total ? (Math.round(row.value / total * 1000) / 10) + '%' : '');
