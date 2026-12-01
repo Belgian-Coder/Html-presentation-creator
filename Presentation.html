@@ -24485,6 +24485,79 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return copy;
   }
 
+  /* ---- Cue parity (round 35A): what the checking tool cue_parity.mjs reads ----
+     window.__deckCue.live() describes the cue state of the slide on screen; window.__deckCue.still(name, step) describes
+     a still copy of a slide made the way thumbnails, print and the picture export make it. Nothing here changes the page. */
+  const cueParity = {
+    /** True when the element paints something: it and its parents up to the slide are displayed, visible and not see-through. */
+    shown(element, scene) {
+      for (let node = element; node && node !== scene; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) < 0.05) return false;
+      }
+      return true;
+    },
+    /** The words a viewer can read on the slide (one string, spaces tidied). */
+    words(scene) {
+      const found = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode, parent = node.parentElement;
+        if (!node.data.trim() || !parent || parent.closest('script, style, template, .speaker-notes')) continue;
+        if (this.shown(parent, scene)) found.push(node.data.trim());
+      }
+      return found.join(' ').replace(/\s+/g, ' ');
+    },
+    /** The cue state of a slide (the live one, or a still copy attached to the page) as plain data. */
+    snapshot(scene) {
+      const marks = ['is-revealed', 'is-dimmed', 'is-focus-now'];
+      const items = Array.from(scene.querySelectorAll('[data-reveal-step]')).map(element => ({
+        step: element.getAttribute('data-reveal-step'),
+        tag: element.tagName.toLowerCase() + (element.classList.length ? '.' + element.classList[0] : ''),
+        classes: marks.filter(name => element.classList.contains(name)).join(' '),
+        inert: element.inert, aria: element.getAttribute('aria-hidden') || '', mark: element.getAttribute('data-cue-hidden') || '',
+        shown: this.shown(element, scene),
+      }));
+      const fx = effectsIn(scene).map(([effect, element]) => ({
+        name: effect.name,
+        classes: Array.from(element.classList).filter(name => name !== 'fx-live').sort().join(' '),
+        parts: Array.from(element.querySelectorAll('[data-fx-runtime]')).map(part => part.tagName.toLowerCase() + '.' + Array.from(part.classList).sort().join('.') + ':' + (part.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60)).join(' | '),
+      }));
+      return { scene: scene.classList.contains('has-focus') ? 'has-focus' : '', steps: stepsOf(scene), items, fx, text: this.words(scene) };
+    },
+    /** The slide on screen. */
+    live() {
+      const scene = currentScene();
+      return scene ? Object.assign({ name: scene.dataset.name, step: state.step }, this.snapshot(scene)) : null;
+    },
+    /** A box out of sight that is laid out like the picture export's: a deck with a still stage. */
+    hostFor(copy) {
+      const host = document.createElement('div');
+      host.setAttribute('aria-hidden', 'true');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
+      const box = document.createElement('div');
+      box.className = 'deck';
+      box.style.cssText = 'width:1600px;height:900px;';
+      const area = document.createElement('div');
+      area.className = 'stage no-transitions still-slide';
+      area.style.cssText = 'left:0;top:0;transform:none;';
+      area.appendChild(copy);
+      box.appendChild(area);
+      host.appendChild(box);
+      document.body.appendChild(host);
+      return host;
+    },
+    /** A still copy of slide `name` at click `step`, described. */
+    still(name, step) {
+      const index = scenes.findIndex(scene => scene.dataset.name === name);
+      if (index < 0) return null;
+      const total = stepsOf(scenes[index]);
+      if (step < total) return { unsupported: true };   // (before round 35A a still copy has only the end state)
+      const copy = makeStillCopy(index), host = this.hostFor(copy);
+      try { return this.snapshot(copy); } finally { host.remove(); }
+    },
+  };
+  window.__deckCue = cueParity;
+
   /** The notes of a slide as HTML ('' when it has none). */
   function notesOf(scene) {
     const notes = scene.querySelector('.speaker-notes');
@@ -37017,44 +37090,64 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** One slide as a PNG blob of options.width x options.height. */
     async draw(modelScene, options) {
-      const assets = editor.modelAssets(), deckModel = editor.model.getElementById('deck');
       const host = document.createElement('div');
       host.setAttribute('aria-hidden', 'true');
       host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
       document.body.appendChild(host);
       try {
-        const name = modelScene.getAttribute('data-name');
-        const box = document.createElement('div');   // the deck box (its id is added in the picture only: the page has its own #deck)
-        box.className = options.first ? 'deck picture-first' : 'deck';
-        box.dataset.slide = name;
-        ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(attribute => { if (deckModel.getAttribute(attribute)) box.setAttribute(attribute, deckModel.getAttribute(attribute)); });
-        box.style.cssText = 'width:1600px;height:900px;';
-        deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
-        const area = document.createElement('div');
-        area.className = 'stage no-transitions still-slide';
-        area.dataset.slide = name;
-        area.style.cssText = 'left:0;top:0;transform:none;';
-        const logo = editor.modelStage().querySelector(':scope > .logo');
-        if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); area.appendChild(logoCopy); }
-        const copy = editorCanvas.stillCopyOf(modelScene, assets, !!options.first);   // (At the start: the effects in their first state, not their end state)
-        const all = editor.modelScenes(), same = all.slice(0, all.indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
-        // the number as the talk shows it: along the chosen version for its main slides (a version's own order), else the place in the file
-        const along = options.route && !modelScene.hasAttribute('data-backup') ? editorRoutes.playedOf(options.route).indexOf(modelScene) : -2;
-        slideFooter.apply(copy, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: same }) : along === -2 ? String(same) : along >= 0 ? String(along + 1) : ui('route.leftOutNumber'), deckModel);
-        // (the clicks not made yet: with this class the still-copy rules leave the click items, and the badges a click shows, to the page's own rules, which keep them hidden)
-        if (options.first) copy.querySelectorAll('[data-reveal-step], .check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp').forEach(item => item.classList.add('is-previewing'));
-        if (!options.first && modelScene.hasAttribute('data-end-state')) copy.classList.add('is-finished');   // (the end state of the slides that have one: as in print)
-        area.appendChild(copy);
-        box.appendChild(area);
-        host.appendChild(box);
-        const behaviour = slideBehaviours[name];   // (a slide with its own script draws what it needs, as in print and on the canvas)
-        if (behaviour && behaviour.preparePreview) runSafely('picture preview', () => behaviour.preparePreview(copy, !options.first));
-        fitHeroTitles(copy);
+        const { box } = this.pictureBox(modelScene, options, host);
         this.freezeMedia(box);
         const markup = new XMLSerializer().serializeToString(box).replace('<div ', '<div id="deck" ');
         const svg = this.svgOf(markup, this.fontsUsedBy(box), options.width, options.height);
         return await this.rasterize(svg, options.width, options.height);
       } finally { host.remove(); }
+    },
+
+    /** The deck box of one slide's picture, laid out in `host` (a box out of sight): the still copy, its footer and its own script's preview. */
+    pictureBox(modelScene, options, host) {
+      const assets = editor.modelAssets(), deckModel = editor.model.getElementById('deck');
+      const name = modelScene.getAttribute('data-name');
+      const box = document.createElement('div');   // the deck box (its id is added in the picture only: the page has its own #deck)
+      box.className = options.first ? 'deck picture-first' : 'deck';
+      box.dataset.slide = name;
+      ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(attribute => { if (deckModel.getAttribute(attribute)) box.setAttribute(attribute, deckModel.getAttribute(attribute)); });
+      box.style.cssText = 'width:1600px;height:900px;';
+      deck.querySelectorAll(':scope > .glow').forEach(glow => box.appendChild(glow.cloneNode(true)));
+      const area = document.createElement('div');
+      area.className = 'stage no-transitions still-slide';
+      area.dataset.slide = name;
+      area.style.cssText = 'left:0;top:0;transform:none;';
+      const logo = editor.modelStage().querySelector(':scope > .logo');
+      if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); area.appendChild(logoCopy); }
+      const copy = editorCanvas.stillCopyOf(modelScene, assets, !!options.first);   // (At the start: the effects in their first state, not their end state)
+      const all = editor.modelScenes(), same = all.slice(0, all.indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
+      // the number as the talk shows it: along the chosen version for its main slides (a version's own order), else the place in the file
+      const along = options.route && !modelScene.hasAttribute('data-backup') ? editorRoutes.playedOf(options.route).indexOf(modelScene) : -2;
+      slideFooter.apply(copy, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: same }) : along === -2 ? String(same) : along >= 0 ? String(along + 1) : ui('route.leftOutNumber'), deckModel);
+      // (the clicks not made yet: with this class the still-copy rules leave the click items, and the badges a click shows, to the page's own rules, which keep them hidden)
+      if (options.first) copy.querySelectorAll('[data-reveal-step], .check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp').forEach(item => item.classList.add('is-previewing'));
+      if (!options.first && modelScene.hasAttribute('data-end-state')) copy.classList.add('is-finished');   // (the end state of the slides that have one: as in print)
+      area.appendChild(copy);
+      box.appendChild(area);
+      host.appendChild(box);
+      const behaviour = slideBehaviours[name];   // (a slide with its own script draws what it needs, as in print and on the canvas)
+      if (behaviour && behaviour.preparePreview) runSafely('picture preview', () => behaviour.preparePreview(copy, !options.first));
+      fitHeroTitles(copy);
+      return { box, copy };
+    },
+
+    /** Checking tool (cue_parity.mjs): the cue state of the picture of slide `name` at click `step`, described. */
+    cueState(name, step) {
+      const scene = editor.modelScenes().concat(editor.templateScenes()).find(item => item.getAttribute('data-name') === name);
+      if (!scene) return null;
+      const total = stepsOf(scene);
+      if (step > 0 && step < total) return { unsupported: true };   // (before round 35A a picture is the start or the end)
+      const first = total > 0 && step === 0;
+      const host = document.createElement('div');
+      host.setAttribute('aria-hidden', 'true');
+      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
+      document.body.appendChild(host);
+      try { return cueParity.snapshot(this.pictureBox(scene, { first }, host).copy); } finally { host.remove(); }
     },
 
     /** Videos cannot play in a picture: each becomes its poster picture, or a black box of the same size and classes. */
@@ -37209,6 +37302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return true;
     },
   };
+  window.__deckCuePicture = (name, step) => slidePictures.cueState(name, step);   // (checking tool cue_parity.mjs, editor open)
 
   /* ---- File › Save a reading version… (round 12A) ----
      A separate, linear HTML file made from the work as it is now: the title, a table of contents of the chapters (slides
