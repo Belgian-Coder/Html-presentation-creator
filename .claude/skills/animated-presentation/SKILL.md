@@ -10,7 +10,7 @@ source. People change it with the editor (Ctrl+S saves into the file); you chang
 the editor does is plain markup (see `references/features.md`).
 
 In the project repository itself (it has `src/` and `build.py`) `Presentation.html` is built from `src/`: change the parts in
-`src/` and run `python build.py`, or take a file saved by the editor back with `python build.py --extract FILE` (see AGENTS.md).
+`src/` (start with `src/INDEX.md`) and run `python build.py`, or take a file saved by the editor back with `python build.py --extract FILE` (see AGENTS.md).
 A direct change of the built file there is lost at the next build. Any other deck file is its own source, as described here.
 
 Slides use a fixed 1600 x 900 stage that is scaled to the screen. Think in those pixels.

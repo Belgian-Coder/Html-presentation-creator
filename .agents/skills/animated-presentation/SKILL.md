@@ -5,10 +5,8 @@ description: Edit, translate, check or repair Presentation.html (a one-file anim
 
 # Animated presentation (Codex)
 
-The full skill lives in `.claude/skills/animated-presentation/` (Claude Code and GitHub Copilot read it there).
-Read `.claude/skills/animated-presentation/SKILL.md` and follow it (in this repository `Presentation.html` is built from `src/`: see AGENTS.md). Its scripts and references are in that folder:
+The skill lives in `.claude/skills/animated-presentation/` (Claude Code and GitHub Copilot read it there). Read its `SKILL.md` and follow it;
+its `scripts/` and `references/` are in that folder.
 
-- `scripts/deck.py`: read, change and validate the file (Python, no packages)
-- `scripts/render_check.mjs`: open the file in Chrome or Edge and report problems
-- `scripts/theme_check.mjs`: run the editor's Check my slides in every theme (`--templates`: the layouts too)
-- `references/`: the file format and every feature
+In this repository `Presentation.html` is built from `src/`: read `AGENTS.md`, start with `src/INDEX.md`, change the parts in `src/`,
+run `python build.py`, then `python test.py`. Do not edit `Presentation.html` by hand.

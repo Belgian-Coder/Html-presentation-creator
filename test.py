@@ -2,7 +2,7 @@
 """All checks in order; stops at the first failure and prints the time of each step.
 
   python test.py            unit tests, build --check, src/INDEX.md and part headers current, deck.py validate, render_check --fast (every slide)
-  python test.py --quick    all but the browser step (unit tests, build check, index check, validate)
+  python test.py --quick    all but the browser step (unit tests, build check, index check, unused check, validate)
   python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies; a minute or two more)
 
 The browser step runs through the shared browser lock when .work/tools/locked-render.mjs exists (set LOCKED_RENDER to
@@ -40,6 +40,7 @@ def main():
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
         ('build --check', [sys.executable, os.path.join(ROOT, 'build.py'), '--check']),
         ('index and headers current', [sys.executable, os.path.join(ROOT, 'build.py'), '--index', '--check']),
+        ('unused texts, pictures, code (tools/find_unused.py)', [sys.executable, os.path.join(ROOT, 'tools', 'find_unused.py')]),
         ('deck.py validate', [sys.executable, os.path.join(SKILL, 'deck.py'), 'validate', PAGE]),
     ]
     if '--quick' not in sys.argv:
