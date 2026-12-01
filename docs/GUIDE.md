@@ -52,6 +52,10 @@ Some slides need extra clicks before they move on, for example the car on slide 
 
 **Click items and screen readers.** A click item that is hidden before its click (and one that fades away or leaves after it) is also hidden from screen readers and skipped by Tab until it is on screen again, forward and back. Emphasis effects such as Highlight or Underline are visible from the start and stay readable.
 
+**Screen reader announcements.** When a slide comes on, a polite live region says its title and place once (*Chapter 1. Slide 4 of 16. 3 clicks.*). Each click says only the words it brings in (*Step 2 of 4.* when it brings none); Back says *Back to step 1 of 4.* Messages that appear briefly (toasts) are said once as well. It works the same with reduced motion, because the words do not depend on the animation.
+
+**Keyboard and focus.** Every window (the editor's windows, Settings, Tech check, second window, projector check) is a labelled dialog with a heading: the keyboard moves into it, Tab and Shift+Tab stay inside it, Esc closes it, and the keyboard goes back to the control that opened it (for a window opened from a menu, the menu button). Every control shows a focus ring (the accent colour for small text, so it reads on the light theme too) and is at least 24 px high and wide; the editor names a field that has no label from its section or placeholder. The chapter bar's thin segments are the one exception to the size rule: Next, Back and the slide list do the same.
+
 **Change a number while presenting.** Point at a counter, timer, gauge or poll: a small **− value +** bar appears. Click − or +, or click the value and type a new one. The effect starts again from its first click. The audience window follows. The file keeps its own number.
 
 ## 3. Presenter view
