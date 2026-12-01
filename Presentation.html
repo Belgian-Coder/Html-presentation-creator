@@ -4014,6 +4014,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page, transparent) !important; }
 .deck.is-extra-overlay { background: transparent; }
 .deck.is-extra-overlay::before { display: none; }
+.deck.is-extra-overlay.is-blank::after { display: none; }   /* (the presenter's black screen, and the black before the first snapshot, never cover the overlay: it stays see-through or keyed) */
 .deck.is-extra-overlay > :not(.overlay) { opacity: 0 !important; pointer-events: none; }   /* (opacity, not visibility: the active slide shows itself again inside a hidden stage) */
 .overlay { --ov-x: 6vw; --ov-y: 8vh; position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; font-family: var(--font-body); color: var(--color-text); }
 .overlay [hidden] { display: none !important; }
@@ -4038,6 +4039,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
+.deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
 .deck.is-reading-view .stage, .deck.is-reading-view .glow, .is-extra-reading .fullscreen-hint, .is-extra-reading .audience-waiting { visibility: hidden; }
 .is-reading-view .toast { z-index: 130; }
 .reading-view { --rv-scale: 1.25; --rv-bg: #ffffff; --rv-fg: #16161b; --rv-muted: #474754; --rv-line: #bfc1cc; --rv-soft: #eff0f5; --rv-link: #0b57d0;
@@ -24417,9 +24419,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     parse(text) {
       return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(raw => {
         const parts = raw.split('|').map(part => part.trim());
+        if (!parts[0]) return null;   // (a line with nothing before its first bar, such as "|||", is no cue)
         const cue = { raw, kind: 'Cue', text: '', click: 'start', standN: 1, standUnit: 'click', overlay: false, problems: [] };
         const first = /^([^:]{1,24}):\s*(.*)$/.exec(parts[0]);
-        if (first) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
+        if (first && /\p{L}/u.test(first[1]) && !first[1].includes('//') && !first[2].startsWith('//')) { cue.kind = first[1].trim() || 'Cue'; cue.text = first[2].trim(); } else cue.text = parts[0];
         cue.overlay = this.LOWER_THIRD.test(cue.kind);
         if (!cue.text && !cue.overlay) cue.problems.push({ key: 'cues.problemNoText', part: '' });
         parts.slice(1).forEach(part => {
@@ -24432,7 +24435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
         });
         return cue;
-      });
+      }).filter(Boolean);
     },
     /** The cues of a slide element (a slide of the page or of the editor's file). */
     of(scene) { return scene && scene.hasAttribute('data-cues') ? this.parse(scene.getAttribute('data-cues')) : []; },
@@ -27010,7 +27013,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       sendSnapshot(item.win);
       postToWindow(item.win, 'confidence', this.payload());
       if (item.view === 'operator') operatorDesk.sendTo(item);   // (round 34B)
-      if (item.view === 'overlay') broadcastOverlay.sendConfig(item);
+      if (item.view === 'overlay') { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); }   // (a window that says hello has just loaded: no lower third is up in it)
     },
 
     /** Presenter window: what the confidence monitor shows besides the slide. */
@@ -27730,7 +27733,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     seq: 0,
     spot: '',        // the slide, click and talk version the states were worked out for
     pos: -1,         // the stop the talk is at
-    enabledCached: null,
     // the operator window
     box: null,
     data: null,      // the presenter's last message
@@ -27743,8 +27745,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     KEY: DECK_ID + '-deck.operator',
     STALE_MS: 5000,
 
-    /** True when a slide of the talk has cues (looked up once). */
-    enabled() { if (this.enabledCached === null) this.enabledCached = productionCues.any(); return this.enabledCached; },
+    /** True when a slide of the talk has cues (looked up each time: the slides can change while the talk is open). */
+    enabled() { return productionCues.any(); },
     routeKey() { return talkRoutes.activeId() + '|' + Array.from(runSkips, scene => scene.dataset.name).join(','); },
 
     /** The talk's stops: [{ index, step }] for every played slide (not a backup slide, not skipped) in the order being presented, each at its clicks; `order`: those slides, `firstOf`: slide -> its first stop. */
@@ -27881,7 +27883,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     open() {
       const open = extraWindows.alive().find(item => item.view === 'operator');
       if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      this.enabledCached = null;   // (cues typed since: looked up again)
       extraWindows.open('operator', '');
     },
 
@@ -27976,7 +27977,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The operator window's keys; true when the key was used (no key moves a slide here). */
     onKey(event) {
       if (!this.box || event.ctrlKey || event.metaKey || event.altKey) return false;
-      if (event.key === ' ' || event.key === 'Enter' || event.key === 'a' || event.key === 'A') { event.preventDefault(); this.ackUrgent(); return true; }
+      const onControl = !!event.target && !!event.target.closest && !!event.target.closest('button, input, select, textarea, a[href], summary, [role="button"]');   // (Space and Enter press the control that has the focus; only A answers then)
+      if (((event.key === ' ' || event.key === 'Enter') && !onControl) || event.key === 'a' || event.key === 'A') { event.preventDefault(); this.ackUrgent(); return true; }
       return false;
     },
     refresh() {
@@ -28237,7 +28239,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     hideThird() {
       clearTimeout(this.hideTimer);
-      if (!this.visible) return;
+      if (!this.visible) { setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0); return; }   // (nothing was up: the presenter's button still hears so, e.g. after this window was reloaded)
       this.third.classList.remove('is-in');
       this.visible = false;
       setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0);
@@ -31531,15 +31533,48 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),
+    // parts the audience has not seen yet on the live slide (an answer behind its click, the foil of a scratch card)
+    UNSEEN: '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer',
+    // parts that stay hidden on screen but are read once their click has come (the written number of an odometer, behind its rolling digits)
+    SHOWN: '.fx-odometer.is-rolled > .fx-odometer-number',
     heading: null,   // the element that gave the slide's title (not written twice)
+    liveScene: null, // the live slide being read (its parts that are not on screen yet are left out), else null
+    hiddenMemo: null,
 
-    /** The slide: { title, html } (the title in words, the page in HTML). */
-    read(scene) {
-      const found = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(heading => !heading.closest(this.SKIP) && this.text(heading));
-      this.heading = found || null;
-      const title = found ? this.text(found, true) : (scene.getAttribute('data-title') || '');
-      const html = this.backgroundHtml(scene) + Array.from(scene.childNodes).map(node => this.nodeHtml(node)).join('');
-      return { title, html };
+    /** The slide: { title, html } (the title in words, the page in HTML); live: the slide is the one on screen, so what the audience cannot see yet stays out. */
+    read(scene, live) {
+      this.liveScene = live ? scene : null;
+      this.hiddenMemo = new Map();
+      // (the reading window hides its stage, which every part inherits: lift that for the moment this reads, nothing is painted in between)
+      const lifted = !!this.liveScene && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
+      if (lifted) deck.classList.add('rv-measure');
+      try {
+        const found = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(heading => !this.skipped(heading) && this.text(heading));
+        this.heading = found || null;
+        const title = found ? this.text(found, true) : (scene.getAttribute('data-title') || '');
+        const html = this.backgroundHtml(scene) + Array.from(scene.childNodes).map(node => this.nodeHtml(node)).join('');
+        return { title, html };
+      } finally {
+        if (lifted) deck.classList.remove('rv-measure');
+        this.liveScene = null;
+        this.hiddenMemo = null;
+      }
+    },
+    /** True when a part is left out of the reading: the skip list, or (live slide) a part that is not on screen. */
+    skipped(element) { return element.closest(this.SKIP) ? true : this.notShown(element); },
+    /** On the live slide: true for a part that is not shown now (hidden, not displayed, see-through, or an answer still behind its click). */
+    notShown(element) {
+      const scene = this.liveScene;
+      if (!scene || !scene.contains(element) || element === scene) return false;
+      if (this.hiddenMemo.has(element)) return this.hiddenMemo.get(element);
+      let hidden = element.matches(this.UNSEEN);
+      if (!hidden) {
+        const own = element.matches(this.SHOWN) ? null : getComputedStyle(element);
+        hidden = !!own && (own.display === 'none' || own.visibility === 'hidden' || (own.opacity === '0' && !(element.getAnimations && element.getAnimations().length)));
+        if (!hidden && element.parentElement) hidden = this.notShown(element.parentElement);
+      }
+      this.hiddenMemo.set(element, hidden);
+      return hidden;
     },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
@@ -31563,7 +31598,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A node in reading order (a block, or loose text as a paragraph). */
     nodeHtml(node) {
       if (node.nodeType === Node.TEXT_NODE) return node.data.trim() ? '<p>' + escapeHtml(node.data.replace(/\s+/g, ' ').trim()) + '</p>\n' : '';
-      if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP)) return '';
+      if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || this.notShown(node)) return '';
       return this.elementHtml(node);
     },
     childrenHtml(element) { return Array.from(element.childNodes).map(node => this.nodeHtml(node)).join(''); },
@@ -31588,7 +31623,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tag === 'FIGURE') return background + this.figureHtml(element);
       if (/^H[1-6]$/.test(tag)) return element === this.heading || !this.text(element) ? '' : '<h3>' + this.inlineHtml(element) + '</h3>\n';
       if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !item.matches(this.SKIP)).map(item => this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)).filter(Boolean);
+        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !item.matches(this.SKIP) && !this.notShown(item)).map(item => this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)).filter(Boolean);
         const kind = tag === 'OL' ? 'ol' : 'ul';
         return background + (items.length ? '<' + kind + '>\n' + items.map(item => '<li>' + item + '</li>').join('\n') + '\n</' + kind + '>\n' : '');
       }
@@ -31617,7 +31652,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let html = '', afterElement = false, afterTag = '';
       element.childNodes.forEach(node => {
         if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
-        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || node.tagName.toLowerCase() === 'svg') return;
+        if (node.nodeType !== Node.ELEMENT_NODE || node.matches(this.SKIP) || this.notShown(node) || node.tagName.toLowerCase() === 'svg') return;
         if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
         const inner = this.inlineHtml(node);
         if (!inner) return;
@@ -31845,11 +31880,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /** The slide this window shows now. */
-    shownIndex() { return this.following ? state.currentIndex : this.pinned; },
+    shownIndex() { return this.following ? state.currentIndex : this.limited(this.pinned); },
+    /** True when this window is tied to a talk (a presenting window is or was behind it): it then never shows more than the audience has seen. */
+    linked() { return !!peerWindow() || this.hadPeer; },
+    /** A slide number held back to the live slide while tied to a talk (a pause only goes back, never ahead). */
+    limited(index) { return this.linked() && state.currentIndex >= 0 ? Math.min(index, state.currentIndex) : index; },
+    /** True when the page shows the live slide: following, or paused on the slide the talk is on (then its clicks are the live ones). */
+    onLive(index) { return (this.following || this.linked()) && index === state.currentIndex; },
     /** The slide and click the viewer is on (a note or a bookmark belongs to it): { name, step }. */
     spot() {
       const index = this.shownIndex();
-      return index >= 0 && scenes[index] ? { name: scenes[index].dataset.name, step: this.following ? state.step : 0 } : null;
+      return index >= 0 && scenes[index] ? { name: scenes[index].dataset.name, step: this.onLive(index) ? state.step : 0 } : null;
     },
     /** Pause following: this viewer stays on the slide that is on screen while the talk goes on. */
     pause() {
@@ -31871,15 +31912,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Paused: one slide on (direction 1) or back (-1), slides left out passed over. */
     move(direction) {
       if (this.following) return;
-      let index = this.pinned + direction;
+      let index = this.limited(this.pinned) + direction;
       while (index >= 0 && index < scenes.length && isSkipped(scenes[index])) index += direction;
-      if (index < 0 || index >= scenes.length) return;
+      if (index < 0 || index >= scenes.length || index !== this.limited(index)) return;   // (tied to a talk: not ahead of the live slide)
       this.show(index);
     },
     /** Shows one slide of its own (the notebook's jump, Previous and Next): the viewer is paused there. */
     show(index) {
       this.following = false;
-      this.pinned = clamp(index, 0, scenes.length - 1);
+      this.pinned = this.limited(clamp(index, 0, scenes.length - 1));
       this.update();
       this.focusPage();
     },
@@ -31890,7 +31931,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.box || state.currentIndex < 0) return;
       stage.querySelectorAll('video, audio').forEach(media => { media.muted = true; });   // (this window reads: the slide's own sound stays in the talk's window)
       if (this.pinned < 0) this.pinned = state.currentIndex;
-      const key = [this.shownIndex(), this.following ? state.step : 'p', deckLanguages.code].join(':');
+      const key = [this.shownIndex(), this.onLive(this.shownIndex()) ? state.step : 'p', deckLanguages.code].join(':');
       this.updateStatus();
       if (key === this.renderedKey) return;
       this.renderedKey = key;
@@ -31901,10 +31942,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     draw() {
       const index = this.shownIndex(), scene = scenes[index];
       if (!this.box || !scene) return;
-      const live = this.following && index === state.currentIndex;
+      const live = this.onLive(index);
       let source = scene;
       if (!live) { source = scene.cloneNode(true); cueAccess.strip(source); }   // (another slide: all its clicks are shown; its cue marks come off the copy)
-      const reading = readingText.read(source);
+      const reading = readingText.read(source, live);
       const page = this.box.querySelector('.rv-page');
       const changed = page.getAttribute('data-slide') !== scene.dataset.name;
       const title = reading.title || ui('reading.slide', { number: index + 1 });
@@ -32161,13 +32202,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** The link to a slide of this file: the address without its search and #slide, then #slide-name. */
     link(item) { return location.href.split(/[?#]/)[0] + '#' + encodeURIComponent(item.name); },
+    /** Words as plain Markdown text: the characters Markdown or HTML would act on get a backslash (a line that would start a list too). */
+    mdText(text) {
+      return String(text).replace(/[\\`*_\[\]<>#~|&!]/g, '\\$&').replace(/^(\s*)([-+])(\s)/, '$1\\$2$3').replace(/^(\s*\d+)([.)])(\s)/, '$1\\$2$3');
+    },
     /** The notes as Markdown: the title, then each slide with its link and note. */
     markdown(list) {
       const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
-      const lines = ['# ' + ui('notebook.docTitle', { title: DEFAULT_TITLE }), '', ui('notebook.docMade', { date, count: list.length }), ''];
+      const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: DEFAULT_TITLE })), '', this.mdText(ui('notebook.docMade', { date, count: list.length })), ''];
       list.forEach(item => {
-        lines.push('## ' + (item.marked ? '★ ' : '') + this.label(item).replace(/\s+/g, ' '), '', '[' + ui('notebook.docLink') + '](' + this.link(item) + ')', '');
-        if (item.note.trim()) lines.push(...item.note.trim().split(/\r?\n/).map(line => '> ' + line), '');
+        lines.push('## ' + (item.marked ? '★ ' : '') + this.mdText(this.label(item).replace(/\s+/g, ' ')), '', '[' + this.mdText(ui('notebook.docLink')) + '](' + this.link(item).replace(/[()]/g, bracket => bracket === '(' ? '%28' : '%29') + ')', '');
+        if (item.note.trim()) lines.push(...item.note.trim().split(/\r?\n/).map(line => '> ' + this.mdText(line)), '');
       });
       return lines.join('\n');
     },
