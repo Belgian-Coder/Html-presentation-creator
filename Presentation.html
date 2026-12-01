@@ -8358,6 +8358,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.checkSummaryNarrations": "{count} slides without narration",
   "cmd.narration": "Narration of this slide…",
   "cmd.playNarrated": "Play narrated (opens a new tab)",
+  "editor.narrationNotesAsk": "{count} slide(s) have a narration but no captions. Put their speaker notes in the copy as the transcript? Anyone with the copy can read them. OK = include, Cancel = leave the notes out.",
   "cmd.narratedCopy": "Save a narrated copy (plays by itself with sound)…",
   "narrated.button": "Play narrated",
   "narrated.tooltip": "Play each slide's narration; click steps and slide changes follow the recording",
@@ -29525,7 +29526,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The model as an HTML file: themes, spotlight and interface texts of this browser written in,
         numbered slide banners, unused assets dropped. */
     serialize(options) {
-      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope, review, narrated } = options || {};
+      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope, review, narrated, notesTranscript } = options || {};
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown: round 25A)
       const asNewFile = newFile || previewCopy;
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
@@ -29570,7 +29571,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
       if (withoutEditor) copy.getElementById('deck').removeAttribute('data-editor-guides');   // (so do its guides)
       if (withoutPresenter) copy.getElementById('deck').setAttribute('data-no-presenter', '');
-      if (narrated) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
+      if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
       // slides only (for the audience): the speaker notes go too, so nobody reads your cues in the file
       if (withoutNotes) copy.querySelectorAll('.speaker-notes').forEach(notes => notes.remove());
       if (withoutNotes) copy.querySelectorAll('[data-note-step]').forEach(line => line.removeAttribute('data-note-step'));
@@ -35091,7 +35092,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
       const name = currentFileName().replace(/\.html?$/i, '') + '-narrated.html';
-      await editor.writeNewFile(name, editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, narrated: true }));
+      // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
+      const noteSlides = editor.modelScenes().filter(scene => scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-captions') && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
+      let notesTranscript = false;
+      if (noteSlides) { const askedAt = Date.now(); notesTranscript = window.confirm(ui('editor.narrationNotesAsk', { count: noteSlides })) && Date.now() - askedAt >= 50; }   // (a blocked dialog answers at once: then no)
+      await editor.writeNewFile(name, editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, narrated: true, notesTranscript }));
     },
     /** File › Play narrated: the work as it is now in a new tab, from the slide on screen; the tab asks for a Start click first. */
     playInTab() {
