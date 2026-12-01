@@ -3162,10 +3162,57 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .narrated-start p { margin: 0; max-width: 34em; color: var(--color-text-muted); font-size: 1.1rem; }
 .narrated-start button { font: inherit; font-size: 1.25rem; font-weight: 700; padding: 12px 40px; border-radius: 999px; border: 2px solid var(--color-accent); background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
 .narrated-start button:hover { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.narrated-start button.is-secondary { font-size: 1rem; font-weight: 600; padding: 8px 28px; border-width: 1px; border-color: var(--color-line); color: var(--color-text); }
 .narrated-start button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .narrated-status { position: fixed; left: 12px; bottom: 12px; z-index: 60; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .9rem; }
 .narrated-status[hidden] { display: none; }
 @media print { .narrated-start, .narrated-status { display: none !important; } }
+/* ==== Lesson checkpoints and transcript of a narrated copy (js 16b narratedLesson and narratedTranscript; round 28B) ==== */
+.lesson-progress { position: fixed; left: 12px; top: 10px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 150px); padding: 4px 6px 4px 12px; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .85rem; }
+.lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
+.lesson-progress-fill { height: 100%; width: 0; background: var(--color-accent); transition: width var(--duration-medium, .3s) ease; }
+.lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
+.lesson-progress button, .narrated-transcript-button { font: inherit; font-size: .85rem; min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }
+.lesson-progress button:hover, .narrated-transcript-button:hover { border-color: var(--color-accent); }
+.lesson-progress button:focus-visible, .narrated-transcript-button:focus-visible, .lesson-continue:focus-visible, .narrated-transcript button:focus-visible, .narrated-transcript input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.narrated-transcript-button { position: fixed; right: 12px; top: 10px; z-index: 60; background: var(--color-surface); }
+.deck.has-transcript .narrated-transcript-button { visibility: hidden; }
+/* the quiz answers are buttons: tap, click, Enter or Space; 1-9 pick by number */
+.deck.is-lesson .scene.is-active .quiz-answers > [data-lesson-card]:not(.is-lesson-locked) { cursor: pointer; }
+.deck.is-lesson .scene.is-active .quiz-answers > [data-lesson-card]:not(.is-lesson-locked):hover { border-color: var(--color-accent); }
+.quiz-answers > [data-lesson-card]:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.scene .quiz-answers > .is-lesson-chosen { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); }
+.lesson-feedback { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(680px, calc(100vw - 24px)); padding: 14px 18px; border-radius: 14px; border: 2px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); box-shadow: 0 8px 30px rgb(0 0 0 / .35); display: grid; gap: 8px; justify-items: start; }
+.lesson-feedback[hidden] { display: none; }
+.lesson-feedback.is-prompt { left: 12px; top: 52px; transform: none; width: auto; max-width: calc(100vw - 24px); padding: 4px 14px; border-radius: 999px; border-width: 1px; box-shadow: none; }
+.lesson-feedback:not(.is-prompt) { bottom: 84px; }
+.lesson-feedback.is-wrong { border-color: var(--color-rose); }
+.lesson-feedback b { font-family: var(--font-display); font-size: 1.3rem; }
+.lesson-feedback.is-right b { color: var(--color-accent-text, var(--color-accent)); }
+.lesson-feedback.is-wrong b { color: var(--color-rose); }
+.lesson-feedback p { margin: 0; font-size: 1.05rem; line-height: 1.4; }
+.lesson-feedback.is-prompt b, .lesson-feedback.is-prompt button, .lesson-feedback.is-prompt .lesson-more { display: none; }
+.lesson-feedback.is-prompt p { font-size: .9rem; }
+.lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: 999px; border: 2px solid var(--color-accent); background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
+.lesson-continue:hover { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.narrated-transcript { position: fixed; z-index: 80; top: 0; right: 0; bottom: 0; box-sizing: border-box; width: min(400px, 100vw); display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text); border-left: 1px solid var(--color-line); box-shadow: -8px 0 30px rgb(0 0 0 / .3); }
+.narrated-transcript[hidden] { display: none; }
+.narrated-transcript header { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+.narrated-transcript h2 { margin: 0; flex: 1; font-family: var(--font-display); font-size: 1.2rem; }
+.narrated-transcript header button { font: inherit; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; font-size: 1.2rem; line-height: 1; }
+.narrated-transcript input[type="search"] { font: inherit; box-sizing: border-box; margin: 0 12px; padding: 8px 12px; min-height: 40px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.narrated-transcript .transcript-status { margin: 6px 14px 4px; font-size: .85rem; color: var(--color-text-muted); }
+.narrated-transcript .transcript-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 16px; overscroll-behavior: contain; }
+.narrated-transcript ol, .narrated-transcript ul { list-style: none; margin: 0; padding: 0; }
+.narrated-transcript h3 { margin: 12px 6px 4px; font-size: .85rem; font-weight: 700; letter-spacing: .04em; color: var(--color-text-muted); }
+.narrated-transcript .transcript-slide.is-current h3 { color: var(--color-accent-text, var(--color-accent)); }
+.narrated-transcript .transcript-line { font: inherit; display: flex; gap: 10px; width: 100%; box-sizing: border-box; min-height: 40px; padding: 6px 10px; text-align: left; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--color-text); cursor: pointer; line-height: 1.35; }
+.narrated-transcript .transcript-line:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.narrated-transcript .transcript-line[aria-current="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.narrated-transcript .transcript-line time { flex: 0 0 3em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); padding-top: .15em; }
+.narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+@media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
    9. PRESENTER VIEW (press P)
@@ -8046,6 +8093,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "lesson.chooseAnswer": "Choose an answer to continue.",
+  "lesson.answers": "Answers",
+  "lesson.right": "Correct!",
+  "lesson.wrong": "Not quite.",
+  "lesson.rightGeneric": "That is the right answer.",
+  "lesson.rightAnswerIs": "The right answer: {answer}",
+  "lesson.continue": "Continue",
+  "lesson.progress": "{seen} of {total} slides seen",
+  "lesson.progressLabel": "Lesson progress",
+  "lesson.startOver": "Start over",
+  "lesson.startOverSure": "Press again to start over",
+  "lesson.startedOver": "Started over.",
+  "lesson.resumeQuestion": "Continue where you left off? You were on slide {slide} of {total}.",
+  "lesson.resume": "Continue where you left off",
+  "transcript.button": "Transcript",
+  "transcript.tooltip": "Read and search what is said, slide by slide (T)",
+  "transcript.title": "Transcript",
+  "transcript.search": "Search the transcript",
+  "transcript.searchPlaceholder": "Search",
+  "transcript.close": "Close the transcript",
+  "transcript.hint": "Click a line to jump to it.",
+  "transcript.matches": "{count} matching lines",
+  "transcript.noMatches": "No line matches.",
+  "transcript.empty": "This presentation has no transcript.",
+  "transcript.slide": "Slide {number}: {title}",
+  "editor.sectionLesson": "Quiz in a narrated copy",
+  "editor.lessonFeedback": "Feedback when this answer is chosen",
+  "editor.lessonFeedbackPlaceholder": "e.g. Not quite: that is the old method.",
+  "editor.lessonFeedbackNote": "Shown in a narrated copy when the viewer picks this answer. Empty: a standard message.",
   "editor.slideSpeaker": "Speaker of this chapter",
   "editor.slideSpeakerNote": "The chapter is the slides in a row with the same title. A chapter without a name stays with the speaker before it. The presenter view, the cue sheet and the rehearsal report use it.",
   "editor.slideSpeakerContinues": "continues: {name}",
@@ -11475,6 +11551,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       language: 'language',                           // the language of the slides chosen in Settings (round 25A)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
+      lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
@@ -19698,6 +19775,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (restore) finishQuietly(scene);   // (back to a cue seen before: the slide's own animations are done at once, nothing replays)
     selfRunning.schedule();   // a slide that moves on by itself (below)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
+    narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept (round 28B)
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
@@ -19834,6 +19912,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext() {
+    if (narratedLesson.blocksNext()) return;   // a quiz of a narrated copy waits for its answer (round 28B)
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
     const next = nextSlideIndex(index);   // (-1: the end; skipped slides passed over)
@@ -25771,6 +25850,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.on || sync.isAudience || editorIsOpen()) return;
       if (!this.hasAny()) { showToast(ui('narrated.none')); return; }
       this.closeStart();
+      narratedLesson.begin();   // (from here the slides seen are written down: round 28B)
       boothMode.stop();
       settingsPanel.close();
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // (Space pauses; it must not press a button)
@@ -25874,7 +25954,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.on || this.paused || !this.scene || this.scene !== currentScene() || editorIsOpen()) return;
       if (this.finished) {
         this.gapMs += passed;
-        if (this.gapMs >= this.GAP_MS) this.advance();
+        if (this.gapMs >= this.GAP_MS && !narratedLesson.holdsAdvance()) this.advance();   // (a quiz waits for its answer and its Continue: round 28B)
         return;
       }
       if (this.shareSound()) return;   // (a clip of the slide plays and the slide says the voice waits)
@@ -25884,6 +25964,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.due >= this.pressed) this.pressStep();
         this.due++;
       }
+      narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
       this.showCaptions(position);
       if (this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
@@ -25913,7 +25994,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     restoreClips() { this.ducked.forEach((volume, media) => { media.volume = volume; }); this.ducked.clear(); },
     /** The next click of the slide, as if Next was pressed. */
     pressStep() {
-      if (clicksLeft() <= 1) return;
+      if (clicksLeft() <= 1 || narratedLesson.holdsAnswer()) return;   // (a quiz shows its right answer only after the viewer's answer: round 28B)
       this.pressed++;
       goNext();
     },
@@ -25981,7 +26062,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('p').textContent = ui('narrated.startNote');
       const button = box.querySelector('button');
       button.textContent = ui('narrated.start');
-      button.addEventListener('click', () => this.start());
+      const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over: round 28B)
+      button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
+      if (saved) {
+        box.querySelector('p').textContent = ui('narrated.startNote') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });
+        button.textContent = ui('lesson.resume');
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'is-secondary';
+        again.textContent = ui('lesson.startOver');
+        again.addEventListener('click', () => narratedLesson.startOver(true));
+        button.after(again);
+      }
       deck.appendChild(box);
       button.focus();
     },
@@ -25991,9 +26083,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The key handler asks first: true when the key was used here (the Start screen has its button, Space pauses, Esc stops, C the captions). */
     onKey(event) {
       if (this.startBox) {
-        if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); }
+        if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); }
         return true;
       }
+      if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers: round 28B)
       if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
@@ -26004,6 +26097,532 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp() {
       const asked = deck.hasAttribute('data-narrated') || /[?&]narrated\b/.test(location.hash + location.search);
       if (asked && !sync.isAudience && this.hasAny()) this.showStart();
+    },
+  };
+
+  /* ---- Lesson checkpoints and progress of a narrated copy (round 28B; the player is narratedPlay) ----
+     In a narrated copy (data-narrated on #deck) a quiz slide (a `.quiz-answers` group of answers, one with `.quiz-correct`) waits for the viewer:
+     Next is held and the narration never moves on until an answer is chosen (click, tap, Enter or Space on a focused answer, or the key 1-9).
+     The right answer then shows, with the feedback the author wrote on the chosen answer (data-feedback; a standard text without it)
+     and a Continue button. The slides seen and the answers are kept in this browser (localStorage, per deck id: CONFIG.storageKeys.lesson),
+     so the Start screen can offer "Continue where you left off?"; a small bar shows the progress, with Start over.
+     Everything here is made at run time and never saved: the file only holds data-feedback on the answers. */
+  const narratedLesson = {
+    on: false,             // a narrated copy that has a narration
+    tracking: false,       // after the Start click: the slides seen are written down
+    progress: { seen: [], answers: {}, at: '' },   // slides seen (names), the answers { name: { choice, right } }, the slide left last
+    mainNames: new Set(),  // the slides of the talk (the progress counts these)
+    box: null,             // the prompt ("Choose an answer"), and the feedback with its Continue button
+    bar: null,             // the progress bar
+    barText: null,
+    barFill: null,
+    startOverButton: null,
+    startOverTimer: 0,
+
+    /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
+    setUp() {
+      if (!deck.hasAttribute('data-narrated') || sync.isAudience || !narratedPlay.hasAny()) return;
+      this.on = true;
+      scenes.forEach((scene, index) => { if (index < mainSlideCount) this.mainNames.add(scene.dataset.name); });
+      this.load();
+      deck.classList.add('is-lesson');
+      scenes.forEach(scene => {
+        const quiz = this.quizOf(scene);
+        if (!quiz) return;
+        quiz.cards[0].parentElement.setAttribute('role', 'group');
+        quiz.cards[0].parentElement.setAttribute('aria-label', ui('lesson.answers'));
+        quiz.cards.forEach(card => { card.setAttribute('data-lesson-card', ''); card.setAttribute('role', 'button'); card.setAttribute('tabindex', '-1'); });
+      });
+      this.buildBar();
+      this.buildBox();
+      document.addEventListener('click', event => this.onClick(event));
+      narratedTranscript.setUp();
+      this.onSlide();
+    },
+    /** The saved progress of this deck in this browser (names that are not slides any more are left out). */
+    load() {
+      const saved = storage.read(CONFIG.storageKeys.lesson);
+      const names = new Set(scenes.map(scene => scene.dataset.name));
+      const progress = { seen: [], answers: {}, at: '' };
+      if (saved && typeof saved === 'object') {
+        if (Array.isArray(saved.seen)) progress.seen = saved.seen.filter((name, at, all) => names.has(name) && all.indexOf(name) === at);
+        if (saved.answers && typeof saved.answers === 'object') {
+          Object.keys(saved.answers).forEach(name => {
+            const answer = saved.answers[name];
+            if (names.has(name) && answer && Number.isInteger(answer.choice) && answer.choice >= 0) progress.answers[name] = { choice: answer.choice, right: !!answer.right };
+          });
+        }
+        if (typeof saved.at === 'string' && names.has(saved.at)) progress.at = saved.at;
+      }
+      this.progress = progress;
+    },
+    /** Writes the progress down (the browser may refuse: it then lasts until the page closes). */
+    save() { storage.write(CONFIG.storageKeys.lesson, { seen: this.progress.seen, answers: this.progress.answers, at: this.progress.at, updated: Date.now() }); },
+
+    /** The answers of a quiz slide: { cards, right, rightIndex } (the right one holds .quiz-correct, else it is the one with a click); null for another slide. */
+    quizOf(scene) {
+      const cards = scene ? Array.from(scene.querySelectorAll('.quiz-answers > *')) : [];
+      if (cards.length < 2) return null;
+      const right = cards.find(card => card.querySelector('.quiz-correct')) || cards.find(card => card.hasAttribute('data-reveal-step'));
+      return right ? { cards, right, rightIndex: cards.indexOf(right) } : null;
+    },
+    /** The answer chosen on a slide ({ choice, right }), or null. */
+    answerFor(scene) {
+      const quiz = this.quizOf(scene), answer = scene && hasOwn(this.progress.answers, scene.dataset.name) ? this.progress.answers[scene.dataset.name] : null;
+      return quiz && answer && answer.choice < quiz.cards.length ? answer : null;
+    },
+    /** True while a quiz slide (the one on screen, or `scene`) has no answer yet. */
+    holdsAnswer(scene) {
+      const slide = scene || currentScene();
+      return this.on && !!slide && !!this.quizOf(slide) && !this.answerFor(slide);
+    },
+    /** True while the narration must not go on by itself: the answer is missing, or its feedback waits for Continue. */
+    holdsAdvance() { return this.holdsAnswer() || (this.on && !!this.box && !this.box.hidden && !this.box.classList.contains('is-prompt')); },
+    /** Next, from goNext: held on an unanswered quiz (the click would show the right answer). True when it was held. */
+    blocksNext() {
+      if (!this.holdsAnswer()) return false;
+      showToast(ui('lesson.chooseAnswer'));
+      return true;
+    },
+
+    /** A slide came on (goToSlide): its quiz gets its marks (or the prompt), the slide is written down, the transcript follows. */
+    onSlide() {
+      if (!this.on) return;
+      this.hideBox();
+      const scene = currentScene();
+      if (!scene) return;
+      scenes.forEach(other => { const quiz = this.quizOf(other); if (quiz) quiz.cards.forEach(card => card.setAttribute('tabindex', other === scene && !this.answerFor(other) ? '0' : '-1')); });
+      const quiz = this.quizOf(scene);
+      if (quiz) {
+        const answer = this.answerFor(scene);
+        if (answer) { this.markCards(quiz, answer); this.revealAnswer(scene); this.showFeedback(quiz, answer, false); }
+        else {
+          this.clearCards(quiz);
+          if (state.step > 0) goToStep(0);   // (reached with Back or from the transcript: the answer is not shown before it was chosen)
+          this.showPrompt();
+        }
+      }
+      if (this.tracking) this.record(scene);
+      narratedTranscript.onSlide();
+    },
+    /** After the Start click (or Esc on the Start screen): from here the slides seen are written down. */
+    begin() {
+      this.tracking = true;
+      if (this.on && currentScene()) this.record(currentScene());
+    },
+    /** The slide is seen and the one left last. */
+    record(scene) {
+      const name = scene.dataset.name;
+      if (!this.progress.seen.includes(name)) this.progress.seen.push(name);
+      this.progress.at = name;
+      this.save();
+      this.updateBar();
+    },
+    /** Where a viewer left off, for the Start screen: { index, slide, total } or null (nothing saved, or only the first slide). */
+    resumePoint() {
+      if (!this.on) return null;
+      const index = scenes.findIndex(scene => scene.dataset.name === this.progress.at);
+      if (index < 0 || (index <= firstSlideOfTalk() && !Object.keys(this.progress.answers).length)) return null;
+      return { index, slide: index + 1, total: mainSlideCount };
+    },
+    /** Continue where you left off: that slide (its answers are back). */
+    resume(point) { if (point && point.index !== state.currentIndex) goToSlide(point.index); else this.onSlide(); },
+    /** Forgets the progress and the answers and goes back to the first slide; `play`: the narration starts again. */
+    startOver(play) {
+      const wasPlaying = narratedPlay.on;
+      if (wasPlaying) narratedPlay.stop();
+      this.progress = { seen: [], answers: {}, at: '' };
+      this.save();
+      scenes.forEach(scene => { const quiz = this.quizOf(scene); if (quiz) this.clearCards(quiz); });
+      this.hideBox();
+      const first = firstSlideOfTalk();
+      if (state.currentIndex === first) restartCurrentSlide(); else goToSlide(first);
+      this.begin();
+      showToast(ui('lesson.startedOver'));
+      if (play || wasPlaying) narratedPlay.start();
+    },
+
+    /** Answer number `index` (0, 1, …) of the quiz on screen is chosen: the right one shows, then the feedback. */
+    choose(index) {
+      const scene = currentScene(), quiz = this.quizOf(scene);
+      if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index]) return;
+      const answer = { choice: index, right: index === quiz.rightIndex };
+      this.progress.answers[scene.dataset.name] = answer;
+      this.save();
+      this.markCards(quiz, answer);
+      if (narratedPlay.on && narratedPlay.scene === scene) {   // (the voice stops; the slide then waits for Continue)
+        if (narratedPlay.audio) narratedPlay.audio.pause();
+        narratedPlay.audioDone = true;
+        narratedPlay.cues = [];
+        narratedPlay.display('');
+      }
+      this.revealAnswer(scene);
+      quiz.cards.forEach(card => card.setAttribute('tabindex', '-1'));
+      this.showFeedback(quiz, answer, true);
+      this.updateBar();
+    },
+    /** The right answer shows (the slide's click step). */
+    revealAnswer(scene) { if (state.step < stepsOf(scene)) goToStep(stepsOf(scene)); },
+    /** The chosen answer is marked, all answers are locked. */
+    markCards(quiz, answer) {
+      quiz.cards.forEach((card, at) => {
+        card.classList.add('is-lesson-locked');
+        card.classList.toggle('is-lesson-chosen', at === answer.choice);
+        card.classList.toggle('is-lesson-wrong', at === answer.choice && !answer.right);
+        card.setAttribute('aria-pressed', at === answer.choice ? 'true' : 'false');
+        card.setAttribute('aria-disabled', 'true');
+      });
+    },
+    /** The marks of an answered quiz go (start over, or a quiz not answered yet). */
+    clearCards(quiz) {
+      quiz.cards.forEach(card => {
+        card.classList.remove('is-lesson-locked', 'is-lesson-chosen', 'is-lesson-wrong');
+        card.removeAttribute('aria-pressed');
+        card.removeAttribute('aria-disabled');
+      });
+    },
+    /** The words of an answer for the feedback. */
+    answerText(card) {
+      const span = card.querySelector('span');
+      if (span) return span.textContent.replace(/\s+/g, ' ').trim();
+      const copy = card.cloneNode(true);
+      copy.querySelectorAll('.quiz-correct').forEach(mark => mark.remove());
+      return copy.textContent.replace(/\s+/g, ' ').trim();
+    },
+
+    /** The feedback of the chosen answer (the author's data-feedback, else a standard text) and Continue; `focus`: the keyboard goes to Continue. */
+    showFeedback(quiz, answer, focus) {
+      const own = (quiz.cards[answer.choice].getAttribute('data-feedback') || '').trim();
+      const text = own || (answer.right ? ui('lesson.rightGeneric') : '');
+      this.box.className = 'lesson-feedback ' + (answer.right ? 'is-right' : 'is-wrong');
+      this.box.querySelector('b').textContent = ui(answer.right ? 'lesson.right' : 'lesson.wrong');
+      const [first, more] = this.box.querySelectorAll('p');
+      first.textContent = text;
+      first.hidden = !text;
+      more.textContent = answer.right ? '' : ui('lesson.rightAnswerIs', { answer: this.answerText(quiz.right) });
+      more.hidden = answer.right;
+      this.box.hidden = false;
+      if (focus) this.box.querySelector('button').focus();
+    },
+    /** The small note on a quiz that has no answer yet. */
+    showPrompt() {
+      this.box.className = 'lesson-feedback is-prompt';
+      const [first, more] = this.box.querySelectorAll('p');
+      first.textContent = ui('lesson.chooseAnswer');
+      first.hidden = false;
+      more.textContent = '';
+      this.box.hidden = false;
+    },
+    hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; } },
+    /** Continue: the feedback goes and the talk goes on (the narration moves to the next slide, else Next). */
+    proceed() {
+      this.hideBox();
+      if (narratedPlay.on) narratedPlay.advance(); else goNext();
+    },
+
+    buildBox() {
+      const box = this.box = document.createElement('div');
+      box.className = 'lesson-feedback';
+      box.hidden = true;
+      box.setAttribute('role', 'status');
+      box.setAttribute('aria-live', 'polite');
+      box.innerHTML = '<b></b><p></p><p class="lesson-more"></p><button type="button" class="lesson-continue"></button>';
+      box.querySelector('button').textContent = ui('lesson.continue');
+      box.querySelector('button').addEventListener('click', () => this.proceed());
+      deck.appendChild(box);
+    },
+    buildBar() {
+      const bar = this.bar = document.createElement('div');
+      bar.className = 'lesson-progress';
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', ui('lesson.progressLabel'));
+      bar.innerHTML = '<div class="lesson-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="lesson-progress-fill"></div></div><span class="lesson-progress-text"></span><button type="button"></button>';
+      this.barText = bar.querySelector('.lesson-progress-text');
+      this.barFill = bar.querySelector('.lesson-progress-fill');
+      this.startOverButton = bar.querySelector('button');
+      this.startOverButton.textContent = ui('lesson.startOver');
+      bar.querySelector('.lesson-progress-track').setAttribute('aria-label', ui('lesson.progressLabel'));
+      this.startOverButton.addEventListener('click', () => this.onStartOverClick());
+      deck.appendChild(bar);
+      this.updateBar();
+    },
+    /** Start over takes two presses (the second within 4 seconds), so a slip does not lose the progress. */
+    onStartOverClick() {
+      if (this.startOverTimer) {
+        clearTimeout(this.startOverTimer);
+        this.startOverTimer = 0;
+        this.startOverButton.textContent = ui('lesson.startOver');
+        this.startOver(false);
+        return;
+      }
+      this.startOverButton.textContent = ui('lesson.startOverSure');
+      this.startOverTimer = setTimeout(() => { this.startOverTimer = 0; this.startOverButton.textContent = ui('lesson.startOver'); }, 4000);
+    },
+    /** The bar: slides seen of the slides of the talk. */
+    updateBar() {
+      if (!this.bar) return;
+      const seen = this.progress.seen.filter(name => this.mainNames.has(name)).length, total = Math.max(1, mainSlideCount);
+      this.barFill.style.width = Math.round(100 * Math.min(seen, total) / total) + '%';
+      this.barText.textContent = ui('lesson.progress', { seen, total });
+      this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', String(Math.round(100 * Math.min(seen, total) / total)));
+      this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuetext', this.barText.textContent);
+    },
+
+    /** A press on an answer. */
+    onClick(event) {
+      if (!this.on || !event.target.closest) return;
+      const card = event.target.closest('[data-lesson-card]'), scene = currentScene(), quiz = this.quizOf(scene);
+      if (card && quiz && scene.contains(card)) this.choose(quiz.cards.indexOf(card));
+    },
+    /** The key handler asks first: Enter or Space on a focused answer, the keys 1-9, and Enter or Space on this box's own buttons. */
+    onKey(event) {
+      if (!this.on || event.ctrlKey || event.altKey || event.metaKey) return false;
+      const active = document.activeElement;
+      if (active && active.matches('input, textarea, select, [contenteditable]')) return false;
+      if ((event.key === 'Enter' || event.key === ' ') && active && active.matches('button') && active.closest('.lesson-feedback, .lesson-progress')) { event.preventDefault(); if (!event.repeat) active.click(); return true; }   // (its own button; never Next or pause)
+      const scene = currentScene(), quiz = this.quizOf(scene);
+      if (!quiz || this.answerFor(scene)) return false;
+      const card = active && active.closest ? active.closest('[data-lesson-card]') : null;
+      if ((event.key === 'Enter' || event.key === ' ') && card && scene.contains(card)) { event.preventDefault(); if (!event.repeat) this.choose(quiz.cards.indexOf(card)); return true; }
+      if (/^[1-9]$/.test(event.key) && quiz.cards[Number(event.key) - 1]) { event.preventDefault(); if (!event.repeat) this.choose(Number(event.key) - 1); return true; }
+      return false;
+    },
+  };
+
+  /* ---- Transcript of a narrated copy (round 28B) ----
+     The Transcript button (or T) opens a panel with every line of the narration, slide by slide: the captions (data-narration-captions),
+     else the speaker notes of the slide (a narrated copy keeps them as data-transcript on a slide with a narration, so the notes
+     the viewer never saw stay out of it otherwise; "@2 text" = the line belongs to click step 2). The search box filters the lines and
+     marks the words found. A press on a line goes to that slide, shows the click steps that were showing at that moment
+     (data-narration-steps) and plays the narration from there. The line being spoken follows the playback (aria-current). */
+  const narratedTranscript = {
+    entries: null,        // [{ scene, index, title, lines: [{ start, text, step, button }] }]
+    panel: null,
+    input: null,
+    body: null,
+    status: null,
+    button: null,
+    opened: false,
+    query: '',
+    shown: [],            // the lines on the panel now, in order
+    currentLine: null,    // the line being spoken
+
+    /** Makes the button and the (closed) panel of a narrated copy. */
+    setUp() {
+      const button = this.button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'narrated-transcript-button';
+      button.textContent = ui('transcript.button');
+      button.title = ui('transcript.tooltip');
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-controls', 'narratedTranscript');
+      button.addEventListener('click', () => this.toggle());
+      const panel = this.panel = document.createElement('aside');
+      panel.id = 'narratedTranscript';
+      panel.className = 'narrated-transcript';
+      panel.hidden = true;
+      panel.setAttribute('aria-label', ui('transcript.title'));
+      panel.innerHTML = '<header><h2></h2><button type="button" class="transcript-close"></button></header><input type="search" autocomplete="off"><p class="transcript-status" role="status" aria-live="polite"></p><div class="transcript-body"></div>';
+      panel.querySelector('h2').textContent = ui('transcript.title');
+      const close = panel.querySelector('.transcript-close');
+      close.textContent = '×';
+      close.setAttribute('aria-label', ui('transcript.close'));
+      close.title = ui('transcript.close');
+      close.addEventListener('click', () => this.close());
+      this.input = panel.querySelector('input');
+      this.input.setAttribute('aria-label', ui('transcript.search'));
+      this.input.placeholder = ui('transcript.searchPlaceholder');
+      this.input.addEventListener('input', () => { this.query = this.input.value.trim(); this.render(); });
+      this.status = panel.querySelector('.transcript-status');
+      this.body = panel.querySelector('.transcript-body');
+      this.body.addEventListener('focusin', event => { const line = event.target.closest && event.target.closest('.transcript-line'); if (line) this.rove(line); });
+      panel.addEventListener('touchend', event => event.stopPropagation());   // (a swipe in the panel is no slide change)
+      deck.append(button, panel);
+      this.entries = this.build();
+    },
+    /** Every slide of the talk that has words: its caption lines, else its notes. */
+    build() {
+      const entries = [];
+      scenes.forEach((scene, index) => {
+        if (index >= mainSlideCount) return;
+        const lines = this.linesOf(scene);
+        if (lines.length) entries.push({ scene, index, title: titleOf(scene), lines });
+      });
+      return entries;
+    },
+    /** The lines of one slide as [{ start (seconds, or null), text, step (the click step showing at that time) }]. */
+    linesOf(scene) {
+      const cues = narratedPlay.cuesOf(scene);
+      if (cues.length) {
+        const length = parseFloat(scene.getAttribute('data-narration-length')) || cues[cues.length - 1].end;
+        const plan = narratedPlay.planOf(scene, length);
+        return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
+      }
+      const baked = scene.getAttribute('data-transcript');
+      const raw = baked !== null
+        ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
+        : Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => ({ step: parseInt(item.getAttribute('data-note-step'), 10) || 0, text: item.textContent }));
+      const top = stepsOf(scene);
+      return raw.map(line => ({ start: null, text: line.text.replace(/\s+/g, ' ').trim(), step: clamp(line.step, 0, top), button: null })).filter(line => line.text);
+    },
+
+    /** The panel from the lines that match the search (all of them without one), the words found marked. */
+    render() {
+      const query = this.query.toLowerCase();
+      this.body.textContent = '';
+      this.shown = [];
+      let count = 0;
+      const list = document.createElement('ol');
+      this.entries.forEach(entry => {
+        const lines = entry.lines.filter(line => !query || line.text.toLowerCase().includes(query));
+        entry.lines.forEach(line => { line.button = null; });
+        if (!lines.length) return;
+        const item = document.createElement('li');
+        item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
+        item.dataset.slide = String(entry.index);
+        const heading = document.createElement('h3');
+        heading.textContent = ui('transcript.slide', { number: entry.index + 1, title: entry.title });
+        const sub = document.createElement('ul');
+        lines.forEach(line => {
+          const row = document.createElement('li');
+          const button = line.button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'transcript-line';
+          button.tabIndex = -1;
+          const time = document.createElement('time');   // (a line from the notes has no time: an empty one keeps the words in line)
+          if (line.start !== null) time.textContent = Math.floor(line.start / 60) + ':' + String(Math.floor(line.start % 60)).padStart(2, '0'); else time.setAttribute('aria-hidden', 'true');
+          button.appendChild(time);
+          const words = document.createElement('span');
+          this.mark(words, line.text, query);
+          button.appendChild(words);
+          button.addEventListener('click', () => this.jump(entry, line));
+          row.appendChild(button);
+          sub.appendChild(row);
+          this.shown.push(line);
+          count++;
+        });
+        item.append(heading, sub);
+        list.appendChild(item);
+      });
+      this.body.appendChild(list);
+      this.status.textContent = !this.entries.length ? ui('transcript.empty') : !query ? ui('transcript.hint') : count ? ui('transcript.matches', { count }) : ui('transcript.noMatches');
+      const keep = this.currentLine;
+      this.currentLine = null;
+      this.setCurrent(keep);
+      const first = this.currentLine && this.currentLine.button ? this.currentLine : this.shown[0];
+      if (first && first.button) first.button.tabIndex = 0;
+    },
+    /** Puts `text` in `element` with the words of `query` (lower case) inside <mark>. */
+    mark(element, text, query) {
+      if (!query) { element.textContent = text; return; }
+      const lower = text.toLowerCase();
+      let at = 0, found;
+      while ((found = lower.indexOf(query, at)) >= 0) {
+        element.appendChild(document.createTextNode(text.slice(at, found)));
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(found, found + query.length);
+        element.appendChild(mark);
+        at = found + query.length;
+      }
+      element.appendChild(document.createTextNode(text.slice(at)));
+    },
+    /** The one line of the list that can be reached with Tab (arrows move it). */
+    rove(button) {
+      this.shown.forEach(line => { if (line.button) line.button.tabIndex = line.button === button ? 0 : -1; });
+    },
+
+    /** The slide changed: its heading is the current one; nothing is spoken yet. */
+    onSlide() {
+      if (!this.panel) return;
+      this.setCurrent(null);
+      this.body.querySelectorAll('.transcript-slide').forEach(item => item.classList.toggle('is-current', Number(item.dataset.slide) === state.currentIndex));
+      const item = this.body.querySelector('.transcript-slide.is-current h3');
+      if (this.opened && item && document.activeElement !== this.input) this.reveal(item);
+    },
+    /** Every 50 ms from the player: the line being spoken at `position` seconds of `scene`. */
+    follow(scene, position) {
+      if (!this.entries) return;
+      const entry = this.entries.find(one => one.scene === scene);
+      let found = null;
+      if (entry) entry.lines.forEach(line => { if (line.start !== null && line.start <= position + 0.02) found = line; });
+      this.setCurrent(found);
+    },
+    /** Marks a line as the current one (aria-current) and keeps it in view. */
+    setCurrent(line) {
+      if (this.currentLine === line) return;
+      if (this.currentLine && this.currentLine.button) this.currentLine.button.removeAttribute('aria-current');
+      this.currentLine = line;
+      if (line && line.button) {
+        line.button.setAttribute('aria-current', 'true');
+        if (this.opened && document.activeElement !== this.input) this.reveal(line.button);
+      }
+    },
+    /** Scrolls the list so `element` shows. */
+    reveal(element) {
+      const box = this.body.getBoundingClientRect(), at = element.getBoundingClientRect();
+      if (at.top < box.top + 24 || at.bottom > box.bottom - 24) this.body.scrollTop += at.top - box.top - box.height / 3;
+    },
+
+    /** A press on a line: that slide, the click steps of that moment, the narration from there. */
+    jump(entry, line) {
+      const scene = entry.scene;
+      if (state.currentIndex !== entry.index) goToSlide(entry.index);
+      const step = narratedLesson.holdsAnswer(scene) ? 0 : line.step;   // (a quiz keeps its answer until it was chosen)
+      if (state.step !== step) goToStep(step);
+      if (!narratedPlay.on) narratedPlay.start();
+      const play = narratedPlay;
+      if (line.start !== null && play.on && play.audio) {
+        play.audio.currentTime = line.start;
+        play.audioDone = false;
+        play.finished = false;
+        play.gapMs = 0;
+        play.due = play.plan.steps.filter(time => time <= line.start + 0.05).length;
+        play.pressed = state.step;
+        if (!play.paused && !play.waiting && !narratedLesson.holdsAnswer(scene)) { const again = play.audio.play(); if (again && again.catch) again.catch(() => {}); }
+      }
+      this.setCurrent(line);
+      if (window.innerWidth < 700) this.close();
+    },
+
+    toggle() { if (this.opened) this.close(); else this.open(); },
+    open() {
+      if (!this.panel || this.opened) return;
+      this.opened = true;
+      this.panel.hidden = false;
+      deck.classList.add('has-transcript');
+      this.button.setAttribute('aria-expanded', 'true');
+      this.render();
+      this.onSlide();
+      this.input.focus();
+    },
+    close() {
+      if (!this.opened) return;
+      const hadFocus = this.panel.contains(document.activeElement);
+      this.opened = false;
+      this.panel.hidden = true;
+      deck.classList.remove('has-transcript');
+      this.button.setAttribute('aria-expanded', 'false');
+      if (hadFocus) this.button.focus();
+    },
+    /** The key handler asks first: T opens and closes; while the focus is in the panel the keys are its own (Esc closes, up and down move between lines). */
+    onKey(event) {
+      if (!narratedLesson.on || !this.panel || event.ctrlKey || event.altKey || event.metaKey) return false;
+      const active = document.activeElement, inside = this.opened && this.panel.contains(active);
+      if (!inside) {
+        if ((event.key === 't' || event.key === 'T') && !(active && active.matches('input, textarea, select, [contenteditable]'))) { event.preventDefault(); this.toggle(); return true; }
+        return false;
+      }
+      if (event.key === 'Escape') { event.preventDefault(); this.close(); return true; }
+      const at = this.shown.findIndex(line => line.button === active);
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const target = this.shown[at < 0 ? 0 : clamp(at + (event.key === 'ArrowDown' ? 1 : -1), 0, this.shown.length - 1)];
+        if (at < 0 && event.key === 'ArrowUp') return true;
+        event.preventDefault();
+        if (target && target.button) { this.rove(target.button); target.button.focus(); }
+        return true;
+      }
+      if ((event.key === 'Enter' || event.key === ' ') && active.matches('button')) { event.preventDefault(); if (!event.repeat) active.click(); }   // (a line or a button of the panel is pressed, never Next or pause)
+      return true;   // (typing and Tab belong to the panel)
     },
   };
 
@@ -28189,6 +28808,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
       if (withoutEditor) copy.getElementById('deck').removeAttribute('data-editor-guides');   // (so do its guides)
       if (withoutPresenter) copy.getElementById('deck').setAttribute('data-no-presenter', '');
+      if (narrated) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
       // slides only (for the audience): the speaker notes go too, so nobody reads your cues in the file
       if (withoutNotes) copy.querySelectorAll('.speaker-notes').forEach(notes => notes.remove());
       if (withoutNotes) copy.querySelectorAll('[data-note-step]').forEach(line => line.removeAttribute('data-note-step'));
@@ -33690,6 +34310,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.player = null;
     },
 
+    /** A narrated copy (no notes): a slide that has a narration but no captions keeps its speaker notes as data-transcript, one line each
+        ("@2 " in front: the line belongs to click step 2), so the Transcript panel has words for it (round 28B). */
+    bakeTranscripts(copy) {
+      copy.querySelectorAll('section.scene[data-narration]:not([data-narration-captions])').forEach(scene => {
+        const lines = Array.from(scene.querySelectorAll('aside.speaker-notes p, aside.speaker-notes li')).map(item => {
+          const text = item.textContent.replace(/\s+/g, ' ').trim(), step = parseInt(item.getAttribute('data-note-step'), 10) || 0;
+          return text && step ? '@' + step + ' ' + text : text;
+        }).filter(Boolean);
+        if (lines.length) scene.setAttribute('data-transcript', lines.join('\n'));
+      });
+    },
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet). */
     hasAny() { return editor.modelScenes().some(scene => scene.hasAttribute('data-narration')); },
@@ -35451,6 +36082,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           field('editor.agendaGoto', '<select data-element-field="goto">' + slideOptions(element.getAttribute('data-goto') || '') + '</select>') +
           field('editor.agendaUntil', '<select data-element-field="until">' + slideOptions(element.getAttribute('data-until') || '') + '</select>', ui('editor.agendaUntilNote'));
       }
+      const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it (round 28B)
+      if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionLesson"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback"' + disabled + ' placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
       html += editorEffects.sectionHtml(element, disabled);   // an effect's own fields (Effect section)
       html += editorTables.sectionHtml(element, disabled) + editorBlocks.sectionHtml(element, disabled);   // Data table and Reusable block (round 19B)
       const table = element.closest('table.data-table');   // a table (or a cell of it): rows and columns
@@ -35677,6 +36310,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           time.textContent = String(minutes).padStart(2, '0') + ':00';
         },
         goto: () => { if (value) element.setAttribute('data-goto', value); else element.removeAttribute('data-goto'); },
+        lessonFeedback: () => {   // the feedback of a quiz answer in a narrated copy (data-feedback on the answer)
+          const answer = element.closest('.quiz-answers > *'), text = String(value).replace(/\s+/g, ' ').trim().slice(0, 600);
+          if (!answer) return;
+          if (text) answer.setAttribute('data-feedback', text); else answer.removeAttribute('data-feedback');
+        },
         authorNote: () => { const text = String(value).trim().slice(0, 20000); if (text) element.setAttribute('data-editor-note', text); else element.removeAttribute('data-editor-note'); },   // (editor only)
         linkSlide: () => { if (value) { element.setAttribute('data-goto', value); element.removeAttribute('data-href'); } else { element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back'); } },
         linkUrl: () => {   // a web address (or mail) instead of a slide (checked above: never javascript: and the like)
@@ -49160,6 +49798,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (keptPlace && keptPlace.presenter) presenterView.restore();   // (the presenter view that was open; its audience window finds it again by itself)
     if (keptPlace && keptPlace.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
     boothMode.setUp();             // ?booth=20 starts it at once
+    narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)
     narratedPlay.setUp();          // a narrated copy asks for its Start click (round 24B)
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     reopenEditorAfterSave();
