@@ -30914,6 +30914,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
       const assetsBlock = this.model.getElementById('deckAssets'), assetsText = assetsBlock ? assetsBlock.textContent : '';
       if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; }
+      if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
+        list.hasFitWatch = true;
+        list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) fitListPicture(event.target); }, true);
+      }
       const livePictures = new Set(), items = [], freshStages = [];
       this.modelScenes().forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
@@ -30949,7 +30953,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         pictureStage.appendChild(picture.copy);
         freshStages.push(pictureStage);
         if (newCopy) unfittedPictures.add(pictureStage);
-        item.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped) fitListPicture(item); });   // (the cover title is fitted when the line comes into view)
         Object.assign(picture, { item, index, selected, picked });
         items.push(item);
       });
