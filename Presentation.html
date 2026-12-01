@@ -2561,6 +2561,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-multiples .mdot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--color-teal); box-shadow: 0 0 0 4px var(--color-surface); }
 .fx-multiples .mval { position: absolute; transform: translate(-50%, -150%); font-style: normal; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; white-space: nowrap; color: var(--color-text);
   text-shadow: 0 0 6px var(--color-surface), 0 0 6px var(--color-surface), 0 0 3px var(--color-surface); }
+/* many periods (nine or more): smaller number lines and labels, so the panels stay on the slide (still copies show the written numbers) */
+.fx-multiples:has(> ol > li:nth-child(9)) > ul { gap: 14px 28px; }
+.fx-multiples:has(> ol > li:nth-child(9)) > ul > li { padding: 10px 20px 6px; }
+.fx-multiples:has(> ol > li:nth-child(9)) > ul > li span { font-size: .95rem; line-height: 1.3; }
+.fx-multiples:has(> ol > li:nth-child(9)) .fx-mul-plot { height: 90px; margin-top: 18px; }
+.fx-multiples:has(> ol > li:nth-child(9)) .mval { font-size: 1.05rem; }
+.fx-multiples:has(> ol > li:nth-child(9)) > ol { gap: 8px; }
+.fx-multiples:has(> ol > li:nth-child(9)) > ol > li { font-size: 1.2rem; padding: 4px 14px; }
 .fx-multiples > ol { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .fx-multiples > ol > li { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 20px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: background-color .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out); }
 .scene .fx-multiples > ol > li[data-reveal-step] { opacity: 1; transform: none; }   /* (the strip is the axis: always there; the click only lights one) */
@@ -2633,11 +2641,18 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-decision-tree > li > ul > li > ul > li > .node { width: 420px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
 .fx-decision-tree > li > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-decision-tree .node[data-goto] { cursor: pointer; }
-/* the chosen branch: lit, and its lines too; the others step back (also in a still copy: all branches stay readable) */
+/* the chosen branch: lit, and its lines too; while presenting the others step back (a still copy and the editor show every branch in full) */
 .fx-decision-tree li.is-chosen > .node, .fx-decision:not(.fx-live) li[data-chosen] > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
 .fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before { border-color: var(--color-accent); }
-.fx-decision-tree li.is-passed > :is(.node, ul), .fx-decision:not(.fx-live) ul:has(> li[data-chosen]) > li:not([data-chosen]) > :is(.node, ul) { opacity: .5; }
-.fx-decision.fx-live .fx-decision-tree ul:has(> li[data-chosen]) > li:not([data-chosen]) > ul { visibility: hidden; }   /* (what an alternative that was not taken leads to never shows while presenting) */
+.fx-decision-tree li.is-passed > .node { color: var(--color-text-muted); border-color: color-mix(in srgb, var(--color-line) 55%, transparent); }   /* (only while presenting; colour, not opacity: the words stay readable) */
+.fx-decision.fx-live .fx-decision-tree ul:has(> li[data-chosen]) > li:not([data-chosen]) > ul { display: none; }   /* (what an alternative that was not taken leads to never shows while presenting, and takes no room) */
+/* four or five alternatives: tighter boxes and smaller words, so the tree (every outcome shows in a still copy and the editor) stays on the slide */
+.fx-decision:has(.fx-decision-tree > li > ul > li:nth-child(4)) .fx-decision-path { margin-bottom: 20px; }
+.fx-decision-tree > li > ul:has(> li:nth-child(4)) > li { padding: 6px 0; }
+.fx-decision-tree > li > ul:has(> li:nth-child(4)) .node:not(.q) { padding: 12px 22px; font-size: 1.55rem; }
+.fx-decision-tree > li > ul:has(> li:nth-child(5)) > li { padding: 4px 0; }
+.fx-decision-tree > li > ul:has(> li:nth-child(5)) .node:not(.q) { padding: 9px 18px; font-size: 1.35rem; line-height: 1.2; }
+.fx-decision-tree > li > ul:has(> li:nth-child(5)) > li > .node { width: 340px; }
 .fx-decision.fx-live ul:not(:has(> li.is-revealed))::before { opacity: 0; }
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step] { transform: translateX(-24px); transition: opacity .4s var(--ease-out), transform .6s var(--ease-out); }
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
@@ -12193,6 +12208,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'route':   // a talk version chosen in the other window
           talkRoutes.choose(payload.id || payload.name || '', true);
           break;
+        case 'runskips':   // slides left out for this run by the presenter's time recovery
+          if (sync.isAudience) applyRunSkips(payload.names);
+          break;
         case 'lang':   // the language of the slides chosen in the other window (round 25A)
           deckLanguages.choose(payload.code || '', true);
           break;
@@ -12218,7 +12236,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!scene) return;
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), lang: deckLanguages.code,
+      blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
@@ -12234,6 +12252,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     sync.waitingForSnapshot = false;
     applyAudienceHold(payload.hold || { on: false }, true);   // (the hold screen, round 23A: up or gone as the presenter's is; a release waits for the slide)
     if (typeof payload.seed === 'string' && payload.seed) runSeed.value = payload.seed;   // (the presenter's run: the same wheel winners)
+    if (Array.isArray(payload.skips)) applyRunSkips(payload.skips);   // (slides the presenter left out for this run: before the route, so its order counts them)
     if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
@@ -12311,9 +12330,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     return documentDecimalMark.mark;
   }
-  /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). */
+  /** The first number written in `text`: its value, decimals, decimal sign and thousands sign (rules above). A minus is - or any of
+      the dashes people type for it (hyphens, figure dash, en dash U+2013, minus sign U+2212, small and full-width minus; not the em dash, a separator). */
   function parseWrittenNumber(text) {
-    const found = /(?:(?<![\p{L}\p{N}])([-\u2212])\s?)?(?:(?<![\p{L}\p{N}])([.,])(?=\d))?(\d[\d.,'\s\u00a0\u202f]*)/u.exec(String(text || ''));
+    const found = /(?:(?<![\p{L}\p{N}])([-\u2010-\u2013\u2212\uFE63\uFF0D])\s?)?(?:(?<![\p{L}\p{N}])([.,])(?=\d))?(\d[\d.,'\s\u00a0\u202f]*)/u.exec(String(text || ''));
     if (!found) return { value: 0, decimals: 0, mark: '.', group: '', negative: false, ok: false };
     if (found[2]) {   // a leading decimal sign: ".5" is 0.5
       const digits = /^\d+/.exec(found[3])[0];
@@ -18499,11 +18519,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A number as people write it, at most two decimals. */
   function chartNumber(value) { return String(Math.round(value * 100) / 100); }
+  /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M). */
+  function chartCompact(value) {
+    const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
+    if (size >= 1e4) return sign + String(Math.round(size / 100) / 10) + 'k';
+    return sign + chartNumber(size);
+  }
   /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */
   function chartInstant(el, info) { el.classList.toggle('is-instant', !!(info && (info.showEndState || info.reduced))); }
 
   /* ---- fx-waterfall: start value, signed changes (green up, rose down), final total; one change and its explanation per click ---- */
-  /** The rows of a waterfall list: { item, kind: start | up | down | total, from, to, step } (the last line is the total unless it has a sign). */
+  /** The rows of a waterfall list: { item, kind: start | up | down | total, from, to, step } (the last line is the total when it is marked data-total, or has no sign). */
   function waterfallRows(el) {
     const items = Array.from(el.querySelectorAll(':scope > ol > li'));
     let running = 0;
@@ -18512,7 +18539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const value = parseWrittenNumber(text).value;
       let kind, from, to;
       if (index === 0) { kind = 'start'; from = 0; to = value; running = value; }
-      else if (index === items.length - 1 && !/^[+−-]/.test(text)) { kind = 'total'; from = 0; to = running; }
+      else if (index === items.length - 1 && (item.hasAttribute('data-total') || !/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]/.test(text))) { kind = 'total'; from = 0; to = running; }   // (marked data-total by the Bars field, so a negative total stays one; else the last line without a sign)
       else { kind = value < 0 ? 'down' : 'up'; from = running; running += value; to = running; }
       return { item, kind, from, to, step: revealStepOf(item) };
     });
@@ -18634,7 +18661,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             plot.appendChild(dot);
           }
           const value = chartPart('i', 'mval', 'left:' + x.toFixed(2) + '%; top:' + y.toFixed(2) + '%');
-          value.textContent = panel.tokens[index];
+          value.textContent = count > 8 && panel.tokens[index] && panel.tokens[index].length > 5 ? chartCompact(panel.values[index]) : panel.tokens[index];   // (many periods: a long number is shortened, 12.3k)
           value.setAttribute('data-p', index);
           plot.appendChild(value);
         });
@@ -18692,8 +18719,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const targets = new Set(flows.map(flow => flow.to));
     return Array.from(new Set(flows.map(flow => flow.from))).filter(name => !targets.has(name));
   }
-  /** Places the nodes in columns and the bands between them: { nodes, links, columns } or null (fewer than two columns). */
-  function sankeyLayout(flows, width, height) {
+  /** Places the nodes in columns and the bands between them: { nodes, links, columns } or null (fewer than two columns).
+      `options`: left and right (the room kept for the labels outside the first and last column, 260 each), as sankeyLabelRoom works them out. */
+  function sankeyLayout(flows, width, height, options) {
     const nodes = [], links = [], byName = new Map();
     const nodeOf = name => {
       if (!byName.has(name)) { const made = { name, out: [], in: [], depth: 0 }; byName.set(name, made); nodes.push(made); }
@@ -18713,15 +18741,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       node.total = Math.max(node.out.reduce((sum, link) => sum + link.value, 0), node.in.reduce((sum, link) => sum + link.value, 0));
       node.row = columns[node.depth].indexOf(node);
     });
-    const gap = 30, nodeWidth = 26, margin = 260;
-    const scale = Math.min(...columns.filter(column => column.length).map(column => (height - (column.length - 1) * gap) / column.reduce((sum, node) => sum + node.total, 0)));
+    const settings = options || {}, marginLeft = settings.left || 260, marginRight = settings.right || 260, nodeWidth = 26;
+    const crowd = Math.max(...columns.map(column => column.length));
+    const gap = Math.max(5, Math.min(30, 0.22 * height / Math.max(1, crowd - 1)));   // (many nodes in a column: a smaller gap, so the bands keep their room)
+    const pitch = Math.min(26, height / crowd);   // (the least distance between two node labels in a column: they never print over each other)
+    const slotOf = (column, at, scale) => at === column.length - 1 ? column[at].total * scale : Math.max(column[at].total * scale + gap, pitch);
+    const usedBy = (column, scale) => column.reduce((sum, node, at) => sum + slotOf(column, at, scale), 0);
+    const scaleOf = column => {   // the biggest scale at which the column fits the height (found by halving)
+      let low = 0, high = height / Math.max(1, column.reduce((sum, node) => sum + node.total, 0));
+      for (let round = 0; round < 40; round++) { const mid = (low + high) / 2; if (usedBy(column, mid) <= height) low = mid; else high = mid; }
+      return low;
+    };
+    const scale = Math.min(...columns.filter(column => column.length).map(scaleOf));
     columns.forEach((column, depth) => {
-      const used = column.reduce((sum, node) => sum + node.total * scale, 0) + (column.length - 1) * gap;
-      let y = (height - used) / 2;
-      column.forEach(node => {
-        node.x = margin + depth * (width - 2 * margin - nodeWidth) / maxDepth;
+      let y = (height - usedBy(column, scale)) / 2;
+      column.forEach((node, at) => {
+        node.x = marginLeft + depth * (width - marginLeft - marginRight - nodeWidth) / maxDepth;
         node.y = y; node.h = node.total * scale; node.w = nodeWidth;
-        y += node.h + gap;
+        y += slotOf(column, at, scale);
         node.outAt = 0; node.inAt = 0;
       });
     });
@@ -18730,6 +18767,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     nodes.forEach(node => node.in.forEach(link => { link.y1 = node.y + node.inAt; node.inAt += link.value * scale; }));
     links.forEach(link => { link.thick = link.value * scale; });
     return { nodes, links, columns, scale };
+  }
+  /** Measures the words of sankey labels with a hidden copy of the plot inside `el` (the page's own fonts): { name(text), value(text), done() }.
+      Where nothing can be measured (the slide is not on a screen) a length is estimated from the letters. */
+  function sankeyMeasurer(el) {
+    const svg = chartSvg('svg', { class: 'fx-sankey-plot', width: 1280, height: 40 });
+    svg.setAttribute('style', 'position: absolute; visibility: hidden; pointer-events: none');
+    const text = chartSvg('text', { class: 'lab' });
+    svg.appendChild(text);
+    el.appendChild(svg);
+    const length = (words, className, perLetter) => {
+      text.replaceChildren(chartSvg('tspan', className ? { class: className } : {}, words));
+      let size = 0;
+      try { size = text.getComputedTextLength(); } catch (error) { size = 0; }
+      return size > 0 ? size * 1.04 : words.length * perLetter;   // (a little room for a font that was not ready)
+    };
+    return { name: words => length(words, '', 12.4), value: words => length(words, 'v', 12), done: () => svg.remove() };
+  }
+  /** The room the labels of a probe layout need: { left, right (the margins), lines: Map(node name -> its name cut into lines) }.
+      A name wider than the room (at most 380 each side) is cut at spaces into up to three lines; an extra long one ends with …. */
+  function sankeyLabelRoom(el, probe) {
+    const measure = sankeyMeasurer(el), last = probe.columns.length - 1;
+    const widthOf = node => {
+      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('+' + chartNumber(node.total)).length;   // (the amount a click adds after the label)
+      const value = measure.value(String(Math.round(node.total * 100) / 100));
+      return { name: measure.name(node.name), extra: 8 + value + tail };
+    };
+    let needLeft = 0, needRight = 0;
+    probe.nodes.forEach(node => {
+      const size = widthOf(node), all = size.name + size.extra;
+      if (node.depth === 0) needLeft = Math.max(needLeft, all); else if (node.depth === last) needRight = Math.max(needRight, all);
+    });
+    const left = Math.max(260, Math.min(380, Math.ceil(needLeft + 14))), right = Math.max(260, Math.min(380, Math.ceil(needRight + 14)));
+    const lines = new Map();
+    probe.nodes.forEach(node => {
+      if (node.depth !== 0 && node.depth !== last) return;
+      const size = widthOf(node), room = (node.depth === 0 ? left : right) - 14;
+      if (size.name + size.extra <= room) return;
+      const limit = Math.max(140, room - size.extra), words = node.name.split(/\s+/), rows = [];
+      let row = '';
+      words.forEach(word => {
+        const tryRow = row ? row + ' ' + word : word;
+        if (row && measure.name(tryRow) > limit) { rows.push(row); row = word; } else row = tryRow;
+      });
+      rows.push(row);
+      if (rows.length > 3) {
+        let rest = rows.slice(2).join(' ');
+        while (rest.length > 1 && measure.name(rest + '…') > limit) rest = rest.slice(0, -1);
+        rows.splice(2, rows.length - 2, rest.trimEnd() + '…');
+      }
+      lines.set(node.name, rows);
+    });
+    measure.done();
+    return { left, right, lines };
   }
   /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
   function sankeyRibbon(x0, y0, x1, y1, thick) {
@@ -18745,9 +18835,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Draws the bands, the nodes and their labels from data-flows, and one traced ribbon per source and band (hidden until its click). */
     build(el) {
       const flows = sankeyFlows(el.getAttribute('data-flows'));
-      const width = 1280, height = 440;
-      const layout = flows.length ? sankeyLayout(flows, width, height) : null;
-      if (!layout) return;
+      const width = 1280;
+      const probe = flows.length ? sankeyLayout(flows, width, 440) : null;
+      if (!probe) return;
+      const crowd = Math.max(...probe.columns.map(column => column.length));
+      const height = Math.max(440, Math.min(500, 440 + (crowd - 6) * 20));   // (many nodes in a column: a little taller)
+      const room = sankeyLabelRoom(el, probe);   // (the label columns: as wide as the longest names need, long names in lines)
+      const layout = sankeyLayout(flows, width, height, { left: room.left, right: room.right });
+      if (height / crowd < 24) chartScopedStyle(el, '.lab { font-size: 17px; } .lab .v, .lab .amt { font-size: 16px; }');   // (a very crowded column: smaller labels, so they do not touch)
+      if (room.left !== 260 || room.right !== 260) chartScopedStyle(el, ':scope > .fx-sankey-heads { padding: 0 ' + (room.right - 26) + 'px 0 ' + room.left + 'px; }');   // (the column heads stay over their columns)
       const { nodes, links, columns, scale } = layout;
       const sources = columns[0];
       const colourOf = node => 'c' + (node.row % 5);
@@ -18768,12 +18864,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       links.forEach(link => {
         const x0 = link.a.x + link.a.w, x1 = link.b.x;
-        bandLayer.appendChild(chartSvg('path', { class: 'band ' + colourOf(link.a.depth === 0 ? link.a : link.b), d: sankeyRibbon(x0, link.y0, x1, link.y1, link.thick) }));
+        bandLayer.appendChild(chartSvg('path', { class: 'band ' + colourOf(link.a.depth === 0 ? link.a : link.b), d: sankeyRibbon(x0, link.y0, x1, link.y1, Math.max(3, link.thick)) }));   // (a thin flow keeps a visible band)
         let offset = 0;
         sources.forEach((source, index) => {
           const amount = share[index].get(link) || 0;
           if (amount <= 0) return;
-          const trace = chartSvg('path', { class: 'trace ' + colourOf(source), d: sankeyRibbon(x0, link.y0 + offset, x1, link.y1 + offset, amount * scale) });
+          const trace = chartSvg('path', { class: 'trace ' + colourOf(source), d: sankeyRibbon(x0, link.y0 + offset, x1, link.y1 + offset, Math.max(2, amount * scale)) });
           trace.setAttribute('data-s', index + 1);
           trace.setAttribute('style', '--hop:' + link.a.depth);
           traceLayer.appendChild(trace);
@@ -18787,11 +18883,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         rect.setAttribute('data-hit', hit.join(' '));
         nodeLayer.appendChild(rect);
         const isSource = node.depth === 0, isOutcome = !node.out.length;
+        const rows = room.lines.get(node.name) || [node.name], labelX = isSource ? node.x - 14 : node.x + node.w + 14;
         const label = chartSvg('text', {
           class: 'lab' + (isSource ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
-          x: isSource ? node.x - 14 : node.x + node.w + 14, y: node.y + node.h / 2, dy: '.35em',
+          x: labelX, y: node.y + node.h / 2,
         });
-        label.appendChild(chartSvg('tspan', {}, node.name));
+        if (rows.length === 1) label.setAttribute('dy', '.35em');
+        rows.forEach((row, at) => label.appendChild(chartSvg('tspan', rows.length === 1 ? {} : { x: labelX, dy: at === 0 ? (0.35 - 0.6 * (rows.length - 1)) + 'em' : '1.2em' }, row)));   // (a long name in lines, centred on the node)
         label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
         if (!isSource) sources.forEach((source, index) => {
           const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
@@ -19415,21 +19513,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     let text = String(line).trim(), note = '';
     const bar = text.indexOf('|');
     if (bar >= 0) { note = text.slice(bar + 1).trim(); text = text.slice(0, bar).trim(); }
-    const prefix = /^([+−–-])\s*(?=[^\d\s])/.exec(text);
+    const prefix = /^([+\u2010-\u2013\u2212\uFE63\uFF0D-])\s*(?=[^\d\s]|\d[^]*:)/.exec(text);   // (a sign before the name; the name may start with a digit: "− 2024 churn: 18")
     if (prefix) text = text.slice(prefix[0].length);
     const [label, written] = fxPair(text);
     const number = written ? parseWrittenNumber(written).value : 0;
     if (index === 0) return { kind: 'start', label, text: written || '0', number, note };
     if (index === count - 1 && !prefix) return { kind: 'total', label, text: written, number, note };
-    const minus = prefix ? /[−–-]/.test(prefix[1]) : false;
+    const minus = prefix ? /[^+]/.test(prefix[1]) : false;
     const signed = number < 0 ? number : (minus ? -number : number);
-    return { kind: 'change', label, text: (signed < 0 ? '−' : '+') + (written ? written.replace(/^[+−-]\s*/, '') : '0'), number: signed, note };
+    return { kind: 'change', label, text: (signed < 0 ? '−' : '+') + (written ? written.replace(/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]\s*/, '') : '0'), number: signed, note };
   }
   effectSettings('waterfall', [{
     key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9,
     read: el => waterfallRows(el).map(row => {
       const label = chartText(row.item.querySelector('b')), value = chartText(row.item.querySelector('span')), note = chartText(row.item.querySelector('em'));
-      const line = row.kind === 'start' || row.kind === 'total' ? label + ': ' + value : (row.kind === 'up' ? '+ ' : '− ') + label + ': ' + value.replace(/^[+−-]\s*/, '');
+      const line = row.kind === 'start' || row.kind === 'total' ? label + ': ' + value : (row.kind === 'up' ? '+ ' : '− ') + label + ': ' + value.replace(/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]\s*/, '');
       return note ? line + ' | ' + note : line;
     }),
     write(el, lines) {
@@ -19438,6 +19536,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       parsed.forEach(item => { if (item.kind !== 'total') running += item.number; });
       const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > ol > li')), parsed, (item, row) => {
         fxSetText(item.querySelector('b'), row.label);
+        item.toggleAttribute('data-total', row.kind === 'total');   // (a total stays a total whatever its sign: "Total: −20")
         fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : chartNumber(running)) : row.text);
         fxOptionalText(item.querySelector('span'), item.querySelector('em'), 'em', '', row.note, false);
       });
@@ -19468,7 +19567,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const flows = sankeyFlows(lines.join(';'));
         if (!flows.length) return;
         el.setAttribute('data-flows', flows.map(flow => flow.from + ' > ' + flow.to + ': ' + chartNumber(flow.value)).join('; '));
-        fxClicksSetting('', ':scope > span[data-reveal-step]', '', 8).write(el, Math.max(1, Math.min(8, sankeySources(flows).length)));   // (one click per source)
+        fxClicksSetting('', ':scope > span[data-reveal-step]', '', 24).write(el, Math.max(1, Math.min(24, sankeySources(flows).length)));   // (one click per source, up to the 24 lines the flows allow)
       } },
     fxListSetting('heads', 'fx.set.columns', 'fx.set.columnsNote', ':scope > .fx-sankey-heads > span', { min: 2, max: 5 }),
   ], 'fx.hint.sankey');
@@ -20937,11 +21036,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Timer time at which the plan says slide `index` starts. */
     plannedStartMs(index) { return timePlan.startMs(index) - timePlan.startMs(this.startIndex); },
+    /** The slide the plan is measured against: the furthest reached (on a backup slide, the furthest of the talk; else the later of it and the current one). */
+    planSlide() { return isBackupSlide(state.currentIndex) ? this.furthestIndex : laterInTalk(state.currentIndex, this.furthestIndex); },
     /** How far behind (positive) or ahead (negative) of the plan we are, in ms. 0 while on the planned slide. */
     deviationMs() {
       const elapsed = presenterTimer.elapsedMs();
       // on a backup slide the plan goes on from the furthest slide of the talk
-      const slide = isBackupSlide(state.currentIndex) ? this.furthestIndex : laterInTalk(state.currentIndex, this.furthestIndex);
+      const slide = this.planSlide();
       const plannedStart = this.plannedStartMs(slide);
       const plannedEnd = plannedStart + timePlan.durationMs(slide);
       if (elapsed > plannedEnd) return elapsed - plannedEnd;      // should already be on a later slide
@@ -21523,6 +21624,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!runSkips.size) return;
     runSkips.clear();
     talkRoutes.use(talkRoutes.active);
+    talkRoutes.refresh();   // (counter, chapter bar and footers show the whole talk again)
+    sendRunSkips();
+  }
+  /** Presenter: tells the audience window which slides are left out for this run (its counter and order follow). */
+  function sendRunSkips() { sendToPeer('runskips', { names: Array.from(runSkips).map(scene => scene.dataset.name) }); }
+  /** Audience window: leaves out exactly the named slides for this run (the presenter's set); nothing happens when it is the same. */
+  function applyRunSkips(names) {
+    const wanted = new Set((Array.isArray(names) ? names : []).map(String));
+    const same = wanted.size === runSkips.size && Array.from(runSkips).every(scene => wanted.has(scene.dataset.name));
+    if (same) return;
+    runSkips.clear();
+    scenes.slice(0, mainSlideCount).forEach(scene => { if (wanted.has(scene.dataset.name)) runSkips.add(scene); });
+    talkRoutes.use(talkRoutes.active);
+    talkRoutes.refresh();
   }
   /** The slide Next goes to after slide `index`, or -1 at the end of the talk or of the backup slides.
       A slide of the talk with data-skip (Skip this slide, editor) is passed over; it can still be opened (Slides drawer, chapter list). */
@@ -22275,6 +22390,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
+    speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
     audienceHold.setUp(panel);
     presenterLog.setUp(panel);
@@ -22477,6 +22593,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const speakerPanel = {
     lastHtml: '',
 
+    /** A new presenter view starts with an empty box: draw it again whatever was drawn last. */
+    setUp() { this.lastHtml = ''; },
+
     /** Draws the box (only touches the page when the words change). */
     render(panel) {
       const box = panel.querySelector('.presenter-speaker');
@@ -22565,7 +22684,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The planned milliseconds of the slides left out for this run that are still ahead: the part of the delay that is won back already. */
     recoveredMs() {
-      return Array.from(runSkips).filter(scene => talkPosition(scenes.indexOf(scene)) > talkPosition(state.currentIndex)).reduce((sum, scene) => sum + (timePlan.seconds[scenes.indexOf(scene)] || 0), 0) * 1000;
+      const reference = talkPosition(paceTracker.planSlide());   // (the slide the pace plan counts from: the furthest reached, as deviationMs does)
+      return Array.from(runSkips).filter(scene => talkPosition(scenes.indexOf(scene)) > reference).reduce((sum, scene) => sum + (timePlan.seconds[scenes.indexOf(scene)] || 0), 0) * 1000;
     },
     /** How far behind the plan the talk still is once what was left out is counted (ms; below zero: ahead). */
     lateMs() { return paceTracker.deviationMs() - this.recoveredMs(); },
@@ -22593,6 +22713,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       suggestion.chapters.forEach(chapter => chapter.indexes.forEach(at => runSkips.add(scenes[at])));
       talkRoutes.use(talkRoutes.active);
       talkRoutes.refresh();   // (numbers, chapter list and bar follow the shorter talk; the presenter view is drawn again)
+      sendRunSkips();   // (the audience window counts the same slides)
       logPresenterEvent('skip', ui('recover.logSkip', { what: this.describe(suggestion.chapters) }));
       const cue = nextClickCue() || ui('cue.goesOn');
       showToast(ui('recover.toast', { count: suggestion.chapters.length, time: formatMinutesSeconds(suggestion.seconds), cue }));
@@ -22601,8 +22722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Puts the left-out chapters back. */
     putBack() {
       if (!runSkips.size) return;
-      putBackRunSkips();
-      talkRoutes.refresh();
+      putBackRunSkips();   // (it also draws the numbers and tells the audience window)
       logPresenterEvent('skip', ui('recover.logPutBack'));
       this.showNextCue();
     },
@@ -22619,20 +22739,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     render(panel) {
       const box = panel.querySelector('.presenter-recover');
       const suggestion = this.suggest(), done = this.skipped();
-      let html = '';
+      let html = '', late = '', text = '';
       if (done.length) {
         html += '<div class="presenter-recover-done"><span>' + escapeHtml(ui('recover.skipped', { what: this.describe(done), time: formatMinutesSeconds(done.reduce((sum, chapter) => sum + chapter.seconds, 0)) })) + '</span>' +
           '<button type="button" data-recover="back">' + escapeHtml(ui('recover.putBack')) + '</button></div>';
       }
       if (suggestion) {
         const what = this.describe(suggestion.chapters), time = formatMinutesSeconds(suggestion.seconds);
-        const text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
-        html += '<div class="presenter-recover-ask"><span><b>' + escapeHtml(ui('recover.late', { amount: approximateDuration(suggestion.late) })) + '</b> ' + escapeHtml(text) + '</span>' +
+        text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
+        late = ui('recover.late', { amount: approximateDuration(suggestion.late) });
+        html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span>' +
           '<span class="presenter-recover-buttons"><button type="button" data-recover="skip">' + escapeHtml(ui('recover.skip')) + '</button><button type="button" data-recover="later">' + escapeHtml(ui('recover.notNow')) + '</button></span></div>';
       }
       box.hidden = !html;
       box.classList.toggle('is-done', !suggestion);
-      if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }
+      if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }   // (the structure; the words that change every second are set below, so the buttons stay put)
+      const lateNode = box.querySelector('[data-recover-late]'), textNode = box.querySelector('[data-recover-text]');
+      if (lateNode && lateNode.textContent !== late) lateNode.textContent = late;
+      if (textNode && textNode.textContent !== text) textNode.textContent = text;
     },
     /** Wires the buttons of the box (once per presenter view). */
     setUp(panel) {
@@ -23319,14 +23443,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element) this.build();
       this.returnFocus = focusReturn.take(this.element);
       this.reset();
+      this.resetStartButton();
       this.element.hidden = false;
       this.draw();
       this.element.querySelector('.tech-check-start').focus();
+    },
+    /** Run button back to "Run the check" and enabled (a run cut short by closing the window leaves it disabled). */
+    resetStartButton() {
+      const startButton = this.element.querySelector('.tech-check-start');
+      startButton.disabled = false;
+      startButton.textContent = ui('tech.start');
     },
     /** Closes the window and stops a run in progress. */
     close() {
       if (!this.isOpen()) return;
       this.stop();
+      this.reset();
+      this.resetStartButton();
       this.element.hidden = true;
       focusReturn.restore(this.returnFocus);
       this.returnFocus = null;
