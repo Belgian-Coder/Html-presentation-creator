@@ -34,6 +34,10 @@ The **[guide](docs/GUIDE.md)** is organised by task: present a talk, extra windo
 | D, H | pen, highlighter |
 | B | black screen |
 
+## For contributors
+
+The source is in `src/`; `python build.py` makes `Presentation.html`, `python test.py` runs the checks. Details in [AGENTS.md](AGENTS.md).
+
 ## For AI assistants
 
 A skill lets Claude, Codex or GitHub Copilot change a presentation for you: translate it, add slides, fix notes.

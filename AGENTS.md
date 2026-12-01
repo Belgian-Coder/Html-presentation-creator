@@ -5,13 +5,17 @@ Notes for AI coding agents (Codex, GitHub Copilot, Claude Code). People start wi
 ## The project
 
 `Presentation.html` is the whole product: slides, CSS, JavaScript, fonts and pictures in one offline file.
-It is also the source. There is no build step. Change it with its editor (E, then Ctrl+S) or edit the HTML directly.
+Its source is `src/`: edit the parts there, run `python build.py`, and commit both (`Presentation.html` is built and
+checked in; the build only joins the parts, so the product stays one file). The editor (E, then Ctrl+S) still works on
+the built file; `build.py --extract` takes such a saved file back into `src/` (see "Source layout").
 
 The repository holds only:
 
 | Path | What |
 |---|---|
-| `Presentation.html` | the presentation, its editor and presenter view |
+| `src/` | the source of `Presentation.html`, in parts (see "Source layout") |
+| `build.py`, `test.py`, `tests/` | build and check, all checks in order, unit tests (`node:test`) |
+| `Presentation.html` | the built presentation, its editor and presenter view (never edit it by hand: it is overwritten by the next build) |
 | `README.md` | the introduction for people |
 | `docs/` | the user guide (`GUIDE.md`) and its screenshots |
 | `AGENTS.md` | this file |
@@ -22,9 +26,42 @@ The repository holds only:
 reads, changes and validates the file; `scripts/render_check.mjs` opens it in Chrome or Edge and reports problems;
 `scripts/theme_check.mjs` runs the editor's Check my slides in every theme.
 
+## Source layout
+
+`src/manifest.txt` lists the parts in order, one path per line; `build.py` joins them as bytes into `Presentation.html`
+(the output must stay byte for byte what the parts say: `python build.py --check` tells). Every part starts at a banner of
+the map below.
+
+| Folder | Parts |
+|---|---|
+| `src/shell/` | the start of the page (`head.html`), the stage start and end, the start of the main script, its end |
+| `src/css/` | the style sheet by area: `base`, `transitions`, `components`, `effects`, `slides`, `controls`, `presenter`, `reading`, `settings`, `print`, `editor` (the CSS sections 2 to 13) |
+| `src/slides/` | one file per slide (its `<section>`); `order.txt` is the order. The numbered banner comment in front of each slide is made by the build |
+| `src/templates/`, `src/markup/` | the + Slide layouts; the controls bar and the settings panel |
+| `src/data/` | the data blocks: custom CSS and JS, starters, icon library, themes, interface texts, animations, text styles, tables and blocks, fonts, assets |
+| `src/js/` | the main script by section, in order (`07-effects.js` holds every effect; the file name starts with the script section) |
+
+The EDITOR-ONLY and PRESENTER-ONLY marks are in the parts, where they are in the built file. A part that opens a mark
+holds it in its first line, one that closes it in its last. All JS parts are one script and one function scope (`(function () {` in
+`shell/script-open.html`, `})();` in `shell/end.html`): a function is visible to every part after the section that
+defines it, the way it was in one file. A new part: add the file and a line in `src/manifest.txt`; a new slide: add the file
+and a line in `src/slides/order.txt`. Its first two lines must differ from every other part's (extract finds parts by them).
+
+- **Commands:** `python build.py` (build), `python build.py --check` (exit 1 when the built file differs),
+  `python test.py` (unit tests, build check, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser).
+- **A file saved by the editor** (File › Save, or a copy of it): `python build.py --extract SAVED.html [PREFIX ...]` writes what changed
+  back into `src/`: slides (new, removed and reordered ones too), data blocks, and other parts. A part is left alone when the
+  editor only wrote it its own way (`<path/>` as `<path></path>`, `hidden=""`, `\u003c`, an added `<tbody>`). A `PREFIX`
+  (`slides`, `data`, `shell`) limits it to those folders. The editor also bakes this browser's `data-spotlight` and a `data-saved-at`
+  stamp into the file; extract drops both. Then `git diff src/`, `python build.py`, commit.
+- **Unit tests** (`tests/*.test.mjs`, `node --test "tests/*.test.mjs"`, never part of the build): `tests/helpers.mjs` reads a function by
+  name from `src/js` and runs it in `node:vm` with a few stubs (no change to the app code). Add pure helpers there.
+- **The skill's `deck.py` on this repo:** it edits a built file; here change `src/` instead (or run `deck.py` on a copy and take it back
+  with `--extract`).
+
 ## Map of the file
 
-Search for the `====` banners. From top to bottom:
+Search for the `====` banners (in `Presentation.html`, or by file in `src/`). From top to bottom:
 
 | Part | What |
 |---|---|
