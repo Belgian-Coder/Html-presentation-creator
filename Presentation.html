@@ -11691,7 +11691,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // it would be applied to a slide that is about to be replaced, or twice)
     if (sync.isAudience && sync.waitingForSnapshot && message.type !== 'snapshot' && message.type !== 'move') return;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'mediacaptions', 'motion'].includes(message.type)) return;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'mediacaptions', 'motion', 'calm'].includes(message.type)) return;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return;
@@ -11788,7 +11788,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!scene) return;
     const isAtEnd = state.step > 0 && state.step >= stepsOf(scene);
     sendToPeer('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
-      blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), seed: runSeed.value, route: talkRoutes.activeId(), lang: deckLanguages.code,
+      blank: isBlank(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
@@ -11807,6 +11807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (typeof payload.route === 'string' && payload.route !== talkRoutes.activeId()) talkRoutes.choose(payload.route, true);   // (the presenter's talk version)
     stage.classList.add('no-transitions');
     if (typeof payload.motion === 'boolean' && payload.motion !== isMotionForced()) setForceMotion(payload.motion);
+    if (typeof payload.calm === 'boolean' && payload.calm !== isCalmMotion()) calmMotion.set(payload.calm, true);   // (Settings › Calm motion as the presenter has it, also when it changed under the hold screen)
     agenda.returnTo = payload.agendaReturn || null;
     (Array.isArray(payload.values) ? payload.values : []).forEach(value => adjustableValues.receive(value));   // (before the slide: it starts with them)
     (Array.isArray(payload.breaks) ? payload.breaks : []).forEach(end => breakTimers.apply(end));   // (the countdown goes on from the presenter's end time)
@@ -14258,7 +14259,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (first && effect.first) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
       else if (first && effect.step) {   // (no first() of its own: the live start, enter and then click 0, without motion; leave() then stops what it started)
         element.classList.add('fx-live');
-        runSafely('effect ' + effect.name + ' (start)', () => { if (effect.enter) effect.enter(element, copy, effectInfo(false)); effect.step(element, 0, copy, effectInfo(false)); });
+        runSafely('effect ' + effect.name + ' (start)', () => { if (effect.enter) effect.enter(element, copy, effectInfo(false)); effect.step(element, 0, copy, { showEndState: false, reduced: false }); });   // (the PNG fallback is a still start: the OS reduced-motion flag does not apply)
         if (effect.leave) runSafely('effect ' + effect.name + ' (start, leave)', () => effect.leave(element, copy));
       }
       else if (effect.still) runSafely('effect ' + effect.name + ' (still)', () => effect.still(element));
@@ -19738,6 +19739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       settingsPanel.close(true);
     }
     if (presenterSearchKey(event)) return;   // presenter view: the private search and preview (Ctrl+F or /)
+    if (presenterMoreKey(event)) return;     // presenter view: arrows inside the More list move between its items, not the slides
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (isKey(event, 'startShow')) {
       event.preventDefault();
@@ -20641,6 +20643,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
   function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
+  /** Arrow keys on the presenter toolbar's More button or list move between its items: true when a key was theirs. */
+  function presenterMoreKey(event) { return hasPresenterView() ? presenterView.moreKey(event) : false; }
   function applyPresenterTexts() { if (hasPresenterView()) presenterView.applyTexts(); }
   function updateChapterListTitles() { if (hasPresenterView()) presenterView.updateChapterTitles(); }
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
@@ -21321,8 +21325,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     set(open) {
       const list = this.list();
       if (!list) return;
+      const button = presenter.panel.querySelector('.presenter-more');
+      if (!open && list.contains(document.activeElement)) button.focus({ preventScroll: true });   // (the keyboard was in the list: it goes back to the button, not to the page)
       list.hidden = !open;
-      presenter.panel.querySelector('.presenter-more').setAttribute('aria-expanded', open ? 'true' : 'false');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    },
+    /** The enabled, visible items of the list, in order. */
+    items() {
+      const list = this.list();
+      return list ? [...list.querySelectorAll('button')].filter(item => !item.disabled && item.getClientRects().length) : [];
+    },
+    /** ArrowUp / ArrowDown / Home / End move between the items while the keyboard is on the More button or in its open list (the slides stay); true when the key was used. */
+    onKey(event) {
+      if (!presenter.panel || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return false;
+      const button = presenter.panel.querySelector('.presenter-more'), list = this.list();
+      const active = document.activeElement;
+      if (!list || !active || !(active === button || list.contains(active))) return false;
+      if (!this.isOpen()) {
+        if (active !== button || !button.matches(':focus-visible') || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return false;   // (after a mouse click the arrows still go to the slides)
+        this.set(true);   // (a closed list opens with the arrow, as a menu button does)
+      }
+      const items = this.items();
+      if (!items.length) return false;
+      event.preventDefault();
+      const at = items.indexOf(active);
+      let target;
+      if (event.key === 'Home') target = items[0];
+      else if (event.key === 'End') target = items[items.length - 1];
+      else if (event.key === 'ArrowDown') target = items[at < 0 ? 0 : (at + 1) % items.length];
+      else target = items[at < 0 ? items.length - 1 : (at - 1 + items.length) % items.length];
+      target.focus({ preventScroll: true });
+      return true;
     },
     /** Closes the list; true when it was open. */
     close() {
@@ -21343,6 +21376,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.set(!this.isOpen());
       });
       this.list().addEventListener('click', () => this.set(false));   // (after the item's own action)
+      if (this.outsideWired) return;   // (the click elsewhere is wired once: the presenter view opens and closes many times)
+      this.outsideWired = true;
       document.addEventListener('pointerdown', event => { if (this.isOpen() && !event.target.closest('.presenter-tools')) this.set(false); });
     },
   };
@@ -21350,6 +21385,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const presenterView = {
     update: renderPresenterView,
     closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
+    moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
     close: hidePresenterView,
     applyTexts: translatePresenterView,
@@ -24221,7 +24257,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The narration of this slide from its start (its click steps already shown stay). */
     restartSlide() {
-      if (this.audio) { this.audio.currentTime = 0; const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }
+      if (this.audio) { this.audio.currentTime = 0; if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); } }   // (Voice waits: it plays when the wait ends)
       this.audioDone = false;
       this.finished = false;
       this.gapMs = 0;
@@ -24319,7 +24355,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.paused) this.restoreClips();
       if (this.audio) {
         if (this.paused) this.audio.pause();
-        else { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }
+        else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
       }
       this.showStatus(this.paused ? ui('narrated.paused') : '');
     },
@@ -26521,7 +26557,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (table) texts.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !/^(editor\.|cmd\.|fx\.set\.|fx\.hint\.)/.test(key))), null, 2) + '\n';
       }
       if (withoutEditor) copy.querySelectorAll('[data-editor-note]').forEach(element => element.removeAttribute('data-editor-note'));
-      if (withoutEditor && !review) copy.querySelectorAll('[data-rid]').forEach(element => element.removeAttribute('data-rid'));   // (the ids that tie a review comment to its element: only a copy for review carries them)
+      if (withoutEditor && !review) { copy.querySelectorAll('[data-rid]').forEach(element => element.removeAttribute('data-rid')); copy.getElementById('deck').removeAttribute('data-rid-next'); }   // (the ids that tie a review comment to its element: only a copy for review carries them)
       if (withoutEditor) copy.querySelectorAll('[data-review-ids]').forEach(element => element.removeAttribute('data-review-ids'));   // (the comments imported from reviewers)
       if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
       if (withoutEditor) copy.getElementById('deck').removeAttribute('data-editor-guides');   // (so do its guides)
@@ -31622,7 +31658,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         elements were moved, copied or reworded). An element that has one keeps it; a copy of it in the same slide gets a new one. */
     ensureIds() {
       const scenes = editor.modelScenes();
-      let next = 0;
+      const modelDeck = editor.model.getElementById('deck');
+      let next = Math.max(0, parseInt(modelDeck && modelDeck.getAttribute('data-rid-next'), 10) || 0);   // (the counter only goes up: the id of a deleted element is never given again)
       scenes.forEach(scene => scene.querySelectorAll('[data-rid]').forEach(element => { const n = parseInt(element.getAttribute('data-rid').slice(1), 36); if (n >= next) next = n + 1; }));
       let touched = 0;
       scenes.forEach(scene => {
@@ -31638,8 +31675,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           touched++;
         });
       });
+      if (modelDeck && next > 0 && modelDeck.getAttribute('data-rid-next') !== String(next)) { modelDeck.setAttribute('data-rid-next', String(next)); if (!touched) editor.changed(); }
       if (touched) { editor.changed(); editor.renderAll(); }   // (the ids are part of the file from the next Save on; no undo step: nothing visible changed; the canvas is drawn again so that what is typed on it keeps them)
       return touched;
+    },
+    /** Takes the review ids (data-rid) off a copy and everything inside it: a duplicate, a paste or a block use gets new ones from ensureIds. */
+    stripIds(copy) {
+      [copy].concat(Array.from(copy.querySelectorAll('[data-rid]'))).forEach(node => node.removeAttribute('data-rid'));
     },
     /** A short code of a text (for a comment that came without an id). */
     codeOf(text) {
@@ -34238,6 +34280,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           copy.classList.remove('is-editor-selected');
           copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
           copy.removeAttribute('id');
+          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
           editorLayers.unmark(copy);
           [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide: the copy does not glide)
           this.placeBlock(copy, element);
@@ -35700,6 +35743,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stripOwn(copy) {
       [copy].concat(Array.from(copy.querySelectorAll('[id]'))).forEach(node => node.removeAttribute('id'));
       [copy].concat(Array.from(copy.querySelectorAll('[data-morph]'))).forEach(node => node.removeAttribute('data-morph'));
+      editorReview.stripIds(copy);   // (a master carries no review ids)
       this.OWN_STYLE.forEach(property => copy.style.removeProperty(property));
       this.OWN_ATTRIBUTES.forEach(attribute => copy.removeAttribute(attribute));
     },
@@ -35718,6 +35762,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = holder.content.firstElementChild;
       if (!element) return null;
       element.setAttribute('data-block', entry.name);
+      editorReview.stripIds(element);   // (a use written from the master gets new review ids)
       if (old) {
         this.OWN_STYLE.forEach(property => { if (old.style.getPropertyValue(property)) element.style.setProperty(property, old.style.getPropertyValue(property)); else element.style.removeProperty(property); });
         this.OWN_ATTRIBUTES.forEach(attribute => { if (old.hasAttribute(attribute)) element.setAttribute(attribute, old.getAttribute(attribute)); else element.removeAttribute(attribute); });
@@ -38762,6 +38807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const blocks = Array.from(template.content.children);
         blocks.forEach(block => {
           editorLayers.unmark(block);   // a copy starts unlocked and visible
+          editorReview.stripIds(block);   // (a pasted element is a new one for a reviewer's comment)
           const free = block.classList.contains('is-free');
           editorCanvas.placeBlock(block, free ? null : anchor);
           if (!free && anchor) anchor = block;
@@ -39251,6 +39297,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           copy.classList.remove('is-editor-selected');
           copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
           copy.removeAttribute('id');
+          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
           editorLayers.unmark(copy);
           [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide)
           editorCanvas.placeBlock(copy, after);
@@ -39435,6 +39482,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           copy.classList.remove('is-editor-selected');
           copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
           copy.removeAttribute('id');
+          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
           editorLayers.unmark(copy);
           [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide)
           editorCanvas.placeBlock(copy, member);
@@ -40841,6 +40889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         copy.classList.remove('is-editor-selected');
         copy.removeAttribute('id');
         copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+        editorReview.stripIds(copy);
         this.unmark(copy);
         const space = item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.textContent.trim() ? item.previousSibling.cloneNode() : document.createTextNode('\n');
         item.before(copy, space);   // on a line of its own in the file

@@ -557,6 +557,10 @@ def validate(deck):
                         warnings.append('talk version "%s": names backup slides (%s): backup slides are in every version already' % (route['name'], ', '.join(n for n in route['slides'] if n in backup_names)))
         except ValueError as error:
             errors.append('data-routes on #deck: not valid JSON (%s)' % error)
+    # review ids: data-rid-next on #deck is the counter behind data-rid (a whole number; the editor only raises it)
+    rid_next = deck_node.get('data-rid-next') if deck_node else None
+    if rid_next is not None and not re.match(r'^\d+$', rid_next.strip()):
+        errors.append('data-rid-next on #deck: must be a whole number (the counter of the review ids), not "%s"' % rid_next)
     # languages of the slides (round 25A): data-languages on #deck lists them, data-tr-<code> on an element holds its translation
     html_node = next((n for n in deck.nodes if n.tag == 'html'), None)
     original_language = ((html_node.get('lang') if html_node else '') or 'en').lower()
