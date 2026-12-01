@@ -96,9 +96,9 @@ Texts, numbers and images may change. Never rename them. The editor locks their 
 
 `<template id="slideTemplates">` is inside `#deck` after `#stage`, within EDITOR-ONLY marks, and never shown. Each template
 is a `section.scene` with `data-name="template-..."` and `data-title="Template: ..."`, after `<!-- TEMPLATE · ... -->`.
-74 templates; `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
+76 templates; `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
 special; none or `mine` = saved by the user) picks the tab in + Slide; `data-keywords` (a few task words, "trend timeline")
-helps its search box find it. 54 of them use an effect (`.fx-<name>`, section 7.8).
+helps its search box find it. 56 of them use an effect (`.fx-<name>`, section 7.8).
 
 Inserted as a slide, a template loses `data-category` and `data-keywords` and gets a unique `data-name` (prefix removed; `-2`, `-3` if taken), `data-title` without
 `Template: `, no `id`s, empty notes, `data-goto="template-..."` re-pointed to the following slides (or removed),
@@ -204,7 +204,7 @@ Components with their own script, e.g. `.fx-gauge`, `.fx-wheel`, `.fx-chat`. CSS
   child parts with `data-fx-runtime`; neither is ever saved (the editor strips them).
 - Change content by editing the template's texts, list items or `data-*` attributes (the slide's notes say which).
 - Clicks come from `data-reveal-step` on parts or on empty markers, like any slide. Some effects add markers at run time.
-- Data layouts: `.fx-waterfall` (`ol > li` = `b` label, `span` signed number, `em` explanation; first = start, last without a sign = total; clicks on the `li`s), `.fx-multiples` (`ul > li` = `b` name + `span` numbers per period; `ol > li` = the periods, one click each; `data-kind="bar"`), `.fx-sankey` (`data-flows="A > B: 40; B > C: 25"` with `data-edit-attr`; one empty `span[data-reveal-step]` per source), `.fx-decision` (nested `ul > li > span.node`; `data-chosen` on the taken branch; an empty `span[data-reveal-step]` in the question's `li` is the click that picks it; `data-goto` on an outcome node links a slide).
+- Data layouts: `.fx-waterfall` (`ol > li` = `b` label, `span` signed number, `em` explanation; first = start, last without a sign = total; clicks on the `li`s), `.fx-multiples` (`ul > li` = `b` name + `span` numbers per period; `ol > li` = the periods, one click each; `data-kind="bar"`), `.fx-sankey` (`data-flows="A > B: 40; B > C: 25"` with `data-edit-attr`; one empty `span[data-reveal-step]` per source), `.fx-decision` (nested `ul > li > span.node`; `data-chosen` on the taken branch; an empty `span[data-reveal-step]` in the question's `li` is the click that picks it; `data-goto` on an outcome node links a slide). `.fx-what-if` (`data-model="price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"`: the first `name = lo..hi [step s] [base b]` is the slider, each other `name = formula` a measure, formulas use numbers, names of earlier lines, `+ - × ÷` and brackets and are never run as code; `data-chart="name"` picks the charted measure; `p.wi-input > b + span` the slider's label and written baseline; `ul > li[data-var]` = `b` label + `span` written baseline of one measure; `ol > li` = `b` name + `span` value of a preset, plus one empty `span[data-reveal-step]` per preset: click n sets preset n; the written numbers are the baseline and `deck.py` does not recompute them, the editor does), `.fx-interval` (`ul > li` rows: `b` name + three `span`s estimate, low, high; `li.group` starts a group; rows and heading of one group share the same `data-reveal-step`; `data-reference="0"` and `data-reference-label` draw the dashed line).
 - `adjust`: a number the presenter changes on the slide (− value +); not saved, sent to the other window as `fx-value`.
 - `canvasDrawing: true`: the editor's canvas shows the effect's finished drawing (never saved). `settled(el)`: false while
   it still plays; `window.__deckSettled()` (the whole shown slide) is what `render_check.mjs` waits for before its picture.
