@@ -3939,10 +3939,103 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
 @media (pointer: coarse) { .tech-check button, .presenter-recover button { min-height: 44px; display: inline-flex; align-items: center; } }
-/* ==== Production cues on the cue sheet (js 10 productionCues; round 34B) ==== */
+/* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
+.presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
+.presenter-cue-light[hidden] { display: none; }
+.presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
+.presenter-cue-light[data-state="standby"] { border-color: #ffb300; }
+.presenter-cue-light[data-state="standby"] i { background: #ffb300; animation: cue-pulse 1s ease-in-out infinite; }
+.presenter-cue-light[data-state="go"] { border-color: #2ecc71; }
+.presenter-cue-light[data-state="go"] i { background: #2ecc71; animation: cue-pulse .6s ease-in-out infinite; }
+.presenter-cue-light[data-state="acked"] i { background: transparent; border: 3px solid #2ecc71; }
+@keyframes cue-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .presenter-cue-light i { animation: none !important; } }
+.presenter-overlay-row select { font: inherit; font-size: .82rem; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
+.is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
 .cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
 .cue-cues li { margin: 0 0 2px; }
 .cue-cues span { color: #555; }
+/* the operator window: always dark, so amber and green mean the same on every theme */
+.operator { --op-bg: #0b0f12; --op-fg: #f2f5f7; --op-muted: #9aa5ad; --op-line: #2b363d; --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
+  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .8fr); gap: 2vmin; padding: 2.4vmin 3vmin;
+  background: var(--op-bg); color: var(--op-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
+.operator [hidden] { display: none !important; }
+.operator h2 { margin: 0 0 1vmin; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
+.op-top { display: flex; align-items: center; flex-wrap: wrap; gap: 1vmin 2.4vmin; }
+.op-where { display: grid; min-width: 0; margin-right: auto; }
+.op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
+.op-slide { font-size: clamp(1.1rem, 3vmin, 2rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-flag { padding: .3vmin 1.4vmin; border: .3vmin solid var(--op-red); border-radius: 99px; color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
+.op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
+.operator.is-stale .op-cards, .operator.is-stale .op-upcoming { opacity: .45; }
+.op-main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3vmin; }
+.op-now, .op-next { min-height: 0; overflow: auto; }
+.op-cards, .op-upcoming, .op-log-list { list-style: none; margin: 0; padding: 0; }
+.op-cards { display: grid; gap: 1.6vmin; }
+.op-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "word cue answer" "word place answer"; align-items: center; gap: .4vmin 2.4vmin; padding: 2vmin 2.4vmin; border-radius: 1.6vmin; border: .6vmin solid var(--op-line); background: #151c21; }
+.op-card[data-state="standby"] { border-color: var(--op-amber); background: color-mix(in srgb, var(--op-amber) 14%, #151c21); }
+.op-card[data-state="go"] { border-color: var(--op-green); background: color-mix(in srgb, var(--op-green) 18%, #151c21); }
+.op-card[data-acked="true"] { opacity: .78; }
+.op-word { grid-area: word; min-width: 7ch; font: 800 clamp(1.6rem, 6.4vmin, 4.6rem) var(--font-display); line-height: 1; letter-spacing: .02em; text-transform: uppercase; }
+.op-card[data-state="standby"] .op-word { color: var(--op-amber); }
+.op-card[data-state="go"] .op-word { color: var(--op-green); }
+.op-cue { grid-area: cue; font-size: clamp(1.2rem, 3.8vmin, 2.8rem); line-height: 1.15; overflow-wrap: anywhere; }
+.op-cue b { color: var(--op-fg); }
+.op-place { grid-area: place; font-size: clamp(.85rem, 1.9vmin, 1.25rem); color: var(--op-muted); }
+.op-answer { grid-area: answer; display: grid; justify-items: end; gap: .6vmin; font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-muted); }
+.op-ack { all: unset; cursor: pointer; padding: 1.2vmin 3vmin; border-radius: 1.2vmin; border: .4vmin solid currentColor; font: 700 clamp(1rem, 2.8vmin, 2rem) var(--font-body); color: var(--op-fg); background: rgb(255 255 255 / .08); }
+.op-ack:hover { background: rgb(255 255 255 / .18); }
+.op-ack:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .4vmin; }
+.op-ack:disabled { opacity: .5; cursor: default; }
+.op-acked { font-weight: 700; color: var(--op-green); }
+.op-card[data-state="standby"] .op-acked { color: var(--op-amber); }
+.op-quiet, .op-quiet-next, .op-log-empty { margin: 0; font-size: clamp(1rem, 2.4vmin, 1.6rem); color: var(--op-muted); }
+.op-upcoming { display: grid; gap: 1vmin; }
+.op-upcoming li { display: block; padding: 1.1vmin 1.6vmin; border-radius: 1vmin; border: .3vmin solid var(--op-line); font-size: clamp(.95rem, 2.3vmin, 1.5rem); }
+.op-upcoming small { display: block; margin-top: .3vmin; font-size: clamp(.75rem, 1.7vmin, 1.05rem); color: var(--op-muted); }
+.op-log { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border-top: .3vmin solid var(--op-line); padding-top: 1.4vmin; }
+.op-log-head { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
+.op-log-head h2 { margin: 0; }
+.op-copy { all: unset; cursor: pointer; min-height: 24px; min-width: 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding: .5vmin 1.6vmin; border-radius: 1vmin; border: .3vmin solid var(--op-line); font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-fg); }
+.op-copy:hover { border-color: var(--op-fg); }
+.op-copy:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
+.op-log-list { overflow: auto; font: clamp(.85rem, 2vmin, 1.3rem) var(--font-mono); }
+.op-log-list li { display: grid; grid-template-columns: 9ch 12ch auto minmax(0, 1fr); gap: 0 1.6vmin; padding: .4vmin 0; border-bottom: .2vmin solid var(--op-line); }
+.op-log-list i { font-style: normal; font-weight: 700; }
+.op-log-list li[data-event="standby"] i { color: var(--op-amber); }
+.op-log-list li[data-event="go"] i { color: var(--op-green); }
+.op-log-list li[data-event="missed"] i { color: var(--op-red); }
+.op-log-list time { color: var(--op-muted); }
+.op-log-list b { font-weight: 700; }
+@media (max-width: 700px) { .operator { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: start; } }
+/* the overlay window: only lower thirds on a transparent or key-colour background, inside the safe area (title safe: 5% from each edge) */
+html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page, transparent) !important; }
+.deck.is-extra-overlay { background: transparent; }
+.deck.is-extra-overlay::before { display: none; }
+.deck.is-extra-overlay > :not(.overlay) { opacity: 0 !important; pointer-events: none; }   /* (opacity, not visibility: the active slide shows itself again inside a hidden stage) */
+.overlay { --ov-x: 6vw; --ov-y: 8vh; position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; font-family: var(--font-body); color: var(--color-text); }
+.overlay [hidden] { display: none !important; }
+.ov-guides { position: absolute; inset: 5vh 5vw; border: 2px dashed rgb(255 255 255 / .9); outline: 2px dashed rgb(0 0 0 / .6); }
+.ov-guides::after { content: ""; position: absolute; inset: -1.5vh -1.5vw; border: 1px dotted rgb(255 255 255 / .8); }
+.ov-third { position: absolute; left: var(--ov-x); bottom: var(--ov-y); max-width: calc(100vw - 2 * var(--ov-x)); display: grid; gap: .9vmin; justify-items: start; opacity: 0; translate: -3vw 0; transition: opacity .35s ease, translate .6s cubic-bezier(.2, .8, .2, 1); }
+.overlay.has-captions .ov-third { bottom: calc(var(--ov-y) + 19vmin); }
+.overlay[data-align="center"] .ov-third { left: 50%; transform: translateX(-50%); justify-items: center; text-align: center; }
+.overlay[data-align="right"] .ov-third { left: auto; right: var(--ov-x); justify-items: end; text-align: right; translate: 3vw 0; }
+.ov-third.is-in { opacity: 1; translate: 0 0; }
+.ov-chapter { padding: .5vmin 1.8vmin; border-radius: .6vmin; background: var(--color-accent); color: var(--color-background); font: 700 clamp(.8rem, 2.2vmin, 1.7rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity .3s ease .25s; }
+.ov-third.is-in .ov-chapter { opacity: 1; }
+.ov-plate { position: relative; display: grid; gap: .5vmin; padding: 1.7vmin 3.4vmin 1.7vmin 3.8vmin; border-radius: .8vmin; background: color-mix(in srgb, var(--color-surface) 94%, transparent); box-shadow: 0 1vmin 3vmin rgb(0 0 0 / .35); clip-path: inset(0 100% 0 0); transition: clip-path .6s cubic-bezier(.7, 0, .2, 1) .1s; }
+.overlay[data-align="right"] .ov-plate { clip-path: inset(0 0 0 100%); }
+.ov-third.is-in .ov-plate { clip-path: inset(0 0 0 0); }
+.ov-plate::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1vmin; background: var(--color-accent); }
+.overlay[data-align="right"] .ov-plate::before { left: auto; right: 0; }
+.ov-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 5.2vmin, 4rem); line-height: 1.1; overflow-wrap: anywhere; }
+.ov-role { font-size: clamp(1rem, 3.1vmin, 2.4rem); line-height: 1.2; color: var(--color-text-muted); }
+.ov-caption { position: absolute; left: 50%; bottom: var(--ov-y); transform: translateX(-50%); max-width: calc(100vw - 2 * var(--ov-x)); padding: 1vmin 2.4vmin; border-radius: .8vmin; background: rgb(0 0 0 / .74); color: #fff; font-size: clamp(1.1rem, 3.6vmin, 2.8rem); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -8583,6 +8676,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.speakerRoleNote": "Shown under {name} in the broadcast overlay.",
   "editor.speakerRolePlaceholder": "For example: Head of product",
   "cmd.slideCues": "Production cues…",
+  "cmd.operatorWindow": "Operator window…",
+  "cmd.overlayWindow": "Broadcast overlay…",
   "cues.problemNoText": "no text after the kind",
   "cues.problemUnknown": "not understood: {part}",
   "cues.timeStart": "at the start of the slide",
@@ -8593,6 +8688,55 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cues.standClicks": "stand by {n} clicks before",
   "cues.standOneSlide": "stand by 1 slide before",
   "cues.standSlides": "stand by {n} slides before",
+  "operator.button": "Operator window…",
+  "operator.tooltip": "Open a window for the person who runs sound, lights or a demo: Stand by and Go for your production cues, with Ready and Done buttons and a log.",
+  "operator.windowTitle": "Operator",
+  "operator.slideLabel": "Now showing",
+  "operator.slideOf": "Slide {number} of {total}",
+  "operator.now": "Now",
+  "operator.next": "Coming up",
+  "operator.standBy": "Stand by",
+  "operator.go": "Go",
+  "operator.ready": "Ready",
+  "operator.done": "Done",
+  "operator.readyAt": "Ready · {time}",
+  "operator.doneAt": "Done · {time}",
+  "operator.nothingNow": "Nothing to do right now.",
+  "operator.nothingNext": "No more cues.",
+  "operator.noCues": "This talk has no production cues. Add them in the editor: Slide tab, Production cues.",
+  "operator.waiting": "Waiting for the presenter…",
+  "operator.noPresenter": "Open this window from the presenter view: More, Operator window.",
+  "operator.lost": "Connection lost",
+  "operator.beep": "Beep",
+  "operator.log": "History",
+  "operator.logEmpty": "Nothing yet.",
+  "operator.copyLog": "Copy the log",
+  "operator.copied": "The log is copied.",
+  "operator.copyFailed": "The log could not be copied.",
+  "operator.eventStandby": "STAND BY",
+  "operator.eventGo": "GO",
+  "operator.eventReady": "Ready",
+  "operator.eventDone": "Done",
+  "operator.eventMissed": "Passed, no answer",
+  "operator.lightStandby": "Stand by: {cue}",
+  "operator.lightGo": "Go: {cue}",
+  "operator.lightAcked": "Answered: {cue}",
+  "overlay.button": "Broadcast overlay…",
+  "overlay.tooltip": "Open a window to capture for a stream or a recording (OBS and others): lower thirds with the speaker, the role and the chapter, on a transparent or key-colour background.",
+  "overlay.windowTitle": "Broadcast overlay",
+  "overlay.rowLabel": "Overlay",
+  "overlay.show": "Show lower third",
+  "overlay.hide": "Hide lower third",
+  "overlay.autoLabel": "When to show",
+  "overlay.autoChapter": "At each chapter",
+  "overlay.autoSlide": "At each slide",
+  "overlay.autoOff": "Only when I show it",
+  "overlay.secondsLabel": "How long to show",
+  "overlay.secondsStay": "Until I hide it",
+  "overlay.seconds": "{n} seconds",
+  "overlay.captions": "Live captions",
+  "overlay.close": "Close overlay",
+  "overlay.help": "B: background · G: safe areas · A: left, centre or right · H: this help",
   "lesson.extraHelp": "Extra help",
   "lesson.routePreview": "Playing one route of the lesson: {count} slides.",
   "transcript.extraSlide": "Extra help: {title}",
@@ -12916,8 +13060,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
-  // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame', 'confidence' or 'prompter' (round 32B)
-  const EXTRA_VIEW = (/^(second|split|frame|confidence|prompter)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
+  // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame', 'confidence' or 'prompter' (round 32B), 'operator' or 'overlay' (round 34B)
+  const EXTRA_VIEW = (/^(second|split|frame|confidence|prompter|operator|overlay)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
   // the language this extra window was opened for: the second window's own, the side-by-side window's pair ('' for the others); its hello carries it so a presenter that was reloaded finds the entry's name again
   const EXTRA_CODE = EXTRA_VIEW === 'second' ? (new URLSearchParams(location.search).get('lang') || '') : EXTRA_VIEW === 'split' ? (new URLSearchParams(location.search).get('pair') || '') : '';
   const sync = {
@@ -12944,14 +13088,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { return !!source && source !== window && source.opener === window && !source.closed; } catch (e) { return false; }
   }
 
+  // what an extra window may say to the presenter besides hello and presence: answers and acknowledgements (the teleprompter, the operator's cue-ack, the overlay's overlay-ack)
+  const EXTRA_REPLIES = ['pong', 'prompter-ack', 'cue-ack', 'overlay-ack'];
   function sendToPeer(type, payload) {
     if (sync.applyingRemoteMessage) return;
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
-    if (sync.view && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'prompter-ack') return;   // (an extra window only follows the presenter: it says nothing about its own slide)
-    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'techcheck-ack' && type !== 'prompter-ack') return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (type === 'hello' || type === 'presence' || type === 'pong' || type === 'prompter-ack')) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.view && type !== 'hello' && type !== 'presence' && !EXTRA_REPLIES.includes(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
+    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'techcheck-ack' && !EXTRA_REPLIES.includes(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (sync.isAudience && (type === 'hello' || type === 'presence' || EXTRA_REPLIES.includes(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
@@ -12966,7 +13112,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   // messages from the audience window that the presenter does not pass on to the extra windows (window-specific, or answers)
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
   let sharedStageScale = 0;
-  const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang', 'prompter-ack'];
+  const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang', 'prompter-ack', 'cues', 'cue-ack', 'overlay', 'overlay-ack'];
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
@@ -13110,6 +13256,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'caption':
           liveCaptions.display(payload.text, payload.hold);
+          if (sync.view === 'overlay') showOverlayCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
+          break;
+        case 'cues':   // the production cues' state and log for the operator window (round 34B)
+          if (sync.view === 'operator') receiveCues(payload);
+          break;
+        case 'overlay':   // a lower third to show or hide, or the overlay's options (round 34B)
+          if (sync.view === 'overlay') receiveOverlay(payload);
           break;
         default: {
           const behaviour = behaviourOf(scene);
@@ -22632,6 +22785,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
     if (sync.view === 'prompter' && prompterKey(event)) return;   // (the teleprompter keeps its own keys: pause, size, mirror; none moves a slide, round 32B)
+    if (sync.view === 'operator' && operatorKey(event)) return;   // (the operator window: Space, Enter or A answer the cue that needs it, round 34B)
+    if (sync.view === 'overlay' && overlayKey(event)) return;   // (the broadcast overlay: B, G and A change its look, round 34B)
     if (sync.view && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
@@ -24155,7 +24310,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
   /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
   function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
-  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && sync.view !== 'confidence' && sync.view !== 'prompter') audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
+  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && !['confidence', 'prompter', 'operator', 'overlay'].includes(sync.view)) audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
   /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
   function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
   function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
@@ -24185,6 +24340,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function receivePrompterCommand(payload) { if (hasPresenterView()) prompter.command(payload); }
   function prompterAnswer() { return hasPresenterView() && sync.view === 'prompter' ? prompter.answer() : null; }
   function prompterKey(event) { return hasPresenterView() && prompter.onKey(event); }
+  /** Production cues (round 34B): the operator window's state, the overlay's lower third and caption, their keys, and the windows' commands. */
+  function receiveCues(payload) { if (hasPresenterView()) operatorDesk.receive(payload); }
+  function receiveOverlay(payload) { if (hasPresenterView()) broadcastOverlay.receive(payload); }
+  function showOverlayCaption(text) { if (hasPresenterView()) broadcastOverlay.caption(text); }
+  function operatorKey(event) { return hasPresenterView() && operatorDesk.onKey(event); }
+  function overlayKey(event) { return hasPresenterView() && broadcastOverlay.onKey(event); }
+  function openOperatorWindow() { if (hasPresenterView()) presenterView.openOperator(); }
+  function openOverlayWindow() { if (hasPresenterView()) presenterView.openOverlay(); }
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
@@ -24534,6 +24697,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     updatePace(panel);
     speakerPanel.render(panel);   // (round 27B)
+    operatorDesk.renderLight();   // (the production cue light, round 34B)
     timeRecovery.render(panel);
     chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
@@ -24644,6 +24808,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
             '<button class="presenter-confidence" data-ui="conf.button" data-ui-title="conf.tooltip"></button>' +   // the confidence monitor for the stage (round 28A)
             '<button class="presenter-prompter" data-ui="prompter.button" data-ui-title="prompter.tooltip"></button>' +   // the teleprompter (round 32B)
+            '<button class="presenter-operator" data-ui="operator.button" data-ui-title="operator.tooltip"></button>' +   // the operator window for the production cues (round 34B)
+            '<button class="presenter-overlay" data-ui="overlay.button" data-ui-title="overlay.tooltip"></button>' +   // the broadcast overlay (round 34B)
             (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
             '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
@@ -24655,6 +24821,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
           '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
         '<div class="presenter-stage-row presenter-prompter-row" hidden><span class="presenter-prompter-label" data-ui="prompter.rowLabel"></span><button class="presenter-prompter-pause"></button><button class="presenter-prompter-close" data-ui="prompter.close"></button></div>' +   // the teleprompter's pause button (round 32B)
+        '<div class="presenter-stage-row presenter-overlay-row" hidden><span class="presenter-prompter-label" data-ui="overlay.rowLabel"></span><button class="presenter-overlay-show"></button>' +   // the broadcast overlay's row (round 34B)
+          '<select class="presenter-overlay-auto" data-ui-aria-label="overlay.autoLabel"><option value="chapter" data-ui="overlay.autoChapter"></option><option value="slide" data-ui="overlay.autoSlide"></option><option value="off" data-ui="overlay.autoOff"></option></select>' +
+          '<select class="presenter-overlay-seconds" data-ui-aria-label="overlay.secondsLabel"><option value="0" data-ui="overlay.secondsStay"></option>' + [4, 6, 8, 12, 20].map(seconds => '<option value="' + seconds + '">' + ui('overlay.seconds', { n: seconds }) + '</option>').join('') + '</select>' +
+          '<label class="presenter-overlay-captions-label"><input class="presenter-overlay-captions" type="checkbox"> <span data-ui="overlay.captions"></span></label><button class="presenter-overlay-close" data-ui="overlay.close"></button></div>' +
+        '<div class="presenter-cue-light" role="status" hidden><i aria-hidden="true"></i><span></span></div>' +   // the production cue that needs attention (round 34B, operatorDesk)
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
             '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
@@ -24770,6 +24941,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-second', () => extraWindows.openDialog());   // the second audience window (round 28A)
     onToolClick('.presenter-confidence', () => extraWindows.openConfidence());   // the confidence monitor (round 28A)
     onToolClick('.presenter-prompter', () => extraWindows.openPrompter());   // the teleprompter (round 32B)
+    broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
+    onToolClick('.presenter-operator', () => operatorDesk.open());   // the operator window (round 34B)
+    onToolClick('.presenter-overlay', () => broadcastOverlay.open());   // the broadcast overlay (round 34B)
     presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
@@ -24945,7 +25119,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (main !== 'closed') return states[main];
       const trouble = extraWindows.trouble(true);   // (only windows the audience sees: the confidence monitor and the teleprompter are not an audience output)
       if (trouble.length) return { level: 'bad', text: ui(trouble[0].status === 'lost' ? 'checks.audienceNotResponding' : 'checks.audienceOtherSlide') };
-      return extraWindows.alive().some(item => item.view !== 'confidence' && item.view !== 'prompter') ? states.connected : null;
+      return extraWindows.alive().some(item => extraWindows.isAudienceOutput(item)) ? states.connected : null;
     },
     /** Shows or hides Hold and the state beside Back and Next (only touches the page when something changed). */
     render(panel) {
@@ -25225,7 +25399,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   const presenterView = {
-    update: renderPresenterView,
+    update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click, round 34B)
+    openOperator: () => operatorDesk.open(),
+    openOverlay: () => broadcastOverlay.open(),
     closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
@@ -26497,6 +26673,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!payload.view) return false;   // the audience window: the usual way
       let item = this.find(event.source);
       if (item && message.type === 'prompter-ack') { item.prompterPaused = !!payload.paused; this.renderPrompterRow(); }   // (the teleprompter paused or resumed: round 32)
+      if (item && message.type === 'cue-ack') operatorDesk.onAck(payload);   // (the operator answered a stand by or a go, round 34B)
+      if (item && message.type === 'overlay-ack') broadcastOverlay.onAck(payload);   // (a lower third came up or went, round 34B)
       if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
       if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
         if (message.type === 'presence') item.answeredAt = performance.now();
@@ -26517,10 +26695,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Presenter window: the confidence monitor gets the state now (at most about once a second per window), from the message handler, not a timer. */
     answerState(item) {
-      if (item.view !== 'confidence') return;
+      if (item.view !== 'confidence' && item.view !== 'operator') return;
       const now = performance.now();
       if (now - (item.stateAt || 0) < 700) return;
       item.stateAt = now;
+      if (item.view === 'operator') { operatorDesk.sendTo(item); return; }   // (the operator window gets the cues' state, round 34B)
       postToWindow(item.win, 'confidence', this.payload());
     },
     /** Presenter window: asks every extra window "are you there?" (each answer carries the number back, and where the window is). */
@@ -26552,12 +26731,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     describe(item) {
       if (item.view === 'confidence') return ui('conf.windowTitle');
       if (item.view === 'prompter') return ui('prompter.windowTitle');
+      if (item.view === 'operator') return ui('operator.windowTitle');
+      if (item.view === 'overlay') return ui('overlay.windowTitle');
       if (item.view === 'split') return ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) });
       return ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
     },
+    /** True for a window the audience sees (not the confidence monitor, the teleprompter, the operator window or the overlay). */
+    isAudienceOutput(item) { return !['confidence', 'prompter', 'operator', 'overlay'].includes(item.view); },
     /** The extra windows that do not answer or are on another slide, for the check row: [{ item, status }]; audienceOnly leaves out the confidence monitor and the teleprompter. */
     trouble(audienceOnly) {
-      return this.alive().filter(item => !audienceOnly || (item.view !== 'confidence' && item.view !== 'prompter')).map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');
+      return this.alive().filter(item => !audienceOnly || this.isAudienceOutput(item)).map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');
     },
     /** Presenter window: every extra window gets the snapshot again (Resync in the check row). */
     resyncAll() {
@@ -26567,7 +26750,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     greet(item) {
       sendSnapshot(item.win);
       postToWindow(item.win, 'confidence', this.payload());
-
+      if (item.view === 'operator') operatorDesk.sendTo(item);   // (round 34B)
+      if (item.view === 'overlay') broadcastOverlay.sendConfig(item);
     },
 
     /** Presenter window: what the confidence monitor shows besides the slide. */
@@ -26589,6 +26773,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     sendState() {
       if (!this.alive().length) return;
       this.send({ source: MESSAGE_SOURCE, type: 'confidence', payload: this.payload() });
+      operatorDesk.check();   // (the cues are worked out again and the operator window hears every second, round 34B)
+      operatorDesk.broadcast();
     },
     startTimer() {
       if (this.timer) return;
@@ -26608,7 +26794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       url.searchParams.set('view', view);
       url.searchParams.set('lang', view === 'second' ? code : mine);
       if (view === 'split') url.searchParams.set('pair', code);
-      const single = view === 'confidence' || view === 'prompter';   // (one window of each of these)
+      const single = view === 'confidence' || view === 'prompter' || view === 'operator' || view === 'overlay';   // (one window of each of these)
       const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), 'popup,width=1280,height=720');
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
       this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (single ? '' : code)));   // (the same name, or the same window, is one entry)
@@ -26681,7 +26867,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const panel = presenter.panel;
       if (!panel) return;
       this.renderPrompterRow();
-      const confidence = this.alive().some(item => item.view === 'confidence'), second = this.alive().some(item => item.view !== 'confidence' && item.view !== 'prompter');
+      broadcastOverlay.renderRow();   // (round 34B)
+      operatorDesk.renderRow();
+      const confidence = this.alive().some(item => item.view === 'confidence'), second = this.alive().some(item => this.isAudienceOutput(item));
       const key = (confidence ? 'c' : '') + (second ? 's' : '');
       if (key === this.rowKey) return;
       this.rowKey = key;
@@ -26762,7 +26950,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.querySelectorAll('input[name="secondLayout"]').forEach(radio => { radio.checked = radio.value === this.chosenLayout; });
       element.querySelector('[name="secondLayout"][value="split"] + span').textContent = ui('second.split', { original: this.languageName(mine) });
       const listing = element.querySelector('.second-open-list');
-      const open = this.alive().filter(item => item.view !== 'confidence' && item.view !== 'prompter');
+      const open = this.alive().filter(item => this.isAudienceOutput(item));
       element.querySelector('.second-listing').hidden = !open.length;
       listing.replaceChildren(...open.map(item => {
         const row = document.createElement('li');
@@ -26784,6 +26972,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.classList.add('is-extra', 'is-extra-' + sync.view);
       if (sync.view === 'confidence') { document.title = DEFAULT_TITLE + ' · ' + ui('conf.windowTitle'); confidenceMonitor.setUp(); }
       else if (sync.view === 'prompter') { document.title = DEFAULT_TITLE + ' · ' + ui('prompter.windowTitle'); prompter.setUp(); }
+      else if (sync.view === 'operator') { document.title = DEFAULT_TITLE + ' · ' + ui('operator.windowTitle'); operatorDesk.setUp(); }   // (round 34B)
+      else if (sync.view === 'overlay') { document.title = DEFAULT_TITLE + ' · ' + ui('overlay.windowTitle'); broadcastOverlay.setUp(); }
       else if (sync.view === 'split') { document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle'); splitHost.setUp(); }
       else document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle');
     },
@@ -27256,7 +27446,560 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.position = clamp(before * this.range, 0, this.range);
       this.paint();
     },
-  };/* PRESENTER-ONLY-END */
+  };
+  /* ---- Production cues at the desk (round 34B; `productionCues` in section 10 says what the file means) ----
+     The presenting window works out, at every slide and click, which cues wait, stand by (amber), go (green) or are done. A cue
+     goes at its "stop" (a played slide at one of its clicks, in the order of the talk being presented) and stands by from the stop
+     N clicks or N slides before it. Every change is a line of the log with its time. The operator window (More › Operator window…,
+     ?view=operator) gets the state and the log (message cues) and answers with its acknowledgements (message cue-ack: Ready for a
+     stand by, Done for a go); the presenter view's small light shows the cue that needs attention most. A cue of kind Lower third
+     is not for the operator: it shows a lower third in the broadcast overlay (broadcastOverlay). The log lives in the presenting
+     window (a reload of the operator window asks for it again; a reload of the presenter starts a new one). Nothing is saved. */
+  const operatorDesk = {
+    items: [],       // presenting window: the cues in play order: { id, cue, index, line, step, goAt, standAt, solo }
+    states: {},      // presenting window: cue id -> 'wait', 'standby', 'go' or 'done'
+    acks: {},        // presenting window: cue id -> { standby: time, go: time }
+    log: [],         // presenting window: [{ n, at, event, id, kind, text, where }] (events: standby, go, ack-standby, ack-go, missed)
+    seq: 0,
+    spot: '',        // the slide, click and talk version the states were worked out for
+    pos: -1,         // the stop the talk is at
+    enabledCached: null,
+    // the operator window
+    box: null,
+    data: null,      // the presenter's last message
+    receivedAt: 0,
+    askedAt: 0,
+    shown: {},       // what is on screen: a part is drawn again only when its words change
+    heard: 0,        // the last log line a sound was made for
+    primed: false,
+    settings: { beep: false },
+    KEY: DECK_ID + '-deck.operator',
+    STALE_MS: 5000,
+
+    /** True when a slide of the talk has cues (looked up once). */
+    enabled() { if (this.enabledCached === null) this.enabledCached = productionCues.any(); return this.enabledCached; },
+    routeKey() { return talkRoutes.activeId() + '|' + Array.from(runSkips, scene => scene.dataset.name).join(','); },
+
+    /** The talk's stops: [{ index, step }] for every played slide (not a backup slide, not skipped) in the order being presented, each at its clicks; `order`: those slides, `firstOf`: slide -> its first stop. */
+    stops() {
+      const order = talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !isSkipped(scenes[index]));
+      const list = [], firstOf = new Map();
+      order.forEach(index => { firstOf.set(index, list.length); for (let step = 0, last = stepsOf(scenes[index]); step <= last; step++) list.push({ index, step }); });
+      return { list, order, firstOf };
+    },
+    /** Every cue of the deck in play order with its stops (-1: the slide is not played, so the cue goes only while that slide shows its click). */
+    plan() {
+      const map = this.stops(), items = [];
+      scenes.forEach((scene, index) => productionCues.of(scene).forEach((cue, at) => {
+        const steps = stepsOf(scene), step = cue.click === 'end' ? steps : cue.click === 'start' ? 0 : Math.min(cue.click, steps);
+        const item = { id: scene.dataset.name + '#' + (at + 1), cue, index, line: at + 1, step, goAt: -1, standAt: -1, solo: !map.firstOf.has(index) };
+        if (!item.solo) {
+          item.goAt = map.firstOf.get(index) + step;
+          if (cue.standN <= 0) item.standAt = item.goAt;
+          else if (cue.standUnit === 'click') item.standAt = Math.max(0, item.goAt - cue.standN);
+          else item.standAt = map.firstOf.get(map.order[Math.max(0, map.order.indexOf(index) - cue.standN)]);
+        }
+        items.push(item);
+      }));
+      items.sort((a, b) => (a.solo ? 1e9 : a.goAt) - (b.solo ? 1e9 : b.goAt) || a.index - b.index || a.line - b.line);
+      return { items, stops: map.list };
+    },
+    /** 'wait', 'standby', 'go' or 'done' for a cue when the talk is at stop `pos` (slide `index`, click `step`). */
+    stateOf(item, pos, index, step) {
+      if (item.solo) return index === item.index && step === item.step ? 'go' : 'wait';
+      if (pos < item.standAt) return 'wait';
+      if (pos < item.goAt) return 'standby';
+      return pos === item.goAt ? 'go' : 'done';
+    },
+    /** Presenting window: after a slide or click changed (presenterView.update), the cues are worked out again. */
+    check() {
+      if (sync.isAudience || !this.enabled()) return;
+      const key = state.currentIndex + ':' + state.step + '|' + this.routeKey();
+      if (key === this.spot) return;
+      this.spot = key;
+      runSafely('production cues', () => this.evaluate());
+    },
+    /** Works out every cue's state, notes what changed and tells the operator window and the light. */
+    evaluate() {
+      const plan = this.plan(), index = state.currentIndex, step = state.step;
+      this.items = plan.items;
+      let pos = plan.stops.findIndex(stop => stop.index === index && stop.step === step);
+      if (pos < 0) pos = this.pos;   // (a backup slide: the talk's place stays where it was)
+      this.pos = pos;
+      plan.items.forEach(item => {
+        const was = this.states[item.id] || 'wait', now = this.stateOf(item, pos, index, step);
+        if (now === was) return;
+        this.states[item.id] = now;
+        this.moved(item, was, now);
+      });
+      this.broadcast();
+    },
+    /** A cue changed state: what to note, and what an acknowledgement is worth now. */
+    moved(item, was, now) {
+      if (item.cue.overlay) { if (now === 'go') broadcastOverlay.fromCue(item); return; }
+      const acks = this.acks[item.id] || (this.acks[item.id] = {});
+      if (now === 'wait' || (now === 'standby' && was === 'done')) { delete this.acks[item.id]; if (now === 'wait') return; }
+      if (now === 'standby') { delete acks.go; this.note(item, 'standby'); }
+      else if (now === 'go') this.note(item, 'go');
+      else if (now === 'done' && was === 'go' && !acks.go) this.note(item, 'missed');
+    },
+    /** One line of the log. */
+    note(item, event) {
+      this.log.push({ n: ++this.seq, at: Date.now(), event, id: item.id, kind: item.cue.kind, text: item.cue.text, where: titleOf(scenes[item.index]) });
+      if (this.log.length > 300) this.log.splice(0, this.log.length - 300);
+    },
+    /** The operator's acknowledgement: phase 'standby' (Ready) or 'go' (Done), once for each. */
+    onAck(payload) {
+      const id = String(payload.id || ''), phase = payload.phase === 'go' ? 'go' : 'standby', item = this.items.find(other => other.id === id), now = this.states[id];
+      if (!item || item.cue.overlay) return;
+      const allowed = phase === 'go' ? now === 'go' || now === 'done' : now === 'standby' || now === 'go';
+      const acks = this.acks[id] || (this.acks[id] = {});
+      if (!allowed || acks[phase]) return;
+      acks[phase] = Date.now();
+      this.note(item, phase === 'go' ? 'ack-go' : 'ack-standby');
+      this.broadcast();
+    },
+    /** What the operator window shows. */
+    payload() {
+      const index = state.currentIndex;
+      return {
+        now: Date.now(),
+        slide: { number: slideNumberText(index), total: mainSlideCount, title: scenes[index] ? titleOf(scenes[index]) : '' },
+        cues: this.items.filter(item => !item.cue.overlay).map(item => ({
+          id: item.id, kind: item.cue.kind, text: item.cue.text, slide: titleOf(scenes[item.index]), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
+          state: this.states[item.id] || 'wait', ackStandby: (this.acks[item.id] || {}).standby || 0, ackGo: (this.acks[item.id] || {}).go || 0,
+        })),
+        log: this.log.slice(-80),
+      };
+    },
+    /** Tells every open operator window and the light. */
+    broadcast() {
+      this.renderLight();
+      const targets = extraWindows.alive().filter(item => item.view === 'operator');
+      if (!targets.length) return;
+      const payload = this.payload();
+      targets.forEach(item => postToWindow(item.win, 'cues', payload));
+    },
+    /** One operator window (just opened, or asking): the state now. */
+    sendTo(item) {
+      this.check();
+      if (!this.items.length && this.enabled()) this.evaluate();
+      postToWindow(item.win, 'cues', this.payload());
+    },
+    /** The presenter view's light: the cue that needs attention most (a go not answered, a stand by not answered, else one that was answered). */
+    renderLight() {
+      const light = presenter.panel && presenter.panel.querySelector('.presenter-cue-light');
+      if (!light) return;
+      const live = this.items.filter(item => !item.cue.overlay && (this.states[item.id] === 'go' || this.states[item.id] === 'standby'));
+      const answered = item => { const acks = this.acks[item.id] || {}; return this.states[item.id] === 'go' ? !!acks.go : !!acks.standby; };
+      const open = live.filter(item => !answered(item));
+      const pick = open.find(item => this.states[item.id] === 'go') || open[0] || live[0] || null;
+      light.hidden = !pick;
+      if (!pick) return;
+      const mode = answered(pick) ? 'acked' : this.states[pick.id];
+      const text = ui(mode === 'go' ? 'operator.lightGo' : mode === 'standby' ? 'operator.lightStandby' : 'operator.lightAcked', { cue: productionCues.label(pick.cue) }) + (open.length > 1 ? ' (+' + (open.length - 1) + ')' : '');
+      if (light.dataset.state !== mode) light.dataset.state = mode;
+      const label = light.querySelector('span');
+      if (label.textContent !== text) label.textContent = text;
+    },
+    /** The mark on the More item while an operator window is open. */
+    renderRow() {
+      const panel = presenter.panel;
+      const button = panel && panel.querySelector('.presenter-operator');
+      if (!button) return;
+      const open = extraWindows.alive().some(item => item.view === 'operator');
+      if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
+    },
+    /** More › Operator window…: opens it, or brings the open one forward. */
+    open() {
+      const open = extraWindows.alive().find(item => item.view === 'operator');
+      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
+      this.enabledCached = null;   // (cues typed since: looked up again)
+      extraWindows.open('operator', '');
+    },
+
+    /* ---- The operator window (view 'operator') ---- */
+    /** "14:03:21" of a time in milliseconds (the computer's clock, 24 hours). */
+    clockText(ms) {
+      const date = new Date(ms), pad = number => String(number).padStart(2, '0');
+      return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
+    },
+    /** Builds the screen and keeps it going. */
+    setUp() {
+      const saved = storage.read(this.KEY) || {};
+      this.settings = { beep: saved.beep === true };
+      const box = this.box = document.createElement('div');
+      box.className = 'operator';
+      box.innerHTML =
+        '<header class="op-top"><div class="op-where"><small data-ui="operator.slideLabel"></small><b class="op-slide">–</b></div>' +
+          '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' +
+          '<label class="op-beep"><input type="checkbox" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
+          '<div class="op-clock">--:--:--</div></header>' +
+        '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
+          '<section class="op-next"><h2 data-ui="operator.next"></h2><ol class="op-upcoming"></ol><p class="op-quiet-next" data-ui="operator.nothingNext" hidden></p></section></main>' +
+        '<section class="op-log"><div class="op-log-head"><h2 data-ui="operator.log"></h2><button type="button" class="op-copy" data-ui="operator.copyLog"></button></div>' +
+          '<ol class="op-log-list"></ol><p class="op-log-empty" data-ui="operator.logEmpty"></p></section>';
+      deck.appendChild(box);
+      applyInterfaceTexts(box);
+      const beep = box.querySelector('.op-beep-box');
+      beep.checked = this.settings.beep;
+      beep.addEventListener('change', () => { this.settings.beep = beep.checked; storage.write(this.KEY, this.settings); beep.blur(); if (beep.checked) this.tone(660, .12); });
+      box.querySelector('.op-copy').addEventListener('click', event => { event.currentTarget.blur(); this.copyLog(); });
+      box.addEventListener('click', event => {
+        const button = event.target.closest('.op-ack');
+        if (!button) return;
+        button.disabled = true;
+        sendToPeer('cue-ack', { id: button.dataset.id, phase: button.dataset.phase });
+      });
+      setInterval(() => { this.askPresenter(); this.refresh(); }, 250);
+      this.refresh();
+    },
+    /** Says "I am here" to the presenter when nothing came for 2 s (it answers with the state, also when its window is hidden). */
+    askPresenter() {
+      const now = performance.now();
+      if (now - Math.max(this.receivedAt, this.askedAt) < 2000 || !peerWindow()) return;
+      this.askedAt = now;
+      sendToPeer('presence');
+    },
+    /** The presenter's state. */
+    receive(payload) {
+      this.data = payload;
+      this.receivedAt = performance.now();
+      this.refresh();
+    },
+    /** Sets a part only when its words changed; true when it did. */
+    put(name, value, apply) {
+      if (this.shown[name] === value) return false;
+      this.shown[name] = value;
+      apply(value);
+      return true;
+    },
+    /** A short sound (the operator ticked Beep): stand by, go. */
+    tone(frequency, seconds) {
+      try {
+        const context = this.audio || (this.audio = new (window.AudioContext || window.webkitAudioContext)());
+        const oscillator = context.createOscillator(), gain = context.createGain();
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(.15, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + seconds);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + seconds + .02);
+      } catch (e) { /* no sound here */ }
+    },
+    /** The log as text, one line each: "14:03:21  GO  Sound: intro music". */
+    logText() {
+      const names = { standby: 'operator.eventStandby', go: 'operator.eventGo', 'ack-standby': 'operator.eventReady', 'ack-go': 'operator.eventDone', missed: 'operator.eventMissed' };
+      return ((this.data && this.data.log) || []).map(line => this.clockText(line.at) + '  ' + ui(names[line.event] || 'operator.eventGo') + '  ' + line.kind + (line.text ? ': ' + line.text : '')).join('\n');
+    },
+    copyLog() {
+      const text = this.logText();
+      const done = () => showToast(ui('operator.copied'));
+      try { navigator.clipboard.writeText(text).then(done, () => showToast(ui('operator.copyFailed'))); } catch (e) { showToast(ui('operator.copyFailed')); }
+    },
+    /** Acknowledges the cue that needs it most (Space, Enter or A): a go first, else a stand by. */
+    ackUrgent() {
+      const cues = (this.data && this.data.cues) || [];
+      const open = cues.filter(cue => (cue.state === 'go' && !cue.ackGo) || (cue.state === 'standby' && !cue.ackStandby));
+      const cue = open.find(other => other.state === 'go') || open[0];
+      if (!cue) return;
+      sendToPeer('cue-ack', { id: cue.id, phase: cue.state === 'go' ? 'go' : 'standby' });
+    },
+    /** The operator window's keys; true when the key was used (no key moves a slide here). */
+    onKey(event) {
+      if (!this.box || event.ctrlKey || event.metaKey || event.altKey) return false;
+      if (event.key === ' ' || event.key === 'Enter' || event.key === 'a' || event.key === 'A') { event.preventDefault(); this.ackUrgent(); return true; }
+      return false;
+    },
+    refresh() {
+      const box = this.box;
+      if (!box) return;
+      const data = this.data, nowMs = Date.now();
+      this.put('clock', this.clockText(nowMs), text => { box.querySelector('.op-clock').textContent = text; });
+      const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
+      this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
+      if (!data) {
+        this.put('none', 'waiting', () => { box.querySelector('.op-quiet').textContent = ui(peerWindow() ? 'operator.waiting' : 'operator.noPresenter'); box.querySelector('.op-quiet').hidden = false; });
+        return;
+      }
+      this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').textContent = ui('operator.slideOf', { number: data.slide.number, total: data.slide.total }) + ' · ' + data.slide.title; });
+      const active = data.cues.filter(cue => cue.state === 'go' || cue.state === 'standby').sort((a, b) => (a.state === 'go' ? 0 : 1) - (b.state === 'go' ? 0 : 1));
+      const upcoming = data.cues.filter(cue => cue.state === 'wait').slice(0, 8);
+      const signature = JSON.stringify([active.map(cue => [cue.id, cue.state, cue.ackStandby, cue.ackGo]), upcoming.map(cue => cue.id), data.cues.length]);
+      this.put('cues', signature, () => {
+        const cards = box.querySelector('.op-cards');
+        cards.replaceChildren(...active.map(cue => this.card(cue)));
+        const quiet = box.querySelector('.op-quiet');
+        quiet.hidden = active.length > 0;
+        quiet.textContent = ui(data.cues.length ? 'operator.nothingNow' : 'operator.noCues');
+        const list = box.querySelector('.op-upcoming');
+        list.replaceChildren(...upcoming.map(cue => {
+          const item = document.createElement('li');
+          item.innerHTML = '<b></b> <span></span><small></small>';
+          item.querySelector('b').textContent = cue.kind;
+          item.querySelector('span').textContent = cue.text;
+          item.querySelector('small').textContent = cue.slide + ' · ' + cue.when;
+          return item;
+        }));
+        box.querySelector('.op-quiet-next').hidden = upcoming.length > 0 || !data.cues.length;
+      });
+      const lines = data.log;
+      this.put('log', lines.length + ':' + (lines.length ? lines[lines.length - 1].n : 0), () => {
+        const list = box.querySelector('.op-log-list');
+        const names = { standby: 'operator.eventStandby', go: 'operator.eventGo', 'ack-standby': 'operator.eventReady', 'ack-go': 'operator.eventDone', missed: 'operator.eventMissed' };
+        list.replaceChildren(...lines.slice().reverse().map(line => {
+          const item = document.createElement('li');
+          item.dataset.event = line.event;
+          item.innerHTML = '<time></time><i></i><b></b><span></span>';
+          item.querySelector('time').textContent = this.clockText(line.at);
+          item.querySelector('i').textContent = ui(names[line.event] || 'operator.eventGo');
+          item.querySelector('b').textContent = line.kind;
+          item.querySelector('span').textContent = line.text;
+          return item;
+        }));
+        box.querySelector('.op-log-empty').hidden = lines.length > 0;
+        const newest = lines.length ? lines[lines.length - 1] : null;
+        if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
+        else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
+          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { this.tone(newest.event === 'go' ? 880 : 520, .22); if (newest.event === 'go') setTimeout(() => this.tone(880, .22), 300); }
+          this.heard = newest.n;
+        }
+      });
+    },
+    /** One card of the Now list: the big word, the cue, where it is, and the button. */
+    card(cue) {
+      const go = cue.state === 'go', ack = go ? cue.ackGo : cue.ackStandby;
+      const item = document.createElement('li');
+      item.className = 'op-card';
+      item.dataset.state = cue.state;
+      item.dataset.acked = ack ? 'true' : 'false';
+      item.dataset.id = cue.id;
+      item.innerHTML = '<div class="op-word"></div><div class="op-cue"><b></b> <span></span></div><div class="op-place"></div><div class="op-answer"></div>';
+      item.querySelector('.op-word').textContent = ui(go ? 'operator.go' : 'operator.standBy');
+      item.querySelector('.op-cue b').textContent = cue.kind;
+      item.querySelector('.op-cue span').textContent = cue.text;
+      item.querySelector('.op-place').textContent = cue.slide + ' · ' + cue.when;
+      const answer = item.querySelector('.op-answer');
+      if (go && cue.ackStandby) { const note = document.createElement('small'); note.textContent = ui('operator.readyAt', { time: this.clockText(cue.ackStandby) }); answer.appendChild(note); }
+      if (ack) { const done = document.createElement('span'); done.className = 'op-acked'; done.textContent = ui(go ? 'operator.doneAt' : 'operator.readyAt', { time: this.clockText(ack) }); answer.appendChild(done); }
+      else {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'op-ack';
+        button.dataset.id = cue.id;
+        button.dataset.phase = go ? 'go' : 'standby';
+        button.textContent = ui(go ? 'operator.done' : 'operator.ready');
+        answer.appendChild(button);
+      }
+      return item;
+    },
+  };
+
+  /* ---- The broadcast overlay (round 34B; js 12c broadcastOverlay) ----
+     More › Broadcast overlay… (?view=overlay): a window made to be captured (OBS and others: window or browser capture) that shows
+     only lower thirds: the speaker's name and role (data-speaker; data-speaker-roles on #deck gives the role), the chapter's
+     label and, when the presenter wants them, the live captions. The presenting window decides: at a chapter's first slide (or at
+     every slide, or only when asked, as the presenter chose), by a production cue of kind Lower third, or by the presenter's Show
+     button; the overlay window animates it in and hides it again after the presenter's seconds (message overlay; the window
+     answers overlay-ack with whether a lower third is up). Its background is transparent or a key colour (green, blue, magenta):
+     B changes it, G shows the safe areas, A the side; they are kept in this browser (?bg=green overrides). Nothing is saved in the file. */
+  const broadcastOverlay = {
+    options: { auto: 'chapter', seconds: 8, captions: false },   // the presenting window's: kept in this browser
+    OPTIONS_KEY: DECK_ID + '-deck.overlayOptions',
+    optionsLoaded: false,
+    lastIndex: -1,
+    cueFor: -1,      // the slide whose production cue showed a lower third in this move
+    shown: false,    // presenting window: whether the overlay window says a lower third is up
+    // the overlay window
+    box: null,
+    third: null,
+    hideTimer: 0,
+    captionTimer: 0,
+    visible: false,
+    wantCaptions: false,
+    settings: { bg: 'transparent', guides: false, align: 'left' },
+    KEY: DECK_ID + '-deck.overlay',
+    BACKGROUNDS: { transparent: 'transparent', green: '#00b140', blue: '#0047bb', magenta: '#ff00ff' },
+    ALIGNS: ['left', 'center', 'right'],
+
+    /* ---- the presenting window ---- */
+    loadOptions() {
+      if (this.optionsLoaded) return;
+      this.optionsLoaded = true;
+      const saved = storage.read(this.OPTIONS_KEY) || {};
+      this.options = { auto: ['chapter', 'slide', 'off'].includes(saved.auto) ? saved.auto : 'chapter', seconds: [0, 4, 6, 8, 12, 20].includes(saved.seconds) ? saved.seconds : 8, captions: saved.captions === true };
+    },
+    saveOptions() { storage.write(this.OPTIONS_KEY, this.options); },
+    windows() { return extraWindows.alive().filter(item => item.view === 'overlay'); },
+    /** The lines of a lower third for slide `index`: the speaker with the role and the chapter's label, or the chapter alone; `custom` ("Name / Role") from a cue replaces the speaker's lines. */
+    linesFor(index, custom) {
+      const name = speakers.of(index), chapter = titleOf(scenes[index]);
+      let first = name || chapter, second = name ? productionCues.roleOf(name) : '';
+      if (custom) { const parts = custom.split(/\s+\/\s+/); first = parts[0]; second = parts.slice(1).join(' / '); }
+      return { name: first, role: second, chapter: name || custom ? chapter : '', seconds: this.options.seconds };
+    },
+    send(payload) { this.windows().forEach(item => postToWindow(item.win, 'overlay', payload)); },
+    show(lines) { this.loadOptions(); this.send(Object.assign({ cmd: 'show' }, lines)); },
+    hide() { this.send({ cmd: 'hide' }); },
+    /** The presenter's button: shows the lower third of the slide now, or hides it. */
+    toggle() {
+      this.loadOptions();
+      if (this.shown) this.hide(); else this.show(this.linesFor(state.currentIndex, ''));
+    },
+    /** Presenting window: after a slide changed (presenterView.update): a lower third at a chapter's first slide, or at every slide, as chosen. */
+    check() {
+      if (sync.isAudience) return;
+      const index = state.currentIndex, before = this.lastIndex;
+      if (index === before) return;
+      this.lastIndex = index;
+      this.loadOptions();
+      const cued = this.cueFor === index;   // (a production cue of this slide just showed its own lines: the automatic ones would replace them)
+      this.cueFor = -1;
+      if (cued || before < 0 || this.options.auto === 'off' || isBackupSlide(index) || !this.windows().length || talkPosition(index) <= talkPosition(before)) return;
+      if (this.options.auto === 'chapter') {   // (a chapter starts where the title or the speaker changes)
+        const previous = previousSlideIndex(index);
+        if (previous >= 0 && titleOf(scenes[previous]) === titleOf(scenes[index]) && speakers.of(previous) === speakers.of(index)) return;
+      }
+      this.show(this.linesFor(index, ''));
+    },
+    /** A production cue of kind Lower third went: its text ("Name / Role") or the chapter's speaker. */
+    fromCue(item) { if (this.windows().length) { this.cueFor = item.index; this.show(this.linesFor(item.index, item.cue.text)); } },
+    /** The overlay window's answer: whether a lower third is up (the button follows). */
+    onAck(payload) {
+      this.shown = !!payload.shown;
+      this.renderRow();
+    },
+    sendConfig(item) { postToWindow(item.win, 'overlay', { cmd: 'config', captions: this.options.captions }); },
+    /** More › Broadcast overlay…: opens it, or brings the open one forward. */
+    open() {
+      this.loadOptions();
+      const open = this.windows()[0];
+      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
+      extraWindows.open('overlay', '');
+    },
+    /** The row under the tools (Show or Hide, when to show, for how long, captions, Close) and the mark on the More item. */
+    renderRow() {
+      const panel = presenter.panel;
+      if (!panel) return;
+      const open = this.windows().length > 0;
+      const row = panel.querySelector('.presenter-overlay-row'), button = panel.querySelector('.presenter-overlay');
+      if (!row || !button) return;
+      row.hidden = !open;
+      if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
+      if (!open) { this.shown = false; return; }
+      const label = ui(this.shown ? 'overlay.hide' : 'overlay.show'), show = panel.querySelector('.presenter-overlay-show');
+      if (show.textContent !== label) show.textContent = label;
+    },
+    setUpPanel(panel) {
+      this.loadOptions();
+      const auto = panel.querySelector('.presenter-overlay-auto'), seconds = panel.querySelector('.presenter-overlay-seconds'), captions = panel.querySelector('.presenter-overlay-captions');
+      auto.value = this.options.auto;
+      seconds.value = String(this.options.seconds);
+      captions.checked = this.options.captions;
+      auto.addEventListener('change', () => { this.options.auto = auto.value; this.saveOptions(); auto.blur(); });
+      seconds.addEventListener('change', () => { this.options.seconds = Number(seconds.value); this.saveOptions(); seconds.blur(); });
+      captions.addEventListener('change', () => {
+        this.options.captions = captions.checked;
+        this.saveOptions();
+        captions.blur();
+        this.windows().forEach(item => this.sendConfig(item));
+        if (captions.checked && !liveCaptions.on) liveCaptions.start();   // (the captions need the microphone: they start here)
+      });
+      panel.querySelector('.presenter-overlay-show').addEventListener('click', event => { event.currentTarget.blur(); this.toggle(); });
+      panel.querySelector('.presenter-overlay-close').addEventListener('click', event => {
+        event.currentTarget.blur();
+        this.windows().forEach(item => extraWindows.closeWindow(item));
+      });
+      this.renderRow();
+    },
+
+    /* ---- the overlay window (view 'overlay') ---- */
+    setUp() {
+      const saved = storage.read(this.KEY) || {};
+      const asked = new URLSearchParams(location.search).get('bg') || '';
+      this.settings = { bg: hasOwn(this.BACKGROUNDS, asked) ? asked : hasOwn(this.BACKGROUNDS, saved.bg) ? saved.bg : 'transparent', guides: saved.guides === true, align: this.ALIGNS.includes(saved.align) ? saved.align : 'left' };
+      root.classList.add('is-overlay-window');
+      const box = this.box = document.createElement('div');
+      box.className = 'overlay';
+      box.innerHTML =
+        '<div class="ov-guides" hidden aria-hidden="true"></div>' +
+        '<div class="ov-third" aria-live="polite"><span class="ov-chapter"></span><div class="ov-plate"><b class="ov-name"></b><span class="ov-role"></span></div></div>' +
+        '<div class="ov-caption" hidden></div>' +
+        '<div class="ov-help" hidden data-ui="overlay.help"></div>';
+      deck.appendChild(box);
+      applyInterfaceTexts(box);
+      this.third = box.querySelector('.ov-third');
+      this.applyLook();
+    },
+    /** The background, the safe-area guides and the side, as set. */
+    applyLook() {
+      const settings = this.settings, box = this.box;
+      root.style.setProperty('--ov-page', this.BACKGROUNDS[settings.bg]);
+      box.dataset.bg = settings.bg;
+      box.dataset.align = settings.align;
+      box.querySelector('.ov-guides').hidden = !settings.guides;
+      box.classList.toggle('has-captions', this.wantCaptions);
+    },
+    /** The presenter's message: show, hide or config. */
+    receive(payload) {
+      if (!this.box) return;
+      if (payload.cmd === 'config') { this.wantCaptions = !!payload.captions; if (!this.wantCaptions) this.caption(''); this.applyLook(); }
+      else if (payload.cmd === 'hide') this.hideThird();
+      else if (payload.cmd === 'show') this.showThird(payload);
+    },
+    /** Brings a lower third in (one already up goes out first); it goes out again by itself after `seconds` (0: stays). */
+    showThird(lines) {
+      clearTimeout(this.hideTimer);
+      if (this.visible) {
+        this.hideThird();
+        this.hideTimer = setTimeout(() => this.showThird(lines), 650);
+        return;
+      }
+      const third = this.third;
+      third.querySelector('.ov-chapter').textContent = lines.chapter || '';
+      third.querySelector('.ov-chapter').hidden = !lines.chapter;
+      third.querySelector('.ov-name').textContent = lines.name || '';
+      third.querySelector('.ov-role').textContent = lines.role || '';
+      third.querySelector('.ov-role').hidden = !lines.role;
+      forceReflow(third);
+      third.classList.add('is-in');
+      this.visible = true;
+      setTimeout(() => sendToPeer('overlay-ack', { shown: true }), 0);   // (after the message that asked has been handled)
+      if (lines.seconds > 0) this.hideTimer = setTimeout(() => this.hideThird(), lines.seconds * 1000);
+    },
+    hideThird() {
+      clearTimeout(this.hideTimer);
+      if (!this.visible) return;
+      this.third.classList.remove('is-in');
+      this.visible = false;
+      setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0);
+    },
+    /** A line of live captions (an empty text clears it); it goes by itself after a silence. */
+    caption(text) {
+      if (!this.box) return;
+      const bar = this.box.querySelector('.ov-caption');
+      bar.textContent = this.wantCaptions ? String(text || '') : '';
+      bar.hidden = !bar.textContent;
+      clearTimeout(this.captionTimer);
+      if (!bar.hidden) this.captionTimer = setTimeout(() => { bar.hidden = true; }, CONFIG.captions.hideAfterMs);
+    },
+    /** B background, G guides, A side, ? help; true when the key was used (no key moves a slide here). */
+    onKey(event) {
+      if (!this.box || event.ctrlKey || event.metaKey || event.altKey) return false;
+      const key = event.key.toLowerCase(), settings = this.settings;
+      if (key === 'b') { const names = Object.keys(this.BACKGROUNDS); settings.bg = names[(names.indexOf(settings.bg) + 1) % names.length]; }
+      else if (key === 'g') settings.guides = !settings.guides;
+      else if (key === 'a') settings.align = this.ALIGNS[(this.ALIGNS.indexOf(settings.align) + 1) % this.ALIGNS.length];
+      else if (key === '?' || key === 'h') { const help = this.box.querySelector('.ov-help'); help.hidden = !help.hidden; return true; }
+      else return false;
+      event.preventDefault();
+      storage.write(this.KEY, settings);
+      this.applyLook();
+      return true;
+    },
+  };
+/* PRESENTER-ONLY-END */
   /* ===========================================================================
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
      Saved in this browser (localStorage). A change in one window reaches the
@@ -49045,6 +49788,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
     ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues (round 34B)
+    ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // File: the operator window for the production cues (round 34B)
+    ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // File: the broadcast overlay (round 34B)
     ['lesson-routes', 'cmd.lessonRoutes', '', () => editorLessonRoutes.open()],   // Slide or File › Preview every route… (round 33B)
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
