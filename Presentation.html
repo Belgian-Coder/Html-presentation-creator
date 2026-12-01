@@ -682,7 +682,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .quiz-answers .quiz-correct { justify-self: start; padding: 4px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); border: 2px solid var(--color-accent); }
 .scene .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden; }
-.still-slide .quiz-answers .quiz-correct { visibility: visible !important; }
 /* Flip (editor, Style: --flip-x / --flip-y: -1): the picture inside is mirrored, not the element (its motion, morph and handles stay) */
 :is(.shape, .icon-art, .image-frame, .video-frame)[style*="--flip-"] > :is(svg, img, video) { transform: scale(var(--flip-x, 1), var(--flip-y, 1)); }
 /* a background gradient that moves slowly while the slide is shown (editor, Slide tab: data-background-drift; not over an image) */
@@ -2781,7 +2780,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene [data-reveal-step][data-split]:not([data-animation], [data-reveal-effect]):not(.is-revealed) { opacity: var(--element-opacity, 1) !important; transform: none !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }   /* on a click: the parts, not the whole */
 .scene [data-reveal-step][data-split]:not([data-animation], [data-reveal-effect]):not(.is-revealed) .split-part { opacity: 0; }
 .scene [data-reveal-step][data-split]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation: split-rise var(--duration-medium) var(--ease-out) both; animation-delay: calc(var(--i) * var(--split-stagger, 60ms)); }
-.still-slide [data-split] .split-part { opacity: 1 !important; animation: none !important; }
+.still-slide [data-split]:not(.is-previewing, .is-previewing *) .split-part { opacity: 1 !important; animation: none !important; }   /* (a click item not shown yet keeps its parts hidden) */
 /* how each part comes in (data-split-effect; none: it rises): fade, pop, drop, or type (appears at once, as typed) */
 @keyframes split-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes split-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
@@ -14292,23 +14291,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const revealStepsBehaviour = {
     lastStep: new WeakMap(),   // per slide: the step shown last (confetti, below)
     showStep(scene, step) {
-      const changed = new Set();
       // confetti only for one click forward (not for a jump: Resync, a step message that skips several, Back)
       const oneForward = step === (this.lastStep.get(scene) ?? 0) + 1 && !this.quiet && !this.restoring;
       this.lastStep.set(scene, step);
-      const newlyShown = new Set();   // the click items this step brings on (their 🎉, below)
-      scene.querySelectorAll('[data-reveal-step]').forEach(element => {
-        const was = element.classList.contains('is-revealed'), now = revealStepOf(element) <= step;
-        element.classList.toggle('is-revealed', now);
-        if (was !== now) changed.add(element);
-        if (now && !was) newlyShown.add(element);
-        // its count-ups: count on the click, back to their start on Back (section 5)
-        // (coming back to the slide: its end, not a count)
-        if (was !== now && !element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => (now ? animateCountUps(element, !!(this.showingEnd || this.restoring), true) : animateCountUps(element, false)));
+      // the cue state (click items, dimming, marks, effects) is applyCueState's; what follows is only what a live slide does on top of it
+      const { changed, newlyShown } = applyCueState(scene, step, { live: true, end: this.showingEnd, enter: true });
+      // its count-ups: count on the click, back to their start on Back (section 5)
+      // (coming back to the slide: its end, not a count)
+      changed.forEach(element => {
+        if (!element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => (newlyShown.has(element) ? animateCountUps(element, !!(this.showingEnd || this.restoring), true) : animateCountUps(element, false)));
       });
       // 🎉 on its click (not when it is reached with Back, a Resync or a jump)
       if (oneForward && !this.showingEnd) runSafely('confetti', () => celebrateOnStep(scene, newlyShown));
-      focusOnStep(scene, step, changed);
       zoomOnStep(scene, step);
     },
     stepLabel(step, scene) {
@@ -14525,6 +14519,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scene.classList.remove('has-focus');
     scene.querySelectorAll('.is-dimmed').forEach(element => element.classList.remove('is-dimmed'));
     scene.querySelectorAll('.is-focus-now').forEach(element => element.classList.remove('is-focus-now'));
+  }
+
+  /* ---- One cue state (round 35A) ----
+     Every way of showing a slide at click `step` sets what depends on the click here: the live slide (revealStepsBehaviour.showStep),
+     the + Slide preview, ▶ Play on the canvas, still copies (makeStillCopy: thumbnails, print, previews), the picture export and the
+     reading view. It sets the click items (is-revealed), the numbers, Dim the rest, the inert / aria-hidden marks (cueAccess) and the
+     effects; what only a live slide does (counting, confetti, zoom, video) stays with the caller. cue_parity.mjs checks that they agree.
+     Options: live (default true; false: a still copy, settled at once, items not yet shown get is-previewing so the page's own rules hide
+     them, nothing dimmed at its end; no step: its end), end (live: came with Back), access (the marks; default live only), effects
+     (false: left alone, as on the editor's canvas), enter (live: the effects' enter first). Returns { changed, newlyShown } (click items). */
+  const CUE_PARTS = '.check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp';   // (what a slide's own script shows on a click: a still copy before that click leaves them to the page's rules)
+  function applyCueState(scene, step, options = {}) {
+    const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();
+    const at = step === undefined ? total : step;   // (a still copy without a step: its end)
+    if (!live && options.effects !== false) rebuildEffects(scene);
+    scene.querySelectorAll('[data-reveal-step]').forEach(element => {
+      const was = element.classList.contains('is-revealed'), now = revealStepOf(element) <= at;
+      element.classList.toggle('is-revealed', now);
+      if (!live) element.classList.toggle('is-previewing', !now);
+      if (was !== now) changed.add(element);
+      if (now && !was) newlyShown.add(element);
+    });
+    if (!live) {
+      if (at < total) {
+        scene.querySelectorAll(CUE_PARTS).forEach(element => element.classList.add('is-previewing'));
+        scene.querySelectorAll('[data-split]:not(:has(.split-part))').forEach(element => runSafely('text by word', () => splitText(element)));   // (a copy of the file's markup: its parts, so a click item not shown yet can hide them)
+      }
+      settleCountUps(scene);
+      clearFocus(scene);
+    }
+    if (live || at < total) runSafely('focus', () => focusOnStep(scene, at, changed));
+    if (!live) cueAccess.strip(scene);   // (a copy of a live slide: its marks come off, it is hidden from assistive technology as a whole)
+    if (options.access === undefined ? live : options.access) cueAccess.syncAll(scene);
+    if (options.effects !== false) {
+      if (!live) stillEffects(scene, step);
+      else {
+        if (options.enter) slideComponents.enterEffects(scene, !!options.end);
+        runEffects(scene, 'step', at, scene, effectInfo(!!options.end));
+      }
+    }
+    return { changed, newlyShown };
+  }
+  /** The numbers that count on their click, as they read once it is done: the end number, or the start number in a click item not shown yet. */
+  function settleCountUps(scene) {
+    scene.querySelectorAll('.count-up').forEach(element => {
+      const target = parseFloat(element.dataset.to), from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
+      if (!Number.isFinite(target)) return;
+      const waiting = target !== from && element.closest('[data-reveal-step]:not(.is-revealed):not(' + SHOWN_BEFORE_CLICK + ')');
+      element.countUpRun = (element.countUpRun || 0) + 1;   // (stops a count that may still run)
+      element.textContent = countUpText(element, waiting ? from : target);
+    });
   }
 
   function behaviourOf(scene) {
@@ -15870,7 +15915,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        leave(element, scene)             the slide goes: stop timers, back to the start
        still(element)                    a still copy (preview, Slides drawer, print, editor thumbnails): the end state
        first(element)                    optional: the same copy at its start, before the first click (Save slides as pictures › At the start).
-                                         Without it, an effect that has step shows what the live slide shows after enter and click 0
+                                         Without it, an effect that has step shows what the live slide shows after enter and click 0.
+                                         A still copy at a click in between (applyCueState) runs enter and step as Back does, no leave.
+                                         still, first and step must show what the live effect shows once settled (cue_parity.mjs)
        message(element, data)            data the same element sent with effectSend(element, data) in the other window
                                          (a drag, a scratch: what only one window saw)
        canvasDrawing: true               the editor's canvas shows the drawing its build makes (as in the thumbnails), never
@@ -15937,20 +15984,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return clean.length > 24 ? clean.slice(0, 23) + '…' : clean;
   }
 
-  /** A still copy (preview, print, editor canvas and thumbnails): each effect built if it is not yet, in its end state.
-      first: the state before the first click instead (an effect that has a first(element) shows it there, one with step() the live start, the others their still state). */
-  function stillEffects(copy, first) {
+  /** A still copy: each effect built again from scratch, before the click items it makes get their state (a copy of a live slide has the run-time parts of its live build). */
+  function rebuildEffects(copy) {
     effectsIn(copy).forEach(([effect, element]) => {
-      element.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // (a copy of a live slide: built again)
+      element.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());
       element.classList.remove('fx-live');
       if (effect.build) runSafely('effect ' + effect.name + ' (build)', () => effect.build(element));
       element.removeAttribute('data-fx-adjustable');
       element.querySelectorAll('.fx-adjust').forEach(bar => bar.remove());
-      if (first && effect.first) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
-      else if (first && effect.step) {   // (no first() of its own: the live start, enter and then click 0, without motion; leave() then stops what it started)
+    });
+  }
+  /** A still copy's effects (built by rebuildEffects), in their state at click `step`
+      (applyCueState calls this). No step: the end state (effect.still). Step 0 or less: the start (effect.first, else the live start: enter and click 0,
+      without motion; leave() then stops what it started). A click in between: the state Back shows at that click (enter, step), else the end state. */
+  function stillEffects(copy, step) {
+    const total = stepsOf(copy), start = step !== undefined && step <= 0, atEnd = step === undefined || step >= total;
+    effectsIn(copy).forEach(([effect, element]) => {
+      if (!atEnd) element.classList.add('fx-live');   // (a click still to come: the CSS that keeps its items back plays only under it)
+      if (start && effect.first) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
+      else if ((start || !atEnd) && effect.step) {
         element.classList.add('fx-live');
-        runSafely('effect ' + effect.name + ' (start)', () => { if (effect.enter) effect.enter(element, copy, effectInfo(false)); effect.step(element, 0, copy, { showEndState: false, reduced: false }); });   // (the PNG fallback is a still start: the OS reduced-motion flag does not apply)
-        if (effect.leave) runSafely('effect ' + effect.name + ' (start, leave)', () => effect.leave(element, copy));
+        const mid = !start;   // (a click in between: arrives at once, as with Back, and stays; the start is played without motion, then left)
+        runSafely('effect ' + effect.name + ' (step)', () => { if (effect.enter) effect.enter(element, copy, effectInfo(mid)); effect.step(element, Math.max(0, step), copy, { showEndState: mid, reduced: mid }); });
+        if (effect.leave && !mid) runSafely('effect ' + effect.name + ' (start, leave)', () => effect.leave(element, copy));
       }
       else if (effect.still) runSafely('effect ' + effect.name + ' (still)', () => effect.still(element));
     });
@@ -21768,12 +21824,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene)));
       agenda.markVisited(scene);
     },
-    /** A step (click) of the slide; also called right after enter with its first step. */
+    /** A step (click) of the slide's videos; also called right after enter with its first step. */
     step(scene, step) {
-      runSafely('video', () => updateVideos(scene, step));
-      const showEndState = revealStepsBehaviour.showingEnd;   // (true only while a slide comes on with Back)
-      this.enterEffects(scene, showEndState);
-      runEffects(scene, 'step', step, scene, effectInfo(showEndState));
+      runSafely('video', () => updateVideos(scene, step));   // (the effects' step is part of the cue state: applyCueState)
     },
     effectsEntered: new WeakSet(),   // slides whose effects had their enter (the first step comes before enter)
     /** The effects' enter, once per visit, before their first step. */
@@ -21816,11 +21869,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
       });
     },
-    /** A still copy (preview, Slides drawer, print): no playing video, a timer at full length. */
-    prepareStill(copy) {
+    /** A still copy (preview, Slides drawer, print): no playing video, a timer at full length, the cue state of click `step` (none: the end). */
+    prepareStill(copy, step) {
       copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.preload = 'auto'; video.muted = true; });
       copy.querySelectorAll('.break-timer').forEach(stillBreakTimer);
-      stillEffects(copy);
+      applyCueState(copy, step, { live: false });
     },
   };
   /* ===========================================================================
@@ -24464,96 +24517,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
   }
 
-  /** A still, inert copy of slide `index` (next-slide preview, handout and PDF). Put it inside a .still-slide box. */
-  function makeStillCopy(index) {
+  /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
+  function makeStillCopy(index, step) {
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
     copy.querySelectorAll('.speaker-notes').forEach(element => element.remove());
     copy.querySelectorAll('.is-text-target').forEach(element => element.classList.remove('is-text-target'));   // the Texts drawer's outline
     copy.classList.remove('is-leaving', 'is-playing', 'is-finished', 'is-fast-forward', 'is-returning');
-    clearFocus(copy);   // a still copy shows the end of everything, nothing dimmed (section 6)
     copy.classList.add('is-active');
-    copy.querySelectorAll('.count-up').forEach(element => {   // the final number, also when it is still counting
-      element.textContent = countUpText(element, parseFloat(element.dataset.to));
-    });
-    cueAccess.strip(copy);   // (the copy is aria-hidden as a whole)
     copy.inert = true;
     copy.setAttribute('aria-hidden', 'true');
     const behaviour = behaviourOf(scenes[index]);
     if (behaviour.preparePreview) runSafely(slideLabel(scenes[index], 'preview'), () => behaviour.preparePreview(copy));
-    runSafely('still copy', () => slideComponents.prepareStill(copy));
+    runSafely('still copy', () => slideComponents.prepareStill(copy, step));   // (the cue state of that click: click items, numbers, dimming, effects)
     return copy;
   }
 
-  /* ---- Cue parity (round 35A): what the checking tool cue_parity.mjs reads ----
-     window.__deckCue.live() describes the cue state of the slide on screen; window.__deckCue.still(name, step) describes
-     a still copy of a slide made the way thumbnails, print and the picture export make it. Nothing here changes the page. */
+  /* ---- Cue parity (round 35A): what the checking tool cue_parity.mjs reads; nothing here changes the page ----
+     window.__deckCue.live() describes the slide on screen, window.__deckCue.still(name, step) a still copy of a slide as
+     thumbnails, print and the preview make it (the picture export: window.__deckCuePicture, editor open). */
+  /** A box out of sight, 1600 x 900, in which a copy is laid out (the picture export, the cue check). */
+  function offscreenBox() {
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
+    document.body.appendChild(host);
+    return host;
+  }
   const cueParity = {
-    /** True when the element paints something: it and its parents up to the slide are displayed, visible and not see-through. */
-    shown(element, scene) {
-      for (let node = element; node && node !== scene; node = node.parentElement) {
-        const style = getComputedStyle(node);
-        if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) < 0.05) return false;
-      }
-      return true;
-    },
-    /** The words a viewer can read on the slide (one string, spaces tidied). */
-    words(scene) {
-      const found = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
-        const node = walker.currentNode, parent = node.parentElement;
-        if (!node.data.trim() || !parent || parent.closest('script, style, template, .speaker-notes')) continue;
-        if (this.shown(parent, scene)) found.push(node.data.trim());
-      }
-      return found.join(' ').replace(/\s+/g, ' ');
-    },
-    /** The cue state of a slide (the live one, or a still copy attached to the page) as plain data. */
+    /** The cue state of a slide (live, or a still copy laid out on the page) as plain data: click items, effects, focus, readable words. */
     snapshot(scene) {
-      const marks = ['is-revealed', 'is-dimmed', 'is-focus-now'];
-      const items = Array.from(scene.querySelectorAll('[data-reveal-step]')).map(element => ({
-        step: element.getAttribute('data-reveal-step'),
-        tag: element.tagName.toLowerCase() + (element.classList.length ? '.' + element.classList[0] : ''),
-        classes: marks.filter(name => element.classList.contains(name)).join(' '),
-        inert: element.inert, aria: element.getAttribute('aria-hidden') || '', mark: element.getAttribute('data-cue-hidden') || '',
-        shown: this.shown(element, scene),
-      }));
-      const fx = effectsIn(scene).map(([effect, element]) => ({
-        name: effect.name,
-        classes: Array.from(element.classList).filter(name => name !== 'fx-live').sort().join(' '),
-        parts: Array.from(element.querySelectorAll('[data-fx-runtime]')).map(part => part.tagName.toLowerCase() + '.' + Array.from(part.classList).sort().join('.') + ':' + (part.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60)).join(' | '),
-      }));
-      return { scene: scene.classList.contains('has-focus') ? 'has-focus' : '', steps: stepsOf(scene), items, fx, text: this.words(scene) };
+      const shown = element => { for (let node = element; node && node !== scene; node = node.parentElement) { const style = getComputedStyle(node); if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) < 0.15) return false; } return true; };
+      const classesOf = element => Array.from(element.classList).filter(name => !/^(fx-(live|first|still|paused|frozen|instant|open)|[a-z]+-instant|is-.*)$/.test(name)).sort().join('.');   // (the run-state marks of an effect are not compared)
+      const mark = (element, name) => element.classList.contains(name) ? name : '-';
+      const words = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT), fxSelector = effects.map(effect => effect.selector).join(', ');
+      while (walker.nextNode()) {   // (an effect draws its own words: they are in its parts)
+        const parent = walker.currentNode.parentElement;
+        if (parent && !parent.closest('script, style, template, .speaker-notes, ' + fxSelector) && shown(parent)) words.push(walker.currentNode.data.trim());
+      }
+      return {
+        steps: stepsOf(scene), focus: scene.classList.contains('has-focus'), text: words.join(' ').replace(/\s+/g, ' ').trim(),
+        items: Array.from(scene.querySelectorAll('[data-reveal-step]')).map(element => [element.tagName.toLowerCase(), element.getAttribute('data-reveal-step'), mark(element, 'is-revealed'), mark(element, 'is-dimmed'), shown(element) ? 'shown' : 'hidden'].join(' ')),
+        fx: effectsIn(scene).map(([effect, element]) => effect.name + ' ' + classesOf(element)),   // (the click items an effect makes are in `items`)
+      };
     },
-    /** The slide on screen. */
     live() {
       const scene = currentScene();
       return scene ? Object.assign({ name: scene.dataset.name, step: state.step }, this.snapshot(scene)) : null;
     },
-    /** A box out of sight that is laid out like the picture export's: a deck with a still stage. */
-    hostFor(copy) {
-      const host = document.createElement('div');
-      host.setAttribute('aria-hidden', 'true');
-      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
-      const box = document.createElement('div');
-      box.className = 'deck';
-      box.style.cssText = 'width:1600px;height:900px;';
-      const area = document.createElement('div');
-      area.className = 'stage no-transitions still-slide';
-      area.style.cssText = 'left:0;top:0;transform:none;';
-      area.appendChild(copy);
-      box.appendChild(area);
-      host.appendChild(box);
-      document.body.appendChild(host);
-      return host;
-    },
-    /** A still copy of slide `name` at click `step`, described. */
+    /** A still copy of slide `name` at click `step`, laid out in a deck with a still stage like the picture export's, described. */
     still(name, step) {
-      const index = scenes.findIndex(scene => scene.dataset.name === name);
-      if (index < 0) return null;
-      const total = stepsOf(scenes[index]);
-      if (step < total) return { unsupported: true };   // (before round 35A a still copy has only the end state)
-      const copy = makeStillCopy(index), host = this.hostFor(copy);
-      try { return this.snapshot(copy); } finally { host.remove(); }
+      const index = scenes.findIndex(scene => scene.dataset.name === name), host = offscreenBox();
+      host.innerHTML = '<div class="deck" style="width:1600px;height:900px"><div class="stage no-transitions still-slide" style="left:0;top:0;transform:none"></div></div>';
+      try { const copy = makeStillCopy(index, step); host.querySelector('.stage').appendChild(copy); return this.snapshot(copy); } finally { host.remove(); }
     },
   };
   window.__deckCue = cueParity;
@@ -31976,7 +31992,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.box || !scene) return;
       const live = this.following && index === state.currentIndex;
       let source = scene;
-      if (!live) { source = scene.cloneNode(true); cueAccess.strip(source); }   // (another slide: all its clicks are shown; its cue marks come off the copy)
+      if (!live) { source = scene.cloneNode(true); applyCueState(source, undefined, { live: false, effects: false }); }   // (another slide: its end state, all its clicks shown, no cue marks; applyCueState makes it)
       const reading = readingText.read(source);
       const page = this.box.querySelector('.rv-page');
       const changed = page.getAttribute('data-slide') !== scene.dataset.name;
@@ -36400,18 +36416,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.setAttribute('aria-hidden', 'true');
       return copy;
     },
-    /** Shows click `step`: the click items, their numbers, the dimming and the effects' step. */
+    /** Shows click `step`: the cue state (applyCueState: click items, dimming, effects' step), then its numbers counting up. */
     show(step) {
-      const copy = this.copy, changed = new Set();
-      copy.querySelectorAll('[data-reveal-step]').forEach(element => {
-        const was = element.classList.contains('is-revealed'), now = revealStepOf(element) <= step;
-        element.classList.toggle('is-revealed', now);
-        if (was === now) return;
-        changed.add(element);
-        if (now && !element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => animateCountUps(element, false, true));
+      const copy = this.copy;
+      const { newlyShown } = applyCueState(copy, step, { live: true });   // (its effects had their enter in play())
+      newlyShown.forEach(element => {
+        if (!element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => animateCountUps(element, false, true));
       });
-      runSafely('focus', () => focusOnStep(copy, step, changed));
-      runEffects(copy, 'step', step, copy, effectInfo(false));
     },
     /** The next click every 1.4 s; after the last one a hold of 2 s, then from the start. */
     advance() {
@@ -37090,10 +37101,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** One slide as a PNG blob of options.width x options.height. */
     async draw(modelScene, options) {
-      const host = document.createElement('div');
-      host.setAttribute('aria-hidden', 'true');
-      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
-      document.body.appendChild(host);
+      const host = offscreenBox();
       try {
         const { box } = this.pictureBox(modelScene, options, host);
         this.freezeMedia(box);
@@ -37107,8 +37115,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pictureBox(modelScene, options, host) {
       const assets = editor.modelAssets(), deckModel = editor.model.getElementById('deck');
       const name = modelScene.getAttribute('data-name');
+      const step = options.first ? 0 : options.step, atEnd = step === undefined || (step >= stepsOf(modelScene) && step > 0);   // (the click the picture shows: none is the end)
       const box = document.createElement('div');   // the deck box (its id is added in the picture only: the page has its own #deck)
-      box.className = options.first ? 'deck picture-first' : 'deck';
+      box.className = 'deck';
       box.dataset.slide = name;
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(attribute => { if (deckModel.getAttribute(attribute)) box.setAttribute(attribute, deckModel.getAttribute(attribute)); });
       box.style.cssText = 'width:1600px;height:900px;';
@@ -37119,35 +37128,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       area.style.cssText = 'left:0;top:0;transform:none;';
       const logo = editor.modelStage().querySelector(':scope > .logo');
       if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); area.appendChild(logoCopy); }
-      const copy = editorCanvas.stillCopyOf(modelScene, assets, !!options.first);   // (At the start: the effects in their first state, not their end state)
+      const copy = editorCanvas.stillCopyOf(modelScene, assets, step);   // (the cue state of that click: At the start, the effects in their first state, not their end state)
       const all = editor.modelScenes(), same = all.slice(0, all.indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
       // the number as the talk shows it: along the chosen version for its main slides (a version's own order), else the place in the file
       const along = options.route && !modelScene.hasAttribute('data-backup') ? editorRoutes.playedOf(options.route).indexOf(modelScene) : -2;
       slideFooter.apply(copy, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: same }) : along === -2 ? String(same) : along >= 0 ? String(along + 1) : ui('route.leftOutNumber'), deckModel);
-      // (the clicks not made yet: with this class the still-copy rules leave the click items, and the badges a click shows, to the page's own rules, which keep them hidden)
-      if (options.first) copy.querySelectorAll('[data-reveal-step], .check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp').forEach(item => item.classList.add('is-previewing'));
-      if (!options.first && modelScene.hasAttribute('data-end-state')) copy.classList.add('is-finished');   // (the end state of the slides that have one: as in print)
+      if (atEnd && modelScene.hasAttribute('data-end-state')) copy.classList.add('is-finished');   // (the end state of the slides that have one: as in print)
       area.appendChild(copy);
       box.appendChild(area);
       host.appendChild(box);
       const behaviour = slideBehaviours[name];   // (a slide with its own script draws what it needs, as in print and on the canvas)
-      if (behaviour && behaviour.preparePreview) runSafely('picture preview', () => behaviour.preparePreview(copy, !options.first));
+      if (behaviour && behaviour.preparePreview) runSafely('picture preview', () => behaviour.preparePreview(copy, atEnd));
       fitHeroTitles(copy);
       return { box, copy };
     },
 
     /** Checking tool (cue_parity.mjs): the cue state of the picture of slide `name` at click `step`, described. */
     cueState(name, step) {
-      const scene = editor.modelScenes().concat(editor.templateScenes()).find(item => item.getAttribute('data-name') === name);
-      if (!scene) return null;
-      const total = stepsOf(scene);
-      if (step > 0 && step < total) return { unsupported: true };   // (before round 35A a picture is the start or the end)
-      const first = total > 0 && step === 0;
-      const host = document.createElement('div');
-      host.setAttribute('aria-hidden', 'true');
-      host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:900px;overflow:hidden;pointer-events:none';
-      document.body.appendChild(host);
-      try { return cueParity.snapshot(this.pictureBox(scene, { first }, host).copy); } finally { host.remove(); }
+      const scene = editor.modelScenes().concat(editor.templateScenes()).find(item => item.getAttribute('data-name') === name), host = offscreenBox();
+      try { return cueParity.snapshot(this.pictureBox(scene, { step }, host).copy); } finally { host.remove(); }
     },
 
     /** Videos cannot play in a picture: each becomes its poster picture, or a black box of the same size and classes. */
@@ -37207,8 +37206,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The SVG image text: the slide's markup and CSS inside a foreignObject, scaled to width x height. */
     svgOf(markup, used, width, height) {
       const rootStyle = root.getAttribute('style') || '';
-      const css = (this.pageCss() + '\n' + this.fontFacesFor(used) + '\n.picture-root, .picture-body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }' +
-        '\n.picture-first .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden !important; }').split(']]>').join(']]]]><![CDATA[>');   // (the first state: what a still copy always shows of a click stays hidden)
+      const css = (this.pageCss() + '\n' + this.fontFacesFor(used) + '\n.picture-root, .picture-body { margin: 0; width: 1600px; height: 900px; overflow: hidden; }').split(']]>').join(']]]]><![CDATA[>');
       const rootAttributes = Array.from(root.attributes).filter(attribute => /^data-/.test(attribute.name)).map(attribute => ' ' + attribute.name + '="' + escapeHtml(attribute.value) + '"').join('');
       return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 1600 900"><foreignObject x="0" y="0" width="1600" height="900">' +
         '<div xmlns="http://www.w3.org/1999/xhtml" class="picture-root"' + rootAttributes + ' style="' + escapeHtml(rootStyle) + '"><style><![CDATA[' + css + ']]></style>' +
@@ -40662,7 +40660,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- Showing the slide ---- */
     /** A still copy of a model slide for this page: files put in place, QR codes and charts drawn. */
-    stillCopyOf(modelScene, assets, first) {
+    stillCopyOf(modelScene, assets, step) {
       const copy = document.importNode(modelScene, true);
       copy.classList.add('is-active');
       editorLanguages.showInCopy(copy);   // (the language shown in the editor, round 25A)
@@ -40671,7 +40669,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
-      stillEffects(copy, first);   // (first: the state before the first click, for Save slides as pictures › At the start)
+      applyCueState(copy, step, { live: false });   // (step: the state at that click, 0 the state before the first click, for Save slides as pictures › At the start; none: the end state)
       copy.inert = true;
       return copy;
     },
@@ -45105,17 +45103,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = editorCanvas.scene;
       if (!scene || this.playStep < 0) return;
       this.playStep++;
-      const changed = new Set(), newlyShown = new Set();
-      scene.querySelectorAll('[data-reveal-step]').forEach(element => {
-        const was = element.classList.contains('is-revealed');
-        element.classList.toggle('is-revealed', revealStepOf(element) <= this.playStep);
-        if (was !== element.classList.contains('is-revealed')) changed.add(element);
-        if (!was && element.classList.contains('is-revealed') && !element.matches(SHOWN_BEFORE_CLICK)) runSafely('count-up', () => animateCountUps(element, false, true));   // its numbers count on this click
-        if (!was && element.classList.contains('is-revealed')) newlyShown.add(element);
-      });
+      const { newlyShown } = applyCueState(scene, this.playStep, { access: false, effects: false });   // (the canvas runs no effects and keeps no cue marks; Dim the rest on this click is part of it)
+      newlyShown.forEach(element => { if (!element.matches(SHOWN_BEFORE_CLICK)) runSafely('count-up', () => animateCountUps(element, false, true)); });   // its numbers count on this click
       runSafely('confetti', () => celebrateOnStep(scene, newlyShown));   // 🎉 also in ▶ Play, as when presenting (section 6)
       runSafely('video', () => updateVideos(scene, this.playStep));
-      runSafely('focus', () => focusOnStep(scene, this.playStep, changed));   // Dim the rest on this click
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)
       editorCode.stepOnCanvas(this.playStep);   // ▶ with scripts: their onStep (section 20e)
       editor.renderPanel();
