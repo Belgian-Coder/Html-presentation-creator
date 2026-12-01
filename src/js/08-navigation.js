@@ -32,7 +32,7 @@
       const arriving = [];
       scene.querySelectorAll('[data-reveal-step]').forEach(element => {
         const at = revealStepOf(element);
-        if (at > from && at <= to && !cueAccess.hides(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
+        if (at > from && at <= to && !cueAccess.hidden(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
       });
       const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).join('. ');
       announce(words || ui('sr.step', { step: to, total }));
@@ -43,7 +43,7 @@
       let lastBlock = null;
       while (walker.nextNode()) {
         const node = walker.currentNode, parent = node.parentElement;
-        if (!parent || !node.nodeValue.trim() || parent.closest('script, style, [hidden]') || !parent.getClientRects().length) continue;
+        if (!parent || !node.nodeValue.trim() || parent.closest('script, style, [hidden]') || cueAccess.hidden(parent)) continue;
         let block = parent;
         while (block !== element && /^(inline|contents)/.test(getComputedStyle(block).display)) block = block.parentElement;
         if (block === lastBlock && parts.length) parts[parts.length - 1] += node.nodeValue; else parts.push(node.nodeValue);

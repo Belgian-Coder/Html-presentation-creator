@@ -104,7 +104,7 @@
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */
     choose(wanted, fromPeer) {
-      if (fromPeer && sync.fixedLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
+      if (fromPeer && sync.kind.keepsLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
       const code = this.find(wanted);
       if (code === this.code) return false;
       storage.write(CONFIG.storageKeys.language, code || null);

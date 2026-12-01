@@ -13166,7 +13166,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */
     choose(wanted, fromPeer) {
-      if (fromPeer && sync.fixedLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
+      if (fromPeer && sync.kind.keepsLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
       const code = this.find(wanted);
       if (code === this.code) return false;
       storage.write(CONFIG.storageKeys.language, code || null);
@@ -13272,13 +13272,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
-  // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame', 'confidence' or 'prompter' (round 32B), 'operator' or 'overlay' (round 34B), 'reading' (round 34A)
-  const EXTRA_VIEW = (/^(second|split|frame|confidence|prompter|operator|overlay|reading)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
-  // the language this extra window was opened for: the second window's own, the side-by-side window's pair ('' for the others); its hello carries it so a presenter that was reloaded finds the entry's name again
-  const EXTRA_CODE = EXTRA_VIEW === 'second' ? (new URLSearchParams(location.search).get('lang') || '') : EXTRA_VIEW === 'split' ? (new URLSearchParams(location.search).get('pair') || '') : '';
+  /* The kinds of window (round 38A): ONE row each ('' is the audience window or the presenter); everything that treats windows differently reads its row.
+     audience: an output the audience sees, so it goes on hold · follows: only follows the presenter (no keys but full screen, no swipes, always quiet) ·
+     keepsLanguage · single: one window of the kind at a time · code: the address parameter of what it was opened for · title: the interface text of its name ·
+     key: its own keys · receive { type: fn(payload) } / reply { type: fn(item, payload) }: the messages only it takes, and what it sends back besides hello,
+     presence and pong. Section 12c adds the parts only the presenter view has (receive, reply, state, greet, setUp, key, answer, onCaption). */
+  const WINDOW_KINDS = {
+    '': { audience: true },
+    second: { audience: true, follows: true, keepsLanguage: true, code: 'lang', title: 'second.windowTitle' },
+    split: { audience: true, follows: true, code: 'pair', title: 'second.windowTitle' },
+    frame: { audience: true, follows: true, keepsLanguage: true, title: 'second.windowTitle' },
+    confidence: { follows: true, single: true, title: 'conf.windowTitle' },
+    prompter: { follows: true, single: true, title: 'prompter.windowTitle' },
+    reading: { follows: true, single: true, title: 'readview.windowTitle', key: event => readingView.onKey(event) },
+    operator: { follows: true, single: true, title: 'operator.windowTitle' },
+    overlay: { follows: true, single: true, title: 'overlay.windowTitle' },
+  };
+  const EXTRA_VIEW = Object.keys(WINDOW_KINDS).find(view => view && view === new URLSearchParams(location.search).get('view')) || '';
+  // what this extra window was opened for (the second window's language, the side-by-side window's pair); its hello carries it so a presenter that was reloaded finds the entry's name again
+  const EXTRA_CODE = WINDOW_KINDS[EXTRA_VIEW].code ? new URLSearchParams(location.search).get(WINDOW_KINDS[EXTRA_VIEW].code) || '' : '';
   const sync = {
     view: EXTRA_VIEW,
-    fixedLanguage: EXTRA_VIEW === 'second' || EXTRA_VIEW === 'frame',   // these windows keep the language they were opened in
+    kind: WINDOW_KINDS[EXTRA_VIEW],
     isAudience: new URLSearchParams(location.search).has('audience') || !!EXTRA_VIEW,
     audienceWindow: null,        // set in the presenter window
     applyingRemoteMessage: false,
@@ -13300,16 +13315,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { return !!source && source !== window && source.opener === window && !source.closed; } catch (e) { return false; }
   }
 
-  // what an extra window may say to the presenter besides hello and presence: answers and acknowledgements (the teleprompter, the operator's cue-ack, the overlay's overlay-ack)
-  const EXTRA_REPLIES = ['pong', 'prompter-ack', 'cue-ack', 'overlay-ack'];
+  /** The message types of one field of the window kinds (receive, reply). */
+  const kindMessages = field => Object.values(WINDOW_KINDS).flatMap(kind => Object.keys(kind[field] || {}));
+  /** What an extra window may say to the presenter besides hello and presence: the answer to a ping and the replies of the kinds (the teleprompter's, the operator's, the overlay's). */
+  const isReply = type => type === 'pong' || kindMessages('reply').includes(type);
   function sendToPeer(type, payload) {
     if (sync.applyingRemoteMessage) return;
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
-    if (sync.view && type !== 'hello' && type !== 'presence' && !EXTRA_REPLIES.includes(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
-    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'techcheck-ack' && !EXTRA_REPLIES.includes(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (type === 'hello' || type === 'presence' || EXTRA_REPLIES.includes(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.kind.follows && type !== 'hello' && type !== 'presence' && !isReply(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
+    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (sync.isAudience && (type === 'hello' || type === 'presence' || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
@@ -13321,10 +13338,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
   }
 
-  // messages from the audience window that the presenter does not pass on to the extra windows (window-specific, or answers)
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
   let sharedStageScale = 0;
-  const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang', 'prompter-ack', 'cues', 'cue-ack', 'overlay', 'overlay-ack'];
+  // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
+  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'lang'];
+  const isForwarded = type => !OWN_MESSAGES.includes(type) && !kindMessages('receive').includes(type) && !kindMessages('reply').includes(type);
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
@@ -13353,7 +13371,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (message.type === 'ping') {   // the audience window answers where it is
       if (sync.isAudience) {
         pingFrames();   // (a side-by-side window asks its translation too, and tells what it answered)
-        sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer(), prompter: prompterAnswer() });
+        sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer(), prompter: sync.kind.answer ? sync.kind.answer() : null });
       }
       return;
     }
@@ -13388,7 +13406,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       switch (message.type) {
         case 'go':
           // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
-          if (sync.view && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
+          if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
           // the sender never sends its own slide twice, so the same slide means "restart"
           if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
             runSafely('slide components', () => slideComponents.leave(currentScene()));
@@ -13412,11 +13430,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'hold':   // the hold screen of the audience window (round 23A)
           if (sync.isAudience) applyAudienceHold(payload);
           break;
-        case 'confidence':   // the timer, the speaker and the message for the confidence monitor (round 28A)
-          if (sync.view === 'confidence' || sync.view === 'prompter') receiveConfidence(payload);
-          break;
-        case 'prompter':   // the presenter view's button: pause, resume or restart the teleprompter's scrolling (round 32B)
-          if (sync.view === 'prompter') receivePrompterCommand(payload);
+        case 'confidence': case 'prompter': case 'cues': case 'overlay':   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
+          if (sync.kind.receive && sync.kind.receive[message.type]) sync.kind.receive[message.type](payload);
           break;
         case 'snapshot':
           if (sync.isAudience) applySnapshot(payload);
@@ -13468,13 +13483,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'caption':
           liveCaptions.display(payload.text, payload.hold);
-          if (sync.view === 'overlay') showOverlayCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
-          break;
-        case 'cues':   // the production cues' state and log for the operator window (round 34B)
-          if (sync.view === 'operator') receiveCues(payload);
-          break;
-        case 'overlay':   // a lower third to show or hide, or the overlay's options (round 34B)
-          if (sync.view === 'overlay') receiveOverlay(payload);
+          if (sync.kind.onCaption) sync.kind.onCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
           break;
         default: {
           const behaviour = behaviourOf(scene);
@@ -13483,7 +13492,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       updatePresenterView();
       // a move made in the audience window also goes to the extra windows (sendToPeer is silent while a message is applied); what belongs to one window only stays out
-      if (!sync.isAudience && event.source === sync.audienceWindow && !NOT_FORWARDED.includes(message.type)) sendToExtraWindows(message);
+      if (!sync.isAudience && event.source === sync.audienceWindow && isForwarded(message.type)) sendToExtraWindows(message);
     } finally {
       sync.applyingRemoteMessage = false;
     }
@@ -14396,8 +14405,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      again exactly, and never reaches a saved file or a still copy (cleanCopy, makeStillCopy). */
   /** Click items whose layout keeps them on screen before their click (their own parts do the moving): the plan cards, the versus screen, the ranking rows, the zoom spots. They stay readable and reachable for everyone. */
   const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot';
+  /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil. */
+  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer';
   const cueAccess = {
     observer: null,
+    /** Whether the cue state keeps an element off the slide now (it, or a click item it sits in, is hidden, or it is held back until its click): the one answer the reading view, the screen reader, the quiz choices, the agenda and the celebration ask. */
+    hidden(element) { return !!element.closest(CUE_HELD_BACK) || clickItemsAround(element).some(item => this.hides(item)); },
     /** Whether the cue state of this click item hides it from the eye right now. */
     hides(element) {
       if (!element.hasAttribute('data-reveal-step')) return false;
@@ -14463,21 +14476,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     for (let item = element.closest('[data-reveal-step]'); item; item = item.parentElement && item.parentElement.closest('[data-reveal-step]')) items.push(item);
     return items;
   }
-  /** Whether it is on screen as far as its clicks go: its own click has come, and each click item around it shows (one
-      that disappears on its click, Fades away or Disappears, no longer shows once that click has come). */
-  function shownByItsClicks(element) {
-    return clickItemsAround(element).every(item => {
-      if (item === element) return item.classList.contains('is-revealed');
-      if (item.matches('[data-reveal-effect="leave"], [data-reveal-effect="fade-out"]')) return !item.classList.contains('is-revealed');
-      return item.classList.contains('is-revealed') || item.matches(SHOWN_BEFORE_CLICK);
-    });
-  }
   function burstConfetti(element, opener = element) {
     // measured once it is in its place: after its click effect has moved it in, or after Zoom in on this click has glided there
     // (opener: the click item that brings it on, itself or one it sits in)
     const wait = opener.hasAttribute('data-zoom-in') ? CONFIG.stepZoomMs : CONFIG.confetti.settleMs;
     const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * 1.3);   // (a check waits for the burst and its fall)
-    setTimeout(() => { slideDecoration.release(planned); runSafely('confetti', () => { if (shownByItsClicks(element)) burstConfettiNow(element); }); }, wait);
+    setTimeout(() => { slideDecoration.release(planned); runSafely('confetti', () => { if (!cueAccess.hidden(element)) burstConfettiNow(element); }); }, wait);
   }
   /** 🎉 for elements that come in with the slide (data-confetti, no click of their own): once each has risen in, at the
       slide's pace (its place in the order, the time between items, the wait before the first). Not when the slide is
@@ -14596,7 +14600,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      effects; what only a live slide does (counting, confetti, zoom, video) stays with the caller. cue_parity.mjs checks that they agree.
      Options: live (default true; false: a still copy, settled at once, items not yet shown get is-previewing so the page's own rules hide
      them, nothing dimmed at its end; no step: its end), end (live: came with Back), access (the marks; default live only), effects
-     (false: left alone, as on the editor's canvas), enter (live: the effects' enter first). Returns { changed, newlyShown } (click items). */
+     (false: left alone, as on the editor's canvas), enter (live: the effects' enter first). Returns { changed, newlyShown } (click items).
+     What is on show at that step is then ONE question, cueAccess.hidden(element): the reading view, the screen reader, the quiz choices, the agenda
+     and the celebration ask it instead of looking at classes, styles or special selectors of their own. */
   const CUE_PARTS = '.check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp';   // (what a slide's own script shows on a click: a still copy before that click leaves them to the page's rules)
   function applyCueState(scene, step, options = {}) {
     const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();
@@ -15161,7 +15167,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function updateVideos(scene, step) {
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
-      video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || !!sync.view;   // (an extra window is always quiet: the audience window plays the sound)
+      video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || sync.kind.follows;   // (an extra window is always quiet: the audience window plays the sound)
       const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video);
       const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
       video.resumeAt = null;
@@ -15238,7 +15244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
     apply(payload) {
-      if (!sync.isAudience || sync.view) return;   // (only the audience window plays clip sound; an extra window is always quiet)
+      if (!sync.isAudience || sync.kind.follows) return;   // (only the audience window plays clip sound; an extra window is always quiet)
       clearTimeout(this.timer);
       const scene = currentScene();
       if (Number.isFinite(payload.level) && scene && scene.dataset.name === payload.slideName) {
@@ -15506,8 +15512,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.addEventListener('click', event => {
         const item = event.target.closest('.agenda-item, [data-goto], [data-href]');
         if (!item || !stage.contains(item) || event.target.closest('a[href]')) return;   // (a text link inside goes where it says)
-        // not while it waits for its click, nor once a click took it away (it is invisible there)
-        if (item.closest('[data-reveal-step]:not(.is-revealed), [data-reveal-step].is-revealed:is([data-reveal-effect="leave"], [data-reveal-effect="fade-out"])')) return;
+        if (cueAccess.hidden(item)) return;   // (not while it waits for its click, nor once a click took it away: it is invisible there)
         event.stopPropagation();
         item.blur();
         if (!item.hasAttribute('data-goto') && !item.matches('.agenda-item')) {   // a web address: in a new tab (only web and mail)
@@ -16155,7 +16160,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scene.contains(animation.effect.target) && Number.isFinite(animation.effect.getComputedTiming().endTime) && animation.effect.getComputedTiming().endTime <= SLOW_DRIFT_MS);
     if (moving) return false;
     const counting = Array.from(scene.querySelectorAll('.count-up:not([data-count-style="roll"])')).some(number => {
-      if (!number.getClientRects().length || number.closest('[data-reveal-step]:not(.is-revealed)')) return false;   // (out of sight, or waiting for its click)
+      if (!number.getClientRects().length || cueAccess.hidden(number)) return false;   // (out of sight, or waiting for its click)
       const target = parseFloat(number.dataset.to);
       return Number.isFinite(target) && number.textContent !== countUpText(number, target);
     });
@@ -21978,7 +21983,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const arriving = [];
       scene.querySelectorAll('[data-reveal-step]').forEach(element => {
         const at = revealStepOf(element);
-        if (at > from && at <= to && !cueAccess.hides(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
+        if (at > from && at <= to && !cueAccess.hidden(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
       });
       const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).join('. ');
       announce(words || ui('sr.step', { step: to, total }));
@@ -21989,7 +21994,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let lastBlock = null;
       while (walker.nextNode()) {
         const node = walker.currentNode, parent = node.parentElement;
-        if (!parent || !node.nodeValue.trim() || parent.closest('script, style, [hidden]') || !parent.getClientRects().length) continue;
+        if (!parent || !node.nodeValue.trim() || parent.closest('script, style, [hidden]') || cueAccess.hidden(parent)) continue;
         let block = parent;
         while (block !== element && /^(inline|contents)/.test(getComputedStyle(block).display)) block = block.parentElement;
         if (block === lastBlock && parts.length) parts[parts.length - 1] += node.nodeValue; else parts.push(node.nodeValue);
@@ -23105,11 +23110,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
-    if (sync.view === 'prompter' && prompterKey(event)) return;   // (the teleprompter keeps its own keys: pause, size, mirror; none moves a slide, round 32B)
-    if (sync.view === 'reading' && readingView.onKey(event)) return;   // (the reading view's own keys, round 34A)
-    if (sync.view === 'operator' && operatorKey(event)) return;   // (the operator window: Space, Enter or A answer the cue that needs it, round 34B)
-    if (sync.view === 'overlay' && overlayKey(event)) return;   // (the broadcast overlay: B, G and A change its look, round 34B)
-    if (sync.view && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
+    if (sync.kind.key && sync.kind.key(event)) return;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
+    if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
@@ -23230,7 +23232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       startY = event.touches[0].clientY;
     }, { passive: true });
     document.addEventListener('touchend', event => {
-      if (sync.view) return;   // (an extra window only follows the presenter)
+      if (sync.kind.follows) return;   // (an extra window only follows the presenter)
       if (startX === null || settingsPanel.isOpen() || editorIsOpen() || ink.mode) return;   // (a line drawn with a finger is no swipe)   // a drag inside the settings panel never changes slides
       const deltaX = event.changedTouches[0].clientX - startX;
       const deltaY = event.changedTouches[0].clientY - startY;
@@ -24758,7 +24760,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
   /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
   function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
-  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && !['confidence', 'prompter', 'operator', 'overlay', 'reading'].includes(sync.view)) audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
+  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && sync.kind.audience) audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
   /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
   function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
   function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
@@ -24783,22 +24785,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A side-by-side window asks the translation inside it "are you there?" and reports its last answer (round 31B); null elsewhere. */
   function pingFrames() { if (hasPresenterView() && sync.view === 'split') splitHost.pingFrames(); }
   function frameAnswer() { return hasPresenterView() && sync.view === 'split' ? splitHost.answerOfFrame() : null; }
-  function receiveConfidence(payload) { if (hasPresenterView()) (sync.view === 'prompter' ? prompter : confidenceMonitor).receive(payload); }
-  /** The teleprompter (round 32B): the presenter's command, this window's pause for the answer to a ping, and its keys (true when one was used). */
-  function receivePrompterCommand(payload) { if (hasPresenterView()) prompter.command(payload); }
-  function prompterAnswer() { return hasPresenterView() && sync.view === 'prompter' ? prompter.answer() : null; }
-  function prompterKey(event) { return hasPresenterView() && prompter.onKey(event); }
-  /** Production cues (round 34B): the operator window's state, the overlay's lower third and caption, their keys, and the windows' commands. */
-  function receiveCues(payload) { if (hasPresenterView()) operatorDesk.receive(payload); }
-  function receiveOverlay(payload) { if (hasPresenterView()) broadcastOverlay.receive(payload); }
-  function showOverlayCaption(text) { if (hasPresenterView()) broadcastOverlay.caption(text); }
-  function operatorKey(event) { return hasPresenterView() && operatorDesk.onKey(event); }
-  function overlayKey(event) { return hasPresenterView() && broadcastOverlay.onKey(event); }
   function openOperatorWindow() { if (hasPresenterView()) presenterView.openOperator(); }
   function openOverlayWindow() { if (hasPresenterView()) presenterView.openOverlay(); }
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** The reading view (round 34A): opened as an extra window of a copy that has the presenter view (true), else by readingView itself. */
-  function openExtraReading() { return hasPresenterView() ? extraWindows.openReading() : null; }
+  function openExtraReading() { return hasPresenterView() ? extraWindows.openSingle('reading') : null; }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
@@ -25376,11 +25367,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     audienceHold.setUp(panel);
     extraWindows.setUpPanel(panel);   // the message to the speaker (round 28A)
     onToolClick('.presenter-second', () => extraWindows.openDialog());   // the second audience window (round 28A)
-    onToolClick('.presenter-confidence', () => extraWindows.openConfidence());   // the confidence monitor (round 28A)
-    onToolClick('.presenter-prompter', () => extraWindows.openPrompter());   // the teleprompter (round 32B)
-    onToolClick('.presenter-reading', () => extraWindows.openReading());   // the reading view (round 34A)
+    onToolClick('.presenter-confidence', () => extraWindows.openSingle('confidence'));   // the confidence monitor (round 28A)
+    onToolClick('.presenter-prompter', () => extraWindows.openSingle('prompter'));   // the teleprompter (round 32B)
+    onToolClick('.presenter-reading', () => extraWindows.openSingle('reading'));   // the reading view (round 34A)
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
-    onToolClick('.presenter-operator', () => operatorDesk.open());   // the operator window (round 34B)
+    onToolClick('.presenter-operator', () => extraWindows.openSingle('operator'));   // the operator window (round 34B)
     onToolClick('.presenter-overlay', () => broadcastOverlay.open());   // the broadcast overlay (round 34B)
     presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
@@ -25838,7 +25829,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const presenterView = {
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click, round 34B)
-    openOperator: () => operatorDesk.open(),
+    openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
     closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
@@ -27083,6 +27074,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.list;
     },
     find(source) { return this.list.find(item => item.win === source) || null; },
+    /** The open windows of one kind. */
+    of(view) { return this.alive().filter(item => item.view === view); },
     /** The name of a language of the deck ('' is the original). */
     languageName(code) {
       if (!code || code === deckLanguages.originalCode) return deckLanguages.originalName();
@@ -27103,9 +27096,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const payload = message.payload || {};
       if (!payload.view) return false;   // the audience window: the usual way
       let item = this.find(event.source);
-      if (item && message.type === 'prompter-ack') { item.prompterPaused = !!payload.paused; this.renderPrompterRow(); }   // (the teleprompter paused or resumed: round 32)
-      if (item && message.type === 'cue-ack') operatorDesk.onAck(payload);   // (the operator answered a stand by or a go, round 34B)
-      if (item && message.type === 'overlay-ack') broadcastOverlay.onAck(payload);   // (a lower third came up or went, round 34B)
+      const reply = item && WINDOW_KINDS[item.view].reply && WINDOW_KINDS[item.view].reply[message.type];
+      if (reply) reply(item, payload);   // (what the window's kind does with its reply: the teleprompter paused or resumed, the operator answered a stand by or a go, a lower third came up or went)
       if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
       if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
         if (message.type === 'presence') item.answeredAt = performance.now();
@@ -27124,14 +27116,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return true;   // (the answers to a ping and the presence of a known window need nothing)
     },
-    /** Presenter window: the confidence monitor gets the state now (at most about once a second per window), from the message handler, not a timer. */
+    /** Presenter window: a window whose kind keeps a state (the confidence monitor, the operator window) gets it now (at most about once a second per window), from the message handler, not a timer. */
     answerState(item) {
-      if (item.view !== 'confidence' && item.view !== 'operator') return;
       const now = performance.now();
-      if (now - (item.stateAt || 0) < 700) return;
+      if (!WINDOW_KINDS[item.view].state || now - (item.stateAt || 0) < 700) return;
       item.stateAt = now;
-      if (item.view === 'operator') { operatorDesk.sendTo(item); return; }   // (the operator window gets the cues' state, round 34B)
-      postToWindow(item.win, 'confidence', this.payload());
+      WINDOW_KINDS[item.view].state(item);
     },
     /** Presenter window: asks every extra window "are you there?" (each answer carries the number back, and where the window is). */
     pingAll() {
@@ -27160,30 +27150,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The name of an open extra window, for the checks and the list. */
     describe(item) {
-      if (item.view === 'confidence') return ui('conf.windowTitle');
-      if (item.view === 'prompter') return ui('prompter.windowTitle');
-      if (item.view === 'reading') return ui('readview.windowTitle');
-      if (item.view === 'operator') return ui('operator.windowTitle');
-      if (item.view === 'overlay') return ui('overlay.windowTitle');
+      if (!this.isAudienceOutput(item)) return ui(WINDOW_KINDS[item.view].title);
       if (item.view === 'split') return ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) });
       return ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
     },
-    /** True for a window the audience sees (not the confidence monitor, the teleprompter, the operator window or the overlay). */
-    isAudienceOutput(item) { return !['confidence', 'prompter', 'operator', 'overlay', 'reading'].includes(item.view); },
+    /** True for a window the audience sees (not the confidence monitor, the teleprompter, the reading view, the operator window or the overlay). */
+    isAudienceOutput(item) { return WINDOW_KINDS[item.view].audience; },
     /** The extra windows that do not answer or are on another slide, for the check row: [{ item, status }]; audienceOnly leaves out the confidence monitor and the teleprompter. */
     trouble(audienceOnly) {
       return this.alive().filter(item => !audienceOnly || this.isAudienceOutput(item)).map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');
     },
     /** Presenter window: every extra window gets the snapshot again (Resync in the check row). */
     resyncAll() {
-      this.alive().forEach(item => { item.out = 0; sendSnapshot(item.win); postToWindow(item.win, 'confidence', this.payload()); });
+      this.alive().forEach(item => { item.out = 0; sendSnapshot(item.win); if (WINDOW_KINDS[item.view].state) WINDOW_KINDS[item.view].state(item); });
     },
-    /** A window said hello: it goes to the slide and click the talk is at, and gets the confidence message. */
+    /** A window said hello: it goes to the slide and click the talk is at, and gets what its kind needs (its state, its set-up). */
     greet(item) {
       sendSnapshot(item.win);
-      postToWindow(item.win, 'confidence', this.payload());
-      if (item.view === 'operator') operatorDesk.sendTo(item);   // (round 34B)
-      if (item.view === 'overlay') { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); }   // (a window that says hello has just loaded: no lower third is up in it)
+      if (WINDOW_KINDS[item.view].state) WINDOW_KINDS[item.view].state(item);
+      if (WINDOW_KINDS[item.view].greet) WINDOW_KINDS[item.view].greet(item);
     },
 
     /** Presenter window: what the confidence monitor shows besides the slide. */
@@ -27218,15 +27203,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, 1000);
     },
 
-    /** Presenter window: opens a window of kind `view` ('second', 'split' or 'confidence') and remembers it. */
+    /** Presenter window: opens a window of kind `view` (a row of WINDOW_KINDS) and remembers it. */
     open(view, code) {
       if (!/^(https?|file):$/.test(location.protocol)) { showToast(ui('toast.presenterNeedsFile')); return null; }
       const url = new URL(audienceUrl());
       const mine = deckLanguages.code || deckLanguages.originalCode;
       url.searchParams.set('view', view);
-      url.searchParams.set('lang', view === 'second' ? code : mine);
-      if (view === 'split') url.searchParams.set('pair', code);
-      const single = view === 'confidence' || view === 'prompter' || view === 'operator' || view === 'overlay' || view === 'reading';   // (one window of each of these)
+      url.searchParams.set('lang', mine);
+      if (WINDOW_KINDS[view].code) url.searchParams.set(WINDOW_KINDS[view].code, code);   // (the second window's language, the side-by-side window's pair)
+      const single = WINDOW_KINDS[view].single;
       const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), 'popup,width=1280,height=720');
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
       this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (single ? '' : code)));   // (the same name, or the same window, is one entry)
@@ -27236,27 +27221,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderRow();
       return item;
     },
-    /** More › Confidence monitor...: opens it, or brings the open one forward. */
-    openConfidence() {
-      const open = this.alive().find(item => item.view === 'confidence');
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      this.open('confidence', '');
-    },
-    /** More › Teleprompter…: opens it, or brings the open one forward (round 32B). */
-    openPrompter() {
-      const open = this.alive().find(item => item.view === 'prompter');
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      this.open('prompter', '');
-    },
-    /** More › Reading view…: opens it, or brings the open one forward (round 34A). */
-    openReading() {
-      const open = this.alive().find(item => item.view === 'reading');
+    /** More › Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay…: opens the window of a single kind, or brings the open one forward. */
+    openSingle(view) {
+      const open = this.of(view)[0];
       if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return open; }
-      return this.open('reading', '');
+      return this.open(view, '');
     },
     /** Presenter window: tells the teleprompter to pause or resume (a toggle in its window; its answer says what it did). */
     pausePrompter() {
-      const item = this.alive().find(other => other.view === 'prompter');
+      const item = this.of('prompter')[0];
       if (!item) return;
       postToWindow(item.win, 'prompter', { command: 'toggle' });   // (the window answers with its real state, 'prompter-ack'; the label changes then)
     },
@@ -27264,7 +27237,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderPrompterRow() {
       const panel = presenter.panel;
       if (!panel) return;
-      const item = this.alive().find(other => other.view === 'prompter');
+      const item = this.of('prompter')[0];
       const row = panel.querySelector('.presenter-prompter-row'), button = panel.querySelector('.presenter-prompter');
       if (!row || !button) return;
       row.hidden = !item;
@@ -27291,12 +27264,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       panel.querySelector('.presenter-stage-clear').addEventListener('click', event => { event.currentTarget.blur(); input.value = ''; this.message = ''; this.sendState(); });
       panel.querySelector('.presenter-stage-close').addEventListener('click', event => {
         event.currentTarget.blur();
-        this.alive().filter(item => item.view === 'confidence').forEach(item => this.closeWindow(item));
+        this.of('confidence').forEach(item => this.closeWindow(item));
       });
       panel.querySelector('.presenter-prompter-pause').addEventListener('click', event => { event.currentTarget.blur(); this.pausePrompter(); });   // the teleprompter's row (round 32B)
       panel.querySelector('.presenter-prompter-close').addEventListener('click', event => {
         event.currentTarget.blur();
-        this.alive().filter(item => item.view === 'prompter').forEach(item => this.closeWindow(item));
+        this.of('prompter').forEach(item => this.closeWindow(item));
       });
       this.rowKey = '';
       this.renderRow();
@@ -27307,8 +27280,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderPrompterRow();
       broadcastOverlay.renderRow();   // (round 34B)
       operatorDesk.renderRow();
-      const confidence = this.alive().some(item => item.view === 'confidence'), second = this.alive().some(item => this.isAudienceOutput(item));
-      const reading = this.alive().some(item => item.view === 'reading');
+      const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
+      const reading = this.of('reading').length > 0;
       const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');
       if (key === this.rowKey) return;
       this.rowKey = key;
@@ -27398,12 +27371,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Start-up of an extra window (this page was opened with ?view=): its look and its parts. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-' + sync.view);
-      if (sync.view === 'confidence') { document.title = DEFAULT_TITLE + ' · ' + ui('conf.windowTitle'); confidenceMonitor.setUp(); }
-      else if (sync.view === 'prompter') { document.title = DEFAULT_TITLE + ' · ' + ui('prompter.windowTitle'); prompter.setUp(); }
-      else if (sync.view === 'operator') { document.title = DEFAULT_TITLE + ' · ' + ui('operator.windowTitle'); operatorDesk.setUp(); }   // (round 34B)
-      else if (sync.view === 'overlay') { document.title = DEFAULT_TITLE + ' · ' + ui('overlay.windowTitle'); broadcastOverlay.setUp(); }
-      else if (sync.view === 'split') { document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle'); splitHost.setUp(); }
-      else if (sync.view !== 'reading') document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle');   // (the reading view sets its own, section 16c)
+      if (sync.kind.title) document.title = DEFAULT_TITLE + ' · ' + ui(sync.kind.title);
+      if (sync.kind.setUp) sync.kind.setUp();   // (the reading view sets itself up, section 16c)
     },
   };
 
@@ -28002,7 +27971,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Tells every open operator window and the light. */
     broadcast() {
       this.renderLight();
-      const targets = extraWindows.alive().filter(item => item.view === 'operator');
+      const targets = extraWindows.of('operator');
       if (!targets.length) return;
       const payload = this.payload();
       targets.forEach(item => postToWindow(item.win, 'cues', payload));
@@ -28034,15 +28003,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const panel = presenter.panel;
       const button = panel && panel.querySelector('.presenter-operator');
       if (!button) return;
-      const open = extraWindows.alive().some(item => item.view === 'operator');
+      const open = extraWindows.of('operator').length > 0;
       if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
     },
     /** More › Operator window…: opens it, or brings the open one forward. */
-    open() {
-      const open = extraWindows.alive().find(item => item.view === 'operator');
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      extraWindows.open('operator', '');
-    },
 
     /* ---- The operator window (view 'operator') ---- */
     /** "14:03:21" of a time in milliseconds (the computer's clock, 24 hours). */
@@ -28258,7 +28222,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.options = { auto: ['chapter', 'slide', 'off'].includes(saved.auto) ? saved.auto : 'chapter', seconds: [0, 4, 6, 8, 12, 20].includes(saved.seconds) ? saved.seconds : 8, captions: saved.captions === true };
     },
     saveOptions() { storage.write(this.OPTIONS_KEY, this.options); },
-    windows() { return extraWindows.alive().filter(item => item.view === 'overlay'); },
+    windows() { return extraWindows.of('overlay'); },
     /** The lines of a lower third for slide `index`: the speaker with the role and the chapter's label, or the chapter alone; `custom` ("Name / Role") from a cue replaces the speaker's lines. */
     linesFor(index, custom) {
       const name = speakers.of(index), chapter = titleOf(scenes[index]);
@@ -28301,9 +28265,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** More › Broadcast overlay…: opens it, or brings the open one forward. */
     open() {
       this.loadOptions();
-      const open = this.windows()[0];
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      extraWindows.open('overlay', '');
+      extraWindows.openSingle('overlay');
     },
     /** The row under the tools (Show or Hide, when to show, for how long, captions, Close) and the mark on the More item. */
     renderRow() {
@@ -28426,6 +28388,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return true;
     },
   };
+
+  /* ---- What each window kind does (round 38A): the rest of its row in WINDOW_KINDS (section 5), set here because the parts are only in a copy with the presenter view ----
+       receive / reply  the messages the window takes, and what the presenter does with its replies (see the table)
+       state            the presenter sends it its state: when it says hello, when it shows a sign of life, at a Resync
+       greet            more for a window that says hello (it has just loaded)
+       setUp, key, answer, onCaption   in the window itself: its page, its keys (true when one was used), what its pong adds, its caption line */
+  const sendConfidence = item => postToWindow(item.win, 'confidence', extraWindows.payload());
+  Object.assign(WINDOW_KINDS.split, { setUp: () => splitHost.setUp() });
+  Object.assign(WINDOW_KINDS.confidence, { receive: { confidence: payload => confidenceMonitor.receive(payload) }, state: sendConfidence, setUp: () => confidenceMonitor.setUp() });
+  Object.assign(WINDOW_KINDS.prompter, {
+    receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload) },
+    reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed: round 32)
+    state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
+  });
+  Object.assign(WINDOW_KINDS.operator, {
+    receive: { cues: payload => operatorDesk.receive(payload) }, reply: { 'cue-ack': (item, payload) => operatorDesk.onAck(payload) },   // (the operator answered a stand by or a go, round 34B)
+    state: item => operatorDesk.sendTo(item), setUp: () => operatorDesk.setUp(), key: event => operatorDesk.onKey(event),
+  });
+  Object.assign(WINDOW_KINDS.overlay, {
+    receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went, round 34B)
+    greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
+    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: text => broadcastOverlay.caption(text),
+  });
 /* PRESENTER-ONLY-END */
   /* ===========================================================================
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
@@ -31045,7 +31030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Answer number `index` (0, 1, …) of the quiz on screen is chosen: the right one shows, then the feedback. */
     choose(index) {
       const scene = currentScene(), quiz = this.quizOf(scene);
-      if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index] || !this.isVisibleChoice(quiz.cards[index])) return;   // (a choice that is not on the slide yet cannot be chosen: by key, pointer or Enter)
+      if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index] || cueAccess.hidden(quiz.cards[index])) return;   // (a choice that is not on the slide yet cannot be chosen: by key, pointer or Enter)
       const answer = { choice: index, right: index === quiz.rightIndex };
       answer.print = this.printOf(scene);
       this.progress.answers[scene.dataset.name] = answer;
@@ -31062,10 +31047,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       quiz.cards.forEach(card => card.setAttribute('tabindex', '-1'));
       this.showFeedback(quiz, answer, true);
       this.updateBar();
-    },
-    /** Whether an answer is on the slide now: it has no click of its own, its click has come, or its effect (Highlight, …) leaves it showing before the click. */
-    isVisibleChoice(card) {
-      return !card.hasAttribute('data-reveal-step') || card.classList.contains('is-revealed') || card.matches(SHOWN_BEFORE_CLICK);
     },
     /** Whether an element that celebrates (data-confetti) may do so now: on a quiz slide of a narrated copy only after the RIGHT answer was chosen. */
     allowsCelebration(element) {
@@ -31202,7 +31183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!quiz || this.answerFor(scene)) return false;
       const card = active && active.closest ? active.closest('[data-lesson-card]') : null;
       if ((event.key === 'Enter' || event.key === ' ') && card && scene.contains(card)) { event.preventDefault(); if (!event.repeat) this.choose(quiz.cards.indexOf(card)); return true; }
-      if (/^[1-9]$/.test(event.key) && quiz.cards[Number(event.key) - 1] && this.isVisibleChoice(quiz.cards[Number(event.key) - 1])) { event.preventDefault(); if (!event.repeat) this.choose(Number(event.key) - 1); return true; }
+      if (/^[1-9]$/.test(event.key) && quiz.cards[Number(event.key) - 1] && !cueAccess.hidden(quiz.cards[Number(event.key) - 1])) { event.preventDefault(); if (!event.repeat) this.choose(Number(event.key) - 1); return true; }
       return false;
     },
   };
@@ -31710,8 +31691,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),
-    // parts the audience has not seen yet on the live slide (an answer behind its click, the foil of a scratch card)
-    UNSEEN: '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer',
     // parts that stay hidden on screen but are read once their click has come (the written number of an odometer, behind its rolling digits)
     SHOWN: '.fx-odometer.is-rolled > .fx-odometer-number',
     heading: null,   // the element that gave the slide's title (not written twice)
@@ -31739,12 +31718,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** True when a part is left out of the reading: the skip list, or (live slide) a part that is not on screen. */
     skipped(element) { return element.closest(this.SKIP) ? true : this.notShown(element); },
-    /** On the live slide: true for a part that is not shown now (hidden, not displayed, see-through, or an answer still behind its click). */
+    /** On the live slide: true for a part that is not shown now: the cue state keeps it back (cueAccess.hidden: a click not come, an answer behind its click), or the slide hides it (not displayed, see-through: a screen the slide's script has not brought on). */
     notShown(element) {
       const scene = this.liveScene;
       if (!scene || !scene.contains(element) || element === scene) return false;
       if (this.hiddenMemo.has(element)) return this.hiddenMemo.get(element);
-      let hidden = element.matches(this.UNSEEN);
+      let hidden = cueAccess.hidden(element);
       if (!hidden) {
         const own = element.matches(this.SHOWN) ? null : getComputedStyle(element);
         hidden = !!own && (own.display === 'none' || own.visibility === 'hidden' || (own.opacity === '0' && !(element.getAnimations && element.getAnimations().length)));

@@ -633,8 +633,12 @@
      again exactly, and never reaches a saved file or a still copy (cleanCopy, makeStillCopy). */
   /** Click items whose layout keeps them on screen before their click (their own parts do the moving): the plan cards, the versus screen, the ranking rows, the zoom spots. They stay readable and reachable for everyone. */
   const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot';
+  /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil. */
+  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer';
   const cueAccess = {
     observer: null,
+    /** Whether the cue state keeps an element off the slide now (it, or a click item it sits in, is hidden, or it is held back until its click): the one answer the reading view, the screen reader, the quiz choices, the agenda and the celebration ask. */
+    hidden(element) { return !!element.closest(CUE_HELD_BACK) || clickItemsAround(element).some(item => this.hides(item)); },
     /** Whether the cue state of this click item hides it from the eye right now. */
     hides(element) {
       if (!element.hasAttribute('data-reveal-step')) return false;
@@ -700,21 +704,12 @@
     for (let item = element.closest('[data-reveal-step]'); item; item = item.parentElement && item.parentElement.closest('[data-reveal-step]')) items.push(item);
     return items;
   }
-  /** Whether it is on screen as far as its clicks go: its own click has come, and each click item around it shows (one
-      that disappears on its click, Fades away or Disappears, no longer shows once that click has come). */
-  function shownByItsClicks(element) {
-    return clickItemsAround(element).every(item => {
-      if (item === element) return item.classList.contains('is-revealed');
-      if (item.matches('[data-reveal-effect="leave"], [data-reveal-effect="fade-out"]')) return !item.classList.contains('is-revealed');
-      return item.classList.contains('is-revealed') || item.matches(SHOWN_BEFORE_CLICK);
-    });
-  }
   function burstConfetti(element, opener = element) {
     // measured once it is in its place: after its click effect has moved it in, or after Zoom in on this click has glided there
     // (opener: the click item that brings it on, itself or one it sits in)
     const wait = opener.hasAttribute('data-zoom-in') ? CONFIG.stepZoomMs : CONFIG.confetti.settleMs;
     const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * 1.3);   // (a check waits for the burst and its fall)
-    setTimeout(() => { slideDecoration.release(planned); runSafely('confetti', () => { if (shownByItsClicks(element)) burstConfettiNow(element); }); }, wait);
+    setTimeout(() => { slideDecoration.release(planned); runSafely('confetti', () => { if (!cueAccess.hidden(element)) burstConfettiNow(element); }); }, wait);
   }
   /** 🎉 for elements that come in with the slide (data-confetti, no click of their own): once each has risen in, at the
       slide's pace (its place in the order, the time between items, the wait before the first). Not when the slide is
@@ -833,7 +828,9 @@
      effects; what only a live slide does (counting, confetti, zoom, video) stays with the caller. cue_parity.mjs checks that they agree.
      Options: live (default true; false: a still copy, settled at once, items not yet shown get is-previewing so the page's own rules hide
      them, nothing dimmed at its end; no step: its end), end (live: came with Back), access (the marks; default live only), effects
-     (false: left alone, as on the editor's canvas), enter (live: the effects' enter first). Returns { changed, newlyShown } (click items). */
+     (false: left alone, as on the editor's canvas), enter (live: the effects' enter first). Returns { changed, newlyShown } (click items).
+     What is on show at that step is then ONE question, cueAccess.hidden(element): the reading view, the screen reader, the quiz choices, the agenda
+     and the celebration ask it instead of looking at classes, styles or special selectors of their own. */
   const CUE_PARTS = '.check-badge, .flow-step, .gate-badge, .missed .missed-word, .chosen-stamp';   // (what a slide's own script shows on a click: a still copy before that click leaves them to the page's rules)
   function applyCueState(scene, step, options = {}) {
     const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();

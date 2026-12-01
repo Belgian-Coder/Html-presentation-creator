@@ -573,11 +573,11 @@
     audienceHold.setUp(panel);
     extraWindows.setUpPanel(panel);   // the message to the speaker (round 28A)
     onToolClick('.presenter-second', () => extraWindows.openDialog());   // the second audience window (round 28A)
-    onToolClick('.presenter-confidence', () => extraWindows.openConfidence());   // the confidence monitor (round 28A)
-    onToolClick('.presenter-prompter', () => extraWindows.openPrompter());   // the teleprompter (round 32B)
-    onToolClick('.presenter-reading', () => extraWindows.openReading());   // the reading view (round 34A)
+    onToolClick('.presenter-confidence', () => extraWindows.openSingle('confidence'));   // the confidence monitor (round 28A)
+    onToolClick('.presenter-prompter', () => extraWindows.openSingle('prompter'));   // the teleprompter (round 32B)
+    onToolClick('.presenter-reading', () => extraWindows.openSingle('reading'));   // the reading view (round 34A)
     broadcastOverlay.setUpPanel(panel);   // the overlay's row (round 34B)
-    onToolClick('.presenter-operator', () => operatorDesk.open());   // the operator window (round 34B)
+    onToolClick('.presenter-operator', () => extraWindows.openSingle('operator'));   // the operator window (round 34B)
     onToolClick('.presenter-overlay', () => broadcastOverlay.open());   // the broadcast overlay (round 34B)
     presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
@@ -1035,7 +1035,7 @@
 
   const presenterView = {
     update: () => { renderPresenterView(); operatorDesk.check(); broadcastOverlay.check(); },   // (the production cues and the overlay look at every slide and click, round 34B)
-    openOperator: () => operatorDesk.open(),
+    openOperator: () => extraWindows.openSingle('operator'),
     openOverlay: () => broadcastOverlay.open(),
     closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
