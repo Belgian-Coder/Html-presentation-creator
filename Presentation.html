@@ -8188,6 +8188,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
   "lesson.chooseAnswer": "Choose an answer to continue.",
+  "lesson.chooseOrSkip": "Choose an answer to continue, or press Next again within 4 seconds to skip this question.",
   "lesson.answers": "Answers",
   "lesson.right": "Correct!",
   "lesson.wrong": "Not quite.",
@@ -12261,6 +12262,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const MESSAGE_SOURCE = 'presentation-deck';
   // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame' or 'confidence'
   const EXTRA_VIEW = (/^(second|split|frame|confidence)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
+  // the language this extra window was opened for: the second window's own, the side-by-side window's pair ('' for the others); its hello carries it so a presenter that was reloaded finds the entry's name again
+  const EXTRA_CODE = EXTRA_VIEW === 'second' ? (new URLSearchParams(location.search).get('lang') || '') : EXTRA_VIEW === 'split' ? (new URLSearchParams(location.search).get('pair') || '') : '';
   const sync = {
     view: EXTRA_VIEW,
     fixedLanguage: EXTRA_VIEW === 'second' || EXTRA_VIEW === 'frame',   // these windows keep the language they were opened in
@@ -12292,7 +12295,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
     if (sync.view && type !== 'hello' && type !== 'presence' && type !== 'pong') return;   // (an extra window only follows the presenter: it says nothing about its own slide)
     if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'techcheck-ack') return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (type === 'hello' || type === 'presence' || type === 'pong')) payload = Object.assign({ view: sync.view }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.isAudience && (type === 'hello' || type === 'presence' || type === 'pong')) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
@@ -12303,6 +12306,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function postToWindow(target, type, payload) {
     try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
   }
+
+  // messages from the audience window that the presenter does not pass on to the extra windows (window-specific, or answers)
+  const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang'];
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
@@ -12358,6 +12364,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       switch (message.type) {
         case 'go':
+          // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
+          if (sync.view && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
           // the sender never sends its own slide twice, so the same slide means "restart"
           if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
             runSafely('slide components', () => slideComponents.leave(currentScene()));
@@ -12438,6 +12446,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
       }
       updatePresenterView();
+      // a move made in the audience window also goes to the extra windows (sendToPeer is silent while a message is applied); what belongs to one window only stays out
+      if (!sync.isAudience && event.source === sync.audienceWindow && !NOT_FORWARDED.includes(message.type)) sendToExtraWindows(message);
     } finally {
       sync.applyingRemoteMessage = false;
     }
@@ -20149,13 +20159,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
-  function goNext() {
-    if (narratedLesson.blocksNext()) return;   // a quiz of a narrated copy waits for its answer (round 28B)
+  function goNext(automatic) {
+    // a quiz of a narrated copy waits for its answer (round 28B); a second Next within 4 s, booth mode and data-advance pass it as "skipped"
+    const held = narratedLesson.blocksNext(automatic === true);
+    if (held === true) return;
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
     const next = nextSlideIndex(index);   // (-1: the end; skipped slides passed over)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
-    if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
+    if (held === 'skipped') { if (next >= 0) goToSlide(next); }
+    else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
     rehearsals.follow();
     updatePresenterView();
   }
@@ -20228,7 +20241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       const atTheEnd = state.currentIndex < mainSlideCount && nextSlideIndex(state.currentIndex) < 0 && state.step >= stepsOf(scene);
       if (atTheEnd && deck.hasAttribute('data-loop')) { goToSlide(firstSlideOfTalk()); updatePresenterView(); return; }
-      goNext();   // (at the end without a loop it stays: nothing changes, so nothing is scheduled again)
+      goNext(true);   // (at the end without a loop it stays: nothing changes, so nothing is scheduled again)
     },
   };
 
@@ -24260,7 +24273,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Presenter window: a copy of the presenter's message for every extra window (not the Tech check, not the move to the projector). */
     send(message) {
       if (!this.list.length || message.type === 'techcheck' || message.type === 'move') return;
-      this.alive().forEach(item => { try { item.win.postMessage(message, '*'); } catch (e) { /* window just closed */ } });
+      const done = new Set();   // (one copy for each window, even when the list holds a window twice)
+      this.alive().forEach(item => { if (done.has(item.win)) return; done.add(item.win); try { item.win.postMessage(message, '*'); } catch (e) { /* window just closed */ } });
     },
     /** A message from an extra window (presenter side) or from the translation inside this side-by-side window: true when it was taken. */
     onMessage(event, message) {
@@ -24270,12 +24284,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!payload.view) return false;   // the audience window: the usual way
       let item = this.find(event.source);
       if (!item && (message.type === 'hello' || message.type === 'presence') && isOwnAudienceWindow(event.source)) {   // (a window this page opened before it was reloaded)
-        item = { win: event.source, view: payload.view, code: '', layout: '' };
+        item = { win: event.source, view: payload.view, code: payload.code || '', layout: payload.view };
         this.list.push(item);
         this.startTimer();
         this.renderRow();
         this.greet(item);
       } else if (item && message.type === 'hello') {
+        if (!item.code && payload.code) item.code = payload.code;   // (an entry found again by its hello gets its real name)
         this.greet(item);
       }
       return true;   // (the answers to a ping and the presence of a known window need nothing)
@@ -24325,7 +24340,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (view === 'split') url.searchParams.set('pair', code);
       const win = window.open(url.href, 'presentation-' + view + (view === 'confidence' ? '' : '-' + code), 'popup,width=1280,height=720');
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
-      this.list = this.list.filter(old => !(old.view === view && old.code === (view === 'confidence' ? '' : code)));   // (the same name is the same window)
+      this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (view === 'confidence' ? '' : code)));   // (the same name, or the same window, is one entry)
       const item = { win, view, code: view === 'confidence' ? '' : code, layout: view };
       this.list.push(item);
       this.startTimer();
@@ -24480,6 +24495,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       first.className = 'split-pane';
       deck.insertBefore(panes, stage);
       panes.appendChild(first);
+      deck.querySelectorAll(':scope > .glow').forEach(glow => first.appendChild(glow));   // (the background glow stays behind this window's slides)
       first.appendChild(stage);
       first.appendChild(this.label(extraWindows.languageName(deckLanguages.code || deckLanguages.originalCode)));
       if (pair) {
@@ -26549,7 +26565,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.on) return;
       try {
         if (clicksLeft() <= 1 && nextSlideIndex(state.currentIndex) < 0) goToSlide(firstSlideOfTalk());   // the end: start again
-        else goNext();
+        else goNext(true);
       } finally {
         this.planNext();   // also after an error, so booth mode never stalls
       }
@@ -26757,7 +26773,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     restoreClips() { this.ducked.forEach((volume, media) => { media.volume = volume; }); this.ducked.clear(); },
     /** The next click of the slide, as if Next was pressed. */
     pressStep() {
-      if (clicksLeft() <= 1 || narratedLesson.holdsAnswer()) return;   // (a quiz shows its right answer only after the viewer's answer: round 28B)
+      if (clicksLeft() <= 1 || (narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(this.scene))) return;   // (a quiz shows its right answer only after the viewer's answer, but its answers may appear step by step: round 28B)
       this.pressed++;
       goNext();
     },
@@ -26873,7 +26889,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const narratedLesson = {
     on: false,             // a narrated copy that has a narration
     tracking: false,       // after the Start click: the slides seen are written down
-    progress: { seen: [], answers: {}, at: '' },   // slides seen (names), the answers { name: { choice, right } }, the slide left last
+    progress: { seen: [], answers: {}, skipped: {}, at: '' },   // slides seen (names), the answers { name: { choice, right, print } }, quizzes passed without an answer { name: true }, the slide left last
+    nextAt: 0,             // when Next was last pressed on an unanswered quiz (a second press within 4 s skips it)
+    nextScene: null,
+    toastedScene: null,    // the quiz that already showed the 'choose an answer' note on this visit
     mainNames: new Set(),  // the slides of the talk (the progress counts these)
     box: null,             // the prompt ("Choose an answer"), and the feedback with its Continue button
     bar: null,             // the progress bar
@@ -26904,47 +26923,87 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The saved progress of this deck in this browser (names that are not slides any more are left out). */
     load() {
-      const saved = storage.read(CONFIG.storageKeys.lesson);
+      const saved = storage.read(this.storageKey());
       const names = new Set(scenes.map(scene => scene.dataset.name));
-      const progress = { seen: [], answers: {}, at: '' };
+      const progress = { seen: [], answers: {}, skipped: {}, at: '' };
       if (saved && typeof saved === 'object') {
         if (Array.isArray(saved.seen)) progress.seen = saved.seen.filter((name, at, all) => names.has(name) && all.indexOf(name) === at);
         if (saved.answers && typeof saved.answers === 'object') {
           Object.keys(saved.answers).forEach(name => {
             const answer = saved.answers[name];
-            if (names.has(name) && answer && Number.isInteger(answer.choice) && answer.choice >= 0) progress.answers[name] = { choice: answer.choice, right: !!answer.right };
+            const scene = names.has(name) ? scenes.find(other => other.dataset.name === name) : null;
+            // (an answer of another version of the quiz, with other answers, is not taken)
+            if (scene && answer && Number.isInteger(answer.choice) && answer.choice >= 0 && answer.print === this.printOf(scene)) progress.answers[name] = { choice: answer.choice, right: !!answer.right, print: answer.print };
           });
         }
+        if (saved.skipped && typeof saved.skipped === 'object') Object.keys(saved.skipped).forEach(name => { if (names.has(name) && saved.skipped[name] === true && !hasOwn(progress.answers, name)) progress.skipped[name] = true; });
         if (typeof saved.at === 'string' && names.has(saved.at)) progress.at = saved.at;
       }
       this.progress = progress;
     },
     /** Writes the progress down (the browser may refuse: it then lasts until the page closes). */
-    save() { storage.write(CONFIG.storageKeys.lesson, { seen: this.progress.seen, answers: this.progress.answers, at: this.progress.at, updated: Date.now() }); },
+    save() { storage.write(this.storageKey(), { seen: this.progress.seen, answers: this.progress.answers, skipped: this.progress.skipped, at: this.progress.at, updated: Date.now() }); },
+    /** The key of the saved progress: per deck id and per narrated copy (data-narrated-id, made when the copy was saved), so copies that share a deck id keep their own. */
+    storageKey() { const id = (deck.getAttribute('data-narrated-id') || '').replace(/[^\w-]/g, ''); return id ? CONFIG.storageKeys.lesson + '.' + id : CONFIG.storageKeys.lesson; },
+    /** A short fingerprint of a quiz's answers (their words and which one is right): an answer saved for other answers does not fit. */
+    printOf(scene) {
+      const quiz = this.quizOf(scene);
+      if (!quiz) return '';
+      const text = quiz.cards.map(card => this.answerText(card)).join('|') + '#' + quiz.rightIndex;
+      let hash = 5381;
+      for (let at = 0; at < text.length; at++) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
+      return hash.toString(36);
+    },
 
     /** The answers of a quiz slide: { cards, right, rightIndex } (the right one holds .quiz-correct, else it is the one with a click); null for another slide. */
     quizOf(scene) {
       const cards = scene ? Array.from(scene.querySelectorAll('.quiz-answers > *')) : [];
       if (cards.length < 2) return null;
-      const right = cards.find(card => card.querySelector('.quiz-correct')) || cards.find(card => card.hasAttribute('data-reveal-step'));
+      // the right answer is the one with the right-answer mark; without a mark: the only one with a click step, else the one with the confetti or focus mark
+      const marked = card => card.matches('.quiz-correct') || !!card.querySelector('.quiz-correct');
+      const stepped = cards.filter(card => card.hasAttribute('data-reveal-step'));
+      const right = cards.find(marked) || (stepped.length === 1 ? stepped[0] : null) || stepped.find(card => card.hasAttribute('data-confetti')) || stepped.find(card => card.hasAttribute('data-focus')) || null;
       return right ? { cards, right, rightIndex: cards.indexOf(right) } : null;
+    },
+    /** The click step at which the answers are all showing (answers that appear one by one): the viewer chooses from here; 0 when they are always there. */
+    answerStep(scene) {
+      const quiz = this.quizOf(scene);
+      if (!quiz) return 0;
+      const steps = quiz.cards.filter(card => card !== quiz.right).map(card => Number(card.getAttribute('data-reveal-step')) || 0);
+      return Math.min(stepsOf(scene), Math.max(0, ...steps));
     },
     /** The answer chosen on a slide ({ choice, right }), or null. */
     answerFor(scene) {
       const quiz = this.quizOf(scene), answer = scene && hasOwn(this.progress.answers, scene.dataset.name) ? this.progress.answers[scene.dataset.name] : null;
       return quiz && answer && answer.choice < quiz.cards.length ? answer : null;
     },
+    /** True when the viewer passed the quiz on screen (or `scene`) without an answer. */
+    wasSkipped(scene) { return !!scene && hasOwn(this.progress.skipped, scene.dataset.name); },
     /** True while a quiz slide (the one on screen, or `scene`) has no answer yet. */
     holdsAnswer(scene) {
       const slide = scene || currentScene();
-      return this.on && !!slide && !!this.quizOf(slide) && !this.answerFor(slide);
+      return this.on && !!slide && !!this.quizOf(slide) && !this.answerFor(slide) && !this.wasSkipped(slide);
     },
     /** True while the narration must not go on by itself: the answer is missing, or its feedback waits for Continue. */
     holdsAdvance() { return this.holdsAnswer() || (this.on && !!this.box && !this.box.hidden && !this.box.classList.contains('is-prompt')); },
-    /** Next, from goNext: held on an unanswered quiz (the click would show the right answer). True when it was held. */
-    blocksNext() {
+    /** Next, from goNext: held on an unanswered quiz (the click would show the right answer): true when it was held. A second Next within 4 s,
+        booth mode and data-advance (`automatic`) pass the quiz and write it down as skipped ('skipped'). The note shows once per visit. */
+    blocksNext(automatic) {
       if (!this.holdsAnswer()) return false;
-      showToast(ui('lesson.chooseAnswer'));
+      const scene = currentScene();
+      if (state.step < this.answerStep(scene)) return false;   // (the answers still appear one by one)
+      const now = performance.now();
+      if (automatic || (this.nextScene === scene && now - this.nextAt < 4000)) {
+        this.progress.skipped[scene.dataset.name] = true;
+        this.save();
+        this.nextAt = 0;
+        this.nextScene = null;
+        this.hideBox();
+        return 'skipped';
+      }
+      this.nextAt = now;
+      this.nextScene = scene;
+      if (this.toastedScene !== scene) { this.toastedScene = scene; showToast(ui('lesson.chooseOrSkip')); }
       return true;
     },
 
@@ -26952,6 +27011,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onSlide() {
       if (!this.on) return;
       this.hideBox();
+      this.nextAt = 0;
+      this.nextScene = null;
+      this.toastedScene = null;
       const scene = currentScene();
       if (!scene) return;
       scenes.forEach(other => { const quiz = this.quizOf(other); if (quiz) quiz.cards.forEach(card => card.setAttribute('tabindex', other === scene && !this.answerFor(other) ? '0' : '-1')); });
@@ -26959,9 +27021,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (quiz) {
         const answer = this.answerFor(scene);
         if (answer) { this.markCards(quiz, answer); this.revealAnswer(scene); this.showFeedback(quiz, answer, false); }
+        else if (this.wasSkipped(scene)) this.clearCards(quiz);   // (passed without an answer: it stays open, nothing is held)
         else {
           this.clearCards(quiz);
-          if (state.step > 0) goToStep(0);   // (reached with Back or from the transcript: the answer is not shown before it was chosen)
+          const open = this.answerStep(scene);
+          if (state.step > open) goToStep(open);   // (reached with Back or from the transcript: the right answer is not shown before it was chosen; answers that appear one by one are all there)
+          else if (state.step < open && !narratedPlay.on) goToStep(open);
           this.showPrompt();
         }
       }
@@ -26994,7 +27059,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     startOver(play) {
       const wasPlaying = narratedPlay.on;
       if (wasPlaying) narratedPlay.stop();
-      this.progress = { seen: [], answers: {}, at: '' };
+      this.progress = { seen: [], answers: {}, skipped: {}, at: '' };
       this.save();
       scenes.forEach(scene => { const quiz = this.quizOf(scene); if (quiz) this.clearCards(quiz); });
       this.hideBox();
@@ -27010,7 +27075,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene(), quiz = this.quizOf(scene);
       if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index]) return;
       const answer = { choice: index, right: index === quiz.rightIndex };
+      answer.print = this.printOf(scene);
       this.progress.answers[scene.dataset.name] = answer;
+      delete this.progress.skipped[scene.dataset.name];
       this.save();
       this.markCards(quiz, answer);
       if (narratedPlay.on && narratedPlay.scene === scene) {   // (the voice stops; the slide then waits for Continue)
@@ -27330,7 +27397,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     jump(entry, line) {
       const scene = entry.scene;
       if (state.currentIndex !== entry.index) goToSlide(entry.index);
-      const step = narratedLesson.holdsAnswer(scene) ? 0 : line.step;   // (a quiz keeps its answer until it was chosen)
+      const step = narratedLesson.holdsAnswer(scene) ? narratedLesson.answerStep(scene) : line.step;   // (a quiz keeps its answer until it was chosen)
       if (state.step !== step) goToStep(step);
       if (!narratedPlay.on) narratedPlay.start();
       const play = narratedPlay;
@@ -29555,7 +29622,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
       } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       if (asNewFile || withoutEditor || withoutPresenter) giveNewDeckId(copy);
-      if (narrated) copy.getElementById('deck').setAttribute('data-narrated', '');   // (a narrated copy plays by itself after a Start click: round 24B)
+      if (narrated) {   // (a narrated copy plays by itself after a Start click: round 24B)
+        copy.getElementById('deck').setAttribute('data-narrated', '');
+        copy.getElementById('deck').setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
+      }
       if (review) { copy.getElementById('deck').setAttribute('data-review', ''); copy.getElementById('deck').setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review: round 23B)
       // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY,
       // PRESENTER-ONLY; build.py --without does the same), the editor's texts and slide templates too
