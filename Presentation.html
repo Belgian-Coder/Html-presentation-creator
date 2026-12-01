@@ -8363,6 +8363,51 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "prompter.noNotes": "No notes for this slide.",
   "prompter.nothingHere": "Nothing to say at this click.",
   "prompter.help": "Space, Enter or PageDown: pause or resume · Up, Down: move · + and −: size · [ and ]: side margins · M: mirror · A: auto or manual speed · , and .: speed · Home: start over",
+  "cmd.showPack": "Save a show pack…",
+  "editor.pack.title": "Save a show pack",
+  "editor.pack.intro": "One matched set for a backup operator: the audience copy, a print copy, the cue sheet, the media checklist and a README. Choose the talk version, then how to save it.",
+  "editor.pack.how": "Save as",
+  "editor.pack.zip": "One zip file",
+  "editor.pack.files": "Separate files",
+  "editor.pack.save": "Save the pack",
+  "editor.pack.working": "Making the show pack…",
+  "editor.pack.done": "Show pack saved: {count} files, {name}.",
+  "editor.pack.printTitle": "Print copy",
+  "editor.pack.printNote": "This opens the audience copy and its print window. Choose Save as PDF as the printer to get one slide a page. Keep this file in the same folder as the audience copy.",
+  "editor.pack.printLink": "Open the print copy",
+  "editor.pack.cueTitle": "Cue sheet",
+  "editor.pack.clickN": "Click {step}",
+  "editor.pack.backupSlides": "Backup slides",
+  "editor.pack.mediaTitle": "Media checklist: {title} ({version})",
+  "editor.pack.mediaIntro": "Tick each line when the file plays on the show computer.",
+  "editor.pack.mediaVideos": "VIDEOS ({count})",
+  "editor.pack.mediaSounds": "SOUNDS ({count})",
+  "editor.pack.mediaPictures": "PICTURES ({count})",
+  "editor.pack.mediaCaptions": "CAPTIONS ({count})",
+  "editor.pack.mediaOthers": "OTHER FILES ({count})",
+  "editor.pack.mediaNone": "This version uses no pictures, videos or sounds.",
+  "editor.pack.mediaTotal": "Total: {count} files, {size}.",
+  "editor.pack.mediaMissing": "FILE MISSING",
+  "editor.pack.mediaSlide": "slide {number} \"{title}\"",
+  "editor.pack.mediaLogo": "the logo, on every slide",
+  "editor.pack.readmeTitle": "{title}: show pack",
+  "editor.pack.readmeMade": "Made on {date} at {time} from {file}.",
+  "editor.pack.readmeSaved": "Deck version: the file was last saved on {stamp}.",
+  "editor.pack.readmeNotSaved": "Deck version: the file has not been saved yet.",
+  "editor.pack.readmeUnsaved": "The pack also holds changes made after that save.",
+  "editor.pack.readmeTalk": "Talk version: {version} ({count} slides{backups}).",
+  "editor.pack.readmeBackups": ", {count} backup slides",
+  "editor.pack.readmeFiles": "FILES",
+  "editor.pack.fileAudience": "The talk, view-only (no editor). Open it in Chrome or Edge.",
+  "editor.pack.filePrint": "Print copy. Open it and the print window comes up: choose Save as PDF as the printer (one slide a page). Keep it in the same folder as the audience copy.",
+  "editor.pack.fileCue": "Cue sheet: each slide with its clicks, notes and time. Open it and print it, or keep it on a second screen.",
+  "editor.pack.fileMedia": "Media checklist: every picture, video and sound of this version, with its size and slide.",
+  "editor.pack.readmeRun": "HOW TO RUN IT",
+  "editor.pack.run1": "1. Keep all files together in one folder (unzip the zip first).",
+  "editor.pack.run2": "2. Open {file} in Chrome or Edge.",
+  "editor.pack.run3": "3. Press P for the presenter view with the notes and the timer; it opens the audience window. Drag that window to the projector and press F for full screen.",
+  "editor.pack.run4": "4. Right arrow or Space goes on, Left arrow goes back, B makes the screen black.",
+  "editor.pack.run5": "5. No projector, or the talk will not run? Open {file} and save a PDF.",
   "presenter.sheetClose": "Close",
   "presenter.phoneNavLabel": "Slide navigation",
   "sr.slide": "{title}. Slide {number} of {total}.",
@@ -33630,6 +33675,200 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- File › Save a show pack… (round 32B) ----
+     One operation for a backup operator: a matched set of files for the chosen talk version, named alike (deck name, version,
+     date) and saved as one zip (the store-only writer of slidePictures) or as separate downloads:
+       -audience.html        the talk without the editor (view-only; the presenter view stays)
+       -print.html           opens the audience copy at #print-pdf (the page prints one slide a page: choose Save as PDF);
+                             a PDF cannot be made offline without a library, so the print window does it
+       -cue-sheet.html       a page of its own: per slide the clicks, the notes and the time (no scripts; prints on A4)
+       -media-checklist.txt  every picture, video and sound of the version with its size and slides
+       README.txt            the files, the deck's save time, how to run it
+     Nothing here changes the deck. */
+  const editorShowPack = {
+    /** The window: the talk version and how to save it. */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('editor.pack.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html() +
+        '<label class="editor-field"><span class="pack-how-label"></span><select class="pack-how"></select></label>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary pack-save"></button></div></div>';
+      const box = grid.querySelector('.reading-box'), go = box.querySelector('.pack-save'), how = box.querySelector('.pack-how');
+      box.querySelector('.editor-note').textContent = ui('editor.pack.intro');
+      box.querySelector('.pack-how-label').textContent = ui('editor.pack.how');
+      how.replaceChildren(new Option(ui('editor.pack.zip'), 'zip'), new Option(ui('editor.pack.files'), 'files'));
+      go.textContent = ui('editor.pack.save');
+      const scope = exportScope.bind(box, { extra: picked => {
+        const media = exportScope.mediaKept(picked.scenes);
+        return media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '';
+      }, onChange: picked => { go.disabled = !picked.scenes.length; } });
+      go.addEventListener('click', () => {
+        const picked = scope.picked();
+        if (!picked.scenes.length) return;
+        editor.closeDialog();
+        this.save(picked, how.value);
+      });
+    },
+    /** "2026-12-01" and "14:05" of now. */
+    dateText(now) { const pad = number => String(number).padStart(2, '0'); return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()); },
+    timeText(now) { const pad = number => String(number).padStart(2, '0'); return pad(now.getHours()) + ':' + pad(now.getMinutes()); },
+    /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
+    baseName(picked, now) {
+      const deckName = currentFileName().replace(/\.html?$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'presentation';
+      const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
+      return deckName + (version ? '-' + version : '') + '-' + this.dateText(now);
+    },
+
+    /** Makes the files and saves them. */
+    async save(picked, how) {
+      const now = new Date(), base = this.baseName(picked, now);
+      const names = picked.scenes.map(scene => scene.getAttribute('data-name'));
+      const whole = !picked.route && picked.backups;   // (everything: the file as it is)
+      const scope = whole ? null : { names, version: !!picked.route, label: '' };
+      showToast(ui('editor.pack.working'));
+      await new Promise(resume => setTimeout(resume, 30));   // (the message shows before the heavy work)
+      try {
+        const audience = base + '-audience.html';
+        const files = [
+          { name: audience, text: editor.serialize({ withoutEditor: true, scope }), type: 'text/html;charset=utf-8' },
+          { name: base + '-print.html', text: this.printLauncher(audience), type: 'text/html;charset=utf-8' },
+          { name: base + '-cue-sheet.html', text: this.cueSheet(picked, now), type: 'text/html;charset=utf-8' },
+          { name: base + '-media-checklist.txt', text: this.mediaChecklist(picked, now), type: 'text/plain;charset=utf-8' },
+        ];
+        files.push({ name: how === 'zip' ? 'README.txt' : base + '-README.txt', text: this.readme(picked, now, files), type: 'text/plain;charset=utf-8' });
+        if (how === 'zip') {
+          const zip = slidePictures.zipStart();
+          for (const file of files) await slidePictures.zipAdd(zip, base + '/' + file.name, new Blob([file.text], { type: file.type }), null);
+          downloadFile(base + '.zip', slidePictures.zipFinish(zip), 'application/zip');
+          showToast(ui('editor.pack.done', { count: files.length, name: base + '.zip' }));
+        } else {
+          for (const file of files) { downloadFile(file.name, file.text, file.type); await new Promise(resume => setTimeout(resume, 350)); }   // (a pause between downloads: browsers ask about many at once)
+          showToast(ui('editor.pack.done', { count: files.length, name: base }));
+        }
+      } catch (error) {
+        showToast(ui('editor.saveFailed', { error: error && error.message ? error.message : String(error) }));
+      }
+    },
+
+    /** The print copy: a small page that opens the audience copy at its print address (the audience copy prints itself there). */
+    printLauncher(audience) {
+      const link = encodeURI(audience) + '#print-pdf';
+      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+        '<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
+        '<style>body { font: 18px/1.5 system-ui, sans-serif; max-width: 36em; margin: 12vh auto; padding: 0 1em; } a { color: #0b57d0; }</style>\n</head>\n<body>\n' +
+        '<h1>' + escapeHtml(DEFAULT_TITLE) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
+    },
+
+    /** The version's name for the files' words. */
+    versionName(picked) { return picked.route ? picked.route.name : ui('route.fullTalk'); },
+    /** The cue of click `step` of a model slide: the presenter's own words when this file has the presenter view, else "Click 2". */
+    clickCue(scene, step) {
+      const plain = ui('editor.pack.clickN', { step });
+      if (!hasPresenterView()) return plain;
+      return runSafely('show pack cue', () => stepClickCue(scene, step), plain) || plain;
+    },
+    /** The cue sheet as a page of its own: one row per slide of the version (no backup slides, none marked Skip), then the backup slides. */
+    cueSheet(picked, now) {
+      const talk = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip'));
+      const backups = picked.scenes.filter(scene => scene.hasAttribute('data-backup'));
+      const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+      let done = 0, speaker = '';
+      const rows = talk.map((scene, at) => {
+        if (scene.hasAttribute('data-speaker')) speaker = scene.getAttribute('data-speaker');
+        const seconds = parseInt(scene.getAttribute('data-estimate'), 10) || 0;
+        done += seconds;
+        const clicks = [];
+        for (let step = 1; step <= stepsOf(scene); step++) clicks.push(this.clickCue(scene, step));
+        const notes = Array.from((scene.querySelector('.speaker-notes') || { children: [] }).children).map(part => {
+          const text = part.textContent.replace(/\s+/g, ' ').trim();
+          const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
+          return text ? (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) : '';
+        }).filter(Boolean);
+        return { number: at + 1, title: slideTitle(scene), speaker, clicks, notes, seconds, done };
+      });
+      const withSpeakers = rows.some(row => row.speaker);
+      const total = rows.reduce((sum, row) => sum + row.seconds, 0);
+      const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), this.dateText(now) + ' ' + this.timeText(now)];
+      const body = rows.map(row => '<tr><td class="n">' + row.number + '</td><td class="t">' + escapeHtml(row.title) + '</td>' + (withSpeakers ? '<td>' + escapeHtml(row.speaker) + '</td>' : '') +
+        '<td>' + (row.clicks.length ? '<ol>' + row.clicks.map(cue => '<li>' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>') + '</td>' +
+        '<td>' + (row.notes.length ? row.notes.map(text => '<p>' + text + '</p>').join('') : '<span class="none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
+        '<td class="time"><b>' + formatMinutesSeconds(row.seconds) + '</b><br>' + escapeHtml(ui('cuesheet.by', { time: formatMinutesSeconds(row.done) })) + '</td></tr>').join('\n');
+      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(DEFAULT_TITLE) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
+        '<style>\n@page { size: A4 portrait; margin: 10mm; }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 20px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader p { margin: 0 0 10px; color: #444; }\n' +
+        'table { border-collapse: collapse; width: 100%; }\nth, td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; text-align: left; }\nth { background: #eee; }\ntr { break-inside: avoid; }\n' +
+        'td.n { width: 2.2em; text-align: right; font-weight: 700; }\ntd.t { font-weight: 700; width: 11em; }\ntd.time { white-space: nowrap; width: 5.5em; }\nol { margin: 0; padding-left: 1.4em; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.none { color: #777; }\n</style>\n</head>\n<body>\n' +
+        '<header><h1>' + escapeHtml(DEFAULT_TITLE) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n<table>\n<thead><tr><th>#</th><th>' + escapeHtml(ui('cuesheet.slide')) + '</th>' + (withSpeakers ? '<th>' + escapeHtml(ui('cuesheet.speaker')) + '</th>' : '') +
+        '<th>' + escapeHtml(ui('cuesheet.clicks')) + '</th><th>' + escapeHtml(ui('cuesheet.notes')) + '</th><th>' + escapeHtml(ui('cuesheet.time')) + '</th></tr></thead>\n<tbody>\n' + body + '\n</tbody>\n</table>\n' +
+        (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
+    },
+
+    /** Every picture, video and sound the version uses: [{ name, kind, format, bytes, places: ['slide 3 "Title"'], missing }] in the order of first use. */
+    mediaOf(picked) {
+      const assets = editor.modelAssets(), found = new Map();
+      const attributes = mediaInventory.ATTRIBUTES, selector = attributes.map(name => '[' + name + ']').join(', ');
+      const add = (element, place) => attributes.forEach(attribute => {
+        const name = element.getAttribute && element.getAttribute(attribute);
+        if (!name) return;
+        if (!found.has(name)) {
+          const data = assets[name];
+          const info = data ? mediaInventory.kindOf(data) : { kind: 'other', format: '' };
+          const vtt = data && /^data:text\/vtt/i.test(String(data));
+          const base64 = data ? String(data).replace(/^data:[^,]*,/, '') : '';
+          found.set(name, { name, kind: vtt ? 'captions' : info.kind, format: vtt ? 'VTT' : info.format, bytes: Math.floor(base64.length * 3 / 4), places: [], missing: !data });
+        }
+        const places = found.get(name).places;
+        if (!places.includes(place)) places.push(place);
+      });
+      picked.scenes.forEach((scene, at) => {
+        const place = ui('editor.pack.mediaSlide', { number: at + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' });
+        add(scene, place);
+        scene.querySelectorAll(selector).forEach(element => add(element, place));
+      });
+      Array.from(editor.modelStage().children).forEach(child => {
+        if (child.matches && child.matches('section.scene') || !child.querySelectorAll) return;
+        const place = ui('editor.pack.mediaLogo');
+        add(child, place);
+        child.querySelectorAll(selector).forEach(element => add(element, place));
+      });
+      return Array.from(found.values());
+    },
+    /** The checklist as a text file (Windows line ends), grouped: videos, sounds, pictures, captions and others. */
+    mediaChecklist(picked, now) {
+      const list = this.mediaOf(picked);
+      const groups = [['video', 'editor.pack.mediaVideos'], ['audio', 'editor.pack.mediaSounds'], ['image', 'editor.pack.mediaPictures'], ['captions', 'editor.pack.mediaCaptions'], ['other', 'editor.pack.mediaOthers']];
+      const lines = [ui('editor.pack.mediaTitle', { title: DEFAULT_TITLE, version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: this.dateText(now), time: this.timeText(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
+      if (!list.length) lines.push(ui('editor.pack.mediaNone'));
+      groups.forEach(([kind, key]) => {
+        const some = list.filter(item => item.kind === kind);
+        if (!some.length) return;
+        lines.push(ui(key, { count: some.length }));
+        some.forEach(item => lines.push('[ ] ' + item.name + (item.format ? '  ' + item.format : '') + '  ' + (item.missing ? ui('editor.pack.mediaMissing') : mediaInventory.megabytes(item.bytes)) + '  -  ' + item.places.join('; ')));
+        lines.push('');
+      });
+      if (list.length) lines.push(ui('editor.pack.mediaTotal', { count: list.length, size: mediaInventory.megabytes(list.reduce((sum, item) => sum + item.bytes, 0)) }));
+      return lines.join('\r\n') + '\r\n';
+    },
+
+    /** README.txt: the files, the deck's version (its save time) and how to run it. */
+    readme(picked, now, files) {
+      const stamp = deck.getAttribute('data-saved-at');
+      const saved = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : null;
+      const talk = picked.scenes.filter(scene => !scene.hasAttribute('data-backup')).length, backups = picked.scenes.length - talk;
+      const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
+      const lines = [
+        ui('editor.pack.readmeTitle', { title: DEFAULT_TITLE }), '',
+        ui('editor.pack.readmeMade', { date: this.dateText(now), time: this.timeText(now), file: currentFileName() }),
+        saved ? ui('editor.pack.readmeSaved', { stamp: this.dateText(saved) + ' ' + this.timeText(saved) }) : ui('editor.pack.readmeNotSaved'),
+        ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
+        ui('editor.pack.readmeTalk', { version: this.versionName(picked), count: talk, backups: backups ? ui('editor.pack.readmeBackups', { count: backups }) : '' }), '',
+        ui('editor.pack.readmeFiles'), ...words.map((key, at) => files[at].name + '\r\n    ' + ui(key)), '',
+        ui('editor.pack.readmeRun'), ui('editor.pack.run1'), ui('editor.pack.run2', { file: files[0].name }), ui('editor.pack.run3'), ui('editor.pack.run4'), ui('editor.pack.run5', { file: files[1].name }),
+      ];
+      return lines.join('\r\n') + '\r\n';
+    },
+  };
+
   const readingVersion = {
     PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
@@ -46743,6 +46982,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
     ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],   // All slides › Translations… (round 25A)
@@ -51619,7 +51859,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpErrorReporting();
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
-    if (deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first
+    if ((deck.hasAttribute('data-preview-copy') || deck.hasAttribute('data-no-editor')) && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) {   // (the editor's cue sheet, round 17B; the address is read now: the first slide changes it)
       const cueAddress = location.hash;
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(cueAddress)), 600));
