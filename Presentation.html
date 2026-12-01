@@ -11514,6 +11514,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.playsSound": "plays the sound",
   "toast.soundBlocked": "The browser held back the sound: click once in this window, then show the slide again.",
   "cmd.importSlides": "Add slides from another presentation file (.html)…",
+  "cmd.openSharedCopy": "Open a shared copy for editing…",
   "cmd.captions": "Captions for the selected video or sound…",
   "cmd.needsMedia": "for a video or sound",
   "cmd.linkMap": "Links between slides…",
@@ -11776,6 +11777,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.starter.workshop": "Workshop",
   "editor.starter.product-demo": "Product demo",
   "editor.importTitle": "Slides from {file}",
+  "editor.openCopyConfirm": "Edit {file} here with every font, icon and tool? Its {count} slides and its theme replace the slides of this file (Undo brings them back). Then use Save as to keep it as a file of its own.",
   "editor.importNote": "Click the slides you want (again: not), then Insert. They keep their texts, pictures, sounds and animations. Code written in that file (slide scripts, its own look for its slides) does not come along, so a slide may look a little different here.",
   "editor.importGo": "Insert {count} slides after this one",
   "editor.importAll": "Choose all",
@@ -34380,8 +34382,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     importSlides() {
       editorCanvas.pickFile('.html,.htm,text/html', file => file.text().then(html => this.openImportDialog(html, file.name)).catch(() => { this.closeDialog(); showToast(ui('editor.importUnreadable')); }));
     },
-    openImportDialog(html, fileName) {
-      const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
+    /** The slides of another file made with this program, cleaned, with the files and animations they may take along. */
+    foreignSlidesOf(other) {
       // the other file is not trusted: each slide goes through the same cleaning as typed HTML (section 20e: no scripts,
       // frames, outside files or on… handlers), and its own slide code stays behind too; a file only on a picture, video or sound
       const scenes = Array.from(other.querySelectorAll('#stage > section.scene')).map(scene => {
@@ -34393,7 +34395,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         return result.node;
       }).filter(Boolean);
-      if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
       const assets = {};   // only files written in it (data: pictures, videos, sounds), never an address elsewhere
       Object.entries(readAssetsOf(other)).forEach(([path, value]) => { if (typeof value === 'string' && /^data:(?:(?:image|video|audio)\/|text\/vtt[;,])/i.test(value)) assets[path] = value; });
       const animationsBlock = other.getElementById('deckAnimations');
@@ -34402,6 +34403,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const clean = editorMotion.cleanDefinition(definition);   // (within the limits of the animation editor)
         if (clean) animations[name] = clean;
       });
+      return { scenes, assets, animations };
+    },
+    openImportDialog(html, fileName) {
+      const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
+      const { scenes, assets, animations } = this.foreignSlidesOf(other);
+      if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
       const dialog = this.openDialog(ui('editor.importTitle', { file: fileName }));
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
@@ -34436,6 +34443,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       update();
       scaleThumbnails(grid);
     },
+    /** File › Open a shared copy for editing…: a copy made without the editor (only the fonts it uses) is edited again
+        here, with every font, icon and tool: its slides replace this file's slides and its theme is used, in one undo
+        step. Save as then keeps it as a file of its own. */
+    openSharedCopy() {
+      editorCanvas.pickFile('.html,.htm,text/html', file => file.text().then(html => {
+        const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
+        const { scenes, assets, animations } = this.foreignSlidesOf(other);
+        if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
+        if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }))) return;
+        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes());
+        const themes = parseJsonOr((other.getElementById('deckThemes') || {}).textContent, null);
+        const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
+        if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
+          const colours = {};
+          Object.entries(themes.themes[themes.active]).forEach(([token, value]) => { if (/^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value))) colours[token] = value; });
+          themeLibrary.save(name, colours);
+        }
+        if (name && themeLibrary.colorsOf(name)) colorSettings.useTheme(name);
+        this.select(this.modelScenes()[0]);
+      }).catch(() => showToast(ui('editor.importUnreadable'))));
+    },
     /** The files (pictures, videos, sounds) and animations that `scenes` use, taken from another document (its { path: data URL } and { name: definition })
         into this one: a missing one is added, one that is taken here by something else gets a new name (img/a.png → img/a-2.png, wow → wow-2). */
     takeFilesAlong(scenes, foreignAssets, foreignAnimations) {
@@ -34463,12 +34491,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The chosen slides of another file, after this slide, in their order: their files (pictures, videos, sounds) and
         animations come along; a name that is taken here by another file or animation gets a new one. */
-    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument) {
+    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument, replacing = []) {
       if (!picked.length) return;
       let first = null;
       this.nextLabel = ui('editor.historyImport', { count: picked.length });
       this.edit(() => {
-        let after = this.selected;
+        // (Open a shared copy: these slides go first, in the same undo step, so the new ones keep their own names)
+        replacing.forEach(scene => this.detachSlide(scene));
+        let after = replacing.length ? null : this.selected;
         const names = new Map(), inserted = [];   // the other file's slide names -> their names here (a taken name changes)
         picked.forEach(source => {
           const scene = this.insertSlide(source, after);
@@ -34482,6 +34512,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         remapSlideRefs(inserted, target => names.get(target) || '');
         runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
+        if (replacing.length) editorRoutes.dropMissing();
       }, { render: false });
       this.nextLabel = null;
       this.select(first);
@@ -49404,6 +49435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['insert-footer', 'cmd.insertFooter', '', () => editorCommands.showFooter('text')],
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
+    ['open-shared-copy', 'cmd.openSharedCopy', '', () => editor.openSharedCopy()],
     ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],   // Element tab › Captions… (round 19A)
     ['link-map', 'cmd.linkMap', '', () => linkMap.open()],   // Slide › Links between slides… (round 19A)
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
@@ -49432,7 +49464,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['save', 'save-as', 'review-copy', 'review-import', 'versions', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language', 'export-pdf', 'print-handout', 'print-cues', 'reading-version', 'media-inventory', 'save-pictures', 'new', 'import-slides', '-', 'play', 'play-narrated', '-', 'settings', 'tech-check', 'operator-window', 'overlay-window', '-', 'close']],
+    ['file', 'menu.file', ['save', 'save-as', 'review-copy', 'review-import', 'versions', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language', 'export-pdf', 'print-handout', 'print-cues', 'reading-version', 'media-inventory', 'save-pictures', 'new', 'import-slides', 'open-shared-copy', '-', 'play', 'play-narrated', '-', 'settings', 'tech-check', 'operator-window', 'overlay-window', '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'select-all', 'select-like', 'parent', 'find', 'find-replace', 'check-spelling', 'check-deck', 'shrink-to-fit', 'split-slide', '-', 'comment']],
     ['insert', 'menu.insert', ['insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox', 'insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link', '-', 'insert-image', 'insert-video', 'insert-sound', 'captions', 'captions-edit', 'insert-icon', 'insert-icon-library', 'insert-qr', '-', 'insert-chart', 'insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-table', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break', '-', 'insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']],
     ['format', 'menu.format', ['style-title', 'style-heading', 'style-body', 'style-caption', 'style-label', 'style-quote', 'style-plain', '-', 'bold', 'accent', '-', 'align-left', 'align-centre', 'align-right', '-', 'list-bullets', 'list-numbers', 'insert-link', '-', 'box-border', '-', 'copy-style', 'paste-style']],
@@ -49491,6 +49523,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'check-spelling': 'spelling spell check typos mistakes proofread words dictionary',
     'tab-deck': 'theme colours colors all slides text size bigger larger classroom fonts', 'box-border': 'border edge outline frame line around padding space inside room box',
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
+    'open-shared-copy': 'open shared copy exported edit again fonts icons full editor restore reimport',
     'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',

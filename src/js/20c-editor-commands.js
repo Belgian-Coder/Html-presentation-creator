@@ -154,6 +154,7 @@
     ['insert-footer', 'cmd.insertFooter', '', () => editorCommands.showFooter('text')],
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
+    ['open-shared-copy', 'cmd.openSharedCopy', '', () => editor.openSharedCopy()],
     ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],   // Element tab › Captions… (round 19A)
     ['link-map', 'cmd.linkMap', '', () => linkMap.open()],   // Slide › Links between slides… (round 19A)
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
@@ -182,7 +183,7 @@
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['save', 'save-as', 'review-copy', 'review-import', 'versions', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language', 'export-pdf', 'print-handout', 'print-cues', 'reading-version', 'media-inventory', 'save-pictures', 'new', 'import-slides', '-', 'play', 'play-narrated', '-', 'settings', 'tech-check', 'operator-window', 'overlay-window', '-', 'close']],
+    ['file', 'menu.file', ['save', 'save-as', 'review-copy', 'review-import', 'versions', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language', 'export-pdf', 'print-handout', 'print-cues', 'reading-version', 'media-inventory', 'save-pictures', 'new', 'import-slides', 'open-shared-copy', '-', 'play', 'play-narrated', '-', 'settings', 'tech-check', 'operator-window', 'overlay-window', '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'select-all', 'select-like', 'parent', 'find', 'find-replace', 'check-spelling', 'check-deck', 'shrink-to-fit', 'split-slide', '-', 'comment']],
     ['insert', 'menu.insert', ['insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox', 'insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link', '-', 'insert-image', 'insert-video', 'insert-sound', 'captions', 'captions-edit', 'insert-icon', 'insert-icon-library', 'insert-qr', '-', 'insert-chart', 'insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-table', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break', '-', 'insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']],
     ['format', 'menu.format', ['style-title', 'style-heading', 'style-body', 'style-caption', 'style-label', 'style-quote', 'style-plain', '-', 'bold', 'accent', '-', 'align-left', 'align-centre', 'align-right', '-', 'list-bullets', 'list-numbers', 'insert-link', '-', 'box-border', '-', 'copy-style', 'paste-style']],
@@ -241,6 +242,7 @@
     'check-spelling': 'spelling spell check typos mistakes proofread words dictionary',
     'tab-deck': 'theme colours colors all slides text size bigger larger classroom fonts', 'box-border': 'border edge outline frame line around padding space inside room box',
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
+    'open-shared-copy': 'open shared copy exported edit again fonts icons full editor restore reimport',
     'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',

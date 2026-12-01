@@ -17,8 +17,8 @@
     importSlides() {
       editorCanvas.pickFile('.html,.htm,text/html', file => file.text().then(html => this.openImportDialog(html, file.name)).catch(() => { this.closeDialog(); showToast(ui('editor.importUnreadable')); }));
     },
-    openImportDialog(html, fileName) {
-      const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
+    /** The slides of another file made with this program, cleaned, with the files and animations they may take along. */
+    foreignSlidesOf(other) {
       // the other file is not trusted: each slide goes through the same cleaning as typed HTML (section 20e: no scripts,
       // frames, outside files or on… handlers), and its own slide code stays behind too; a file only on a picture, video or sound
       const scenes = Array.from(other.querySelectorAll('#stage > section.scene')).map(scene => {
@@ -30,7 +30,6 @@
         });
         return result.node;
       }).filter(Boolean);
-      if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
       const assets = {};   // only files written in it (data: pictures, videos, sounds), never an address elsewhere
       Object.entries(readAssetsOf(other)).forEach(([path, value]) => { if (typeof value === 'string' && /^data:(?:(?:image|video|audio)\/|text\/vtt[;,])/i.test(value)) assets[path] = value; });
       const animationsBlock = other.getElementById('deckAnimations');
@@ -39,6 +38,12 @@
         const clean = editorMotion.cleanDefinition(definition);   // (within the limits of the animation editor)
         if (clean) animations[name] = clean;
       });
+      return { scenes, assets, animations };
+    },
+    openImportDialog(html, fileName) {
+      const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
+      const { scenes, assets, animations } = this.foreignSlidesOf(other);
+      if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
       const dialog = this.openDialog(ui('editor.importTitle', { file: fileName }));
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
@@ -73,6 +78,27 @@
       update();
       scaleThumbnails(grid);
     },
+    /** File › Open a shared copy for editing…: a copy made without the editor (only the fonts it uses) is edited again
+        here, with every font, icon and tool: its slides replace this file's slides and its theme is used, in one undo
+        step. Save as then keeps it as a file of its own. */
+    openSharedCopy() {
+      editorCanvas.pickFile('.html,.htm,text/html', file => file.text().then(html => {
+        const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
+        const { scenes, assets, animations } = this.foreignSlidesOf(other);
+        if (!scenes.length) { showToast(ui('editor.importNone', { file: file.name })); return; }
+        if (!askToConfirm(ui('editor.openCopyConfirm', { file: file.name, count: scenes.length }))) return;
+        this.insertForeignSlides(scenes, assets, animations, other, this.modelScenes());
+        const themes = parseJsonOr((other.getElementById('deckThemes') || {}).textContent, null);
+        const name = themes && typeof themes.active === 'string' ? cleanThemeName(themes.active, '') : '';
+        if (name && !themeLibrary.colorsOf(name) && themes.themes && themes.themes[themes.active] && typeof themes.themes[themes.active] === 'object') {   // (a theme this file does not have: kept in this browser)
+          const colours = {};
+          Object.entries(themes.themes[themes.active]).forEach(([token, value]) => { if (/^--[\w-]+$/.test(token) && (isHexColor(value) || isStyleValue(token, value))) colours[token] = value; });
+          themeLibrary.save(name, colours);
+        }
+        if (name && themeLibrary.colorsOf(name)) colorSettings.useTheme(name);
+        this.select(this.modelScenes()[0]);
+      }).catch(() => showToast(ui('editor.importUnreadable'))));
+    },
     /** The files (pictures, videos, sounds) and animations that `scenes` use, taken from another document (its { path: data URL } and { name: definition })
         into this one: a missing one is added, one that is taken here by something else gets a new name (img/a.png → img/a-2.png, wow → wow-2). */
     takeFilesAlong(scenes, foreignAssets, foreignAnimations) {
@@ -100,12 +126,14 @@
     },
     /** The chosen slides of another file, after this slide, in their order: their files (pictures, videos, sounds) and
         animations come along; a name that is taken here by another file or animation gets a new one. */
-    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument) {
+    insertForeignSlides(picked, foreignAssets, foreignAnimations, foreignDocument, replacing = []) {
       if (!picked.length) return;
       let first = null;
       this.nextLabel = ui('editor.historyImport', { count: picked.length });
       this.edit(() => {
-        let after = this.selected;
+        // (Open a shared copy: these slides go first, in the same undo step, so the new ones keep their own names)
+        replacing.forEach(scene => this.detachSlide(scene));
+        let after = replacing.length ? null : this.selected;
         const names = new Map(), inserted = [];   // the other file's slide names -> their names here (a taken name changes)
         picked.forEach(source => {
           const scene = this.insertSlide(source, after);
@@ -119,6 +147,7 @@
         remapSlideRefs(inserted, target => names.get(target) || '');
         runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
         runSafely('languages', () => editorLanguages.bringAlong(inserted, foreignDocument));   // the languages their texts are translated into
+        if (replacing.length) editorRoutes.dropMissing();
       }, { render: false });
       this.nextLabel = null;
       this.select(first);
