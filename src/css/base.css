@@ -53,7 +53,20 @@
   --duration-slow: .8s;
   --scene-enter-delay: 300ms;                  /* the incoming slide waits for the outgoing one */
   --reveal-stagger: 130ms;                     /* time between items that rise in one after another */
+  /* interface motion (menus, windows, messages, hover and press states): short, with the soft landing above */
+  --motion-quick: 120ms;                       /* a colour or a press; something closing */
+  --motion-base: 180ms;                        /* something opening */
+  --motion-slow: 220ms;                        /* something arriving (the selection, a moved slide) */
+  --state-transition: background-color var(--motion-quick) var(--ease-out), border-color var(--motion-quick) var(--ease-out), color var(--motion-quick) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out), scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out);
 }
+
+/* Interface things that open fade and slide in a little, and fade out when removed through fadeOut() (js/03).
+   translate and scale are their own properties, so they add to a transform the element has. :where keeps the weight at nothing, so .is-leaving wins. */
+@keyframes ui-in { from { opacity: 0; translate: 0 var(--ui-shift, -6px); scale: var(--ui-scale, .97); } }
+@keyframes ui-out { to { opacity: 0; translate: 0 var(--ui-shift, -6px); scale: var(--ui-scale, .97); } }
+@keyframes ui-fade { from { opacity: 0; } }
+:where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
+.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 
 /* ===========================================================================
    3. BASE AND STAGE

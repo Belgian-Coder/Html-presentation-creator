@@ -157,6 +157,7 @@
       if (!scene || scene === target) return;
       const named = !this.nextLabel;   // (the undo step says what it takes back; a button names its own)
       if (named) this.nextLabel = ui('editor.historyMoveSlide');
+      const tops = this.slideListTops();
       try {
         this.edit(() => {
           const banner = this.detachSlide(scene);
@@ -166,7 +167,22 @@
           while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
           placeSlide(this.modelStage(), scene, anchor, banner);
         }, { node: scene });
+        this.glideSlideList(tops);
       } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
+    },
+    /** Where each line of the slide list is (by slide name), taken before a move. */
+    slideListTops() {
+      const scenes = this.modelScenes();
+      return new Map(Array.from(this.element.querySelector('.editor-slide-list').children, item => [scenes[item.dataset.index].getAttribute('data-name'), item.getBoundingClientRect().top]));
+    },
+    /** After a move the lines glide from their old places to the new ones (the lines are drawn in the new order at once). */
+    glideSlideList(tops) {
+      if (motion.reduced) return;
+      const scenes = this.modelScenes();
+      Array.from(this.element.querySelector('.editor-slide-list').children).forEach(item => {
+        const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), shift = from === undefined ? 0 : from - item.getBoundingClientRect().top;
+        if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' });
+      });
     },
     moveSelectedBy(steps) {
       const list = this.modelScenes();
@@ -425,8 +441,9 @@
     renderStatus() {
       if (!this.element) return;
       this.element.querySelector('.editor-file').textContent = currentFileName();
-      this.element.querySelector('.editor-status').textContent = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
-      this.element.querySelector('.editor-status').classList.toggle('is-unsaved', this.dirty);
+      const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
+      status.classList.toggle('is-unsaved', this.dirty);
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
       this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;

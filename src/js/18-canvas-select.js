@@ -258,7 +258,7 @@
       if (!outline) return;
       runSafely('effect hints', () => this.drawEffectHints());
       runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
-      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; editorMotion.drawPath(); editorCommands.placeBar(); return; }
+      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
       // a turned element: the outline is its own box, turned the same way (the handles turn with it)
       const angle = parseFloat(this.selected.style.rotate) || 0;
@@ -267,6 +267,7 @@
         box = { left: box.left + box.width / 2 - width / 2, top: box.top + box.height / 2 - height / 2, width, height };
       }
       outline.hidden = false;
+      if (this.arrivedAt !== this.selected) { this.arrivedAt = this.selected; playAgain(outline, 'is-arriving'); }   // (the outline and handles ease in once per selected element, not at every drag step)
       Object.assign(outline.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', rotate: angle ? angle + 'deg' : '' });
       outline.style.setProperty('--outline-turn', angle + 'deg');   // the angle label stays upright (css/13)
       outline.classList.toggle('is-free', this.isFree(this.selected));

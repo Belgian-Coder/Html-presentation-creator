@@ -438,7 +438,7 @@
     /** True when the list was open. */
     closeHistory() {
       if (!this.historyList) return false;
-      this.historyList.remove();
+      fadeOut(this.historyList);
       this.historyList = null;
       editorMotion.endQuickHover();   // (a quick animation looping under the pointer stops with the list)
       document.removeEventListener('pointerdown', this.historyOutside, true);

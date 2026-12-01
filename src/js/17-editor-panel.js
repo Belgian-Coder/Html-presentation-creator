@@ -323,6 +323,7 @@
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
         tab.disabled = tab.dataset.tab === 'element' && !editorCanvas.selected;
       });
+      this.placeTabLine();
       if (this.panelTab === 'element') body.innerHTML = editorCanvas.elementPanelHtml();
       else if (this.panelTab === 'animations') body.innerHTML = editorTools.animationsPanelHtml();
       else if (this.panelTab === 'layers') { body.innerHTML = editorLayers.panelHtml(); editorLayers.applyLayerFilter(body); }
@@ -338,9 +339,21 @@
       body.querySelectorAll('details.editor-more-text > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.moreTextOpen = !summary.parentElement.open; }));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', '<p class="editor-start-hint">' + escapeHtml(ui('cmd.panelStartHint')) + '</p>');
+      if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       this.restoreFocus(body, focusBefore);
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
+    },
+    /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again. */
+    placeTabLine() {
+      const tabs = this.element.querySelector('.editor-tabs'), tab = tabs.querySelector('.is-selected');
+      if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine()); tabs.lineWatch.observe(tabs); }
+      if (!tab || !tab.offsetWidth) return;   // (the tabs are not on screen now: the observer comes back when they are)
+      tabs.style.setProperty('--line-x', tab.offsetLeft + 'px');
+      tabs.style.setProperty('--line-y', tab.offsetTop + tab.offsetHeight - 2 + 'px');
+      tabs.style.setProperty('--line-w', tab.offsetWidth + 'px');
+      tabs.classList.add('has-line');
+      requestAnimationFrame(() => tabs.classList.add('is-placed'));   // (the first place is taken without a slide)
     },
     /** The panel's sections (a heading and what follows it, up to the next heading) fold away with a click on their
         heading (or Enter), as in Figma or Blender, so a long panel shows what you use. What you fold or open is
