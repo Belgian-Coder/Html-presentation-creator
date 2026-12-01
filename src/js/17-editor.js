@@ -603,10 +603,8 @@
     /** The pictures (data-asset paths) and animations (data-animation names) a slide uses. */
     usesOf(scene) {
       const pictures = new Set(), animations = new Set();
-      [scene, ...scene.querySelectorAll('*')].forEach(node => {
-        ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'].forEach(attribute => { if (node.getAttribute(attribute)) pictures.add(node.getAttribute(attribute)); });   // (the last two: a slide's narration and captions)
-        if (node.getAttribute('data-animation')) animations.add(node.getAttribute('data-animation'));
-      });
+      assetRefsOf(scene).forEach(ref => pictures.add(ref.name));
+      [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => { if (node.getAttribute('data-animation')) animations.add(node.getAttribute('data-animation')); });
       return { pictures, animations };
     },
     /** Whether a picture a slide uses has other data (the same path, new bytes) or an animation it uses has another definition. */
@@ -885,14 +883,13 @@
       const block = other.getElementById('deckAnimations');
       const thenAnimations = parseJsonOr(block && block.textContent, {}) || {};
       let assetsChanged = false, animationsChanged = false;
-      [scene, ...scene.querySelectorAll('*')].forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'].forEach(attribute => {
-        const path = node.getAttribute(attribute);
-        if (!path || !hasOwn(thenAssets, path) || assets[path] === thenAssets[path]) return;
+      assetRefsOf(scene).forEach(({ name: path, attribute, element: node }) => {
+        if (!hasOwn(thenAssets, path) || assets[path] === thenAssets[path]) return;
         const name = hasOwn(assets, path) ? addAsset(assets, thenAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
         assets[name] = thenAssets[path];
         node.setAttribute(attribute, name);
         assetsChanged = true;
-      }));
+      });
       [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => {
         const name = node.getAttribute('data-animation');
         if (!name || !hasOwn(thenAnimations, name)) return;
@@ -1970,12 +1967,10 @@
     },
 
     /* ---- Saving ---- */
-    /** The model as an HTML file: themes, spotlight and interface texts of this browser written in,
-        numbered slide banners, unused assets dropped. */
-    serialize(options) {
-      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope, review, narrated, notesTranscript, showPack } = options || {};
-      const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown: round 25A)
-      const asNewFile = newFile || previewCopy;
+    /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
+        this browser's settings written in, only the slides chosen, everything private to other destinations taken out. Returns { copy, held, parts }. */
+    buildCopy(options) {
+      const { scope, narrated, notesTranscript } = options || {};
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
       const held = [], parts = [];
@@ -1989,47 +1984,38 @@
       try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
       applyGlobalSettingsTo(copy);
-      if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go below
-      if (withoutEditor) stripAuthoringData(copy);   // (the data tables and reusable blocks, with the marks that link to them, are the editor's: before the unused pictures are dropped)
-      if (withoutEditor) copy.querySelectorAll('template#slideTemplates').forEach(templates => templates.remove());   // (the layouts of + Slide leave with the editor: so do the pictures only they use)
-      if (savedAt) copy.getElementById('deck').setAttribute('data-saved-at', savedAt);   // to check after the reload
-      if (withoutEditor || withoutPresenter || previewCopy || review || narrated) copy.getElementById('deck').removeAttribute('data-rehearsal-audio');   // (the author's own voice recordings never go in a copy for others; their sounds go with the unused files below: round 33B)
+      if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
+      if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
+      const destinations = copyDestinations(options);
+      applyCopyPolicy(copy, destinations);
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
-      if (previewCopy) copy.getElementById('deck').setAttribute('data-preview-copy', '');   // "Play from here": no editor there
       renumberSlideBanners(copy);
+      return { copy, held, parts, destinations };
+    },
+    /** The model as an HTML file for a destination (buildCopy), unused files dropped. */
+    serialize(options) {
+      const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
+      const { copy, held, parts, destinations } = this.buildCopy(options);
+      const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown: round 25A)
+      const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
+      if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
+      if (previewCopy) copyDeck.setAttribute('data-preview-copy', '');   // "Play from here": no editor there
       const assetsBlock = copy.getElementById('deckAssets');
       if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
         const marker = held.find(item => item.element.id === 'deckAssets').marker;
         parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
       } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
-      if (asNewFile || withoutEditor || withoutPresenter) giveNewDeckId(copy);
+      if (newFile || previewCopy || view || noPresenter) giveNewDeckId(copy);
       if (narrated) {   // (a narrated copy plays by itself after a Start click: round 24B)
-        copy.getElementById('deck').setAttribute('data-narrated', '');
-        copy.getElementById('deck').setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
+        copyDeck.setAttribute('data-narrated', '');
+        copyDeck.setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
       }
-      if (review) { copy.getElementById('deck').setAttribute('data-review', ''); copy.getElementById('deck').setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review: round 23B)
+      if (review) { copyDeck.setAttribute('data-review', ''); copyDeck.setAttribute('data-review-of', DECK_ID.replace(/-copy-[a-z0-9]+$/, '')); }   // (a copy for review: round 23B)
       // a copy to share without the editor and/or the presenter view: the code between their marks goes (EDITOR-ONLY,
-      // PRESENTER-ONLY; build.py --without does the same), the editor's texts and slide templates too
-      if (withoutEditor) {
-        copy.getElementById('deck').setAttribute('data-no-editor', '');
-        const texts = copy.getElementById('deckUiTexts');
-        const table = texts && parseJsonOr(texts.textContent, null);
-        if (table) texts.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !/^(editor\.|cmd\.|fx\.set\.|fx\.hint\.)/.test(key))), null, 2) + '\n';
-      }
-      if (withoutEditor && showPack) copy.getElementById('deck').setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
-      if (withoutEditor) copy.querySelectorAll('[data-editor-note]').forEach(element => element.removeAttribute('data-editor-note'));
-      if (withoutEditor || review || narrated || withoutNotes || withoutPresenter) { copy.querySelectorAll('[data-cues]').forEach(element => element.removeAttribute('data-cues')); copy.getElementById('deck').removeAttribute('data-speaker-roles'); }   // (the production cues are private like the speaker notes: never in a copy for others, round 34B)
-      if (withoutEditor && !review) { copy.querySelectorAll('[data-rid]').forEach(element => element.removeAttribute('data-rid')); copy.getElementById('deck').removeAttribute('data-rid-next'); }   // (the ids that tie a review comment to its element: only a copy for review carries them)
-      if (withoutEditor) copy.querySelectorAll('[data-review-ids]').forEach(element => element.removeAttribute('data-review-ids'));   // (the comments imported from reviewers)
-      if (withoutEditor) copy.querySelectorAll('[data-editor-home]').forEach(element => element.removeAttribute('data-editor-home'));   // (a place in the layout before a drag: for Reset the layout)   // (notes for the editor stay in the editor's file)
-      if (withoutEditor) copy.getElementById('deck').removeAttribute('data-editor-guides');   // (so do its guides)
-      if (withoutPresenter) copy.getElementById('deck').setAttribute('data-no-presenter', '');
-      if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
-      // slides only (for the audience): the speaker notes go too, so nobody reads your cues in the file
-      if (withoutNotes) copy.querySelectorAll('.speaker-notes').forEach(notes => notes.remove());
-      if (withoutNotes) copy.querySelectorAll('[data-note-step]').forEach(line => line.removeAttribute('data-note-step'));
-      // example-text marks only matter to the editor (Check my slides): view-only and slides-only copies, and the Play-from-here copy, do not carry them
-      if (withoutEditor || withoutNotes || previewCopy) copy.querySelectorAll('[data-sample], [data-samples]').forEach(element => { element.removeAttribute('data-sample'); element.removeAttribute('data-samples'); });
+      // PRESENTER-ONLY; build.py --without does the same)
+      if (view) copyDeck.setAttribute('data-no-editor', '');
+      if (view && showPack) copyDeck.setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
+      if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (round 25A)
       let html = serializeDocument(copy);
       if (parts.length) {   // the big texts go back in (one pass, joined as they are used)
@@ -2037,8 +2023,8 @@
         parts.map(([marker, text]) => [html.indexOf(marker), marker, text]).filter(item => item[0] >= 0).sort((a, b) => a[0] - b[0]).forEach(([at, marker, text]) => { joined += html.slice(from, at) + text; from = at + marker.length; });
         html = joined + html.slice(from);
       }
-      if (withoutEditor) html = html.replace(markedPart('EDITOR'), '');
-      if (withoutPresenter) html = html.replace(markedPart('PRESENTER'), '');
+      if (view) html = html.replace(markedPart('EDITOR'), '');
+      if (noPresenter) html = html.replace(markedPart('PRESENTER'), '');
       return html;
     },
     canWriteFiles() { return window.top === window && typeof window.showSaveFilePicker === 'function'; },
@@ -2549,9 +2535,7 @@
           .forEach(node => copyStage.insertBefore(node, end));
       });
       copy.title = ui('editor.newTitle');
-      copy.getElementById('deckAnimations').textContent = '\n{}\n';
-      ['deckTables', 'deckBlocks'].forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = '\n{}\n'; });   // (the data tables and reusable blocks of this presentation stay with it)
-      copy.getElementById('deck').removeAttribute('data-talk-minutes'); copy.getElementById('deck').removeAttribute('data-optional-chapters');   // (the talk length belongs to this presentation)
+      applyCopyPolicy(copy, copyDestinations({ newDeck: true }));   // (what belongs to this presentation stays with it: its recordings, tables, blocks, animations, talk versions and speakers)
       applyGlobalSettingsTo(copy);
       writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       giveNewDeckId(copy);
@@ -3325,14 +3309,13 @@
           const scene = this.insertSlide(source, after);
           names.set(source.getAttribute('data-name'), scene.getAttribute('data-name'));
           inserted.push(scene);
-          [scene].concat(Array.from(scene.querySelectorAll('*'))).forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'].forEach(attribute => {
-            const path = node.getAttribute(attribute);
-            if (!path || !hasOwn(foreignAssets, path) || assets[path] === foreignAssets[path]) return;
+          assetRefsOf(scene).forEach(({ name: path, attribute, element: node }) => {
+            if (!hasOwn(foreignAssets, path) || assets[path] === foreignAssets[path]) return;
             const name = hasOwn(assets, path) ? addAsset(assets, foreignAssets[path], path.replace(/^img\//, '').replace(/\.[^.]+$/, '')) : path;
             assets[name] = foreignAssets[path];
             node.setAttribute(attribute, name);
             assetsChanged = true;
-          }));
+          });
           [scene].concat(Array.from(scene.querySelectorAll('[data-animation]'))).forEach(node => {
             const name = node.getAttribute('data-animation');
             if (!name || !hasOwn(foreignAnimations, name)) return;
@@ -5087,17 +5070,11 @@
       draw();
       return { picked, draw };
     },
-    /** The pictures, videos and sounds these slides (and the logo) use, of all the files: how many are kept. */
+    /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
     mediaKept(scenes) {
-      const assets = editor.modelAssets(), total = Object.keys(assets).length;
-      const used = new Set();
-      const collect = container => container.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(element => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => { if (element.getAttribute(attribute)) used.add(element.getAttribute(attribute)); }));
-      blockAssetNamesOf(editor.model).forEach(name => used.add(name));   // (the masters of reusable blocks stay in every copy)
-      const kept = new Set(scenes);
-      scenes.forEach(scene => { collect(scene); if (scene.getAttribute('data-asset-background')) used.add(scene.getAttribute('data-asset-background')); ['data-narration', 'data-narration-captions'].forEach(attribute => { if (scene.getAttribute(attribute)) used.add(scene.getAttribute(attribute)); }); });
-      Array.from(editor.modelStage().children).forEach(child => { if (!(child.matches && child.matches('section.scene')) && child.querySelectorAll) collect(child); });   // (the logo and other parts of the stage)
-      const kept2 = Object.keys(assets).filter(name => used.has(name));
-      return { kept: kept2.length, total, size: kept2.reduce((sum, name) => sum + String(assets[name]).length, 0), all: Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0), scenes: kept.size };
+      const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
+      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + String(assets[name]).length, 0);
+      return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept) };
     },
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
     open() {
@@ -5238,9 +5215,9 @@
     cueSheet(picked, now) {
       const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
-      let done = 0, speaker = '';
+      let done = 0;
       const rows = talk.map((scene, at) => {
-        if (scene.hasAttribute('data-speaker')) speaker = scene.getAttribute('data-speaker');
+        const speaker = editorSpeakers.inForce(scene);   // (from the whole talk: a version may start after the name was given)
         const seconds = parseInt(scene.getAttribute('data-estimate'), 10) || 0;
         done += seconds;
         const clicks = [];
@@ -5271,10 +5248,7 @@
     /** Every picture, video and sound the version uses: [{ name, kind, format, bytes, places: ['slide 3 "Title"'], missing }] in the order of first use. */
     mediaOf(picked) {
       const assets = editor.modelAssets(), found = new Map();
-      const attributes = mediaInventory.ATTRIBUTES, selector = attributes.map(name => '[' + name + ']').join(', ');
-      const add = (element, place) => attributes.forEach(attribute => {
-        const name = element.getAttribute && element.getAttribute(attribute);
-        if (!name) return;
+      const add = (root, place) => assetRefsOf(root).forEach(({ name }) => {
         if (!found.has(name)) {
           const data = assets[name];
           const info = data ? mediaInventory.kindOf(data) : { kind: 'other', format: '' };
@@ -5291,13 +5265,10 @@
         const talkAt = lists.talk.indexOf(scene), backupAt = lists.backups.indexOf(scene);
         const place = talkAt >= 0 ? ui('editor.pack.mediaSlide', { number: talkAt + 1, title }) : backupAt >= 0 ? ui('editor.pack.mediaSlide', { number: 'B' + (backupAt + 1), title }) : ui('editor.pack.mediaSlideSkipped', { title });
         add(scene, place);
-        scene.querySelectorAll(selector).forEach(element => add(element, place));
       });
       Array.from(editor.modelStage().children).forEach(child => {
         if (child.matches && child.matches('section.scene') || !child.querySelectorAll) return;
-        const place = ui('editor.pack.mediaLogo');
-        add(child, place);
-        child.querySelectorAll(selector).forEach(element => add(element, place));
+        add(child, ui('editor.pack.mediaLogo'));
       });
       return Array.from(found.values());
     },
@@ -5712,7 +5683,7 @@
       const rows = chartRowsOf(figure);
       const unit = figure.getAttribute('data-unit') || '';
       const kind = figure.getAttribute('data-chart') || 'bar';
-      const kindName = ui(kind === 'line' ? 'editor.chartLine' : kind === 'pie' ? 'editor.chartPie' : kind === 'hbar' ? 'editor.chartBarsH' : 'editor.chartBar');
+      const kindName = ui(kind === 'line' ? 'chart.kindLine' : kind === 'pie' ? 'chart.kindPie' : kind === 'hbar' ? 'chart.kindBarsH' : 'chart.kindBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const columns = [ui('reading.colItem'), ui('reading.colValue') + (unit ? ' (' + unit + ')' : '')].concat(kind === 'pie' ? [ui('reading.colShare')] : []);
@@ -7099,7 +7070,6 @@
      swaps a file for a new one on every slide that uses it. Each of these is one undo step. Pictures show as small
      thumbnails made only when their row scrolls into view (the files can be large). */
   const mediaInventory = {
-    ATTRIBUTES: ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'],   // (the last two: a slide's narration and its captions, round 24B)
     grid: null,        // the window's content while it is open
     observer: null,    // draws the thumbnails that come into view
 
@@ -7128,21 +7098,17 @@
       const scenesNow = editor.modelScenes();
       const uses = new Map(Object.keys(assets).map(name => [name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false, blocks: false }]));
       const useOf = name => { if (!uses.has(name)) uses.set(name, { slides: [], hits: [], kinds: new Set(), logo: false, elsewhere: false, templates: false, blocks: false, missing: true }); return uses.get(name); };   // (a name no file in the ASSETS block has: missing)
-      const selector = this.ATTRIBUTES.map(name => '[' + name + ']').join(', ');
-      const namesOf = element => this.ATTRIBUTES.map(attribute => element.getAttribute(attribute)).filter(Boolean);
-      editor.model.querySelectorAll(selector).forEach(element => this.ATTRIBUTES.forEach(attribute => {
-        const name = element.getAttribute(attribute);
-        if (!name) return;
+      assetRefsOf(editor.model).forEach(({ name, attribute, element, where }) => {
         const use = useOf(name);
+        if (where === 'template') { use.templates = true; return; }
+        if (where === 'block') { use.blocks = true; return; }
+        if (where === 'recording') { use.elsewhere = true; return; }   // (a rehearsal recording kept in the file)
         use.kinds.add(this.expectedKind(element, attribute));
         const scene = stageElement.contains(element) ? element.closest('section.scene') : null;
         if (scene) { const index = scenesNow.indexOf(scene); if (index >= 0) { use.hits.push(index); if (!use.slides.includes(index)) use.slides.push(index); } }
         else if (stageElement.contains(element) && element.closest('.logo')) use.logo = true;
         else use.elsewhere = true;
-      }));
-      editor.model.querySelectorAll('template').forEach(template => template.content.querySelectorAll(selector).forEach(element => namesOf(element).forEach(name => { useOf(name).templates = true; })));
-      blockAssetNamesOf(editor.model).forEach(name => { useOf(name).blocks = true; });   // (the master of a reusable block holds the picture)
-      rehearsalAudio.keptNamesOf(editor.model).forEach(name => { useOf(name).elsewhere = true; });   // (a rehearsal recording kept in the file: round 33B)
+      });
       // the same data under two or more names
       const byData = new Map();
       Object.keys(assets).forEach(name => { const list = byData.get(assets[name]) || []; list.push(name); byData.set(assets[name], list); });
@@ -7306,7 +7272,7 @@
       editor.select(scene);
       const canvasScene = editorCanvas.scene;
       if (!canvasScene) return;
-      const found = [canvasScene].concat(Array.from(canvasScene.querySelectorAll('*'))).filter(element => this.ATTRIBUTES.some(attribute => element.getAttribute(attribute) === name));
+      const found = assetRefsOf(canvasScene).filter(ref => ref.name === name).map(ref => ref.element);
       const target = found[Math.min(nth || 0, found.length - 1)];   // (the nth place on that slide)
       if (target && target !== canvasScene) { editorCanvas.selectElement(target); editor.panelTab = 'element'; editor.renderPanel(); }
     },
@@ -7314,8 +7280,8 @@
     repoint(from, to) {
       let count = 0;
       const stageElement = editor.modelStage();
-      stageElement.querySelectorAll(this.ATTRIBUTES.map(name => '[' + name + ']').join(', ')).forEach(element => this.ATTRIBUTES.forEach(attribute => {
-        if (element.getAttribute(attribute) !== from) return;
+      assetRefsOf(stageElement).forEach(({ name, attribute, element }) => {
+        if (name !== from) return;
         element.setAttribute(attribute, to);
         if (attribute === 'data-asset') element.removeAttribute('src');   // (the canvas and the page put the file in from the name)
         if (attribute === 'data-asset-poster') element.removeAttribute('poster');
@@ -7323,7 +7289,7 @@
         while (top.parentElement && top.parentElement !== stageElement) top = top.parentElement;
         editor.changedNodes.add(top);   // (the undo step reads this slide again)
         count++;
-      }));
+      });
       count += editorBlocks.repointAssets(from, to);   // (the masters of reusable blocks name the file too)
       return count;
     },
@@ -7423,7 +7389,7 @@
       editorCanvas.finishTyping();
       this.ensureIds();
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      await editor.writeNewFile(name, editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, review: true }));
+      await editor.writeNewFile(name, editor.serialize({ review: true }));
     },
     importFile() {
       editorCanvas.finishTyping();
@@ -7718,9 +7684,7 @@
     /* ---- Keeping, deleting, importing ---- */
     /** Whether any slide, layout or reusable block still names the file (so it must stay in the ASSETS block). */
     stillUsed(name) {
-      const attributes = ['data-narration', 'data-narration-captions', 'data-asset', 'data-asset-poster', 'data-asset-background'];
-      const hit = element => attributes.some(attribute => element.getAttribute(attribute) === name);
-      return Array.from(editor.model.querySelectorAll('[data-narration], [data-narration-captions], [data-asset], [data-asset-poster], [data-asset-background]')).some(hit) || blockAssetNamesOf(editor.model).has(name);
+      return assetRefsOf(editor.model).some(ref => ref.name === name);
     },
     /** Runs `work(assets)` on the model as ONE undo step named by `labelKey`; files no slide names any more are dropped from the block. */
     change(labelKey, work) {
@@ -7860,7 +7824,7 @@
       const noteSlides = editor.modelScenes().filter(scene => scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-captions') && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
       let notesTranscript = false;
       if (noteSlides) { const askedAt = Date.now(); notesTranscript = window.confirm(ui('editor.narrationNotesAsk', { count: noteSlides })) && Date.now() - askedAt >= 50; }   // (a blocked dialog answers at once: then no)
-      await editor.writeNewFile(name, editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, narrated: true, notesTranscript }));
+      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }));
     },
     /** File › Play narrated: the work as it is now in a new tab, from the slide on screen; the tab asks for a Start click first. */
     playInTab() {

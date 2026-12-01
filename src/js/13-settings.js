@@ -414,20 +414,68 @@
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
   }
 
-  /** A deck id of its own, so the browser keeps the copy's settings apart from the original's. */
-  /** A copy for the audience (no editor) carries neither the data tables nor the reusable blocks, nor the marks that link the slides to them: the numbers on the slides stay. */
-  function stripAuthoringData(copy) {
-    ['deckTables', 'deckBlocks'].forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = '\n{}\n'; });
-    const clean = container => container.querySelectorAll('[data-from-table], [data-from-column], [data-from-row], [data-block]').forEach(element => {
-      ['data-from-table', 'data-from-column', 'data-from-row', 'data-block'].forEach(name => element.removeAttribute(name));
+  /* ---- What stays private (round 37A): ONE table of the private things and the copies they must not reach ----
+     A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
+     files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
+       view (no editor: also review and narrated copies), share (view without review: no review ids), noPresenter, slidesOnly (no speaker
+       notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
+     A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
+     block, 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
+  const COPY_POLICY = [
+    ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
+    ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
+    ['new', 'attr', 'data-routes data-talk-minutes data-optional-chapters'],   // (the talk versions and length belong to the old slides)
+    ['view', 'attr', 'data-editor-note data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
+    ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
+    ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
+    ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
+    ['slidesOnly', 'attr', 'data-note-step'],
+    ['view new', 'json', 'deckTables deckBlocks'],
+    ['new', 'json', 'deckAnimations'],
+    ['view', 'remove', 'template#slideTemplates'],
+    ['slidesOnly', 'remove', '.speaker-notes'],
+    ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
+  ];
+
+  /** The destinations of a copy (the names COPY_POLICY uses) from serialize's options. */
+  function copyDestinations(options) {
+    const o = options || {}, names = [];
+    if (o.previewCopy) names.push('preview');
+    if (o.newDeck) names.push('new');
+    if (o.withoutEditor || o.review || o.narrated) names.push('view');
+    if (o.review) names.push('review'); else if (o.withoutEditor || o.narrated) names.push('share');
+    if (o.withoutPresenter || o.review || o.narrated) names.push('noPresenter');
+    if (o.withoutNotes || o.review || o.narrated) names.push('slidesOnly');
+    return new Set(names);
+  }
+
+  /** Takes everything COPY_POLICY lists for these destinations out of `copy`. */
+  function applyCopyPolicy(copy, destinations) {
+    COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what]) => {
+      const list = what.split(' ');
+      if (kind === 'attr') copy.querySelectorAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
+      else if (kind === 'json') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = '\n{}\n'; });
+      else if (kind === 'remove') copy.querySelectorAll(what).forEach(element => element.remove());
+      else {
+        const block = copy.getElementById('deckUiTexts'), table = block && parseJsonOr(block.textContent, null);
+        if (table) block.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !list.some(prefix => key.startsWith(prefix)))), null, 2) + '\n';
+      }
     });
-    clean(copy);
-    copy.querySelectorAll('template').forEach(template => clean(template.content));
   }
 
   function giveNewDeckId(copy) {
     const baseId = DECK_ID.replace(/-copy-[a-z0-9]+$/, '');
     copy.getElementById('deck').setAttribute('data-deck-id', baseId + '-copy-' + Date.now().toString(36));
+  }
+
+  /** Writes the speaker of each slide of a narrowed copy (`kept`, in the copy's order) where the name first speaks there, so a version
+      that starts after the name was given keeps it. `speakerOf`: slide -> speaker in the whole talk. */
+  function keepSpeakers(kept, speakerOf) {
+    let heard = '';
+    kept.forEach(scene => {
+      const who = scene.hasAttribute('data-backup') ? '' : speakerOf.get(scene);
+      if (who && who !== heard) scene.setAttribute('data-speaker', heard = who);
+    });
   }
 
   /** Narrows a copy of the file to the slides named in `names`, in that order (version: the file then presents one talk
@@ -445,6 +493,7 @@
     };
     const end = Array.from(stageElement.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
     const byName = new Map(all.map(scene => [scene.getAttribute('data-name'), scene]));
+    const speakerOf = new Map(speakers.namesOf(all).map((who, at) => [all[at], who]));   // (who speaks each slide in the whole talk, before slides leave)
     // the line breaks between the slides go too: the kept ones come back each on its own lines, the end marker on its own line
     const nodes = Array.from(stageElement.childNodes), firstAt = all.length ? nodes.indexOf(bannerOf(all[0]) || all[0]) : -1;
     const spaces = firstAt < 0 ? [] : nodes.slice(firstAt, end ? nodes.indexOf(end) : undefined).filter(node => node.nodeType === Node.TEXT_NODE && !node.textContent.trim());
@@ -464,6 +513,7 @@
       stageElement.insertBefore(scene, end);
     });
     if (end) stageElement.insertBefore(copy.createTextNode('\n  '), end);
+    keepSpeakers(names.map(name => byName.get(name)).filter(Boolean), speakerOf);
     let cut = 0;
     stageElement.querySelectorAll('[data-goto], [data-until]').forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
       const target = node.getAttribute(attribute);

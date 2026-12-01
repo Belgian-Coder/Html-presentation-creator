@@ -1,0 +1,93 @@
+// The copy policy (COPY_POLICY, src/js/13-settings.js) and the asset walk (assetRefsOf, src/js/15-images.js) on a small document:
+// for every destination, no private sentinel survives where it must not, the author's own save keeps everything, and the files
+// that only a removed thing used leave with it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
+
+const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
+const { applyCopyPolicy, copyDestinations, assetRefsOf, pruneAssetsOf, keepSpeakers } = load(
+  ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
+  { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
+
+const FIXTURE = `
+<div id="deck" data-rehearsal-audio='[{"id":"r1","asset":"audio/rehearsal.webm"}]' data-speaker-roles='{"Anna":"ROLES-private"}'
+  data-routes='[{"name":"ROUTES-private"}]' data-talk-minutes="20" data-optional-chapters="TALK-private" data-rid-next="4" data-editor-guides="GUIDES-private">
+  <div id="stage">
+    <section class="scene" data-name="a" data-cues="CUES-private" data-rid="RID-private" data-editor-note="NOTE-private" data-review-ids="REVIEWIDS-private" data-editor-home="HOME-private" data-narration="audio/narration.webm">
+      <h1 data-sample="SAMPLE-private">Title</h1>
+      <img data-asset="img/slide.png">
+      <p data-from-table="MARK-private">12</p>
+      <aside class="speaker-notes"><p data-note-step="1">NOTES-private</p></aside>
+    </section>
+  </div>
+  <template id="slideTemplates"><section data-name="template-title"><img data-asset="img/layout.png"></section></template>
+  <script id="deckTables">{"t":"TABLE-private"}</script>
+  <script id="deckBlocks">{"blocks":[{"html":"<img data-asset=\\"img/block.png\\">BLOCK-private"}]}</script>
+  <script id="deckAnimations">{"fade":"ANIMATION-private"}</script>
+  <script id="deckUiTexts">{"editor.save":"EDITORTEXT-private","cmd.x":"x","fx.set.a":"a","fx.hint.b":"b","chart.kindBar":"Bars","nav.next":"Next"}</script>
+</div>`;
+
+const ALL = ['REHEARSAL', 'ROLES-private', 'CUES-private', 'ROUTES-private', 'TALK-private', 'GUIDES-private', 'RID-private', 'NOTE-private', 'REVIEWIDS-private', 'HOME-private',
+  'SAMPLE-private', 'MARK-private', 'NOTES-private', 'TABLE-private', 'BLOCK-private', 'ANIMATION-private', 'EDITORTEXT-private', 'slideTemplates'];
+const SENTINEL = { REHEARSAL: 'audio/rehearsal.webm' };   // (a sentinel that is not its own text)
+const VIEW = ['view', 'showPack', 'review', 'narrated'];   // (no editor)
+// where each sentinel must NOT be (everywhere else it stays: the author's own save keeps everything)
+const GONE = {
+  REHEARSAL: [...VIEW, 'noPresenter', 'slidesOnly', 'preview', 'new'],
+  'ROLES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'], 'CUES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'],
+  'ROUTES-private': ['new'], 'TALK-private': ['new'], 'ANIMATION-private': ['new'],
+  'GUIDES-private': VIEW, 'NOTE-private': VIEW, 'REVIEWIDS-private': VIEW, 'HOME-private': VIEW, 'EDITORTEXT-private': VIEW, slideTemplates: VIEW,
+  'RID-private': ['view', 'showPack', 'narrated'],   // (only a copy for review carries the ids)
+  'SAMPLE-private': [...VIEW, 'slidesOnly', 'preview'], 'MARK-private': [...VIEW, 'new'], 'TABLE-private': [...VIEW, 'new'], 'BLOCK-private': [...VIEW, 'new'],
+  'NOTES-private': ['slidesOnly', 'review', 'narrated'],
+};
+const DESTINATIONS = {
+  save: {}, newFile: { newFile: true }, oneLanguage: { newFile: true, language: 'de' }, view: { withoutEditor: true }, showPack: { withoutEditor: true, showPack: true },
+  noPresenter: { withoutPresenter: true }, slidesOnly: { withoutNotes: true }, review: { review: true }, narrated: { narrated: true },
+  preview: { previewCopy: true }, new: { newDeck: true },
+};
+const copyFor = options => {
+  const doc = parseDocument(FIXTURE);
+  applyCopyPolicy(doc, copyDestinations(options));
+  return doc;
+};
+
+for (const [name, options] of Object.entries(DESTINATIONS)) {
+  test('copy policy: ' + name, () => {
+    const html = copyFor(options).outerHTML;
+    for (const sentinel of ALL) {
+      const must = (GONE[sentinel] || []).includes(name);
+      assert.equal(html.includes(SENTINEL[sentinel] || sentinel), !must, sentinel + (must ? ' must be gone from ' : ' must stay in ') + name);
+    }
+    assert.ok(html.includes('chart.kindBar'), 'shared interface texts stay in every copy');
+    assert.ok(html.includes('nav.next'));
+  });
+}
+
+const FILES = () => ({ 'audio/rehearsal.webm': 'r', 'audio/narration.webm': 'n', 'img/slide.png': 's', 'img/layout.png': 'l', 'img/block.png': 'b', 'img/unused.png': 'u' });
+const kept = options => plain(Object.keys(pruneAssetsOf(copyFor(options), FILES())).sort());
+
+test('asset walk: every kind of reference, and nothing else', () => {
+  const names = plain(assetRefsOf(parseDocument(FIXTURE)).map(ref => ref.name + ':' + ref.where).sort());
+  assert.deepEqual(names, ['audio/narration.webm:slide', 'audio/rehearsal.webm:recording', 'img/block.png:block', 'img/layout.png:template', 'img/slide.png:slide']);
+});
+
+test('pruning follows the policy: a file only a removed thing used leaves with it', () => {
+  assert.deepEqual(kept({}), ['audio/narration.webm', 'audio/rehearsal.webm', 'img/block.png', 'img/layout.png', 'img/slide.png']);
+  assert.deepEqual(kept({ withoutEditor: true }), ['audio/narration.webm', 'img/slide.png']);   // (the recording, the block master and the layout picture go)
+  assert.deepEqual(kept({ newDeck: true }), ['audio/narration.webm', 'img/layout.png', 'img/slide.png']);   // (New presentation: no recording, no block master)
+  assert.deepEqual(kept({ previewCopy: true }), ['audio/narration.webm', 'img/block.png', 'img/layout.png', 'img/slide.png']);
+});
+
+test('a talk version that starts after the speaker was named keeps the speaker', () => {
+  const scenes = ['one', 'two', 'three', 'backup'].map((name, at) => parseDocument('<section data-name="' + name + '"' + (at === 0 ? ' data-speaker="Anna"' : '') + (name === 'backup' ? ' data-backup' : '') + '></section>').children[0]);
+  const whole = plain(base.namesOf.call({ clean: text => text }, scenes));
+  assert.deepEqual(whole, ['Anna', 'Anna', 'Anna', 'Anna']);
+  const speakerOf = new Map(scenes.map((scene, at) => [scene, whole[at]]));
+  keepSpeakers([scenes[1], scenes[2], scenes[3]], speakerOf);   // the version: slides two and three, then the backup
+  assert.equal(scenes[1].getAttribute('data-speaker'), 'Anna');
+  assert.equal(scenes[2].getAttribute('data-speaker'), null);   // (the name is written once, where it first speaks)
+  assert.equal(scenes[3].getAttribute('data-speaker'), null);   // (a backup slide has no speaker)
+});
