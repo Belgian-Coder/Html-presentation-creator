@@ -69,7 +69,14 @@
 .quickbar-gap { width: 1px; margin: 4px 3px; background: var(--color-line); }
 .editor-quickbar { transition: opacity .12s; }
 .editor-quickbar.is-faded { pointer-events: none; }
-.editor-quick-menu { width: 440px; max-width: calc(100vw - 16px); }
+.editor-quick-menu { width: 470px; max-width: calc(100vw - 16px); }
+.editor-quick-menu .anim-quick-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* (tidy columns, not a wall of chips) */
+.editor-quick-menu .anim-quick-group > span:first-child { grid-column: 1 / -1; width: auto; margin-top: 4px; }
+.editor-quick-menu .anim-quick button { border-radius: 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-quick-menu .anim-quick-group > em { grid-column: 1 / -1; }
+.editor-quick-menu .anim-quick button:disabled { opacity: .4; }
+.anim-choose { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.anim-choose > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* number labels you can drag */
 .editor-field:has(> input[type="number"]:not([disabled])) > span { cursor: ew-resize; user-select: none; }
 body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-select: none !important; }

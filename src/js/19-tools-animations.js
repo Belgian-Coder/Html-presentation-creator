@@ -327,7 +327,7 @@
       // (folded unless this slide has a pace of its own; the Animations tab has no folding headings)
       html += '<details class="anim-pace"' + (this.slidePace() || this.paceOpen ? ' open' : '') + '><summary data-ui="editor.paceHeading"></summary>' + this.timingPresetsHtml(slide) + '</details>';
       // (then the quick animations for the selected element: the slide's steps come first, as a beginner looks for them)
-      html += '<h4 data-ui="editor.quickHeading"></h4>' + editorMotion.quickHtml();
+      html += '<h4 data-ui="editor.quickHeading"></h4>' + editorMotion.summaryHtml();
       return html;
     },
 

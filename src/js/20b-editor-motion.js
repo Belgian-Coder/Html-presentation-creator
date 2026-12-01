@@ -186,12 +186,21 @@
       editor.element.querySelector('.editor-canvas').addEventListener('pointerdown', event => { if (this.drawing) this.startPathDraw(event); }, true);
     },
 
-    /** The quick animations for the selected element (top of the Animations tab). */
+    /** The Animations tab's line for the selected element: its animation and one button that opens the list. */
+    summaryHtml() {
+      const element = editorCanvas.selected;
+      if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) return '<p class="editor-note">' + escapeHtml(ui('editor.quickPick')) + '</p>';
+      const current = element.getAttribute('data-animation') || '';
+      return '<div class="anim-choose"><span>' + escapeHtml(current ? animationLabel(current) : ui('editor.quickNoneYet')) + '</span>' +
+        '<button data-action="bar-animate"' + (editorLayers.isLocked(element) ? ' disabled' : '') + '>' + escapeHtml(ui('editor.chooseAnimation')) + '</button></div>';
+    },
+    /** The list of animations for the selected element (the Animate list; the pointer over one plays it). */
     quickHtml() {
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) return '<p class="editor-note">' + escapeHtml(ui('editor.quickPick')) + '</p>';
       const current = element.getAttribute('data-animation') || '';
       const locked = editorLayers.isLocked(element) ? ' disabled' : '';
+      const oneOnly = locked || (editorTools.group.length > 1 ? ' disabled' : '');   // (a path is for one element)
       const labels = new Map(QUICK_ANIMATIONS.flatMap(([, presets]) => presets));
       const recent = this.recentQuick().filter(name => labels.has(name));
       // When it plays, right where the animation is chosen (a first-time user looked for "on a click" here, not in the panel)
@@ -199,14 +208,14 @@
       const when = '<div class="anim-quick-group anim-quick-when"><span>' + escapeHtml(ui('editor.quickWhen')) + '</span>' +
         [['slide', 'editor.animWithSlide', !onClick], ['click', 'editor.animOnClick', onClick]].map(([value, label, on]) => '<button data-action="motion-quick-when" data-when="' + value + '"' + locked + ' aria-pressed="' + on + '"' + (on ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>';
       return '<div class="anim-quick">' + when + (recent.length ? [['editor.quickRecent', recent.map(name => [name, labels.get(name)])]] : []).concat(QUICK_ANIMATIONS).map(([group, presets]) => '<div class="anim-quick-group"><span>' + escapeHtml(ui(group)) + '</span>' +
-        presets.map(([name, label]) => '<button data-action="motion-quick" data-preset="' + name + '"' + locked + (name === current ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>').join('') +
+        presets.map(([name, label]) => '<button data-action="motion-quick" data-preset="' + name + '" title="' + escapeHtml(ui(label)) + '"' + locked + (name === current ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>').join('') +
         this.mineHtml(locked) +
-        '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.quickPath')) + '</span><button data-action="motion-draw"' + locked + (this.drawing ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.drawPathTooltip')) + '">' + escapeHtml(ui('editor.drawPath')) + '</button>' +
+        '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.quickPath')) + '</span><button data-action="motion-draw"' + oneOnly + (this.drawing ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.drawPathTooltip')) + '">' + escapeHtml(ui('editor.drawPath')) + '</button>' +
           '<button data-action="motion-orient" aria-pressed="' + this.orientPath + '"' + (this.orientPath ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.orientPathTooltip')) + '">' + escapeHtml(ui('editor.orientPath')) + '</button>' +
           '<button data-action="motion-timed" aria-pressed="' + this.timedPath + '"' + (this.timedPath ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.timedPathTooltip')) + '">' + escapeHtml(ui('editor.timedPath')) + '</button></div>' +
-        '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.quickShape')) + '</span>' + PATH_SHAPES.map(shape => '<button data-action="motion-shape" data-shape="' + shape + '"' + locked + ' title="' + escapeHtml(ui('editor.shape_' + shape + 'Tooltip')) + '">' + escapeHtml(ui('editor.shape_' + shape)) + '</button>').join('') +
+        '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.quickShape')) + '</span>' + PATH_SHAPES.map(shape => '<button data-action="motion-shape" data-shape="' + shape + '"' + oneOnly + ' title="' + escapeHtml(ui('editor.shape_' + shape + 'Tooltip')) + '">' + escapeHtml(ui('editor.shape_' + shape)) + '</button>').join('') +
           (current ? '<button data-action="motion-reverse"' + locked + ' title="' + escapeHtml(ui('editor.reverseTooltip')) + '">' + escapeHtml(ui('editor.reverse')) + '</button>' : '') +
-          (this.hasPath(element) ? '<button data-action="motion-smooth"' + locked + ' title="' + escapeHtml(ui('editor.pathSmoothTooltip')) + '">' + escapeHtml(ui('editor.pathSmooth')) + '</button>' : '') + '</div>' +
+          (this.hasPath(element) ? '<button data-action="motion-smooth"' + oneOnly + ' title="' + escapeHtml(ui('editor.pathSmoothTooltip')) + '">' + escapeHtml(ui('editor.pathSmooth')) + '</button>' : '') + '</div>' +
         (current ? '<button class="anim-quick-none" data-action="motion-quick" data-preset=""' + locked + '>' + escapeHtml(ui('editor.quickNone')) + '</button>' : '') + '</div>';
     },
     /* ======== MY ANIMATIONS ======== */
