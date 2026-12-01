@@ -2499,6 +2499,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title::before { animation: none; }
   html:not(.force-motion) .fx-fireworks .fx-fireworks-canvas { display: none; }
 }
+/* ---- fx-first: the start state in a still copy (Save slides as pictures › At the start): what the live effect shows before its first click ---- */
+.fx-odometer.fx-first .fx-odometer-number { display: none; }
+.fx-odometer.fx-first .fx-od-roll { display: flex; }
+.fx-waffle.fx-first .fx-waffle-big { display: none; }
+.fx-waffle.fx-first .fx-waffle-count { display: block; }
+.fx-waffle.fx-first .fx-waffle-dot.is-fill { background: var(--color-line); }
+.fx-gauge.fx-first .fx-gauge-value { display: none; }
+.fx-gauge.fx-first .fx-gauge-readout { display: block; }
+.fx-donut.fx-first .fx-donut-seg { stroke-dasharray: 0 100; }
+.fx-scratch.fx-first .scratch-text { visibility: hidden; }   /* (the foil is a canvas, which a picture leaves out: a CSS foil of the same colours covers the answer) */
+.fx-scratch.fx-first::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, #b4bac4, #eef0f3 17%, #9fa6b1 33%, #e6e9ed 50%, #a8afba 67%, #f3f4f6 83%, #9aa1ac); }
 /* ==== EFFECTS CSS END ==== */
 
 /* ===========================================================================
@@ -14106,7 +14117,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        step(element, step, scene, info)  a click of the slide (also right after enter: step 0, or its last after Back)
        leave(element, scene)             the slide goes: stop timers, back to the start
        still(element)                    a still copy (preview, Slides drawer, print, editor thumbnails): the end state
-       first(element)                    optional: the same copy at its start, before the first click (Save slides as pictures › At the start)
+       first(element)                    optional: the same copy at its start, before the first click (Save slides as pictures › At the start).
+                                         Without it, an effect that has step shows what the live slide shows after enter and click 0
        message(element, data)            data the same element sent with effectSend(element, data) in the other window
                                          (a drag, a scratch: what only one window saw)
        canvasDrawing: true               the editor's canvas shows the drawing its build makes (as in the thumbnails), never
@@ -14171,7 +14183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** A still copy (preview, print, editor canvas and thumbnails): each effect built if it is not yet, in its end state.
-      first: the state before the first click instead (an effect that has a first(element) shows it there; the others keep their still state). */
+      first: the state before the first click instead (an effect that has a first(element) shows it there, one with step() the live start, the others their still state). */
   function stillEffects(copy, first) {
     effectsIn(copy).forEach(([effect, element]) => {
       element.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // (a copy of a live slide: built again)
@@ -14180,6 +14192,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.removeAttribute('data-fx-adjustable');
       element.querySelectorAll('.fx-adjust').forEach(bar => bar.remove());
       if (first && effect.first) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
+      else if (first && effect.step) {   // (no first() of its own: the live start, enter and then click 0, without motion; leave() then stops what it started)
+        element.classList.add('fx-live');
+        runSafely('effect ' + effect.name + ' (start)', () => { if (effect.enter) effect.enter(element, copy, effectInfo(false)); effect.step(element, 0, copy, effectInfo(false)); });
+        if (effect.leave) runSafely('effect ' + effect.name + ' (start, leave)', () => effect.leave(element, copy));
+      }
       else if (effect.still) runSafely('effect ' + effect.name + ' (still)', () => effect.still(element));
     });
   }
@@ -14477,6 +14494,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     leave(el) { this.stop(el); },
     still(el) { this.stop(el); },
+    /** A still copy before the first click: every digit at 0. */
+    first(el) { this.stop(el); el.classList.add('fx-first'); },
   });
 
   /* ---- fx-donut: a ring chart whose segments sweep in one after another, the total counting up in the middle ---- */
@@ -14660,6 +14679,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const fx = this.state(el);
       this.stop(el);
       if (fx.totalNode) fx.totalNode.textContent = this.format(el, fx.total);
+    },
+    /** A still copy before the ring sweeps in: empty ring, total 0. */
+    first(el) {
+      if (!el.querySelector(':scope > .fx-donut-ring')) this.build(el);
+      this.rest(el);
+      el.classList.add('fx-first');
     },
   });
 
@@ -14972,6 +14997,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stop(el);
       el.querySelectorAll(':scope > .fx-waffle-count').forEach(part => part.remove());   // the written number shows
     },
+    /** A still copy before the first click: an empty grid and the counting number at 0 (as the live slide starts). */
+    first(el) {
+      if (!el.querySelector(':scope > .fx-waffle-grid')) this.build(el);
+      this.rest(el);
+      el.classList.add('fx-first');
+    },
   });
 
   /* ---- fx-gauge: a half-circle gauge; the needle swings, overshoots and settles while the colour zones fill ---- */
@@ -15134,6 +15165,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stop(el);
       this.draw(el, fx.value, fx.value);
       el.querySelectorAll(':scope > .fx-gauge-readout').forEach(part => part.remove());   // the written number shows
+    },
+    /** A still copy before the first click: the needle at 0, an empty arc and the readout at 0 (as the live slide starts). */
+    first(el) {
+      if (!el.querySelector(':scope > .fx-gauge-dial')) this.build(el);
+      this.rest(el);
+      el.classList.add('fx-first');
     },
   });
 
@@ -17053,6 +17090,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (data.type === 'open') this.open(el, false);
       fx.remote = false;
     },
+    /** A still copy before the first click: the answer under the foil, with its hint (fx-live shows the hint). */
+    first(el) { el.classList.add('fx-live', 'fx-first'); },
     /** Paints the silver foil again and forgets what was scratched. */
     reset(el) {
       const fx = el._fx;
@@ -29009,7 +29048,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const slidePictures = {
     SIZES: [[1920, 1080], [3840, 2160]],
     cssCache: null,   // the page's CSS as the picture needs it, made once per run
-    stopped: false,   // the window was closed: no more slides
+    job: null,        // the run in progress ({ stopped }): each run has its own, so a window closed and opened again never resumes an old one
 
     /** The window: which slides, the size, finished or at the start, one zip or separate files. */
     open() {
@@ -29034,18 +29073,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       pack.replaceChildren(new Option(ui('pictures.packZip'), 'zip'), new Option(ui('pictures.packFiles'), 'files'));
       go.textContent = ui('pictures.save');
       const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; } });
-      this.stopped = false;
+      if (this.job) this.job.stopped = true;   // (an older window's run ends here, whatever it is doing)
+      const jobs = [];   // the runs started from this window
       const dialogElement = dialog;
-      new MutationObserver((records, observer) => { if (dialogElement.hidden) { this.stopped = true; observer.disconnect(); } }).observe(dialogElement, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)
-      go.addEventListener('click', () => {
+      new MutationObserver((records, observer) => { if (dialogElement.hidden) { jobs.forEach(job => { job.stopped = true; }); observer.disconnect(); } }).observe(dialogElement, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)
+      go.addEventListener('click', async () => {
         const picked = scope.picked();
         if (!picked.scenes.length) return;
         const [width, height] = size.value.split('x').map(Number);
         go.disabled = true;
+        const job = this.job = { stopped: false };
+        jobs.push(job);
+        const options = { scenes: picked.scenes, route: picked.route, width, height, first: state.value === 'first', zip: pack.value === 'zip' && picked.scenes.length > 1, job };
+        if (options.zip) {
+          options.sink = await this.openZipFile(this.baseName(options));   // (a zip goes straight to its file when the browser lets it; else it is built in memory)
+          if (options.sink === false) { go.disabled = false; return; }   // (the save window was cancelled)
+        }
+        if (job.stopped) { if (options.sink) options.sink.abort().catch(() => {}); return; }
         progress.hidden = false;
-        this.save({ scenes: picked.scenes, route: picked.route, width, height, first: state.value === 'first', zip: pack.value === 'zip' && picked.scenes.length > 1 },
-          (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(count => {
-          if (this.stopped) { showToast(ui(count === 0 ? 'pictures.stopped0' : count === 1 ? 'pictures.stopped1' : 'pictures.stopped', { count })); return; }   // (Stop: how many separate files were already saved)
+        this.save(options, (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(count => {
+          if (job.stopped) { showToast(ui(count === 0 ? 'pictures.stopped0' : count === 1 ? 'pictures.stopped1' : 'pictures.stopped', { count })); return; }   // (Stop: how many separate files were already saved)
           editor.closeDialog();
           showToast(ui(count === 1 ? 'pictures.saved1' : 'pictures.saved', { count }));
         }).catch(error => {
@@ -29060,28 +29107,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         Closing the window stops it after the slide being drawn: nothing more is saved, and a half-made zip is dropped. */
     async save(options, onProgress) {
       this.cssCache = null;
-      const base = currentFileName().replace(/\.html?$/i, '') + (options.route ? '-' + exportScope.slugOf(options.route.name) : '');
+      const job = options.job || { stopped: false };   // (this run's own cancellation: closing the window sets it, a later window never clears it)
+      const base = this.baseName(options);
       const digits = String(options.scenes.length).length > 2 ? 3 : 2, single = options.scenes.length === 1;
       const zip = options.zip ? this.zipStart() : null;
+      if (zip && options.sink) zip.sink = options.sink;
       let count = 0;
       try {
         for (let at = 0; at < options.scenes.length; at++) {
-          if (this.stopped) return zip ? 0 : count;
+          if (job.stopped) return zip ? 0 : count;
           onProgress(at, options.scenes.length);
           await new Promise(done => setTimeout(done, 20));   // (the window shows the count; the page stays responsive between slides)
           const scene = options.scenes[at], slug = exportScope.slugOf(scene.getAttribute('data-name')) || 'slide';
           const blob = await this.draw(scene, options);
-          if (this.stopped) return zip ? 0 : count;   // (closed while this slide was drawn: this one is not saved either)
+          if (job.stopped) return zip ? 0 : count;   // (closed while this slide was drawn: this one is not saved either)
           const numbered = String(at + 1).padStart(digits, '0') + '-' + slug + '.png';
-          if (zip) { if (!(await this.zipAdd(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => this.stopped))) return 0; }
+          if (zip) { if (!(await this.zipAdd(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => job.stopped))) return 0; }
           else downloadFile(single ? base + '-' + slug + '.png' : base + '-' + numbered, blob, 'image/png');   // (a picture leaves memory as soon as it is handed over)
           count++;
         }
-      } finally { this.cssCache = null; }
-      if (this.stopped) return zip ? 0 : count;
-      onProgress(count, options.scenes.length);
-      if (zip) downloadFile(base + '-slides.zip', this.zipFinish(zip), 'application/zip');
-      return count;
+        if (job.stopped) return zip ? 0 : count;
+        onProgress(count, options.scenes.length);
+        if (zip && zip.sink) await this.zipFinishInto(zip);
+        else if (zip) downloadFile(base + '-slides.zip', this.zipFinish(zip), 'application/zip');
+        return count;
+      } finally {
+        if (this.job === job || !this.job) this.cssCache = null;
+        if (zip && zip.sink && !zip.closed) await zip.sink.abort().catch(() => {});   // (stopped or failed: the half-written file is dropped)
+      }
+    },
+    /** The file name without its ending: the presentation's, with the talk version's name. */
+    baseName(options) { return currentFileName().replace(/\.html?$/i, '') + (options.route ? '-' + exportScope.slugOf(options.route.name) : ''); },
+    /** A zip goes straight to a file on disk (showSaveFilePicker, then a writable stream: no big blob in memory). Returns the stream,
+        null when the browser has no such window (the zip is built in memory), false when the save window was cancelled. */
+    async openZipFile(base) {
+      if (window.top !== window || typeof window.showSaveFilePicker !== 'function') return null;
+      try {
+        const handle = await window.showSaveFilePicker({ suggestedName: base + '-slides.zip', types: [{ description: ui('pictures.zipType'), accept: { 'application/zip': ['.zip'] } }] });
+        return await handle.createWritable();
+      } catch (error) { return error && error.name === 'AbortError' ? false : null; }
     },
 
     /** One slide as a PNG blob of options.width x options.height. */
@@ -29243,21 +29307,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const entry = new DataView(new ArrayBuffer(46));
       [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, zip.time], [14, 2, zip.date], [16, 4, crc], [20, 4, size], [24, 4, size], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, zip.offset]]
         .forEach(([at, bytes, value]) => (bytes === 4 ? entry.setUint32(at, value, true) : entry.setUint16(at, value, true)));
-      zip.pieces.push(new Uint8Array(head.buffer), name, blob);
+      await this.zipWrite(zip, [new Uint8Array(head.buffer), name, blob]);
       zip.directory.push(new Uint8Array(entry.buffer), name);
       zip.offset += 30 + name.length + size;
       zip.count++;
       if (zip.offset > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));   // (stops at once, not after every slide is drawn)
       return true;
     },
-    /** The zip file (a blob of the pieces: nothing is copied) from the pictures added. */
-    zipFinish(zip) {
+    /** The pieces of a picture's entry go to the file stream when there is one (nothing stays in memory), else they are kept. */
+    async zipWrite(zip, pieces) {
+      if (!zip.sink) { zip.pieces.push(...pieces); return; }
+      for (const piece of pieces) await zip.sink.write(piece);
+    },
+    /** The end of the zip: the directory of the entries and the closing record. */
+    zipTail(zip) {
       const directorySize = zip.directory.reduce((sum, piece) => sum + piece.length, 0);
       const end = new DataView(new ArrayBuffer(22));
       [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, zip.count], [10, 2, zip.count], [12, 4, directorySize], [16, 4, zip.offset], [20, 2, 0]]
         .forEach(([at, bytes, value]) => (bytes === 4 ? end.setUint32(at, value, true) : end.setUint16(at, value, true)));
       if (zip.offset + directorySize > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));
-      return new Blob(zip.pieces.concat(zip.directory, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
+      return zip.directory.concat([new Uint8Array(end.buffer)]);
+    },
+    /** The zip file (a blob of the pieces: nothing is copied) from the pictures added. */
+    zipFinish(zip) { return new Blob(zip.pieces.concat(this.zipTail(zip)), { type: 'application/zip' }); },
+    /** The zip written to its file stream is finished and closed. */
+    async zipFinishInto(zip) {
+      for (const piece of this.zipTail(zip)) await zip.sink.write(piece);
+      await zip.sink.close();
+      zip.closed = true;
     },
   };
 
