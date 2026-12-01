@@ -5310,6 +5310,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .film-item.is-skipped .editor-thumb { opacity: .4; }
 /* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
 .editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
+.editor-stage .fx-waterfall-sum[data-editor-drawing] { display: none; }   /* (a total that differs: the canvas shows the written number, never the computed sum over it; the Element tab says it) */
 /* the ⋯ menu's head: the file being edited, and where its changes are */
 .editor .editor-more-file { display: grid; gap: 2px; padding: 8px 12px 10px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; }
 .editor .editor-more-file b { font-family: var(--font-mono); font-size: .9rem; overflow-wrap: anywhere; }
@@ -8000,6 +8001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      can change them too; "Save a copy" then rewrites this block. -->
 <script type="application/json" id="deckUiTexts">
 {
+  "ui.language": "en",
   "controls.label": "Presentation controls",
   "controls.previous": "Previous",
   "controls.next": "Next",
@@ -9482,6 +9484,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "versions.otherCopiesNote": "These were kept from another copy of this file (same presentation, saved on its own from where the copies parted). They are not part of this file's history.",
   "versions.otherCopyUnknown": "an unknown file",
   "versions.otherCopyOrigin": "From the copy {file}, saved {time}",
+  "editor.saveLockGaveUp": "The file did not answer for a minute: the save you cancelled may still land. Saving is possible again; check the file.",
   "editor.saveStillWriting": "the save you cancelled is still being written; try again in a moment",
   "route.heading": "Talk version",
   "route.note": "Present a shorter or another version of the talk (made in the editor: All slides › Talk versions). Next and Back, the counter, the times, the presenter view and the print follow it; the other slides stay in the slide lists.",
@@ -11767,6 +11770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change (longer for a big file: 4 times what the last draft took, at most draftMaxMs)
       draftMaxMs: 3000,
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
+      saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key
@@ -12113,10 +12117,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function editorIsOpen() { return hasEditor() && editor.isOpen(); }
 
   /** Shows a short message at the top of the window. */
-  /** The interface texts are English: a part made at run time says so (lang="en"), so a screen reader does not read it in the language
-      the slides are shown in (round 31B). Nothing when the page itself is English. */
+  /** The language the interface texts are written in: the text "ui.language" of the INTERFACE TEXTS (English unless the table is translated). */
+  function interfaceLanguage() {
+    const code = String(ui('ui.language') || '').trim();
+    return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code) ? code : 'en';
+  }
+  /** A part of the interface made at run time says which language its texts are in (lang), so a screen reader does not read it in the language
+      the slides are shown in (round 31B). Nothing when the page itself is in that language. */
   function markInterface(element) {
-    if (element && !element.hasAttribute('lang') && !/^en(-|$)/i.test(document.documentElement.getAttribute('lang') || '')) element.setAttribute('lang', 'en');
+    if (!element || element.hasAttribute('lang')) return element;
+    const code = interfaceLanguage(), page = document.documentElement.getAttribute('lang') || '';
+    if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
   function showToast(message) {
@@ -12354,7 +12365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // mixed languages (round 26B): the slides stay in the original language, each translated part says its own (showIn),
       // and the interface is English: a screen reader speaks every part with the right voice
       stage.setAttribute('lang', this.originalCode);
-      document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', 'en'));
+      document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', interfaceLanguage()));
     },
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */
@@ -19004,10 +19015,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     let running = 0;
     return items.map((item, index) => {
       const text = chartText(item.querySelector('span'));
-      const value = parseWrittenNumber(text).value;
+      const parsed = parseWrittenNumber(text), value = parsed.value;
       let kind, from, to;
       if (index === 0) { kind = 'start'; from = 0; to = value; running = value; }
-      else if (index === items.length - 1 && (item.hasAttribute('data-total') || !/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]/.test(text))) { kind = 'total'; from = 0; to = running; return { item, kind, from, to, step: revealStepOf(item), written: value, differs: Math.abs(value - running) > 0.005 }; }   // (marked data-total by the Bars field, so a negative total stays one; else the last line without a sign)
+      else if (index === items.length - 1 && (item.hasAttribute('data-total') || !/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]/.test(text))) { kind = 'total'; from = 0; to = running; return { item, kind, from, to, step: revealStepOf(item), written: value, differs: Math.abs(value - running) > 0.005 && Math.abs(value - Number(running.toFixed(Math.min(parsed.decimals, 8)))) > 1e-9 }; }   // (marked data-total by the Bars field, so a negative total stays one; else the last line without a sign)
       else { kind = value < 0 ? 'down' : 'up'; from = running; running += value; to = running; }
       return { item, kind, from, to, step: revealStepOf(item) };
     });
@@ -19100,7 +19111,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       "12; ; 18"), or keyed by the period ("Jan: 12; Mar: 18" leaves February blank). Words with no number in them (a unit) are left out. */
   function multiplesCells(text, labels) {
     const raw = String(text || '').trim(), tokens = [], values = [];
-    const parts = raw ? (raw.includes(';') ? raw.split(/\s*;\s*/) : raw.split(/\s*,\s+|\s+/)) : [];
+    const dotted = !raw.includes(';') && /\d\s+[\u00b7\u2022]\s+[\d\u00b7\u2022]/.test(raw);   // ("30 · 28 · 31": the dots between the numbers separate them)
+    const parts = raw ? (raw.includes(';') ? raw.split(/\s*;\s*/) : dotted ? raw.split(/\s*[\u00b7\u2022]\s*/) : raw.split(/\s*,\s+|\s+/)) : [];
+    if (raw.includes(';') || dotted) while (parts.length && !parts[parts.length - 1]) parts.pop();   // (a closing semicolon is no gap: "12; 15;" is two periods)
     const known = (labels || []).map(label => label.toLowerCase());
     let at = 0;
     parts.forEach(part => {
@@ -19272,7 +19285,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (rest > 0.0001) {
           const total = link.a.in.reduce((sum, incoming) => sum + incoming.value, 0);
           const came = link.a.in.reduce((sum, incoming) => sum + (amounts.get(incoming) || 0), 0);
-          part = total > 0 ? rest * came / total : 0;
+          const open = total - walkedByAll;   // (what came in and is not walked by a path: this source's own part of it is shared in proportion)
+          part = open > 0 ? rest * Math.max(0, came - walked) / open : 0;
           if (part > 0.0001 && feeding(link.a) > 1) guessed.add(link);   // (more than one source feeds this stage: a guess)
         }
         amounts.set(link, Math.min(link.value, walked + part));
@@ -19633,10 +19647,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A line cut at each | into trimmed parts. */
   function fxParts(line) { return String(line).split('|').map(part => part.trim()); }
-  /** "label: value" as [label, value], cut at the last colon (no colon: no value). */
-  function fxPair(line) {
-    const cut = String(line).lastIndexOf(':');
+  /** "label: value" as [label, value], cut at the last colon (no colon: no value); `firstColon`: cut at the first one (a value may hold colons). */
+  function fxPair(line, firstColon) {
+    const cut = firstColon ? String(line).indexOf(':') : String(line).lastIndexOf(':');
     return cut < 0 ? [String(line).trim(), ''] : [line.slice(0, cut).trim(), line.slice(cut + 1).trim()];
+  }
+  /** One small-multiples panel line as [title, values]: "title | values" (a title may hold a colon), else cut at the first colon (the values may be keyed: "South: Jan: 10; Mar: 14"). */
+  function multiplesPair(line) {
+    const bar = String(line).indexOf('|');
+    return bar >= 0 ? [line.slice(0, bar).trim(), line.slice(bar + 1).trim()] : fxPair(line, true);
   }
   /** Makes the elements `items` as many as `lines` (extra ones go, new ones are copies of the last), then fill(item, line, index) each; gives the items. */
   function fxWriteItems(items, lines, fill) {
@@ -20160,10 +20179,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('multiples', [
     { key: 'panels', label: 'fx.set.panels', note: 'fx.set.panelsNote', type: 'list', min: 2, max: 6,
-      read: el => multiplesPanels(el).map(panel => panel.title + ': ' + chartText(panel.item.querySelector('span'))),
+      read: el => multiplesPanels(el).map(panel => panel.title + (/[:|]/.test(panel.title) ? ' | ' : ': ') + chartText(panel.item.querySelector('span'))),
       write(el, lines) {
         fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
-          const [title, values] = fxPair(line);
+          const [title, values] = multiplesPair(line);
           fxSetText(item.querySelector('b'), title);
           fxSetText(item.querySelector('span'), values);
         });
@@ -24788,6 +24807,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!payload.view) return false;   // the audience window: the usual way
       let item = this.find(event.source);
       if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
+      if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
+        if (message.type === 'presence') item.answeredAt = performance.now();
+        this.answerState(item);
+      }
       if (!item && (message.type === 'hello' || message.type === 'presence') && isOwnAudienceWindow(event.source)) {   // (a window this page opened before it was reloaded)
         item = { win: event.source, view: payload.view, code: payload.code || '', layout: payload.view, openedAt: performance.now(), answeredAt: performance.now(), out: 0 };
         this.list.push(item);
@@ -24800,6 +24823,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.greet(item);
       }
       return true;   // (the answers to a ping and the presence of a known window need nothing)
+    },
+    /** Presenter window: the confidence monitor gets the state now (at most about once a second per window), from the message handler, not a timer. */
+    answerState(item) {
+      if (item.view !== 'confidence') return;
+      const now = performance.now();
+      if (now - (item.stateAt || 0) < 700) return;
+      item.stateAt = now;
+      postToWindow(item.win, 'confidence', this.payload());
     },
     /** Presenter window: asks every extra window "are you there?" (each answer carries the number back, and where the window is). */
     pingAll() {
@@ -25109,6 +25140,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     box: null,
     data: null,          // the presenter's last confidence message
     receivedAt: 0,       // when it came (performance.now())
+    askedAt: 0,          // when this window last asked the presenter for the state
+    closedAt: 0,         // when the presenter's window was found closed (the clocks stand still from then on)
     openedAt: 0,         // when this window started (the clock of a monitor opened by hand)
     shown: {},           // what is on screen: the parts only change when their words do
     interval: 0,
@@ -25133,8 +25166,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.appendChild(box);
       applyInterfaceTexts(box);
       window.addEventListener('resize', () => this.refresh());
-      this.interval = setInterval(() => this.refresh(), 250);
+      this.interval = setInterval(() => { this.askPresenter(); this.refresh(); }, 250);
       this.refresh();
+    },
+    /** Says "I am here" to the presenter when nothing came for 2 s: the presenter answers from its message handler with the state, also when its
+        window is hidden and its own timers are slowed down to one tick a minute. */
+    askPresenter() {
+      const now = performance.now();
+      if (now - Math.max(this.receivedAt, this.askedAt) < 2000 || !peerWindow()) return;
+      this.askedAt = now;
+      sendToPeer('presence');
     },
     /** The presenter's message: the timer, the speaker, the message to the speaker. */
     receive(payload) {
@@ -25160,12 +25201,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The time in milliseconds a number from the presenter has now (the presenter's seconds run on here, so the clock never jumps). */
     now(value, direction) {
-      const gone = this.data && !this.data.paused ? Math.min(performance.now() - this.receivedAt, this.STALE_MS) : 0;   // (the clock stops after STALE_MS without news: it never runs on from a packet that is long gone)
+      if (this.data && !peerWindow()) this.closedAt = this.closedAt || performance.now(); else this.closedAt = 0;
+      const gone = this.data && !this.data.paused ? (this.closedAt || performance.now()) - this.receivedAt : 0;   // (the clock goes on from the last state, as the presenter's does; it stops only when the presenter's window is gone)
       return value + direction * gone;
     },
-    STALE_MS: 3500,   // no message of the presenter for this long: "Connection lost" and the clocks stand still
-    /** True when the presenter has said nothing for a while (its window closed, froze, or lost this one). */
-    stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
+    STALE_MS: 90000,   // no message of the presenter for this long (it answers every ~2 s, even when hidden): "Connection lost"
+    /** True when the presenter's window is closed, or has said nothing for a long while. */
+    stale() { return !!this.data && (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS); },
     refresh() {
       const box = this.box, scene = currentScene();
       if (!box || !scene) return;
@@ -30319,7 +30361,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (this.cancelledWrites || (this.cancelledWrites = new Set())).add(mark);   // (it may still land: until the browser says it was dropped, that file text is ours)
           // the file stays locked until close() has finished or abort() is confirmed: the next save waits for that (runSave) and so does the cross-tab lock (withSaveLock)
           const aborted = writable ? this.abortWrite(writable, mark) : null;
-          const over = aborted ? Promise.race([settled, aborted.then(done => done || settled)]) : settled;
+          let giveUpTimer = 0;
+          const patience = new Promise(resolve => { giveUpTimer = setTimeout(() => resolve(false), CONFIG.editor.saveLockGiveUpMs); });   // (close() and abort() may both hang: the lock is not held for ever)
+          const settledInTime = (aborted ? Promise.race([settled, aborted.then(done => done || settled)]) : settled).then(() => true);
+          const over = Promise.race([settledInTime, patience]).then(inTime => {
+            clearTimeout(giveUpTimer);
+            if (!inTime) showToast(ui('editor.saveLockGaveUp'));
+          });
           this.lateWrite = over;
           over.then(() => { if (this.lateWrite === over) this.lateWrite = null; });
           reject(new Error(ui('editor.saveCancelled')));
