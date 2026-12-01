@@ -208,6 +208,9 @@ Components with their own script, e.g. `.fx-gauge`, `.fx-wheel`, `.fx-chat`. CSS
 - `adjust`: a number the presenter changes on the slide (− value +); not saved, sent to the other window as `fx-value`.
 - `canvasDrawing: true`: the editor's canvas shows the effect's finished drawing (never saved). `settled(el)`: false while
   it still plays; `window.__deckSettled()` (the whole shown slide) is what `render_check.mjs` waits for before its picture.
+- The click state of a slide (which click items show, Dim the rest, the effects) is set by one function, `applyCueState`, for the
+  live slide, previews, thumbnails, print, the picture export and the reading view. An effect's `first` / `step` / `still` must
+  show what its live state shows once settled; `scripts/cue_parity.mjs F --templates` compares them (0 differences expected).
 
 ## 8. Assets
 
