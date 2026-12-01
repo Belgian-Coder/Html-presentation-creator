@@ -27,6 +27,8 @@ Slides use a fixed 1600 x 900 stage that is scaled to the screen. Think in those
 - `scripts/cue_parity.mjs F [--templates] [--slide a,b]` (Node 22+, Chrome or Edge): plays every slide live and compares its click
   state at the start, a middle click and the end with the still copy (thumbnails, print) and the picture export; run it after
   changing an effect, a click item or a still-copy path (exit 1 on differences; exceptions are listed at the top of the script).
+- `scripts/browser.mjs`: the browser the three checks above share (throw-away profile, Windows password-check answer, watchdog, sweep
+  of old browsers). Do not start browsers for these checks another way.
 - `references/file-format.md` (anatomy of the file, what breaks it) and `references/features.md` (every editor feature as markup).
 
 Run `python <skill>/scripts/deck.py <command> F [args] [options]` (`F` = the presentation file, right after the command).
