@@ -4043,6 +4043,16 @@ audio.capedit-player { background: none; max-height: none; }
 .capedit-error { flex: 1 1 100%; margin: 0; font-size: .8rem; color: var(--color-rose); }
 .capedit-error[hidden] { display: none; }
 .capedit-status.is-bad { color: var(--color-rose); font-weight: 600; }
+/* Edit captions: the words over the clip at the play time (the check of what viewers will see), and the warnings of a row */
+.capedit-player-box { position: relative; }
+.capedit-overlay { position: absolute; left: 50%; bottom: 52px; z-index: 1; transform: translateX(-50%); width: max-content; max-width: 90%; box-sizing: border-box; padding: 4px 12px; border-radius: 8px; background: color-mix(in srgb, var(--color-background) 88%, transparent); color: var(--color-text); border: 1px solid var(--color-line); font-size: .95rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; }
+.capedit-overlay.is-shown { opacity: 1; }
+.capedit-overlay.is-top { bottom: auto; top: 8px; }
+.capedit-overlay.is-audio { position: static; transform: none; margin: 6px auto 0; }
+.capedit-overlay span { display: block; }
+.capedit-row.has-warn:not(.is-bad) { border-color: var(--color-accent); }
+.capedit-warn { flex: 1 1 100%; margin: 0; display: grid; gap: 2px; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
+.capedit-warn[hidden] { display: none; }
 .editor.is-touch .capedit button, .editor.is-touch .capedit input, .editor.is-touch .capedit textarea { min-height: 44px; }
 @media (max-width: 640px) { .capedit-time input { width: 6.8em; } .capedit-actions { flex: 1 1 100%; } .capedit-actions button { flex: 1 1 0; } .capedit-list { max-height: none; overflow: visible; } }
 /* ==== Languages of the slides (js 17 editorLanguages, round 25A): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
@@ -13389,6 +13399,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     shown: '',                // the words in the box now
     placedKey: '',            // what the box was last placed for (its place, words and the media's box)
     cache: new Map(),         // data: URL -> its cues (a file is read once)
+    extra: '',                // the words of the narration (Play narrated): they share this one box with the words of the clips
+    clipWords: '',            // the words of the clips in the box now
 
     /** At start-up: the choice of this browser. */
     start() { this.load(); },
@@ -13487,6 +13499,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The videos and sounds of a slide that have captions. */
     captioned(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)).filter(media => this.cuesOf(media).length) : []; },
+    /** The captioned videos and sounds that are on screen now: not the ones that wait for a later click. Words and place both come from these. */
+    eligible(scene) { return this.captioned(scene).filter(media => this.step >= playStepOf(media)); },
     /** True on a slide that has captions to show or hide. */
     available() { return !!this.scene && this.captioned(this.scene).length > 0; },
 
@@ -13519,8 +13533,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     tick() {
       if (!this.scene || !this.scene.isConnected) { this.update(); return; }
       const words = [];
-      this.captioned(this.scene).forEach(media => {
-        if (this.step < playStepOf(media)) return;   // (it waits for a later click: its words stay hidden, as its picture does; a started clip that is paused keeps its words)
+      this.eligible(this.scene).forEach(media => {   // (a clip that waits for a later click shows no words, as its picture does; a started clip that is paused keeps its words)
         const now = media.currentTime || 0;
         this.cuesOf(media).forEach(cue => { if (now >= cue.start && now < cue.end && !words.includes(cue.text)) words.push(cue.text); });
       });
@@ -13556,14 +13569,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The video or sound whose words are in the box: the first one with a cue now (else the first one with captions). */
     anchor() {
-      const list = this.captioned(this.scene);
+      const list = this.eligible(this.scene);
       return list.find(media => { const now = media.currentTime || 0; return this.cuesOf(media).some(cue => now >= cue.start && now < cue.end); }) || list[0] || null;
     },
     /** Puts the box where its media's caption place says (below the media, or the top or bottom of the slide). */
     place() {
       const box = this.box;
       if (!box || !this.scene || !stage.offsetWidth) return;
-      const media = this.anchor(), frame = media && (media.closest('.video-frame, .sound-badge') || media);
+      const media = this.clipWords ? this.anchor() : null, frame = media && (media.closest('.video-frame, .sound-badge') || media);   // (only the narration's words: no clip to keep clear)
       const outer = stage.getBoundingClientRect(), scale = outer.width / stage.offsetWidth || 1;
       let picture = null;
       if (frame && frame.getClientRects().length) {
@@ -13577,8 +13590,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const measure = width => { box.style.setProperty('--cap-w', Math.round(width) + 'px'); return { width: box.offsetWidth, height: box.offsetHeight }; };
       this.setSpot(box, this.spot(place, picture, { width: stage.offsetWidth, height: stage.offsetHeight }, measure));
     },
-    /** Puts the words (plain text, lines apart) in the box of the stage. */
-    display(text) {
+    /** The narration's words for the shared box ('' none). */
+    setExtra(text) {
+      if (text === this.extra) return;
+      this.extra = text;
+      this.display(this.clipWords);
+    },
+    /** Puts the words of the clips (plain text, lines apart), with the narration's, in the one box of the stage. */
+    display(clipText) {
+      this.clipWords = clipText;
+      const text = [this.extra, clipText].filter(Boolean).join('\n');
       if (!this.box && !text) return;
       if (!this.box) {
         this.box = document.createElement('div');
@@ -23946,6 +23967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
     GAP_MS: 400,          // the quiet moment between the end of a narration and the next slide
+    DUCK_LEVEL: .2,       // the volume (at most) of the slide's own videos and sounds while the voice speaks
     LAST_STEP_GAP: 0.5,   // the last click step shows at least this many seconds before the narration ends
     on: false,
     paused: false,
@@ -23967,6 +23989,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     statusBox: null,
     box: null,            // the caption box
     shown: '',
+    ducked: new Map(),    // the slide's own clips made quieter: clip -> its volume before
+    waiting: false,       // the voice waits for a clip of the slide that plays ("pause" policy)
 
     /** True when some slide has a narration. */
     hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
@@ -24002,6 +24026,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The sound and captions of the slide just left. */
     dropSlide() {
+      this.restoreClips();
+      this.waiting = false;
       if (this.audio) { this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); this.audio = null; }
       this.cues = [];
       this.display('');
@@ -24081,6 +24107,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.gapMs >= this.GAP_MS) this.advance();
         return;
       }
+      if (this.shareSound()) return;   // (a clip of the slide plays and the slide says the voice waits)
       if (!this.audio) this.silentMs += passed;
       const position = this.position();
       while (this.due < this.plan.steps.length && position >= this.plan.steps[this.due]) {
@@ -24088,8 +24115,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.due++;
       }
       this.showCaptions(position);
-      if (this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; }
+      if (this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
     },
+    /** The slide's own videos and sounds. */
+    clipsOf(scene) { return scene ? Array.from(scene.querySelectorAll(MEDIA_PLAYED)) : []; },
+    /** How the slide's own clips and the voice share the sound (data-narration-media): "duck" (the default: the clips go quiet while the
+        voice speaks), "pause" (the voice waits while a clip plays) or "both" (nothing is changed). */
+    policyOf(scene) { const value = scene && scene.getAttribute('data-narration-media'); return value === 'pause' || value === 'both' ? value : 'duck'; },
+    /** Applies the slide's policy now; true when the voice waits for a clip (nothing else advances meanwhile). */
+    shareSound() {
+      const policy = this.policyOf(this.scene), clips = this.clipsOf(this.scene);
+      const speaking = !!this.audio && !this.paused && !this.finished && !this.audioDone && !this.waiting;
+      if (policy === 'duck' && speaking) {
+        clips.forEach(media => {
+          if (!this.ducked.has(media)) this.ducked.set(media, media.volume);
+          const level = Math.min(this.ducked.get(media), this.DUCK_LEVEL);
+          if (media.volume !== level) media.volume = level;
+        });
+      } else this.restoreClips();
+      if (policy !== 'pause' || !this.audio) return false;
+      const clipPlaying = clips.some(media => !media.paused && !media.ended);
+      if (clipPlaying && !this.waiting) { this.waiting = true; this.audio.pause(); }
+      else if (!clipPlaying && this.waiting) { this.waiting = false; if (!this.paused && !this.audioDone) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); } }
+      return this.waiting;
+    },
+    /** The clips made quieter get their own volume back. */
+    restoreClips() { this.ducked.forEach((volume, media) => { media.volume = volume; }); this.ducked.clear(); },
     /** The next click of the slide, as if Next was pressed. */
     pressStep() {
       if (clicksLeft() <= 1) return;
@@ -24114,6 +24165,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.on) return;
       this.paused = !this.paused;
       this.lastTick = performance.now();
+      if (this.paused) this.restoreClips();
       if (this.audio) {
         if (this.paused) this.audio.pause();
         else { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }
@@ -24127,24 +24179,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.display(this.cues.filter(cue => position >= cue.start && position < cue.end).map(cue => cue.text).join('\n'));
     },
     display(text) {
-      if (!this.box && !text) return;
-      if (!this.box) {
-        this.box = document.createElement('div');
-        this.box.className = 'media-captions narrated-captions';
-        this.box.setAttribute('aria-live', 'polite');
-        stage.appendChild(this.box);
-      }
       if (text === this.shown) return;
       this.shown = text;
       sendToPeer('caption', { text, hold: true });   // (the audience window shows the same words)
-      const box = this.box;
-      box.replaceChildren(...text.split('\n').filter(Boolean).map(line => { const part = document.createElement('span'); part.textContent = line; return part; }));
-      box.toggleAttribute('data-long', text.length > 180);
-      box.classList.toggle('is-shown', !!text);
-      if (text) {
-        const measure = width => { box.style.setProperty('--cap-w', Math.round(width) + 'px'); return { width: box.offsetWidth, height: box.offsetHeight }; };
-        runSafely('narrated captions', () => mediaCaptions.setSpot(box, mediaCaptions.spot('bottom', null, { width: stage.offsetWidth, height: stage.offsetHeight }, measure)));
-      }
+      mediaCaptions.setExtra(text);   // (one caption region: the clips' words and the narration's share the box of the stage)
     },
     /** The pause note (empty text: gone). */
     showStatus(text) {
@@ -29946,8 +29984,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         player.src = source;
         player.addEventListener('timeupdate', () => this.tick());
         ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
+        player.addEventListener('loadedmetadata', () => this.checkAll());   // (now the length is known: a caption that starts after the end is flagged)
         ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
         holder.appendChild(player);
+        const overlay = document.createElement('div');   // the caption as viewers will see it over the clip, at the play time
+        overlay.className = 'capedit-overlay' + (media.matches('video') ? '' : ' is-audio') + (media.getAttribute('data-caption-place') === 'top' ? ' is-top' : '');
+        overlay.setAttribute('aria-hidden', 'true');
+        holder.appendChild(overlay);
       } else {
         holder.hidden = true;
         box.querySelector('[data-cap="add"]').disabled = true;
@@ -29956,6 +29999,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       cues.forEach(cue => list.appendChild(this.makeRow(cue)));
       this.renumber();
       this.showTime();
+      this.checkAll();
       box.addEventListener('click', event => this.onClick(event));
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('input', event => this.onInput(event));
@@ -29977,7 +30021,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="capedit-time"><span data-t="end"></span><input type="text" inputmode="text" autocomplete="off" spellcheck="false" data-field="end"></label>' +
         '<label class="capedit-words"><span data-t="words"></span><textarea rows="2" maxlength="' + mediaCaptions.MAX_CHARS + '" data-field="text"></textarea></label>' +
         '<div class="capedit-actions"><button type="button" data-cap="play"></button><button type="button" data-cap="delete"></button></div>' +
-        '<p class="capedit-error" role="alert" hidden></p>';
+        '<p class="capedit-error" role="alert" hidden></p><p class="capedit-warn" role="status" hidden></p>';
       row.querySelector('[data-t="start"]').textContent = ui('capEdit.start');
       row.querySelector('[data-t="end"]').textContent = ui('capEdit.end');
       row.querySelector('[data-t="words"]').textContent = ui('capEdit.words');
@@ -30000,7 +30044,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.querySelector('[data-cap="play"]').setAttribute('aria-label', ui('capEdit.rowPlay', { number }));
         row.querySelector('[data-cap="delete"]').setAttribute('aria-label', ui('capEdit.rowDelete', { number }));
       });
-      this.setStatus(ui('capEdit.count', { count: rows.length }), false);
+      this.setStatus(this.countText(), false);
+    },
+    /** The count line, with how many captions have a warning. */
+    countText() {
+      const warned = this.box ? this.box.querySelectorAll('.capedit-row.has-warn').length : 0;
+      return ui('capEdit.count', { count: this.rows().length }) + (warned ? ' ' + ui('capEdit.warnings', { count: warned }) : '');
     },
     setStatus(words, bad) {
       const line = this.box && this.box.querySelector('.capedit-status');
@@ -30012,6 +30061,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showTime() {
       const now = this.box && this.box.querySelector('.capedit-now');
       if (now) now.textContent = this.player ? ui('capEdit.now', { time: this.timeText(this.player.currentTime || 0) }) : '';
+      this.showCaption();
+    },
+    /** The words of the captions in the rows (as they are written now) that are on at the play time, over the clip. */
+    showCaption() {
+      const over = this.box && this.box.querySelector('.capedit-overlay');
+      if (!over) return;
+      const time = this.player ? this.player.currentTime || 0 : 0;
+      const words = this.rows().map(row => this.read(row)).filter(reading => !reading.error && time >= reading.start && time < reading.end).map(reading => reading.words).join('\n');
+      over.replaceChildren(...words.split('\n').filter(Boolean).map(line => { const part = document.createElement('span'); part.textContent = line; return part; }));
+      over.classList.toggle('is-shown', !!words);
+    },
+    /** The length of the clip in seconds (its copy in the window, else the slide's clip), 0 while it is not known. */
+    lengthOfClip() {
+      const own = this.player && Number.isFinite(this.player.duration) ? this.player.duration : 0;
+      return own > 0 ? own : (this.media && Number.isFinite(this.media.duration) && this.media.duration > 0 ? this.media.duration : 0);
     },
     /** While the clip plays: a caption started from its row stops at its end. */
     tick() {
@@ -30032,12 +30096,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Marks a row red with its message (or clears it); returns the row's reading. */
     check(row) {
       const result = this.read(row);
+      const length = this.lengthOfClip();
+      if (!result.error && length > 0 && result.start >= length) { result.error = 'capEdit.errBeyond'; result.field = this.field(row, 'start'); result.vars = { length: this.timeText(length) }; }   // (nobody would ever see it)
       const message = row.querySelector('.capedit-error');
       row.classList.toggle('is-bad', !!result.error);
       message.hidden = !result.error;
-      message.textContent = result.error ? ui(result.error) : '';
+      message.textContent = result.error ? ui(result.error, result.vars) : '';
+      const warnings = result.error ? [] : this.warningsOf(row, result);
+      const warn = row.querySelector('.capedit-warn');
+      warn.replaceChildren(...warnings.map(text => { const line = document.createElement('span'); line.textContent = text; return line; }));
+      warn.hidden = !warnings.length;
+      row.classList.toggle('has-warn', warnings.length > 0);
       ['start', 'end', 'text'].forEach(name => { const field = this.field(row, name); if (field === result.field) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid'); });
       return result;
+    },
+    /** What looks wrong but is allowed: the caption starts before an earlier one ends (both show together), or it reads too fast (over 20 characters a second). */
+    warningsOf(row, result) {
+      const warnings = [], rows = this.rows(), at = rows.indexOf(row);
+      const earlier = rows.slice(0, at).map((other, index) => ({ number: index + 1, start: this.readTime(this.field(other, 'start').value), end: this.readTime(this.field(other, 'end').value) }))
+        .filter(item => Number.isFinite(item.start) && Number.isFinite(item.end) && item.start < result.end && item.end > result.start + 0.001);
+      if (earlier.length) warnings.push(ui('capEdit.warnOverlap', { number: earlier[earlier.length - 1].number }));
+      const speed = result.words.replace(/\s+/g, ' ').length / (result.end - result.start);
+      if (speed > this.MAX_SPEED) warnings.push(ui('capEdit.warnFast', { speed: Math.round(speed), max: this.MAX_SPEED }));
+      return warnings;
+    },
+    MAX_SPEED: 20,   // characters a second that people can still read
+    /** Every row that has no error of its own is checked again (the length of the clip, the neighbours and the warnings change with any edit). */
+    checkAll() {
+      this.rows().forEach(row => { if (!this.read(row).error) this.check(row); });
+      this.setStatus(this.countText(), false);
+      this.showCaption();
     },
     onClick(event) {
       const button = event.target.closest('[data-cap]');
@@ -30056,11 +30144,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (Number.isFinite(seconds)) input.value = this.timeText(seconds);
       this.check(row);
       this.sortRows();
+      this.checkAll();
     },
     /** Typing in a row that was marked: the mark goes as soon as the row is right. */
     onInput(event) {
       const row = event.target.closest('.capedit-row');
       if (row && row.classList.contains('is-bad')) this.check(row);
+      else if (row && !this.read(row).error) { this.check(row); this.showCaption(); }   // (the speed and the words over the clip follow the typing)
     },
     /** The rows by start time (only when every start is a time; equal starts keep their order). */
     sortRows() {
@@ -30108,6 +30198,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = this.rows(), at = rows.indexOf(row), neighbour = rows[at + 1] || rows[at - 1];
       row.remove();
       this.renumber();
+      this.checkAll();
       const target = neighbour ? neighbour.querySelector('[data-cap="delete"]') : this.box.querySelector('[data-cap="add"]');
       if (target && !target.disabled) target.focus(); else this.box.querySelector('[data-cap="save"]').focus();
     },
@@ -31455,9 +31546,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons narr-buttons">' + button('record', 'editor.narrationRecord', ' class="is-primary"') + button('next-click', 'editor.narrationNextClick') + button('play', 'editor.narrationPlay') +
         button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationCaptions')) + '</h4><p class="narr-captions"></p>' +
-        '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div></div>';
+        '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
+        '<h4>' + escapeHtml(ui('editor.narrationMedia')) + '</h4><p class="narr-media-note"></p>' +
+        '<select class="narr-media" data-narr-media aria-label="' + escapeHtml(ui('editor.narrationMedia')) + '"><option value="duck">' + escapeHtml(ui('editor.narrationMediaDuck')) + '</option><option value="pause">' + escapeHtml(ui('editor.narrationMediaPause')) + '</option><option value="both">' + escapeHtml(ui('editor.narrationMediaBoth')) + '</option></select></div>';
       this.box = grid.querySelector('.narr');
       this.box.addEventListener('click', event => { const target = event.target.closest('[data-narr]'); if (target) this.onClick(target.dataset.narr); });
+      this.box.addEventListener('change', event => { if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value); });
       this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
       this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
@@ -31482,6 +31576,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       set('.narr-captions', cues ? ui('editor.narrationCaptionsCount', { count: cues }) : ui('editor.narrationCaptionsNone'));
       setButton('captions-add', '', recording || !has);
       setButton('captions-remove', '', recording || !scene.hasAttribute('data-narration-captions'));
+      const hasClips = !!scene.querySelector(MEDIA_PLAYED), policy = box.querySelector('[data-narr-media]');   // (the slide's own video or sound: how it shares the sound with the voice)
+      policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
+      policy.disabled = recording || !hasClips;
+      set('.narr-media-note', hasClips ? '' : ui('editor.narrationMediaNone'));
+    },
+    /** The slide's own clips and the voice: "duck" (the default), "pause" or "both" (data-narration-media; one undo step). */
+    setMediaPolicy(value) {
+      const slide = this.sceneNow();
+      if (!slide || !['duck', 'pause', 'both'].includes(value)) return;
+      if ((slide.getAttribute('data-narration-media') || 'duck') === value) return;
+      this.change('editor.narrationHistoryMedia', (assets, scene) => { if (value === 'duck') scene.removeAttribute('data-narration-media'); else scene.setAttribute('data-narration-media', value); });
     },
     onClick(what) {
       if (what === 'record') { if (this.state === 'recording') this.stop(); else this.record(); }
@@ -31639,7 +31744,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slide = this.sceneNow();
       if (!slide || !slide.hasAttribute('data-narration')) return;
       this.stopPlayer();
-      this.change('editor.narrationHistoryDelete', (assets, scene) => ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions'].forEach(name => scene.removeAttribute(name)));
+      this.change('editor.narrationHistoryDelete', (assets, scene) => ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions', 'data-narration-media'].forEach(name => scene.removeAttribute(name)));
       this.note = '';
       showToast(ui('editor.narrationDeleted'));
     },
