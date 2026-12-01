@@ -2108,14 +2108,15 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-notifications .fx-note { animation: none !important; transition: none !important; } }
 
 /* ---- fx-code-diff: a code diff; each click applies one hunk (red lines fold away, green lines slide in); line numbers by CSS counters ---- */
-.fx-code-diff { counter-reset: fx-old 2 fx-new 2; box-sizing: border-box; width: 1200px; margin: 0 auto; padding-bottom: 8px; overflow: hidden; font-family: var(--font-mono); font-size: 1.3rem;
+/* (round 27B: the rows are 26 px, so the written end state, with the red and the green lines both shown, fits the stage: 859 px before, 760 allowed) */
+.fx-code-diff { --diff-row: 26px; counter-reset: fx-old 2 fx-new 2; box-sizing: border-box; width: 1200px; margin: 0 auto; padding-bottom: 8px; overflow: hidden; font-family: var(--font-mono); font-size: 1.3rem;
   background: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(16px * var(--radius-scale)); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
-.fx-code-diff .fx-code-diff-head { display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 0 20px; font-size: 1.5rem; margin-bottom: 4px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
+.fx-code-diff .fx-code-diff-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; margin-bottom: 4px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
 .fx-code-diff .fx-code-diff-head small { font-size: 1em; }
 .fx-code-diff .fx-code-diff-head .plus { color: var(--color-teal); }
 .fx-code-diff .fx-code-diff-head .minus { color: var(--color-rose); }
-.fx-code-diff .fx-hunk-title { margin: 0; height: 30px; line-height: 30px; padding-left: 20px; font-size: .95em; font-weight: 700; color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 10%, transparent); }
-.fx-code-diff :is(.ctx, .del, .add) { display: grid; grid-template-columns: 66px 36px 1fr; height: 32px; line-height: 32px; overflow: hidden; white-space: pre; color: var(--color-text); }
+.fx-code-diff .fx-hunk-title { margin: 0; height: 26px; line-height: 26px; padding-left: 20px; font-size: .95em; font-weight: 700; color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 10%, transparent); }
+.fx-code-diff :is(.ctx, .del, .add) { display: grid; grid-template-columns: 66px 36px 1fr; height: var(--diff-row); line-height: var(--diff-row); overflow: hidden; white-space: pre; color: var(--color-text); }
 .fx-code-diff :is(.ctx, .del, .add)::before { order: -2; padding-right: 14px; text-align: right; color: var(--color-text-muted); opacity: .7; }
 .fx-code-diff :is(.ctx, .add)::before { counter-increment: fx-new; content: counter(fx-new); }
 .fx-code-diff .ctx { counter-increment: fx-old; }
@@ -2131,7 +2132,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-code-diff.fx-live .fx-hunk .del { transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-out), background-color .3s; }
 .fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in); }
 .fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s; }
-.fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: 32px; opacity: 1; transform: none; transition: height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
+.fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; transform: none; transition: height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-code-diff .fx-hunk :is(.del, .add) { transition: none !important; } }
 
 /* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */
