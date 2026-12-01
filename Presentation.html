@@ -74,6 +74,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck { position: relative; height: 100%; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
 
 /* faint grid behind everything */
 .deck::before {
@@ -8187,6 +8188,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "sr.slide": "{title}. Slide {number} of {total}.",
+  "sr.backupSlide": "{title}. Backup slide {number} of {total}.",
+  "sr.clicksOne": "1 click.",
+  "sr.clicksMany": "{count} clicks.",
+  "sr.step": "Step {step} of {total}.",
+  "sr.stepBack": "Back to step {step} of {total}.",
+  "sr.stepStart": "Back to the start of the slide.",
+  "sr.themeChanged": "Theme: {name}.",
   "lesson.chooseAnswer": "Choose an answer to continue.",
   "lesson.answers": "Answers",
   "lesson.right": "Correct!",
@@ -11955,8 +11964,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
+    toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     deck.appendChild(toast);
+    announce(message);
     setTimeout(() => toast.remove(), CONFIG.toastMs);
+  }
+
+  /** The visually hidden live region (polite) that screen readers listen to: a message, a new slide, a click step. */
+  const announcer = { region: null, timer: 0 };
+  /** Says `message` once through the live region (the same words twice in a row are said twice: the region is emptied first). */
+  function announce(message) {
+    if (!announcer.region) {
+      const region = document.createElement('div');
+      region.id = 'srAnnouncer';
+      region.className = 'sr-only';
+      region.setAttribute('role', 'status');
+      region.setAttribute('aria-live', 'polite');
+      region.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(region);
+      announcer.region = region;
+    }
+    clearTimeout(announcer.timer);
+    announcer.region.textContent = '';
+    announcer.timer = setTimeout(() => { announcer.region.textContent = message; }, 80);   // (a quick run of messages: the last one is said)
+  }
+
+  /** Keeps Tab and Shift+Tab inside a window (round 29B): from its last control on to its first, and back; a keyboard left on the page comes in. */
+  function trapTab(container, event) {
+    const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)
+    const stops = Array.from(container.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')).filter(element =>
+      !element.disabled && element.tabIndex >= 0 && !element.closest('[hidden], [inert]') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden' && !radioOf(element));
+    if (!stops.length) { event.preventDefault(); return; }
+    const first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
+    if (!container.contains(active) || (event.shiftKey && (active === first || !stops.includes(active) && active === container)) || (!event.shiftKey && active === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
   }
 
   /* ===========================================================================
@@ -19951,6 +19994,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const brokenScenes = new Set();   // slides whose script failed when they came on screen (see runSafely)
 
+  /* ---- Screen reader (round 29B): a new slide says its title and place once; a click step says the words it brings in ----
+     Both go through announce() (a polite live region), never move the focus, and do not depend on motion: with reduced
+     motion the slide jumps to its end state and the same words are said. */
+  const screenReader = {
+    spoken: { scene: null, step: 0 },   // the slide and click step said last
+    /** A new slide: "Title. Slide 4 of 16." and how many clicks it has. Not while the editor is open. */
+    slide(scene, index) {
+      if (editorIsOpen()) return;
+      const backup = isBackupSlide(index);
+      let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: titleOf(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
+      const steps = stepsOf(scene);
+      if (steps > 0 && !state.step) text += ' ' + ui(steps === 1 ? 'sr.clicksOne' : 'sr.clicksMany', { count: steps });
+      this.spoken = { scene, step: state.step };
+      announce(text);
+    },
+    /** A click step on the current slide: the words of what appears (not the whole slide), "Step 2 of 4." when it has none, "Back to step 1 of 4." going back. */
+    step(scene) {
+      if (editorIsOpen()) return;
+      const from = this.spoken.scene === scene ? this.spoken.step : 0, to = state.step;
+      this.spoken = { scene, step: to };
+      if (to === from) return;
+      const total = stepsOf(scene);
+      if (to < from) { announce(to > 0 ? ui('sr.stepBack', { step: to, total }) : ui('sr.stepStart')); return; }
+      const arriving = [];
+      scene.querySelectorAll('[data-reveal-step]').forEach(element => {
+        const at = revealStepOf(element);
+        if (at > from && at <= to && !cueAccess.hides(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
+      });
+      const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).join('. ');
+      announce(words || ui('sr.step', { step: to, total }));
+    },
+    /** The words of an element (its label, its text, else the description of its picture), short enough to listen to. */
+    wordsOf(element) {
+      let text = (element.getAttribute('aria-label') || element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text) { const picture = element.matches('img[alt]') ? element : element.querySelector('img[alt]'); text = picture ? (picture.getAttribute('alt') || '').trim() : ''; }
+      return text.length > 300 ? text.slice(0, 299) + '…' : text;
+    },
+  };
+
   /** Transitions where both slides stay whole and move or open (css/04): one at a time; a quick Next fades instead. */
   const GLIDING_TRANSITIONS = ['push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube'];
   /** A slide facing you on the cube (css/04 .stage[data-transition="cube"] .scene.is-active): where a leaving cube slide starts. */
@@ -20017,6 +20099,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
+    screenReader.slide(scene, index);   // (title and place, said once)
   }
 
   /** What each hidden slide paused when it was reset (see quietHiddenSlide). */
@@ -20200,6 +20283,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   function showCurrentStep(scene) {
     showStepOf(scene, state.step);
+    screenReader.step(scene);   // (what the click brings in, said once)
     sendToPeer('step', { slideName: scene.dataset.name, step: state.step });
     selfRunning.schedule();
     narratedPlay.afterStep();   // Play narrated: Back inside a slide starts its narration again (section 16)
