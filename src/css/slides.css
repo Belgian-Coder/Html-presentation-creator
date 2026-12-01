@@ -145,8 +145,7 @@
    Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
    the arrows are a fixed drawing that fades in after the step they lead to.
    --------------------------------------------------------------------------- */
-.scene[data-name="flow"] .swimlanes { margin-inline: -80px; }   /* (the diagram: 80 px wider on each side than the column) */
-.swimlanes { position: relative; display: grid; grid-template-columns: 170px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
+.swimlanes { margin-inline: -80px; position: relative; display: grid; grid-template-columns: 170px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
 /* a lane class sets the lane's row and colour */
 .lane-analyst { --lane-color: var(--color-accent); grid-row: 1; }
 .lane-developer { --lane-color: var(--color-violet); grid-row: 2; }

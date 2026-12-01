@@ -145,3 +145,17 @@ test('a save without a lock (another file name) does not touch the lock', async 
   await p.saveTransaction(s => s.write(file, 'x'), false);
   assert.deepEqual([file.text, p.log.requests], ['x', 0]);
 });
+
+test('two saves asked behind a slow write run one after the other, in the order asked', async () => {
+  const p = page(), slow = handle({ close: 'hang' }), shared = handle(), order = [];
+  const first = p.saveTransaction(s => s.write(slow, 'one'), false);
+  await later();
+  const second = p.saveTransaction(async s => { order.push('start two'); await s.write(shared, 'two'); order.push('end two'); }, false);
+  const third = p.saveTransaction(async s => { order.push('start three'); await s.write(shared, 'three'); order.push('end three'); }, false);
+  await later();
+  assert.deepEqual(order, [], 'both wait for the slow write');
+  slow.release();
+  await Promise.all([first, second, third]);
+  assert.deepEqual(order, ['start two', 'end two', 'start three', 'end three']);
+  assert.equal(shared.text, 'three');
+});

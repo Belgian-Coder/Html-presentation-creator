@@ -60,8 +60,11 @@
       if (!element.classList.contains('is-revealed')) return !element.matches(SHOWN_BEFORE_CLICK) && !element.matches(SHOWN_BY_LAYOUT);   // not clicked yet: hidden, unless it is there before its click
       return element.matches('[data-reveal-effect="leave"], [data-reveal-effect="fade-out"]');   // clicked: these two go away
     },
+    /** data-cue-early on a click item whose effect shows it before its click (SHOWN_BEFORE_CLICK): the one mark the style sheet reads instead of listing those effects. */
+    markEarly(element) { element.toggleAttribute('data-cue-early', element.matches(SHOWN_BEFORE_CLICK)); },
     /** Sets or clears the marks on one click item to match its cue state. */
     apply(element) {
+      this.markEarly(element);
       const hide = this.hides(element), mark = element.getAttribute('data-cue-hidden');
       if (hide && mark === null) {
         const aria = !element.hasAttribute('aria-hidden');
@@ -78,6 +81,7 @@
     syncAll(root) { root.querySelectorAll('[data-reveal-step]').forEach(element => this.apply(element)); },
     /** Takes the marks off a copy of a slide (a saved file, a still copy): its own state is set by whoever shows it. */
     strip(copy) {
+      copy.querySelectorAll('[data-cue-early]').forEach(element => element.removeAttribute('data-cue-early'));
       copy.querySelectorAll('[data-cue-hidden]').forEach(element => {
         element.removeAttribute('inert');
         if (element.getAttribute('data-cue-hidden').includes('aria')) element.removeAttribute('aria-hidden');
@@ -91,7 +95,7 @@
         if (record.type === 'attributes') { if (record.target.hasAttribute && record.target.hasAttribute('data-reveal-step')) this.apply(record.target); }
         else record.addedNodes.forEach(node => { if (node.nodeType === Node.ELEMENT_NODE) { this.apply(node); this.syncAll(node); } });   // (a slide, or a click item, added while it runs)
       }));
-      this.observer.observe(stage, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+      this.observer.observe(stage, { attributes: true, attributeFilter: ['class', 'data-reveal-effect'], subtree: true, childList: true });
     },
   };
 
@@ -251,7 +255,9 @@
     const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();
     const at = step === undefined ? total : step;   // (a still copy without a step: its end)
     if (!live && options.effects !== false) rebuildEffects(scene);
+    if (!live) cueAccess.strip(scene);   // (a copy of a live slide: its marks come off, it is hidden from assistive technology as a whole)
     scene.querySelectorAll('[data-reveal-step]').forEach(element => {
+      cueAccess.markEarly(element);
       const was = element.classList.contains('is-revealed'), now = revealStepOf(element) <= at;
       element.classList.toggle('is-revealed', now);
       if (!live) element.classList.toggle('is-previewing', !now);
@@ -267,7 +273,6 @@
       clearFocus(scene);
     }
     if (live || at < total) runSafely('focus', () => focusOnStep(scene, at, changed));
-    if (!live) cueAccess.strip(scene);   // (a copy of a live slide: its marks come off, it is hidden from assistive technology as a whole)
     if (options.access === undefined ? live : options.access) cueAccess.syncAll(scene);
     if (options.effects !== false) {
       if (!live) stillEffects(scene, step);

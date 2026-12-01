@@ -28,14 +28,18 @@
       return Object.assign({ headingTag: 'h4', hidden: null, effect: null, linkAttrs: '', altCaption: false, anchors: new Map(), gaps: new Set(), title: null,
         imageUrl: image => image.getAttribute('src') || '', backgroundUrl: () => '' }, own);
     },
-    /** The slide read with this context: { heading (the element that gave the title, or null), html }. */
+    /** The slide read with this context: { heading (the element that gave the title, or null), title (its words), html }. */
     render(scene, cx) {
-      this.cx = cx;
-      try {
+      return this.within(cx, () => {
         const heading = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(candidate => !this.skipped(candidate) && this.text(candidate)) || null;
         cx.title = heading;
-        return { heading, html: this.backgroundHtml(scene) + this.childrenHtml(scene) };
-      } finally { this.cx = null; }
+        return { heading, title: heading ? this.text(heading, true) : '', html: this.backgroundHtml(scene) + this.childrenHtml(scene) };   // (the title is read like the rest: a part the cue keeps back stays out)
+      });
+    },
+    /** Runs `read` with `cx` as the context (the readers below use it for links, pictures and hidden parts), and clears it again. */
+    within(cx, read) {
+      this.cx = cx;
+      try { return read(); } finally { this.cx = null; }
     },
     /** The slide for the live reading view: { title, html }; live: the slide is the one on screen, so what the audience cannot see yet stays out. */
     read(scene, live) {
@@ -61,8 +65,8 @@
       const lifted = live && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
       if (lifted) deck.classList.add('rv-measure');
       try {
-        const { heading, html } = this.render(scene, cx);
-        return { title: heading ? this.text(heading, true) : (scene.getAttribute('data-title') || ''), html };
+        const { title, html } = this.render(scene, cx);
+        return { title: title || scene.getAttribute('data-title') || '', html };
       } finally {
         if (lifted) deck.classList.remove('rv-measure');
       }
@@ -81,6 +85,7 @@
       const walk = node => {
         if (node.nodeType === Node.TEXT_NODE) parts.push(node.data);
         else if (node.nodeType === Node.ELEMENT_NODE) {
+          if (this.cx && this.skipped(node)) return;   // (a part the cue keeps back, or the reading skips)
           const before = node.previousSibling;
           if (node.localName === 'br' || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node)))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
           node.childNodes.forEach(walk);

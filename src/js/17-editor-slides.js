@@ -50,10 +50,10 @@
       this.layoutChange = false;
       if (!old) return;
       const content = scene => scene.querySelector(':scope > .content') || scene;
-      const textual = 'li, p, h3, blockquote';
-      const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow, table, figure.chart') &&
-        !node.querySelector(textual) && node.textContent.trim());
       const heading = scene => content(scene).querySelector('h1, h2');
+      // the texts of the content in order: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons)
+      const pieces = scene => editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
+        .filter(node => content(scene).contains(node) && node !== heading(scene) && !node.closest('.eyebrow, table, figure.chart') && node.textContent.trim());
       let made = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       this.edit(() => {

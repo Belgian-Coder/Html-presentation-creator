@@ -418,13 +418,13 @@
     slideHtml(scene, index, context) {
       context.gaps = new Set();   // what this slide has that the reading version cannot show (one short note at its end)
       scene.querySelectorAll('iframe, canvas').forEach(frame => { if (!(frame.parentElement && frame.parentElement.closest(readingText.SKIP))) context.gaps.add('embedded'); });
-      const { heading: title, html: content } = readingText.render(scene, context);
-      const heading = title ? readingText.text(title, true) : (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
-      const headingLang = title ? title.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
+      const { heading: titleElement, title, html: content } = readingText.render(scene, context);
+      const heading = title || (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
+      const headingLang = titleElement ? titleElement.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
       let notes = '';
       const aside = scene.querySelector(':scope > .speaker-notes');
       if (context.notes && aside) {
-        const lines = Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line)).filter(Boolean);
+        const lines = readingText.within(context, () => Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line.cloneNode(true))).filter(Boolean));   // (a bold or linked phrase reads the context render has cleared; the copy is out of the notes, which the reading skips)
         if (!lines.length && readingText.text(aside)) lines.push(escapeHtml(readingText.text(aside)));
         if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
       }

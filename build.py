@@ -349,7 +349,7 @@ def duplicate_problems(infos):
 
 
 def task_problems(infos):
-    """The task map names real things: each `Name` or `Owner.method` is defined in a part, each `tests/x.test.mjs` exists."""
+    """The task map names real things: each `Name` or `Owner.method` is defined in a part (in the part named right after it, as `Name` (part.js)), each `tests/x.test.mjs` exists."""
     known = {name for info in infos for name in info.get('top', []) + info.get('members', [])}
     wrong = []
     for name in re.findall(r'`([^`]+)`', task_text()):
@@ -358,7 +358,11 @@ def task_problems(infos):
                 wrong.append(name)
         elif re.fullmatch(r'[\w$]+(\.[\w$]+)?', name) and not name.endswith(('.py', '.md', '.js', '.mjs', '.html', '.css')) and name not in known:
             wrong.append(name)
-    return ['src/tasks.md names %s, which does not exist' % name for name in wrong]
+    wrong = ['src/tasks.md names %s, which does not exist' % name for name in wrong]
+    here = {os.path.basename(info['path']): info.get('top', []) + info.get('members', []) for info in infos}
+    for names, part in re.findall(r'((?:`[^`]+`(?:, | and )?)+)\s*\((\d[\w-]*\.js)', task_text()):   # `a`, `b` and `c` (part.js ...): each is defined in that part
+        wrong += ['src/tasks.md says %s is in %s, which does not define it' % (name, part) for name in re.findall(r'`([^`]+)`', names) if name not in here.get(part, [])]
+    return wrong
 
 
 def task_text():

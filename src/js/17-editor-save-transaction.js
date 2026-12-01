@@ -33,9 +33,15 @@
       wait until the write is over (close() finished or abort() confirmed). `save.revision` is the work as it was when the save began.
       Another tab holding the lock: nothing is written and you choose (askSaveConflict). */
   async function saveTransaction(work, locked) {
-    if (saves.last) await waitOrCancel(saves.last.released, ui('editor.saveStillWriting'));   // (a cancelled write can still land)
-    const save = { revision: editor.revision || 0, writes: Promise.resolve(), released: null };
-    saves.last = save;
+    const before = saves.last;
+    let release;
+    const save = { revision: 0, writes: Promise.resolve(), released: new Promise(resolve => { release = resolve; }) };
+    saves.last = save;   // (the place in the line is taken before waiting: a later save waits for this one, so saves are written in the order they were asked)
+    if (before) {
+      try { await waitOrCancel(before.released, ui('editor.saveStillWriting')); }   // (a cancelled write can still land)
+      catch (error) { before.released.then(release); throw error; }   // (this save is cancelled: the line goes on behind the one before)
+    }
+    save.revision = editor.revision || 0;
     save.write = async (handle, html) => {
       const print = textFingerprint(html);
       let writable = null, cancelled = false;
@@ -68,9 +74,9 @@
     const locks = locked && typeof navigator !== 'undefined' && navigator.locks;
     if (locks && typeof locks.request === 'function') {
       const name = 'presentation-save:' + DECK_ID + ':' + currentFileName();
-      save.released = locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => lock ? run() : finish({ busy: true })).catch(() => started ? undefined : run());   // (refused here: as without locks)
+      locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => lock ? run() : finish({ busy: true })).catch(() => started ? undefined : run()).then(release);   // (refused here: as without locks)
     } else {
-      save.released = run();
+      run().then(release);
     }
     const result = await finished;
     if (result.busy) { editor.askSaveConflict(); return; }

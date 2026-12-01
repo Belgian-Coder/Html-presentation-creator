@@ -510,8 +510,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .7s + var(--i, 0) * 110ms); }
 .scene.is-visible .chart-line { animation: chart-draw 1.2s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s); }
-/* a chart waits for the click that shows it (not in an item that is there from the start: fade-out, leave, highlight, strike) */
-.scene [data-reveal-step]:not(.is-revealed):not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) :is(.chart-bar, .chart-hbar, .chart-line) { animation-play-state: paused; }
+/* a chart waits for the click that shows it (not in an item that is there from the start: [data-cue-early], set by cueAccess.markEarly for the effects of SHOWN_BEFORE_CLICK) */
+.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) :is(.chart-bar, .chart-hbar, .chart-line) { animation-play-state: paused; }
 @keyframes chart-grow { from { transform: scaleY(0); } }
 @keyframes chart-grow-x { from { transform: scaleX(0); } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -569,8 +569,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .progress-fill { display: block; height: 100%; width: var(--value, 50%); border-radius: inherit; background: var(--color-accent); transform-origin: left center; }
 @keyframes progress-fill { from { transform: scaleX(0); } to { transform: none; } }
 /* (a click effect that keeps it visible: it fills with the slide, like an item without a click) */
-.scene.is-visible .progress:is(:not([data-reveal-step]), [data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) .progress-fill { animation: progress-fill 1.4s var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 250ms); }
-.scene .progress[data-reveal-step].is-revealed:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) .progress-fill { animation: progress-fill 1.2s var(--ease-out) both; animation-delay: 150ms; }
+.scene.is-visible .progress:is(:not([data-reveal-step]), [data-cue-early]) .progress-fill { animation: progress-fill 1.4s var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 250ms); }
+.scene .progress[data-reveal-step].is-revealed:not([data-cue-early]) .progress-fill { animation: progress-fill 1.2s var(--ease-out) both; animation-delay: 150ms; }
 
 /* Text fill (editor, Style): a gradient through the letters (--text-gradient), also through the words inside it */
 :where(.scene) [style*="--text-gradient"]:not([data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"]) { background-image: var(--text-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
@@ -587,8 +587,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .marker.marker { display: inline; opacity: 1; transform: none; }
 .scene.is-visible .marker.marker { animation: marker-draw .8s var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 650ms); }
 /* a click item: drawn after its click (again after Back), unless its effect keeps it visible from the start */
-.scene [data-reveal-step]:not(.is-revealed):not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) .marker.marker { animation-name: none; }
-.scene [data-reveal-step].is-revealed:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) .marker.marker { animation-delay: 450ms; }
+.scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) .marker.marker { animation-name: none; }
+.scene [data-reveal-step].is-revealed:not([data-cue-early]) .marker.marker { animation-delay: 450ms; }
 
 /* table (editor, Insert): a heading row, then the rows; the first column a little stronger */
 .data-table { width: 100%; border-collapse: separate; border-spacing: 0;   /* (separate: a row waiting for its click hides its lines too) */ font-size: 1.85rem; line-height: 1.3; }
@@ -631,8 +631,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .progress-ring > .progress-value { grid-area: 1 / 1; align-self: center; font-family: var(--font-mono); font-size: 2.4rem; color: var(--color-text); font-variant-numeric: tabular-nums; }
 .progress-ring > .progress-label { font-weight: 600; color: inherit; font-size: inherit; text-align: center; }
 @keyframes ring-fill { from { stroke-dashoffset: var(--value, 0); stroke-opacity: 0; } 2% { stroke-opacity: 1; } to { stroke-dashoffset: 0; } }   /* (empty: no round dot at the top) */
-.scene.is-visible .progress-ring:is(:not([data-reveal-step]), [data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) .ring-fill { animation: ring-fill 1.4s var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 250ms); }
-.scene .progress-ring[data-reveal-step].is-revealed:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) .ring-fill { animation: ring-fill 1.2s var(--ease-out) both; animation-delay: 150ms; }
+.scene.is-visible .progress-ring:is(:not([data-reveal-step]), [data-cue-early]) .ring-fill { animation: ring-fill 1.4s var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 250ms); }
+.scene .progress-ring[data-reveal-step].is-revealed:not([data-cue-early]) .ring-fill { animation: ring-fill 1.2s var(--ease-out) both; animation-delay: 150ms; }
 
 /* two columns (editor, Insert): a heading and a text in each; Ctrl+D on a column adds a third */
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 56px; width: 100%; }
@@ -660,8 +660,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   55% { fill-opacity: 0; }
   99.9% { stroke-dasharray: var(--draw-length) var(--draw-length); stroke-dashoffset: 0; }
 }
-.scene.is-visible :is(.shape, .icon-art)[data-draw]:not([data-reveal-step]:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) *, [data-reveal-step]:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"])) svg * { animation: shape-draw 1.3s var(--ease-out) backwards; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 200ms); }
-.scene :is([data-reveal-step].is-revealed:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"]) :is(.shape, .icon-art)[data-draw], :is(.shape, .icon-art)[data-draw][data-reveal-step].is-revealed:not([data-reveal-effect="fade-out"], [data-reveal-effect="leave"], [data-reveal-effect="highlight"], [data-reveal-effect="strike"], [data-reveal-effect="underline"], [data-reveal-effect="shake"], [data-reveal-effect="pulse"], [data-reveal-effect="jump"], [data-reveal-effect="circled"], [data-reveal-effect="glow"], [data-reveal-effect="tick"])) svg * { animation: shape-draw 1.1s var(--ease-out) backwards; animation-delay: 100ms; }
+.scene.is-visible :is(.shape, .icon-art)[data-draw]:not([data-reveal-step]:not([data-cue-early]) *, [data-reveal-step]:not([data-cue-early])) svg * { animation: shape-draw 1.3s var(--ease-out) backwards; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 200ms); }
+.scene :is([data-reveal-step].is-revealed:not([data-cue-early]) :is(.shape, .icon-art)[data-draw], :is(.shape, .icon-art)[data-draw][data-reveal-step].is-revealed:not([data-cue-early])) svg * { animation: shape-draw 1.1s var(--ease-out) backwards; animation-delay: 100ms; }
 /* Dim the rest on this click (data-focus, section 6): the rest of the slide fades while that click is the newest */
 /* (only on what is already shown and stays so: a click item that changes on this click is never marked, so its own transition plays) */
 /* (it fades towards the slide's own background, so it reads the same in a dark and a light theme; headings and eyebrows are
@@ -2910,8 +2910,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
    the arrows are a fixed drawing that fades in after the step they lead to.
    --------------------------------------------------------------------------- */
-.scene[data-name="flow"] .swimlanes { margin-inline: -80px; }   /* (the diagram: 80 px wider on each side than the column) */
-.swimlanes { position: relative; display: grid; grid-template-columns: 170px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
+.swimlanes { margin-inline: -80px; position: relative; display: grid; grid-template-columns: 170px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
 /* a lane class sets the lane's row and colour */
 .lane-analyst { --lane-color: var(--color-accent); grid-row: 1; }
 .lane-developer { --lane-color: var(--color-violet); grid-row: 2; }
@@ -5809,7 +5808,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="content road">
       <div class="eyebrow reveal" style="--order:0">Year · the road</div>
       <h2><span class="planned-date" data-reveal-step="2" data-reveal-effect="strike">Planned for later.</span><span class="highlight actual-date" data-reveal-step="2">Done sooner.</span></h2>
-      <div class="road-chart reveal" style="--order:2" role="img" aria-label="Kick-off, start, delivered sooner than planned">
+      <div class="road-chart reveal" style="--order:2" role="img" aria-label="The road from kick-off to delivery">
         <div class="road-track"></div><div class="road-progress" data-reveal-step="1" data-reveal-effect="wipe" style="transition-duration: 1.6s" aria-hidden="true"></div><div class="road-saved" data-reveal-step="2" data-reveal-effect="wipe" aria-hidden="true"></div>
         <div class="milestone milestone-first" style="left:0%"><small>Month 1</small><b>Kick-off</b><i></i></div>
         <div class="milestone" style="left:27.3%"><small>Month 4</small><b>Start</b><i></i></div>
@@ -13651,8 +13650,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!element.classList.contains('is-revealed')) return !element.matches(SHOWN_BEFORE_CLICK) && !element.matches(SHOWN_BY_LAYOUT);   // not clicked yet: hidden, unless it is there before its click
       return element.matches('[data-reveal-effect="leave"], [data-reveal-effect="fade-out"]');   // clicked: these two go away
     },
+    /** data-cue-early on a click item whose effect shows it before its click (SHOWN_BEFORE_CLICK): the one mark the style sheet reads instead of listing those effects. */
+    markEarly(element) { element.toggleAttribute('data-cue-early', element.matches(SHOWN_BEFORE_CLICK)); },
     /** Sets or clears the marks on one click item to match its cue state. */
     apply(element) {
+      this.markEarly(element);
       const hide = this.hides(element), mark = element.getAttribute('data-cue-hidden');
       if (hide && mark === null) {
         const aria = !element.hasAttribute('aria-hidden');
@@ -13669,6 +13671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     syncAll(root) { root.querySelectorAll('[data-reveal-step]').forEach(element => this.apply(element)); },
     /** Takes the marks off a copy of a slide (a saved file, a still copy): its own state is set by whoever shows it. */
     strip(copy) {
+      copy.querySelectorAll('[data-cue-early]').forEach(element => element.removeAttribute('data-cue-early'));
       copy.querySelectorAll('[data-cue-hidden]').forEach(element => {
         element.removeAttribute('inert');
         if (element.getAttribute('data-cue-hidden').includes('aria')) element.removeAttribute('aria-hidden');
@@ -13682,7 +13685,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (record.type === 'attributes') { if (record.target.hasAttribute && record.target.hasAttribute('data-reveal-step')) this.apply(record.target); }
         else record.addedNodes.forEach(node => { if (node.nodeType === Node.ELEMENT_NODE) { this.apply(node); this.syncAll(node); } });   // (a slide, or a click item, added while it runs)
       }));
-      this.observer.observe(stage, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+      this.observer.observe(stage, { attributes: true, attributeFilter: ['class', 'data-reveal-effect'], subtree: true, childList: true });
     },
   };
 
@@ -13842,7 +13845,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const live = options.live !== false, total = stepsOf(scene), changed = new Set(), newlyShown = new Set();
     const at = step === undefined ? total : step;   // (a still copy without a step: its end)
     if (!live && options.effects !== false) rebuildEffects(scene);
+    if (!live) cueAccess.strip(scene);   // (a copy of a live slide: its marks come off, it is hidden from assistive technology as a whole)
     scene.querySelectorAll('[data-reveal-step]').forEach(element => {
+      cueAccess.markEarly(element);
       const was = element.classList.contains('is-revealed'), now = revealStepOf(element) <= at;
       element.classList.toggle('is-revealed', now);
       if (!live) element.classList.toggle('is-previewing', !now);
@@ -13858,7 +13863,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clearFocus(scene);
     }
     if (live || at < total) runSafely('focus', () => focusOnStep(scene, at, changed));
-    if (!live) cueAccess.strip(scene);   // (a copy of a live slide: its marks come off, it is hidden from assistive technology as a whole)
     if (options.access === undefined ? live : options.access) cueAccess.syncAll(scene);
     if (options.effects !== false) {
       if (!live) stillEffects(scene, step);
@@ -30796,14 +30800,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return Object.assign({ headingTag: 'h4', hidden: null, effect: null, linkAttrs: '', altCaption: false, anchors: new Map(), gaps: new Set(), title: null,
         imageUrl: image => image.getAttribute('src') || '', backgroundUrl: () => '' }, own);
     },
-    /** The slide read with this context: { heading (the element that gave the title, or null), html }. */
+    /** The slide read with this context: { heading (the element that gave the title, or null), title (its words), html }. */
     render(scene, cx) {
-      this.cx = cx;
-      try {
+      return this.within(cx, () => {
         const heading = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(candidate => !this.skipped(candidate) && this.text(candidate)) || null;
         cx.title = heading;
-        return { heading, html: this.backgroundHtml(scene) + this.childrenHtml(scene) };
-      } finally { this.cx = null; }
+        return { heading, title: heading ? this.text(heading, true) : '', html: this.backgroundHtml(scene) + this.childrenHtml(scene) };   // (the title is read like the rest: a part the cue keeps back stays out)
+      });
+    },
+    /** Runs `read` with `cx` as the context (the readers below use it for links, pictures and hidden parts), and clears it again. */
+    within(cx, read) {
+      this.cx = cx;
+      try { return read(); } finally { this.cx = null; }
     },
     /** The slide for the live reading view: { title, html }; live: the slide is the one on screen, so what the audience cannot see yet stays out. */
     read(scene, live) {
@@ -30829,8 +30837,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const lifted = live && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
       if (lifted) deck.classList.add('rv-measure');
       try {
-        const { heading, html } = this.render(scene, cx);
-        return { title: heading ? this.text(heading, true) : (scene.getAttribute('data-title') || ''), html };
+        const { title, html } = this.render(scene, cx);
+        return { title: title || scene.getAttribute('data-title') || '', html };
       } finally {
         if (lifted) deck.classList.remove('rv-measure');
       }
@@ -30849,6 +30857,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const walk = node => {
         if (node.nodeType === Node.TEXT_NODE) parts.push(node.data);
         else if (node.nodeType === Node.ELEMENT_NODE) {
+          if (this.cx && this.skipped(node)) return;   // (a part the cue keeps back, or the reading skips)
           const before = node.previousSibling;
           if (node.localName === 'br' || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node)))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
           node.childNodes.forEach(walk);
@@ -31706,9 +31715,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       wait until the write is over (close() finished or abort() confirmed). `save.revision` is the work as it was when the save began.
       Another tab holding the lock: nothing is written and you choose (askSaveConflict). */
   async function saveTransaction(work, locked) {
-    if (saves.last) await waitOrCancel(saves.last.released, ui('editor.saveStillWriting'));   // (a cancelled write can still land)
-    const save = { revision: editor.revision || 0, writes: Promise.resolve(), released: null };
-    saves.last = save;
+    const before = saves.last;
+    let release;
+    const save = { revision: 0, writes: Promise.resolve(), released: new Promise(resolve => { release = resolve; }) };
+    saves.last = save;   // (the place in the line is taken before waiting: a later save waits for this one, so saves are written in the order they were asked)
+    if (before) {
+      try { await waitOrCancel(before.released, ui('editor.saveStillWriting')); }   // (a cancelled write can still land)
+      catch (error) { before.released.then(release); throw error; }   // (this save is cancelled: the line goes on behind the one before)
+    }
+    save.revision = editor.revision || 0;
     save.write = async (handle, html) => {
       const print = textFingerprint(html);
       let writable = null, cancelled = false;
@@ -31741,9 +31756,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const locks = locked && typeof navigator !== 'undefined' && navigator.locks;
     if (locks && typeof locks.request === 'function') {
       const name = 'presentation-save:' + DECK_ID + ':' + currentFileName();
-      save.released = locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => lock ? run() : finish({ busy: true })).catch(() => started ? undefined : run());   // (refused here: as without locks)
+      locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => lock ? run() : finish({ busy: true })).catch(() => started ? undefined : run()).then(release);   // (refused here: as without locks)
     } else {
-      save.released = run();
+      run().then(release);
     }
     const result = await finished;
     if (result.busy) { editor.askSaveConflict(); return; }
@@ -33187,7 +33202,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
         this browser's settings written in, only the slides chosen, everything private to other destinations taken out. Returns { copy, held, parts }. */
     buildCopy(options) {
-      const { scope, narrated, notesTranscript } = options || {};
+      const { scope, narrated, notesTranscript, reshape } = options || {};
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
       // (not the ones the copy is read from: the themes, interface texts and block masters, whose files pruning must see)
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
@@ -33201,6 +33216,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let copy;
       try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
+      if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)
       applyGlobalSettingsTo(copy);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
@@ -33223,7 +33239,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const marker = held.find(item => item.element.id === 'deckAssets').marker;
         parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
       } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
-      if (newFile || previewCopy || view || noPresenter) giveNewDeckId(copy);
+      if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy);
       if (narrated) {   // (a narrated copy plays by itself after a Start click: round 24B)
         copyDeck.setAttribute('data-narrated', '');
         copyDeck.setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
@@ -33634,35 +33650,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return missing;
     },
-    /** New presentation, step 2: the theme, templates and texts of this file with one title slide, or with the slides of a starter. */
+    /** New presentation, step 2: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
     async newPresentation(starterId) {
       showToast(ui('editor.newInfo'));   // the save window opens straight from the click; this file stays as it is
-      const copy = this.model.cloneNode(true);
-      const copyStage = copy.getElementById('stage');
-      copyStage.querySelectorAll(':scope > section.scene').forEach(scene => scene.remove());
-      copyStage.querySelectorAll(':scope > *').forEach(node => { if (!node.matches('.logo, .spotlight')) node.remove(); });
-      Array.from(copyStage.childNodes).forEach(node => {
-        if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
-      });
-      let slides = starterId ? this.starterScenes(copy, starterId) : [];
-      if (!slides.length) {   // Blank: one title slide
-        const title = copy.getElementById('slideTemplates') && copy.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
-        const first = title ? copy.importNode(title, true) : copy.createElement('section');
-        first.setAttribute('data-name', 'title');
-        first.setAttribute('data-title', ui('editor.newTitle'));
-        first.classList.add('scene');
-        editorTools.markLayoutSamples(first);
-        slides = [first];
-      }
-      const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
-      slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
-      renumberSlideBanners(copy);
-      copy.title = ui('editor.newTitle');
-      applyCopyPolicy(copy, copyDestinations({ newDeck: true }));   // (what belongs to this presentation stays with it: its recordings, tables, blocks, animations, talk versions and speakers)
-      applyGlobalSettingsTo(copy);
-      writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
-      giveNewDeckId(copy);
-      await this.writeNewFile('new-presentation.html', serializeDocument(copy));   // this presentation and its edits stay as they are
+      const reshape = copy => {
+        const copyStage = copy.getElementById('stage');
+        copyStage.querySelectorAll(':scope > section.scene').forEach(scene => scene.remove());
+        copyStage.querySelectorAll(':scope > *').forEach(node => { if (!node.matches('.logo, .spotlight')) node.remove(); });
+        Array.from(copyStage.childNodes).forEach(node => {
+          if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
+        });
+        let slides = starterId ? this.starterScenes(copy, starterId) : [];
+        if (!slides.length) {   // Blank: one title slide
+          const title = copy.getElementById('slideTemplates') && copy.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
+          const first = title ? copy.importNode(title, true) : copy.createElement('section');
+          first.setAttribute('data-name', 'title');
+          first.setAttribute('data-title', ui('editor.newTitle'));
+          first.classList.add('scene');
+          editorTools.markLayoutSamples(first);
+          slides = [first];
+        }
+        const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
+        slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
+        copy.title = ui('editor.newTitle');
+      };
+      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape }));   // this presentation and its edits stay as they are
     },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */
     playFromHere() {
@@ -33773,10 +33785,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.layoutChange = false;
       if (!old) return;
       const content = scene => scene.querySelector(':scope > .content') || scene;
-      const textual = 'li, p, h3, blockquote';
-      const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow, table, figure.chart') &&
-        !node.querySelector(textual) && node.textContent.trim());
       const heading = scene => content(scene).querySelector('h1, h2');
+      // the texts of the content in order: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons)
+      const pieces = scene => editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
+        .filter(node => content(scene).contains(node) && node !== heading(scene) && !node.closest('.eyebrow, table, figure.chart') && node.textContent.trim());
       let made = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       this.edit(() => {
@@ -36518,13 +36530,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     slideHtml(scene, index, context) {
       context.gaps = new Set();   // what this slide has that the reading version cannot show (one short note at its end)
       scene.querySelectorAll('iframe, canvas').forEach(frame => { if (!(frame.parentElement && frame.parentElement.closest(readingText.SKIP))) context.gaps.add('embedded'); });
-      const { heading: title, html: content } = readingText.render(scene, context);
-      const heading = title ? readingText.text(title, true) : (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
-      const headingLang = title ? title.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
+      const { heading: titleElement, title, html: content } = readingText.render(scene, context);
+      const heading = title || (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
+      const headingLang = titleElement ? titleElement.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
       let notes = '';
       const aside = scene.querySelector(':scope > .speaker-notes');
       if (context.notes && aside) {
-        const lines = Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line)).filter(Boolean);
+        const lines = readingText.within(context, () => Array.from(aside.querySelectorAll('p, li')).map(line => readingText.inlineHtml(line.cloneNode(true))).filter(Boolean));   // (a bold or linked phrase reads the context render has cleared; the copy is out of the notes, which the reading skips)
         if (!lines.length && readingText.text(aside)) lines.push(escapeHtml(readingText.text(aside)));
         if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
       }

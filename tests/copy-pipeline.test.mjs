@@ -44,3 +44,8 @@ test('New presentation: no custom JavaScript from the old deck, while Save as ke
   assert.ok(written({ newFile: true }).includes('CUSTOMJS-private'));
   assert.ok(!written({ newDeck: true }).includes('CUSTOMJS-private'));
 });
+
+test('New presentation gets a deck id of its own from the shared finalizer (it passes only newDeck)', () => {
+  assert.ok(written({ savedAt: 'now' }).includes('data-deck-id="deck-1"'));
+  assert.ok(!written({ newDeck: true }).includes('data-deck-id="deck-1"'));
+});

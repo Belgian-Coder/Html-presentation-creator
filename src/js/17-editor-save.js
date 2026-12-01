@@ -6,7 +6,7 @@
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
         this browser's settings written in, only the slides chosen, everything private to other destinations taken out. Returns { copy, held, parts }. */
     buildCopy(options) {
-      const { scope, narrated, notesTranscript } = options || {};
+      const { scope, narrated, notesTranscript, reshape } = options || {};
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
       // (not the ones the copy is read from: the themes, interface texts and block masters, whose files pruning must see)
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
@@ -20,6 +20,7 @@
       let copy;
       try { copy = this.model.cloneNode(true); } finally { held.forEach(item => { item.text.data = item.data; }); }
       held.forEach(item => { if (item.element.id !== 'deckAssets') parts.push([item.marker, item.data]); });
+      if (reshape) reshape(copy);   // (New presentation: the clone becomes a fresh deck, then goes through the same policy and pruning as every copy)
       applyGlobalSettingsTo(copy);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go: round 28B)
@@ -42,7 +43,7 @@
         const marker = held.find(item => item.element.id === 'deckAssets').marker;
         parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
       } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
-      if (newFile || previewCopy || view || noPresenter) giveNewDeckId(copy);
+      if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy);
       if (narrated) {   // (a narrated copy plays by itself after a Start click: round 24B)
         copyDeck.setAttribute('data-narrated', '');
         copyDeck.setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
@@ -453,35 +454,31 @@
       });
       return missing;
     },
-    /** New presentation, step 2: the theme, templates and texts of this file with one title slide, or with the slides of a starter. */
+    /** New presentation, step 2: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
     async newPresentation(starterId) {
       showToast(ui('editor.newInfo'));   // the save window opens straight from the click; this file stays as it is
-      const copy = this.model.cloneNode(true);
-      const copyStage = copy.getElementById('stage');
-      copyStage.querySelectorAll(':scope > section.scene').forEach(scene => scene.remove());
-      copyStage.querySelectorAll(':scope > *').forEach(node => { if (!node.matches('.logo, .spotlight')) node.remove(); });
-      Array.from(copyStage.childNodes).forEach(node => {
-        if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
-      });
-      let slides = starterId ? this.starterScenes(copy, starterId) : [];
-      if (!slides.length) {   // Blank: one title slide
-        const title = copy.getElementById('slideTemplates') && copy.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
-        const first = title ? copy.importNode(title, true) : copy.createElement('section');
-        first.setAttribute('data-name', 'title');
-        first.setAttribute('data-title', ui('editor.newTitle'));
-        first.classList.add('scene');
-        editorTools.markLayoutSamples(first);
-        slides = [first];
-      }
-      const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
-      slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
-      renumberSlideBanners(copy);
-      copy.title = ui('editor.newTitle');
-      applyCopyPolicy(copy, copyDestinations({ newDeck: true }));   // (what belongs to this presentation stays with it: its recordings, tables, blocks, animations, talk versions and speakers)
-      applyGlobalSettingsTo(copy);
-      writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
-      giveNewDeckId(copy);
-      await this.writeNewFile('new-presentation.html', serializeDocument(copy));   // this presentation and its edits stay as they are
+      const reshape = copy => {
+        const copyStage = copy.getElementById('stage');
+        copyStage.querySelectorAll(':scope > section.scene').forEach(scene => scene.remove());
+        copyStage.querySelectorAll(':scope > *').forEach(node => { if (!node.matches('.logo, .spotlight')) node.remove(); });
+        Array.from(copyStage.childNodes).forEach(node => {
+          if ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())) node.remove();
+        });
+        let slides = starterId ? this.starterScenes(copy, starterId) : [];
+        if (!slides.length) {   // Blank: one title slide
+          const title = copy.getElementById('slideTemplates') && copy.getElementById('slideTemplates').content.querySelector('section[data-name="template-title"]');
+          const first = title ? copy.importNode(title, true) : copy.createElement('section');
+          first.setAttribute('data-name', 'title');
+          first.setAttribute('data-title', ui('editor.newTitle'));
+          first.classList.add('scene');
+          editorTools.markLayoutSamples(first);
+          slides = [first];
+        }
+        const end = Array.from(copyStage.childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
+        slides.forEach(slide => { placeSlide(copyStage, slide, end); copyStage.insertBefore(copy.createTextNode('\n\n  '), end); });
+        copy.title = ui('editor.newTitle');
+      };
+      await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape }));   // this presentation and its edits stay as they are
     },
     /** Play from here: the edited presentation in a new tab, on the chosen slide. */
     playFromHere() {
