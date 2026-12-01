@@ -43,6 +43,8 @@
 .editor.is-compact .editor-bar-group { gap: 4px; }
 .editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
 .editor.hides-menubar .editor-menubar { display: none; }
+.editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
+.editor.hides-menubar .editor-more-menu-icon { display: inline; }
 .editor.is-compact .editor-bar [data-action="play"] { font-size: 0; padding-inline: 12px; }
 .editor.is-compact .editor-bar [data-action="play"]::before { content: "▶"; font-size: 1rem; }
 .editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }

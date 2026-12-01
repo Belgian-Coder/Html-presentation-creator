@@ -198,7 +198,7 @@
             '<button data-action="play" data-ui="editor.play" data-ui-title="editor.playTooltip"></button>' +
             '<button class="is-primary" data-action="save" data-ui="editor.save" data-ui-title="editor.saveTooltip"></button>' +
             '<button data-action="close" data-ui="editor.close"></button>' +
-            '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore">⋯</button>' +   // tablets and phones (20f)
+            '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">⋯</span><span class="editor-more-menu-icon" aria-hidden="true">☰</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
             '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">⚙&#xFE0E;</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
         '</header>' +

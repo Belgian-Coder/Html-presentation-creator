@@ -42,7 +42,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-core.css [editor], 324 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles, panel basics. Defines: 13. EDITOR, Speed, Phones
 - css/editor-dialogs.css [editor], 292 lines: Section 13: editor dialogs and windows (versions, routes, tables, + Slide, export, captions, languages, narration). Defines: Talk versions, Data tables and reusable blocks, Fit to a time slot, Save slides as pictures, Save a reading version… and Pictures, Edit captions…, Languages of the slides, Narration of a slide
 - css/editor-panels.css [editor], 507 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker. Defines: The animation panel, The Code tab, The text bar, v216
-- css/editor-touch.css [editor], 324 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block. Defines: Tablets and phones, Tablets and phones, round 6, Upright tablet, Tablets and phones, round 7, Tablets and phones, round 10A, Form view, Accessibility
+- css/editor-touch.css [editor], 326 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block. Defines: Tablets and phones, Tablets and phones, round 6, Upright tablet, Tablets and phones, round 7, Tablets and phones, round 10A, Form view, Accessibility
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code). Defines: deckCustomJs
 - shell/stage-start.html, 9 lines: Start of #deck and #stage: glows, logo
 - slides/ (38 files, one slide each, order in slides/order.txt): title, big-letters, agenda, chapter-1, big-number, three-options, timeline, product, three-points, four-cards, numbers, mindset, quiz, chapter-2, flow, chart, goals, quality, roadmap, process, compare, feature-table, image, walkthrough, docs, reuse, demo, chapter-3, myth-fact, principles, quote, team, takeaways, break, next, question, feedback, thanks
@@ -53,7 +53,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 17 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 170 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes). Defines: deckThemes
-- data/ui-texts.html, 3835 lines, 233 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text). Defines: deckUiTexts
+- data/ui-texts.html, 3836 lines, 233 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text). Defines: deckUiTexts
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations). Defines: deckAnimations
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles). Defines: deckTextStyles
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks). Defines: deckTables, deckBlocks
