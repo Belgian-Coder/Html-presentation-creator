@@ -74,6 +74,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck { position: relative; height: 100%; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
 
 /* faint grid behind everything */
 .deck::before {
@@ -2965,7 +2966,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .screen-tabs button { all: unset; cursor: pointer; padding: 18px 20px; border-radius: calc(14px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); position: relative; overflow: hidden; display: grid; gap: 4px; }
 .screen-tabs button b { font-family: var(--font-display); font-size: 1.6rem; }
 .screen-tabs button span { color: var(--color-text-muted); font-size: 1.5rem; line-height: 1.3; }
-.screen-tabs button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.screen-tabs button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .screen-tabs button.is-selected { border-color: var(--color-accent); }
 .screen-tabs button.is-selected b { color: var(--color-accent); }
 .screen-tabs button .tab-underline { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--color-accent); transform-origin: left; transform: scaleX(0); }
@@ -3094,7 +3095,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   transition: opacity .4s ease; }
 .controls button { all: unset; cursor: pointer; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .controls button:hover { border-color: var(--color-accent); }
-.controls button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.controls button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .controls svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .deck.is-idle .controls { opacity: 0; pointer-events: none; }
 .deck.is-cursor-hidden { cursor: none; }
@@ -3142,7 +3143,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.3; }
 .slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); text-align: right; }
 .slide-jump button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.slide-jump button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.slide-jump button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
 .slide-jump button[aria-current] b { color: inherit; }
 
@@ -3176,7 +3177,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .review-badge { font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
 .review-bar button, .review-panel button { font: inherit; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); cursor: pointer; }
 .review-bar button:hover, .review-panel button:hover { border-color: var(--color-accent); }
-.review-bar button:focus-visible, .review-panel button:focus-visible, .review-pin:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.review-bar button:focus-visible, .review-panel button:focus-visible, .review-pin:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .review-bar button[aria-expanded="true"] { border-color: var(--color-accent); }
 .review-panel { position: absolute; top: var(--review-panel-top, 56px); right: 10px; z-index: 46; width: min(340px, calc(100% - 20px)); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-accent); border-radius: 12px; background: var(--color-surface); color: var(--color-text); font: .9rem/1.35 var(--font-body); box-shadow: 0 10px 30px rgb(0 0 0 / .3); user-select: text; -webkit-user-select: text; }
 .review-panel[hidden] { display: none; }
@@ -3227,7 +3228,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .narrated-start button { font: inherit; font-size: 1.25rem; font-weight: 700; padding: 12px 40px; border-radius: 999px; border: 2px solid var(--color-accent); background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
 .narrated-start button:hover { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
 .narrated-start button.is-secondary { font-size: 1rem; font-weight: 600; padding: 8px 28px; border-width: 1px; border-color: var(--color-line); color: var(--color-text); }
-.narrated-start button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.narrated-start button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
 .narrated-status { position: fixed; left: 12px; bottom: 12px; z-index: 60; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .9rem; }
 .narrated-status[hidden] { display: none; }
 @media print { .narrated-start, .narrated-status { display: none !important; } }
@@ -3238,13 +3239,13 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
 .lesson-progress button, .narrated-transcript-button { font: inherit; font-size: .85rem; min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }
 .lesson-progress button:hover, .narrated-transcript-button:hover { border-color: var(--color-accent); }
-.lesson-progress button:focus-visible, .narrated-transcript-button:focus-visible, .lesson-continue:focus-visible, .narrated-transcript button:focus-visible, .narrated-transcript input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.lesson-progress button:focus-visible, .narrated-transcript-button:focus-visible, .lesson-continue:focus-visible, .narrated-transcript button:focus-visible, .narrated-transcript input:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .narrated-transcript-button { position: fixed; right: 12px; top: 10px; z-index: 60; background: var(--color-surface); }
 .deck.has-transcript .narrated-transcript-button { visibility: hidden; }
 /* the quiz answers are buttons: tap, click, Enter or Space; 1-9 pick by number */
 .deck.is-lesson .scene.is-active .quiz-answers > [data-lesson-card]:not(.is-lesson-locked) { cursor: pointer; }
 .deck.is-lesson .scene.is-active .quiz-answers > [data-lesson-card]:not(.is-lesson-locked):hover { border-color: var(--color-accent); }
-.quiz-answers > [data-lesson-card]:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.quiz-answers > [data-lesson-card]:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 4px; }
 .scene .quiz-answers > .is-lesson-chosen { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 .scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); }
 .lesson-feedback { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(680px, calc(100vw - 24px)); padding: 14px 18px; border-radius: 14px; border: 2px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); box-shadow: 0 8px 30px rgb(0 0 0 / .35); display: grid; gap: 8px; justify-items: start; }
@@ -3329,14 +3330,14 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-more-panel[hidden] { display: none; }
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .presenter-tools button:hover { border-color: var(--color-accent); }
-.presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
 .presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .85rem; color: var(--color-text); }
 .rehearse-ask span { flex: 1 1 200px; }
 .rehearse-ask button { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .rehearse-ask button:hover { border-color: var(--color-accent); }
-.rehearse-ask button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.rehearse-ask button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-label { font-family: var(--font-mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); margin-top: 6px; }
 .presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
 .presenter-cue { font-size: 1.15rem; color: var(--color-text-muted); line-height: 1.3; }
@@ -3439,7 +3440,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .texts-tabs button, .texts-actions button { all: unset; cursor: pointer; font-size: .9rem; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .texts-tabs button.is-selected { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .texts-tabs button:hover, .texts-actions button:hover { border-color: var(--color-accent); }
-.texts-tabs button:focus-visible, .texts-actions button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.texts-tabs button:focus-visible, .texts-actions button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .texts-actions button[hidden] { display: none; }
 .texts-search { font: inherit; font-size: .95rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .texts-list { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; padding-right: 4px; }
@@ -3452,7 +3453,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .text-row-where { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-muted); }
 .text-row-reset { all: unset; cursor: pointer; visibility: hidden; padding: 0 6px; border-radius: 6px; color: var(--color-text-muted); }
 .text-row.is-changed .text-row-reset { visibility: visible; }
-.text-row-reset:hover, .text-row-reset:focus-visible { color: var(--color-accent-text, var(--color-accent)); outline: 1px solid var(--color-accent); }
+.text-row-reset:hover, .text-row-reset:focus-visible { color: var(--color-accent-text, var(--color-accent)); outline: 1px solid var(--color-accent-text, var(--color-accent)); }
 .text-row textarea { font: inherit; font-size: 1rem; line-height: 1.35; resize: vertical; min-height: 1.6em; overflow: hidden; box-sizing: border-box; width: 100%;
   padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .text-row textarea:focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
@@ -3523,7 +3524,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .qa-layer [hidden] { display: none !important; }
 .qa-layer button { all: unset; cursor: pointer; font-family: var(--font-body); font-size: .9rem; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); white-space: nowrap; }
 .qa-layer button:hover { border-color: var(--color-accent); }
-.qa-layer button:focus-visible, .qa-layer input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.qa-layer button:focus-visible, .qa-layer input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .qa-layer button:disabled { opacity: .45; cursor: default; }
 .qa-search, .qa-preview { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box; background: var(--color-presenter-background); font-family: var(--font-body); color: var(--color-text); }
 .qa-search-head, .qa-preview-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -3579,7 +3580,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
-.presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
 .presenter-hold-note[hidden] { display: block; visibility: hidden; }   /* (round 26B: its line stays reserved, so the next cue never moves) */
 .presenter-log[hidden] { display: none; }
@@ -3595,7 +3596,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-log-bar { grid-area: bar; justify-content: flex-end; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
-.presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 /* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor; round 28A): a second language, side by side, the confidence monitor ==== */
 .deck.is-extra .controls { display: none; }
 .deck.is-extra .stage { pointer-events: none; }
@@ -3649,11 +3650,11 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-stage-row[hidden] { display: none; }
 .presenter-stage-message { flex: 1 1 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
-.presenter-stage-message:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-stage-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-stage-notes-label { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
 .presenter-stage-row button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-stage-row button:hover { border-color: var(--color-accent); }
-.presenter-stage-row button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-stage-row button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .second-window { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .6); color: var(--color-text); }
 .second-window[hidden] { display: none; }
 .second-card { width: min(560px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 10px; padding: 16px 20px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-presenter-background, var(--color-background)); box-shadow: 0 16px 48px rgb(0 0 0 / .5); outline: none; }
@@ -3672,7 +3673,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .second-open-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); }
 .second-window button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .second-window button:hover { border-color: var(--color-accent); }
-.second-window button:focus-visible, .second-window select:focus-visible, .second-window input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.second-window button:focus-visible, .second-window select:focus-visible, .second-window input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .second-open { border-color: var(--color-accent) !important; font-weight: 600; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
@@ -3692,7 +3693,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-recover button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 9px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); justify-self: start; }
 .presenter-recover button[data-recover="skip"] { border-color: var(--color-accent); font-weight: 600; }
 .presenter-recover button:hover { border-color: var(--color-accent); }
-.presenter-recover button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-recover button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-next-row .presenter-cue { transition: background-color .4s ease; border-radius: 6px; }
 .presenter-next-row.is-flash .presenter-cue { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .presenter-chapters button.is-run-skipped { opacity: .45; text-decoration: line-through; }
@@ -3704,7 +3705,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-check-note { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .tech-check button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .tech-check button:hover { border-color: var(--color-accent); }
-.tech-check button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.tech-check button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tech-check-list li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: 2px 10px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); }
@@ -3776,7 +3777,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .settings-card button:hover { border-color: var(--color-accent); }
-.settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
 .color-grid label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .color-grid input { width: 42px; height: 28px; padding: 0; border: 1px solid var(--color-line); border-radius: 6px; background: none; cursor: pointer; }
@@ -3837,7 +3838,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .theme-choice { display: flex; align-items: center; gap: 10px; }
 .settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
 .settings-card .text-field { width: 220px; }
-.settings-card select:focus-visible, .settings-card .text-field:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.settings-card select:focus-visible, .settings-card .text-field:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .deck.is-audience #btnSettings { display: none; }
 
 .settings-card .number-field { width: 80px; font-family: var(--font-mono); text-align: right; }
@@ -3851,7 +3852,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .projector-check-note { flex: 1 1 auto; color: var(--color-text-muted); font-size: .9rem; }
 .projector-check button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .projector-check button:hover { border-color: var(--color-accent); }
-.projector-check button:focus-visible, .projector-check input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.projector-check button:focus-visible, .projector-check input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .projector-check-view { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
 .projector-check-screen { position: relative; width: min(100%, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; background: #000; box-shadow: 0 10px 40px rgb(0 0 0 / .45); }
 .projector-check-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
@@ -3893,6 +3894,15 @@ html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0
 html.calm-motion .fx-fill-text .fx-fill-word { animation-iteration-count: 1, 1, 0 !important; }
 html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s !important; }
 html.calm-motion .scene.is-finished .missed .missed-word { animation: none !important; }
+/* ==== Accessibility baseline (round 29B) ====
+   One visible focus ring for every control that has none of its own (:where keeps the weight at nothing: a ring a part
+   sets itself wins), and targets of at least 24 px. Slide content keeps what the slide sets. */
+:where(button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.check-field { min-height: 24px; box-sizing: border-box; }
+.settings-card input[type="range"] { min-height: 24px; }
+button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; box-sizing: border-box; }
+.controls .chapter-bar button:focus-visible, button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
+.settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .projector-check label:has(> input[type="checkbox"], > input[type="radio"]), .tech-check label:has(> input[type="checkbox"], > input[type="radio"]), .second-window label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; }
 /* ===========================================================================
    12. PRINT: SLIDES AND HANDOUT (settings panel → Print or save as PDF)
    The script builds .print-pages (a still copy of every slide, in its end
@@ -3940,7 +3950,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .deck.is-editing .settings-panel { z-index: 80; }
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
-.editor button:where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.editor button:where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .editor button:where(:not(.scene *)):disabled { opacity: .4; cursor: default; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
@@ -3956,7 +3966,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-menubar { display: flex; gap: 0; }
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; }
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: none; }
-.editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: calc(100vw - 16px); }   /* as wide as its longest row with its key */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
@@ -4101,10 +4111,10 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-panel-body .editor-section-head::before { content: "▾"; font-size: .9em; width: 1em; transition: rotate .15s; }
 .editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -90deg; }
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: none; }
-.editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
-.editor :is(.editor-slide-list li, .editor-menu button, .editor-menubar-menu button, select, input, summary, [role="button"]):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-.editor .editor-canvas:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -3px; }
+.editor :is(.editor-slide-list li, .editor-menu button, .editor-menubar-menu button, select, input, summary, [role="button"]):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
+.editor .editor-canvas:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -3px; }
 .editor-panel-body .editor-section { display: grid; gap: inherit; }
 .editor-panel-body .editor-section[hidden] { display: none; }
 /* the path at the top of the Element tab: plain words, each part a button that selects it */
@@ -4197,16 +4207,17 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .draft-ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .draft-ask button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; }
 .draft-ask button:hover { border-color: var(--color-accent); }
-.draft-ask button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.draft-ask button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .draft-ask button.is-primary { border-color: var(--color-accent); font-weight: 600; }
 /* a save write that hangs (js 17 showSaveStalled) */
 .save-stalled { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 12px; background: var(--color-presenter-background); color: var(--color-text); border: 1px solid var(--color-rose); padding: 10px 16px; border-radius: 10px; font-family: var(--font-body); font-size: 1rem; white-space: nowrap; }
 .save-stalled button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .9rem; font-weight: 600; }
-.save-stalled button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.save-stalled button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 /* the template picker */
 .editor-dialog { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
 .editor-dialog-card { width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-presenter-background); border: 1px solid var(--color-line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; }
+.editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; }
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; position: relative; z-index: 3; }   /* (above the + Slide tabs' cover shadow: Cancel is never cut) */
 .editor-template-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .editor-template-grid button { display: grid; gap: 6px; padding: 8px; white-space: normal; }
@@ -4280,7 +4291,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; }
 .data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; }
 .data-grid thead input { font-weight: 600; width: 8em; }
-.data-grid input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.data-grid input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .data-colhead { display: flex; align-items: center; }
 .data-colhead input { flex: 1 1 auto; }
 .data-grid th button { min-width: 1.8em; padding: 2px 6px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
@@ -4347,7 +4358,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
-.editor-template-tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+.editor-template-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: the label reads on it in the light theme too) */
 .editor-template-grid button[hidden] { display: none; }
 /* + Slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
    picture's corners (17 openTemplateDialog). The tools box has the picture's place and size; only its buttons take clicks */
@@ -5026,7 +5037,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .anim-move button { background: none; }
 .anim-pace > summary { margin-top: 6px; cursor: pointer; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .anim-pace[open] > summary { margin-bottom: 10px; }
-.editor .anim-row > .anim-action { opacity: .8; }
+.editor .anim-row > .anim-action { opacity: 1; }
 /* a narrow panel: the names get the room (what each does is in the name's tooltip) */
 @media (max-width: 1099px) {
   .editor .anim-row > .anim-action { display: none; }
@@ -5305,7 +5316,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-form-peek { min-width: 0; gap: 6px; padding: 0 6px; background: none; border: 0; color: var(--color-text-muted); font-size: .9rem; }
 .editor-form-peek-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-form-peek b { color: var(--color-text); font-weight: 600; }
-.editor-form-thumb:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.editor-form-thumb:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .editor .editor-form-step { justify-content: center; font-size: 1.6rem; line-height: 1; padding: 0; }
 .editor-form-where { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0; font-size: .9rem; color: var(--color-text-muted); text-align: center; }
 .editor-form-where b { color: var(--color-text); font-weight: 600; }
@@ -5366,6 +5377,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor-form-head { position: sticky; top: 0; height: 100cqh; box-sizing: border-box; align-content: start; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; padding: 8px 8px; border-bottom: 0; border-right: 1px solid var(--color-line); }
   .editor-form-where { flex-direction: column; gap: 4px; }
 }
+/* ==== Accessibility (round 29B): targets of at least 24 px; the layer and order buttons readable at rest ==== */
+.editor:not(.is-touch) :is(button, summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):where(:not(.editor-stage *, .editor-thumb *)) { min-height: 24px; box-sizing: border-box; }   /* (a touch editor sizes its own: 44 px) */
+.editor:not(.is-touch) :is(button, summary):where(:not(.editor-stage *, .editor-thumb *)) { min-width: 24px; }
+.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; align-items: center; }
+.editor:not(.is-touch) input[type="range"] { min-height: 24px; }
+.editor summary { display: list-item; }
+.editor .layer-toggle { opacity: .75; }
+.editor .layer-toggle.is-on, .layer-row:hover .layer-toggle { opacity: 1; }
+.editor .anim-row > .anim-move { opacity: .85; }
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -8236,6 +8256,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "sr.slide": "{title}. Slide {number} of {total}.",
+  "sr.backupSlide": "{title}. Backup slide {number} of {total}.",
+  "sr.clicksOne": "1 click.",
+  "sr.clicksMany": "{count} clicks.",
+  "sr.step": "Step {step} of {total}.",
+  "sr.stepBack": "Back to step {step} of {total}.",
+  "sr.stepStart": "Back to the start of the slide.",
+  "sr.themeChanged": "Theme: {name}.",
   "lesson.chooseAnswer": "Choose an answer to continue.",
   "lesson.chooseOrSkip": "Choose an answer to continue, or press Next again within 4 seconds to skip this question.",
   "lesson.answers": "Answers",
@@ -12005,8 +12033,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
+    toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     deck.appendChild(toast);
+    announce(message);
     setTimeout(() => toast.remove(), CONFIG.toastMs);
+  }
+
+  /** The visually hidden live region (polite) that screen readers listen to: a message, a new slide, a click step. */
+  const announcer = { region: null, timer: 0 };
+  /** Says `message` once through the live region (the same words twice in a row are said twice: the region is emptied first). */
+  function announce(message) {
+    if (!announcer.region) {
+      const region = document.createElement('div');
+      region.id = 'srAnnouncer';
+      region.className = 'sr-only';
+      region.setAttribute('role', 'status');
+      region.setAttribute('aria-live', 'polite');
+      region.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(region);
+      announcer.region = region;
+    }
+    clearTimeout(announcer.timer);
+    announcer.region.textContent = '';
+    announcer.timer = setTimeout(() => { announcer.region.textContent = message; }, 80);   // (a quick run of messages: the last one is said)
+  }
+
+  /** Keeps Tab and Shift+Tab inside a window (round 29B): from its last control on to its first, and back; a keyboard left on the page comes in. */
+  function trapTab(container, event) {
+    const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)
+    const stops = Array.from(container.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')).filter(element =>
+      !element.disabled && element.tabIndex >= 0 && !element.closest('[hidden], [inert]') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden' && !radioOf(element));
+    if (!stops.length) { event.preventDefault(); return; }
+    const first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
+    if (!container.contains(active) || (event.shiftKey && (active === first || !stops.includes(active) && active === container)) || (!event.shiftKey && active === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
   }
 
   /* ===========================================================================
@@ -20010,6 +20072,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const brokenScenes = new Set();   // slides whose script failed when they came on screen (see runSafely)
 
+  /* ---- Screen reader (round 29B): a new slide says its title and place once; a click step says the words it brings in ----
+     Both go through announce() (a polite live region), never move the focus, and do not depend on motion: with reduced
+     motion the slide jumps to its end state and the same words are said. */
+  const screenReader = {
+    spoken: { scene: null, step: 0 },   // the slide and click step said last
+    /** A new slide: "Title. Slide 4 of 16." and how many clicks it has. Not while the editor is open. */
+    slide(scene, index) {
+      if (editorIsOpen()) return;
+      const backup = isBackupSlide(index);
+      let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: titleOf(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
+      const steps = stepsOf(scene);
+      if (steps > 0 && !state.step) text += ' ' + ui(steps === 1 ? 'sr.clicksOne' : 'sr.clicksMany', { count: steps });
+      this.spoken = { scene, step: state.step };
+      announce(text);
+    },
+    /** A click step on the current slide: the words of what appears (not the whole slide), "Step 2 of 4." when it has none, "Back to step 1 of 4." going back. */
+    step(scene) {
+      if (editorIsOpen()) return;
+      const from = this.spoken.scene === scene ? this.spoken.step : 0, to = state.step;
+      this.spoken = { scene, step: to };
+      if (to === from) return;
+      const total = stepsOf(scene);
+      if (to < from) { announce(to > 0 ? ui('sr.stepBack', { step: to, total }) : ui('sr.stepStart')); return; }
+      const arriving = [];
+      scene.querySelectorAll('[data-reveal-step]').forEach(element => {
+        const at = revealStepOf(element);
+        if (at > from && at <= to && !cueAccess.hides(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
+      });
+      const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).join('. ');
+      announce(words || ui('sr.step', { step: to, total }));
+    },
+    /** The words of an element (its label, its text, else the description of its picture), short enough to listen to. */
+    wordsOf(element) {
+      let text = (element.getAttribute('aria-label') || element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text) { const picture = element.matches('img[alt]') ? element : element.querySelector('img[alt]'); text = picture ? (picture.getAttribute('alt') || '').trim() : ''; }
+      return text.length > 300 ? text.slice(0, 299) + '…' : text;
+    },
+  };
+
   /** Transitions where both slides stay whole and move or open (css/04): one at a time; a quick Next fades instead. */
   const GLIDING_TRANSITIONS = ['push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube'];
   /** A slide facing you on the cube (css/04 .stage[data-transition="cube"] .scene.is-active): where a leaving cube slide starts. */
@@ -20076,6 +20177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
     rehearsals.follow();   // a rehearsal books the time of the slide left (section 10)
     updatePresenterView();
+    screenReader.slide(scene, index);   // (title and place, said once)
   }
 
   /** What each hidden slide paused when it was reset (see quietHiddenSlide). */
@@ -20262,6 +20364,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   function showCurrentStep(scene) {
     showStepOf(scene, state.step);
+    screenReader.step(scene);   // (what the click brings in, said once)
     sendToPeer('step', { slideName: scene.dataset.name, step: state.step });
     selfRunning.schedule();
     narratedPlay.afterStep();   // Play narrated: Back inside a slide starts its narration again (section 16)
@@ -20759,13 +20862,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const focusReturn = {
     pressed: null,   // the control just pressed with the keyboard
     pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
+    origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button; round 29B)
     /** Notes a pressed control, when the keyboard pressed it (a mouse click shows no focus ring). */
     note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; this.pressedAt = performance.now(); },
     /** The control to go back to later: the focused one (outside `inside`), else the one just noted. */
     take(inside) {
       const active = document.activeElement;
+      const origin = this.origin && this.origin.isConnected && this.origin.getClientRects().length ? this.origin : null;   // (a menu item ran: its menu button, whatever still holds the focus)
       const recent = performance.now() - this.pressedAt < 1000 ? this.pressed : null;   // (the press that opened it, not one from earlier)
-      const target = active && active !== document.body && !(inside && inside.contains(active)) ? active : recent;
+      const target = origin || (active && active !== document.body && !(inside && inside.contains(active)) ? active : recent);
       this.pressed = null;
       return target;
     },
@@ -23781,6 +23886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'techCheckTitle');
+      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
       element.innerHTML =
         '<div class="tech-check-card" tabindex="-1">' +
           '<div class="tech-check-bar"><h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
@@ -24459,6 +24565,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'secondWindowTitle');
+      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
           '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close" data-ui="second.close"></button></div>' +
@@ -25612,6 +25719,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'projectorCheckTitle');
+      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
       element.innerHTML =
         '<div class="projector-check-bar"><h2 id="projectorCheckTitle" data-ui="projector.title"></h2>' +
           '<span class="projector-check-note" data-ui="projector.note"></span>' +
@@ -30544,7 +30652,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideAddX">+ ┃ ' + escapeHtml(ui('editor.guideWord')) + '</button><button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">+ ━ ' + escapeHtml(ui('editor.guideWord')) + '</button>' +
           '<button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui="editor.tlTitle" data-ui-title="editor.tlToggleTooltip"></button></span>' +
         '</footer>' +
-        '<div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><b id="editorDialogTitle" data-ui="editor.chooseTemplate"></b>' +
+        '<div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
       deck.appendChild(element);
       applyInterfaceTexts(element);
@@ -31121,7 +31229,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
-      dialog.querySelector('.editor-dialog-head b').textContent = title;
+      dialog.querySelector('#editorDialogTitle').textContent = title;
+      if (!dialog.trapsTab) { dialog.trapsTab = true; dialog.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(dialog, event); }); }   // (Tab stays in the window, round 29B)
       const button = dialog.querySelector('[data-action="close-dialog"]');
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
@@ -31130,14 +31239,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;
       dialog.querySelector('.editor-template-grid').scrollTop = 0;
-      if (dialog.hidden) this.dialogReturn = document.activeElement;   // (where the keyboard goes back to)
+      if (dialog.hidden) this.dialogReturn = focusReturn.take(dialog) || document.activeElement;   // (where the keyboard goes back to: the menu button when a menu command opened it)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       dialog.hidden = false;
       Array.from(this.element.children).forEach(child => { if (child !== dialog) child.inert = true; });
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
-        if (editorTouch.on) return;   // (a tablet: no keyboard coming up by itself)
+        if (editorTouch.on) { button.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window's button takes the focus, so a screen reader goes in)
         const first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
         first.focus({ preventScroll: true });
       }, 0);
@@ -31153,8 +31262,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Array.from(this.element.children).forEach(child => { child.inert = false; });
       const back = this.dialogReturn;
       this.dialogReturn = null;
-      if (back && back.isConnected && back !== document.body && dialog.contains(document.activeElement)) back.focus({ preventScroll: true });
-      else if (dialog.contains(document.activeElement)) document.activeElement.blur();
+      const active = document.activeElement, lost = !active || active === document.body || dialog.contains(active);   // (Tab past the last control leaves the keyboard on the page: it comes back too)
+      if (back && back.isConnected && back !== document.body && lost) back.focus({ preventScroll: true });
+      else if (dialog.contains(active)) active.blur();
     },
     /** True while the overview (section 20) is open. */
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
@@ -46106,6 +46216,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Names for the editor's fields (round 29B): a field a panel or window draws without a label gets one ----
+     The panels and windows are built as HTML text, so one observer names what they draw: from its placeholder or title, the
+     first choice of a list ("Add a snippet…"), the summary of its section, the text just before it, else the heading above. */
+  const editorA11y = {
+    frame: 0,
+    /** Once per editor: names the fields now and again whenever something is drawn. */
+    watch(root) {
+      this.nameFields(root);
+      new MutationObserver(() => { cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.nameFields(root)); }).observe(root, { childList: true, subtree: true });
+    },
+    /** Gives every field without a name an aria-label; takes the pictures of slides (thumbnails, layout tiles) out of the Tab order and out of the reading. */
+    nameFields(root) {
+      root.querySelectorAll('input:not([type="hidden"]):not([aria-label]):not([aria-labelledby]), select:not([aria-label]):not([aria-labelledby]), textarea:not([aria-label]):not([aria-labelledby])').forEach(field => {
+        if ((field.labels && field.labels.length) || field.closest('.editor-stage, .editor-thumb, [contenteditable]')) return;
+        const name = this.nameOf(field);
+        if (name) field.setAttribute('aria-label', name);
+      });
+      root.querySelectorAll(':is(.editor-thumb, .editor button) :is(button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]))').forEach(element => { element.tabIndex = -1; });   // (a slide's picture, in a thumbnail or a layout tile, is not a control)
+      const dialog = root.querySelector('.editor-dialog');
+      if (dialog) this.fixHeadingLevels(dialog);
+      root.querySelectorAll('.editor-thumb section.scene:not([aria-hidden]), .editor-template-grid button section.scene:not([aria-hidden])').forEach(element => element.setAttribute('aria-hidden', 'true'));   // (the tile's own words name it)
+    },
+    /** The headings of the editor's window follow its title (level 2) without a gap: an h4 under the title reads as level 3. */
+    fixHeadingLevels(dialog) {
+      let previous = 2;
+      dialog.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(heading => {
+        if (heading.id === 'editorDialogTitle' || heading.closest('[aria-hidden="true"]')) return;
+        const natural = Number(heading.tagName[1]), level = Math.min(Math.max(natural, 3), previous + 1);
+        if (level !== natural && heading.getAttribute('aria-level') !== String(level)) heading.setAttribute('aria-level', String(level));
+        previous = level;
+      });
+    },
+    /** The words naming a field, '' when nothing near it does. */
+    nameOf(field) {
+      const words = element => (element && element.textContent || '').replace(/\s+/g, ' ').trim();
+      const short = text => (text && text.length <= 80 ? text : '');
+      let name = field.getAttribute('placeholder') || field.getAttribute('title') || '';
+      if (!name && field.matches('select') && field.options.length && !field.options[0].value) name = words(field.options[0]);
+      if (!name) { const details = field.closest('details'); name = details ? short(words(details.querySelector(':scope > summary'))) : ''; }
+      if (!name) { const before = field.previousElementSibling; name = before && !before.matches('input, select, textarea, button, textarea') ? short(words(before)) : ''; }
+      if (!name && field.parentElement) name = short(words(field.parentElement.querySelector(':scope > :is(span, b, strong, label, small, h4, h5)')));
+      if (!name) {
+        for (let node = field; node && !name && node !== editor.element; node = node.parentElement) {
+          for (let before = node.previousElementSibling; before && !name; before = before.previousElementSibling) {
+            const heading = before.matches('h3, h4, h5, summary, legend') ? before : before.querySelector('h3, h4, h5');
+            if (heading) name = short(words(heading));
+          }
+        }
+      }
+      return name;
+    },
+  };
+
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
@@ -46116,6 +46279,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
       const element = editor.element;
+      editorA11y.watch(element);   // (names for the fields the panels and windows draw, round 29B)
       this.setUpDropping(element.querySelector('.editor-canvas'));
       // ⚠ Content runs off the slide: a click selects the block that does it
       element.querySelector('.status-overflow').addEventListener('click', () => this.selectOverflowing());
@@ -46358,8 +46522,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runFromMenu(item) {
       if (item.getAttribute('aria-disabled') === 'true') { showToast(item.title); return; }
       const id = item.dataset.command;
+      focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button, round 29B)
       this.closeMenu();
       this.runCommand(id);
+      setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
     },
     /** Runs a command by its id (the menus and "find an action" share this). */
     runCommand(id) {
@@ -46814,7 +46980,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-label', ui('cmd.title'));
-      box.innerHTML = '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '">' +
+      box.innerHTML = '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '">' +
         '<div class="palette-list" id="editorPaletteList" role="listbox"></div>';
       editor.element.appendChild(box);
       const input = box.querySelector('.palette-input');
