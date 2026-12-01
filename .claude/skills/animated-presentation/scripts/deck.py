@@ -449,6 +449,11 @@ def validate(deck):
             errors.append(where + ': data-name "%s" is used by %d slides' % (name, names.count(name)))
         if not slide.get('data-title'):
             warnings.append(where + ': no data-title (the chapter bar shows the name)')
+        if slide.get('data-speaker') is not None:   # (round 27B) a speaker belongs to a chapter of the talk
+            if not slide.get('data-speaker').strip():
+                warnings.append(where + ': data-speaker is empty (it names no one)')
+            elif slide.get('data-backup') is not None:
+                warnings.append(where + ': a backup slide has no speaker (data-speaker is ignored)')
         for attribute, kind in (('data-estimate', float), ('data-steps', int), ('data-advance', float)):
             value = slide.get(attribute)
             if value not in (None, ''):
