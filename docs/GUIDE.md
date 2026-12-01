@@ -68,6 +68,8 @@ Use it with a projector. Set Windows to **Extend** these displays (Windows key +
 
 ![Presenter view](presenter-view.png)
 
+**On a phone or tablet.** Open the file and tap the presenter button. No second window opens: the screen is your own view. On a phone (under 700 px wide) and on an upright tablet it is one column: the slide, the timer, the next cue, your notes in large type (A− and A+ change the size) and big **Previous** and **Next** buttons at the bottom, where a thumb reaches. Swipe left for Next, right for Back. The screen stays awake while you present. More opens the chapter list as a sheet. A tablet lying down keeps the side-by-side layout.
+
 The presenter view shows:
 
 | Part | What it shows |
