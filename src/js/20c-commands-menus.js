@@ -205,6 +205,33 @@
     checked(id) {
       return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on }[id];
     },
+    /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
+    menuRowHtml(row) {
+      if (row === '-') return '<hr>';
+      if (row.heading) return '<p class="editor-menu-heading">' + escapeHtml(ui(row.heading)) + '</p>';
+      if (Array.isArray(row)) {
+        const rows = row[1].map(inner => this.menuRowHtml(inner)).join('');
+        return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false"><span class="menu-check"></span><span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
+          '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
+      }
+      const command = this.commandById(row);
+      if (!command || this.isLeftOut(row)) return '';
+      const [, label, keys, , needs] = command;
+      const reason = this.blockedReason(needs);
+      const state = this.checked(row);
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
+        '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keys || '') + '</kbd></button>';
+    },
+    /** A submenu row opens or folds its rows (the other submenus fold). */
+    toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
+      head.closest('.editor-menu').querySelectorAll('.menu-sub-head').forEach(each => {
+        const show = each === head && open;
+        each.setAttribute('aria-expanded', String(show));
+        each.nextElementSibling.hidden = !show;
+      });
+    },
+    /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
+    menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },
     openMenu(id) {
       this.closeMenu();
       const entry = MENUS.find(menu => menu[0] === id);
@@ -213,16 +240,7 @@
       const box = document.createElement('div');
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
-      box.innerHTML = entry[2].map(commandId => {
-        if (commandId === '-') return '<hr>';
-        const command = this.commandById(commandId);
-        if (!command || this.isLeftOut(commandId)) return '';
-        const [, label, keys, , needs] = command;
-        const reason = this.blockedReason(needs);
-        const state = this.checked(commandId);
-        return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + commandId + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
-          '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keys || '') + '</kbd></button>';
-      }).join('');
+      box.innerHTML = entry[2].map(row => this.menuRowHtml(row)).join('');
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -233,7 +251,10 @@
       editorTouch.makeWayFor(box);   // (the slide drawer closes only when the menu lies over it)
       button.setAttribute('aria-expanded', 'true');
       button.classList.add('is-open');
-      box.addEventListener('click', event => { const item = event.target.closest('[data-command]'); if (item) this.runFromMenu(item); });
+      box.addEventListener('click', event => {
+        const head = event.target.closest('.menu-sub-head'), item = event.target.closest('[data-command]');
+        if (head) this.toggleSubmenu(head); else if (item) this.runFromMenu(item);
+      });
       box.addEventListener('keydown', event => this.onMenuKey(event));
       this.menuOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-menubar')) this.closeMenu(); };
       document.addEventListener('pointerdown', this.menuOutside, true);
@@ -288,25 +309,32 @@
       else if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         const box = this.openMenu(buttons[index].dataset.menuId);
-        const first = box && box.querySelector('[data-command]');
+        const first = box && box.querySelector('[data-command], .menu-sub-head');
         if (first) first.focus();
       } else if (event.key === 'Escape') { event.preventDefault(); if (this.menu) this.closeMenu(true); else buttons[index].blur(); }   // first the open menu, then leave the bar
     },
     onMenuKey(event) {
-      const items = Array.from(this.menu.box.querySelectorAll('[data-command]'));
+      const items = this.menuRows();
       const index = items.indexOf(document.activeElement);
+      const head = items[index] && items[index].classList.contains('menu-sub-head') ? items[index] : null;   // (a submenu row)
+      const inside = items[index] && items[index].closest('.menu-sub-rows');   // (a row inside an open submenu)
       event.stopPropagation();   // the slide never gets these keys
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
       else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1].focus(); }   // the first / last row
       else if (event.key === 'Escape') { event.preventDefault(); this.closeMenu(true); }
+      else if (event.key === 'ArrowRight' && head) { event.preventDefault(); this.toggleSubmenu(head, true); head.nextElementSibling.querySelector('[data-command]').focus(); }   // (→ opens a submenu)
+      else if (event.key === 'ArrowLeft' && inside) { event.preventDefault(); this.toggleSubmenu(inside.previousElementSibling, false); inside.previousElementSibling.focus(); }   // (← folds it)
       else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
         const ids = MENUS.map(menu => menu[0]);
         const next = ids[(ids.indexOf(this.menu.id) + (event.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
         const box = this.openMenu(next);
-        const first = box && box.querySelector('[data-command]');
+        const first = box && box.querySelector('[data-command], .menu-sub-head');
         if (first) first.focus();
-      } else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (items[index]) this.runFromMenu(items[index]); }
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (head) this.toggleSubmenu(head); else if (items[index]) this.runFromMenu(items[index]);
+      }
     },
     /** Keys of a desktop program (called by the editor's keys). True when handled. */
     onAppKey(event, typing) {

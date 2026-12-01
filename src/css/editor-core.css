@@ -37,11 +37,18 @@
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; }
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: none; }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: calc(100vw - 16px); }   /* as wide as its longest row with its key */
+.editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
 .editor-menubar-menu [aria-disabled="true"] { opacity: .45; }
+/* a submenu: its row folds its rows open under it (with a line at the left); the arrow turns down */
+.editor .menu-sub :is(.menu-sub-head, .menu-sub-rows button) { width: 100%; box-sizing: border-box; }
+.menu-sub-head .ic { color: var(--color-text-muted); transition: rotate var(--motion-quick) var(--ease-out); }
+.menu-sub-head[aria-expanded="true"] .ic { rotate: 90deg; }
+.menu-sub-head[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.menu-sub-rows { margin: 2px 0 4px 18px; padding-left: 6px; border-left: 1px solid var(--color-line); }
+:where(.menu-sub-rows:not([hidden])) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 /* the docks: the slide list (left) and the panel (right); not pinned, they hide to a tab at the edge */
 .editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
 .editor .editor-pin { border: 0; background: none; padding: 2px 6px; filter: grayscale(1); opacity: .55; rotate: 45deg; transition: rotate .15s; }
@@ -70,6 +77,10 @@
 .editor-title { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .editor-file { font-family: var(--font-mono); color: var(--color-text-muted); }
 .editor-bar-group { display: flex; gap: 6px; }
+/* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
+.editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
+.editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
+@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"]) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
 
@@ -205,14 +216,6 @@
 .editor-more-text { display: grid; gap: 8px; }
 .editor-more-text > summary { cursor: pointer; color: var(--color-teal); font-size: .82rem; padding: 4px 0; }
 .editor-more-text[open] > summary { margin-bottom: 2px; }
-/* All slides › Theme: a gallery of small slides in each theme's colours */
-.theme-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.theme-tile { display: grid; gap: 4px; padding: 4px; border-radius: 8px; border: 1px solid var(--color-line); background: none; text-align: center; cursor: pointer; min-width: 0; }
-.theme-tile[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
-.theme-swatch { display: flex; align-items: flex-end; gap: 3px; aspect-ratio: 16 / 9; padding: 5px; border-radius: 5px; font: 700 1rem var(--font-display, inherit); }
-.theme-swatch b { margin-right: auto; align-self: flex-start; }
-.theme-swatch i { width: 9px; height: 9px; border-radius: 50%; }
-.theme-name { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ✂ Crop… (19 openCrop): the whole picture, the part that shows in a frame (the rest darkened), four corners */
 .crop-tool { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: center; }
 .crop-area { position: relative; overflow: hidden; touch-action: none; user-select: none; line-height: 0; }

@@ -2,7 +2,8 @@
 //@ inside: const settingsPanel = { ... } (from 13-settings; the object ends here)
 //@ uses: byId, CONFIG, colorSettings, themeLibrary, scenes, liveCaptions, showToast, formatMinutesSeconds (from 02-state, 01-config, 13-settings, 16-transcript-captions, 03-helpers, 10-timer-rehearsals)
 //@ where: shared
-    colorInputs: [],      // { token, input }
+    colorInputs: [],      // { token, input, hex }
+    stopThemePreview: null,   // ends the preview of the theme under the pointer (watchGalleryPreview)
     estimateInputs: [],   // one per slide
     realizedLabels: [],   // "took 1:06" next to each time field
     estimateTitles: [],   // the slide title next to each time field
@@ -12,6 +13,8 @@
       if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
       this.render();
       this.element.hidden = false;
+      byId('settingsSections').scrollTop = 0;
+      this.renderNav();   // (after the panel is shown: the cards have a place)
       byId('btnCloseSettings').focus();
     },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
@@ -19,6 +22,7 @@
     close(toSlides) {
       if (this.element.hidden) return;
       this.element.hidden = true;
+      this.stopThemePreview();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus;
       this.returnFocus = null;
@@ -27,6 +31,8 @@
 
     /** Creates the pickers, the time fields and the button actions once. */
     build() {
+      this.buildNav();
+      this.buildThemePane();
       this.buildColorPickers();
       this.buildEstimateFields();
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
@@ -58,17 +64,7 @@
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
 
-      // theme and colours
-      byId('themeSelect').addEventListener('change', event => {
-        const name = event.target.value;
-        const losesCustomColors = colorSettings.hasOverrides() && name;
-        if (losesCustomColors && !askToConfirm(ui('confirm.switchThemeLosesColours', { name }))) {
-          this.render();   // back to "Custom (not saved)"
-          return;
-        }
-        if (name) colorSettings.useTheme(name);
-        this.render();
-      });
+      // theme and colours (the tiles: buildThemePane)
       onClick('btnDeleteTheme', () => {
         const name = colorSettings.activeThemeName();
         if (!themeLibrary.isInBrowser(name)) return;
@@ -165,37 +161,73 @@
       });
     },
 
+    /** The section list on the left: one button per group of cards (SETTINGS_GROUPS); it scrolls to the group and follows the scrolling. */
+    buildNav() {
+      const nav = byId('settingsNav'), list = byId('settingsSections');
+      nav.innerHTML = SETTINGS_GROUPS.map(([group, icon, key]) => '<button data-group="' + group + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span></button>').join('');
+      nav.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (button) list.scrollTo({ top: this.firstCard(button.dataset.group).offsetTop - 8 });   // (smooth: css scroll-behavior)
+      });
+      list.addEventListener('scroll', () => this.renderNav());
+    },
+    /** The first card of a group that is shown now (a group of cards that are all hidden has none). */
+    firstCard(group) { return this.element.querySelector('#settingsSections > section[data-group="' + group + '"]:not([hidden])'); },
+    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. */
+    renderNav() {
+      const list = byId('settingsSections');
+      const buttons = Array.from(byId('settingsNav').children).filter(button => { button.hidden = !this.firstCard(button.dataset.group); return !button.hidden; });
+      const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
+      const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
+      buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
+    },
+
+    /** The theme tiles (a small slide in each theme's colours; the pointer or keyboard on one shows it for real until it leaves). */
+    buildThemePane() {
+      const pane = byId('themePane');
+      this.stopThemePreview = watchGalleryPreview(pane, tile => colorSettings.preview(tile.dataset.preview));
+      pane.addEventListener('click', event => {
+        const tile = event.target.closest('[data-name]');
+        if (!tile) return;
+        const name = tile.dataset.name;
+        this.stopThemePreview();   // (the theme shown by the pointer goes back first: the choice starts from the real one)
+        if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name }))) return;
+        colorSettings.useTheme(name);
+        this.render();
+        pane.querySelector('.is-current')?.focus();
+      });
+    },
+
     buildColorPickers() {
       const pickers = byId('colorPickers');
       COLOR_SETTINGS.forEach(({ token, labelKey }) => {
         const row = document.createElement('label');
+        row.className = 'swatch';
         const label = document.createElement('span');
         label.dataset.ui = labelKey;   // applyInterfaceTexts refills it after a text change
         label.textContent = ui(labelKey);
+        const hex = document.createElement('output');
         const input = document.createElement('input');
         input.type = 'color';
         input.addEventListener('input', () => {   // live preview
           colorSettings.set(token, input.value);
+          hex.textContent = input.value;
           this.renderThemeChoice();
         });
-        row.append(input, label);
+        row.append(input, label, hex);
         pickers.appendChild(row);
-        this.colorInputs.push({ token, input });
+        this.colorInputs.push({ token, input, hex });
       });
     },
 
     buildEstimateFields() {
       const list = byId('estimateInputs');
       scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides are not in the time plan
-        const row = document.createElement('label');
-        const name = document.createElement('span');
-        const number = document.createElement('b');
+        const row = document.createElement('tr');
+        const [number, title, field, realized] = [1, 2, 3, 4].map(() => row.appendChild(document.createElement('td')));
         const input = document.createElement('input');
-        const realized = document.createElement('small');
         number.textContent = index + 1;
-        const title = document.createElement('span');
-        title.className = 'estimate-title';
-        name.append(number, title);
+        field.appendChild(input);
         this.estimateTitles.push(title);
         realized.className = 'realized-time';
         input.addEventListener('input', () => {
@@ -217,25 +249,19 @@
           this.render();
           updatePresenterView();
         });
-        row.append(name, input, realized);
         list.appendChild(row);
         this.estimateInputs.push(input);
         this.realizedLabels.push(realized);
       });
     },
 
-    /** The theme list; "Custom (not saved)" while single colours were changed. */
+    /** The theme tiles with the one in use marked ("Custom (not saved)" while single colours were changed). */
     renderThemeChoice() {
-      const select = byId('themeSelect');
       const active = colorSettings.activeThemeName();
-      const showCustom = colorSettings.hasOverrides() || !active;
-      select.innerHTML = '';
-      if (showCustom) select.append(new Option(ui('theme.customNotSaved'), ''));
-      themeLibrary.names().forEach(name => {
-        select.append(new Option(name + (themeLibrary.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), name));
-      });
-      select.value = showCustom ? '' : active;
-      byId('btnDeleteTheme').disabled = showCustom || !themeLibrary.isInBrowser(active);
+      const custom = colorSettings.hasOverrides() || !active;
+      byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
+      byId('themeCurrent').textContent = ui('settings.themeLabel') + ': ' + (custom ? ui('theme.customNotSaved') : active);
+      byId('btnDeleteTheme').disabled = custom || !themeLibrary.isInBrowser(active);
     },
 
     /** The realized times: refreshed every presenter tick while the panel is open. */
@@ -275,9 +301,9 @@
       applyInterfaceTexts(this.element);
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
-      this.estimateInputs.forEach((input, index) => input.closest('label').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
+      this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderThemeChoice();
-      this.colorInputs.forEach(({ token, input }) => { input.value = colorSettings.valueOf(token); });
+      this.colorInputs.forEach(({ token, input, hex }) => { input.value = hex.textContent = colorSettings.valueOf(token); });
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
@@ -286,6 +312,7 @@
       byId('estimateTotal').textContent = ui('settings.total', { time: formatMinutesSeconds(timePlan.totalMs() / 1000) });
       this.renderRealized();
       this.renderSource();
+      this.renderNav();
       this.renderSpotlight();
       this.renderBoothAndCaptions();
       clicker.render();

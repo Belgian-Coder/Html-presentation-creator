@@ -14,6 +14,7 @@
 .editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move) button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; }
 .editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+.editor.is-touch .menu-sub button { min-height: 44px; box-sizing: border-box; }
 .editor.is-touch .editor-menu .insert-tile { min-height: 64px; }
 .editor.is-touch .editor-statusbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 40px; box-sizing: border-box; }
 .editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
@@ -43,13 +44,11 @@
 .editor.hides-menubar .editor-menubar { display: none; }
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
 .editor.hides-menubar .editor-more-menu-icon { display: inline; }
-.editor.is-compact .editor-bar [data-action="play"] { font-size: 0; padding-inline: 12px; }
-.editor.is-compact .editor-bar [data-action="play"]::before { content: "▶"; font-size: 1rem; }
+.editor.is-compact .editor-bar [data-action="play"] { padding-inline: 12px; }
 .editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
 .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (Redo is under ⋯) */
-.editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button) { font-size: 0; padding-inline: 10px; }
-.editor.is-narrow .editor-bar [data-action="undo"]::before { content: "↶"; font-size: 1.25rem; }
-.editor.is-narrow .editor-bar .editor-insert-button::before { content: "+"; font-size: 1.4rem; font-weight: 600; }
+.editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
+.editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
@@ -58,9 +57,6 @@
 .editor.is-compact .editor-statusbar .status-slide { flex: 1; }
 .editor.is-narrow .editor-statusbar .editor-status:not(.is-unsaved) { display: none; }   /* (a phone: only "not saved yet" is worth the room) */
 .editor.is-compact .editor-timeline { display: none !important; }   /* (the timeline needs a wide screen: Animations tab instead) */
-/* the panel's tabs on one row that scrolls sideways */
-.editor.is-compact .editor-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.editor.is-compact .editor-tabs button { flex: none; }
 /* the drawers: the slide list from the left, the properties from the right (lying) or the bottom (upright) */
 .editor.is-compact .editor-edge-tab { display: none !important; }
 .editor.is-compact.left-unpinned { --left-width: 0px; }
@@ -124,8 +120,6 @@
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
-/* the panel's tabs wrap to a second row on a tablet or phone (never one cut off at the edge) */
-.editor.is-compact .editor-tabs { flex-wrap: wrap; overflow-x: visible; }
 /* + Slide with a finger: ▶ Preview on the picture, + Add under it (the whole tile adds) */
 .editor .layout-preview-pill, .editor .layout-add-pill { font-style: normal; }
 .editor .editor-template-grid .layout-preview-pill { right: 5px; bottom: 5px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
@@ -224,7 +218,7 @@
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
 .editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
-.editor.is-touch :is(.theme-name, .editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
+.editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
