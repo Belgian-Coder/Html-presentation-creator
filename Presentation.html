@@ -3065,7 +3065,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* round 30B: the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
-.stat .stat-value, .sonar .stat-value, .section-number, .process-steps b, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
+.stat .stat-value, .sonar .stat-value, .section-number, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
 .fx-gauge .fx-gauge-value, .fx-gauge .fx-gauge-readout, .fx-plans .plan-price, .fx-ranking .rank-num, .fx-timer .timer-clock, .fx-timer .timer-readout, .fx-poll .poll-percent,
 .fx-zoom-detail .zd-num, .fx-waterfall li span, .fx-line-draw li b, .fx-odometer .fx-odometer-number, .fx-odometer .fx-od-roll, .fx-notifications .fx-lock b { font-family: var(--font-numbers, var(--font-display)); }
 /* numbers: figures of one width wherever numbers sit under each other or change */
@@ -3515,7 +3515,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* ==== Presenter view on a phone or a portrait tablet (round 30B, js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
    one column: the slide on top, the timer and the next cue, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
 .presenter-phone-nav, .presenter-sheet-close { display: none; }
-@media (max-width: 699px), (orientation: portrait) and (max-width: 1100px) {
+@media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 36vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); overflow-x: hidden; }
   .deck.is-presenter .controls { display: none; }
   .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
@@ -8013,6 +8013,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.zoomTooltip": "Zoom follows the mouse over the slide; mouse wheel or + / −: zoom level",
   "presenter.chaptersButton": "Chapters (C)",
   "presenter.chaptersTooltip": "Show or hide the chapter list (or hover over the right edge)",
+  "presenter.openAudienceButton": "Open audience window",
+  "presenter.openAudienceTooltip": "Open the audience window on this computer, even on a touch screen",
   "presenter.projectorButton": "Projector",
   "presenter.projectorTooltip": "Move the audience window to the projector",
   "presenter.settingsButton": "Settings (S)",
@@ -22756,13 +22758,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** Opens (or re-syncs) the audience window, then shows the presenter view here. */
-  function showPresenterView() {
+  function showPresenterView(forceAudience) {
     if (sync.isAudience) return;
     if (!/^(https?|file):$/.test(location.protocol)) {
       showToast(ui('toast.presenterNeedsFile'));
       return;
     }
-    const solo = soloScreen();   // (a phone or tablet presents from its own screen: no second window, round 30B)
+    const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, round 30B; More › Open audience window forces one)
     const audience = solo ? null : peerWindow();
     if (solo) {
       sync.helloReceived = false;
@@ -22787,9 +22789,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     buildPresenterPanel();
   }
 
-  /** True on a phone or a touch tablet: the presenter view is the speaker's own screen there, no audience window is opened (round 30B). */
+  /** True on a phone or a small touch tablet: the presenter view is the speaker's own screen there, no audience window is opened (round 30B).
+      The screen counts, not the window (a narrow, half-snapped window on a desktop monitor still gets an audience window): a screen under 700 px
+      on its short side, or a touch screen without hover under 1100 px. A touch laptop or whiteboard does not count. */
   function soloScreen() {
-    return window.innerWidth < 700 || window.matchMedia('(pointer: coarse)').matches;
+    const short = Math.min(screen.width, screen.height), long = Math.max(screen.width, screen.height);
+    if (short < 700) return true;
+    return window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(hover: none)').matches && long < 1100;
   }
 
   function buildPresenterPanel() {
@@ -22820,6 +22826,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
             '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
+            '<button class="presenter-open-audience" data-ui="presenter.openAudienceButton" data-ui-title="presenter.openAudienceTooltip"></button>' +   // opens the audience window even where the view is solo
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
             '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
             '<button class="presenter-confidence" data-ui="conf.button" data-ui-title="conf.tooltip"></button>' +   // the confidence monitor for the stage (round 28A)
@@ -22933,6 +22940,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
     onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
+    onToolClick('.presenter-open-audience', () => showPresenterView(true));   // always opens (or brings forward) the audience window
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
     audienceHold.setUp(panel);
@@ -28625,6 +28633,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Object.keys(theme.tokens).forEach(token => {
         if (theme.tokens[token]) box.style.setProperty(token, theme.tokens[token]);
         else if (token === '--color-accent-text') box.style.setProperty(token, 'initial');   // (unset: the rules fall back to the accent)
+        else if (token === '--font-numbers') box.style.setProperty(token, 'var(--font-display)');   // (unset: the numbers follow this picture's own display font, not the page theme's numbers font)
       });
       ['display', 'body', 'mono'].forEach(kind => box.style.setProperty('--font-theme-' + kind, 'var(--font-' + kind + ')'));
       box.style.colorScheme = isDarkColor(theme.tokens['--color-background']) ? 'dark' : 'light';
@@ -31087,7 +31096,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const pictureStage = item.querySelector('.editor-thumb-stage');
         pictureStage.appendChild(picture.copy);
         freshStages.push(pictureStage);
-        if (newCopy) unfittedPictures.add(pictureStage);
         Object.assign(picture, { item, index, selected, picked });
         items.push(item);
       });
@@ -31910,7 +31918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      skips while they are out of view: content-visibility in the editor CSS). Only the pictures built now are scaled; a changed
      width scales all again. A cover title is fitted when its line is first shown (contentvisibilityautostatechange). */
   const slideListWidths = new WeakMap();   // the list -> the box width its pictures were scaled for
-  const unfittedPictures = new WeakSet();   // pictures of the list whose cover title is not fitted yet
+  const fittedPictures = new WeakSet();   // the pictures (their copy of the slide) whose cover title is fitted; the mark sits on the picture, so a line drawn again for it (insert, delete, move, Undo) keeps it
   /** Scales the pictures in the slide list: `freshStages` are the ones built just now. The width is measured when it is not
       known yet or when `measure` is set (the list was resized: all pictures are scaled again); else the known width is used. */
   function scaleSlideList(list, freshStages, measure) {
@@ -31926,9 +31934,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** Fits the cover title of a slide-list line's picture, once, when the line is on screen. */
   function fitListPicture(item) {
-    const stage = item.querySelector('.editor-thumb-stage');
-    if (stage && unfittedPictures.has(stage) && item.querySelector('.editor-thumb').clientWidth > 0) {
-      unfittedPictures.delete(stage);
+    const stage = item.querySelector('.editor-thumb-stage'), picture = stage && stage.firstElementChild;
+    if (picture && !fittedPictures.has(picture) && item.querySelector('.editor-thumb').clientWidth > 0) {
+      fittedPictures.add(picture);
       fitHeroTitles(stage);
     }
   }
@@ -51069,7 +51077,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     // (looked for a moment after the first slide is shown: reading the drafts fingerprints the whole file, which the first paint need not wait for; round 30A)
-    if (hasEditor()) setTimeout(() => readDrafts().then(drafts => { if (drafts.length) showToast(ui('editor.draftWaiting')); }), 1500);
+    if (hasEditor()) setTimeout(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); }), 1500);   // (not when the editor is already open, and never this page's own draft: typed in the first 1.5 s)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
