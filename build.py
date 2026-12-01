@@ -69,7 +69,7 @@ SLIDE_START = re.compile(r'^  (?:<!-- =+ (?:TEMPLATE )?SLIDE \d+ · |<section cl
 
 def canon(text):
     """The text with what the editor's own writing changes left out: a part that is the same after this is not rewritten."""
-    text = text.replace('\\u003c', '<').replace('\\u003e', '>').replace('\\u0026', '&')
+    text = text.replace('\\u003c', '<').replace('\\u003e', '>').replace('\\u0026', '&').replace('&gt;', '>')
     text = re.sub(r'<(?!(?:%s)\b)([A-Za-z][\w:-]*)((?:\s[^<>]*?)?)\s*/>' % VOID, r'<\1\2></\1>', text)   # <path/> -> <path></path>
     text = re.sub(r' ([\w-]+)=""', r' \1', text)   # hidden="" -> hidden
     return re.sub(r'</?tbody>', '', text)
