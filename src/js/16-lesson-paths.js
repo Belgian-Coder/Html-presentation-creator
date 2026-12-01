@@ -3,21 +3,13 @@
 //@ where: shared
      with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
      are backup or Skip slides, so the normal run never meets them. A slide with no data-rejoin is a piece of extra help by itself
-     and the lesson goes on after the quiz. The editor's Preview every route lists every path by answer (routes). These are
+     and the lesson goes on after the quiz. These are
      plain functions on any list of slides, the page's or the editor's. */
   const lessonPaths = {
     MAX_RUN: 12,           // most slides in one piece of extra help
-    MAX_ROUTES: 40,        // most routes listed
-    GAP_SECONDS: .4,       // the quiet moment between two slides (as narratedPlay.GAP_MS)
-    DEFAULT_SECONDS: 5,    // a slide with no narration and no planned time (as narratedPlay.DEFAULT_SECONDS)
 
     nameOf(scene) { return scene.getAttribute('data-name') || ''; },
     titleOf(scene) { return scene.getAttribute('data-title') || this.nameOf(scene); },
-    /** The slides in the order the page plays them (the talk's slides, then the backup slides): { list, mainCount }. */
-    ordered(slides) {
-      const main = slides.filter(scene => !scene.hasAttribute('data-backup'));
-      return { list: main.concat(slides.filter(scene => scene.hasAttribute('data-backup'))), mainCount: main.length };
-    },
     /** The place in `list` of the slide an answer names (its data-branch), whatever that slide is, or -1. */
     rawTargetOf(card, list) {
       const name = (card.getAttribute('data-branch') || '').trim();
@@ -27,22 +19,6 @@
     targetOf(card, list) {
       const at = this.rawTargetOf(card, list);
       return at >= 0 && (list[at].hasAttribute('data-backup') || list[at].hasAttribute('data-skip')) ? at : -1;
-    },
-    /** What is wrong with the branches of the lesson: [{ quiz (a place), name (the slide named), kind: 'normal' (an answer names a slide of the normal run) | 'rejoin' (extra help goes on at or before its quiz) }]. */
-    problemsOf(list) {
-      const problems = [], targets = this.targetsIn(list);
-      list.forEach((scene, index) => {
-        const quiz = narratedLesson.quizOf(scene);
-        if (!quiz) return;
-        quiz.cards.forEach(card => {
-          const raw = this.rawTargetOf(card, list);
-          if (raw < 0 || raw === index) return;
-          if (this.targetOf(card, list) < 0) { problems.push({ quiz: index, name: this.nameOf(list[raw]), kind: 'normal' }); return; }
-          const run = this.runOf(list, raw, targets), name = (list[run[run.length - 1]].getAttribute('data-rejoin') || '').trim(), at = name ? list.findIndex(other => this.nameOf(other) === name) : -1;
-          if (at >= 0 && (at <= index || run.includes(at))) problems.push({ quiz: index, name, kind: 'rejoin' });
-        });
-      });
-      return problems;
     },
     /** The places some answer of a quiz sends to. */
     targetsIn(list) {
@@ -84,49 +60,6 @@
       const at = name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
       return at >= 0 && at > quiz && !run.includes(at) ? at : fallback;
     },
-    /** How long a slide plays: its narration, else its planned time, else 5 seconds (as Play narrated does). */
-    secondsOf(scene) {
-      const length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
-      return scene.hasAttribute('data-narration') && length > 0 ? length : parseInt(scene.getAttribute('data-estimate'), 10) || this.DEFAULT_SECONDS;
-    },
-    /** Every route through the lesson: { routes: [{ names, picks: [{ quiz, cards, target }], seconds }], dropped }. A quiz where an answer sends
-        to extra help forks the route (answers that lead to the same place are one fork); every other quiz passes. */
-    routes(list, mainCount) {
-      const targets = this.targetsIn(list), found = [];
-      let dropped = 0;
-      const nextMain = from => { for (let at = from + 1; at < mainCount; at++) if (!list[at].hasAttribute('data-skip')) return at; return -1; };
-      const add = (names, seconds, scene) => ({ names: names.concat(this.nameOf(scene)), seconds: seconds + this.secondsOf(scene) + (names.length ? this.GAP_SECONDS : 0) });
-      const walk = (start, startNames, picks, startSeconds, passed) => {
-        let names = startNames, seconds = startSeconds, index = start;
-        const visited = new Set(passed);   // (the places of the lesson already walked: a place is never walked twice, so every route ends; extra help shared by two quizzes may repeat in the names)
-        while (index >= 0 && !visited.has(index)) {
-          visited.add(index);
-          ({ names, seconds } = add(names, seconds, list[index]));
-          const quiz = narratedLesson.quizOf(list[index]), groups = [];
-          if (quiz) quiz.cards.forEach((card, at) => {
-            const target = this.targetOf(card, list), same = groups.find(group => group.target === target);
-            if (same) same.cards.push(at); else groups.push({ target, cards: [at] });
-          });
-          if (groups.some(group => group.target >= 0)) {
-            groups.forEach(group => {
-              if (found.length >= this.MAX_ROUTES) { dropped++; return; }
-              const picked = picks.concat({ quiz: index, cards: group.cards, target: group.target });
-              if (group.target < 0) { walk(nextMain(index), names, picked, seconds, visited); return; }
-              const run = this.runOf(list, group.target, targets);
-              let more = { names, seconds };
-              run.forEach(member => { more = add(more.names, more.seconds, list[member]); });
-              walk(this.rejoinOf(list, run, nextMain(index), index), more.names, picked, more.seconds, visited);
-            });
-            return;
-          }
-          index = nextMain(index);
-        }
-        if (found.length < this.MAX_ROUTES) found.push({ names, picks, seconds }); else dropped++;
-      };
-      const first = nextMain(-1);
-      walk(first >= 0 ? first : (mainCount > 0 ? 0 : -1), [], [], 0, []);
-      return { routes: found, dropped };
-    },
   };
 
   /* ---- Lesson checkpoints and progress of a narrated copy (round 28B; the player is narratedPlay) ----
@@ -152,7 +85,6 @@
     startOverTimer: 0,
     info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf; round 33B)
     branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
-    preview: null,         // the editor's Preview every route, in its tab: { names, at } (this route only; at: the place on the route, as a slide may come twice)
     total: 0,              // the slides the bar counts: the talk's own, without extra help
 
     /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
@@ -287,9 +219,8 @@
     /** The place the lesson goes on at after extra help `branch`. */
     rejoinOf(branch) { return lessonPaths.rejoinOf(scenes, branch.run, nextSlideIndex(branch.quiz), branch.quiz); },
     /** Next, from goNext: where it goes after the slide at `index` (`plain` is where it would go without branches; -1 is the end). An answered quiz
-        goes into the extra help its answer names, extra help goes on through its slides and then back to the lesson; a route preview follows its route. */
+        goes into the extra help its answer names, extra help goes on through its slides and then back to the lesson. */
     routeNext(index, plain) {
-      if (this.preview) return this.previewMove(index, 1, plain);
       if (!this.on || !this.info) return plain;
       const inside = this.branchAt(index);
       if (inside) { const at = inside.run.indexOf(index); return at < inside.run.length - 1 ? inside.run[at + 1] : this.rejoinOf(inside); }
@@ -299,41 +230,16 @@
     },
     /** Back, from goBack: the slide before `index` (`plain` without branches). Extra help goes back through its slides to its quiz; the slide the lesson went on at goes back into it. */
     routePrevious(index, plain) {
-      if (this.preview) return this.previewMove(index, -1, plain);
       if (!this.on || !this.info) return plain;
       const inside = this.branchAt(index);
       if (inside) { const at = inside.run.indexOf(index); return at > 0 ? inside.run[at - 1] : inside.quiz; }
       if (this.branch && index === this.rejoinOf(this.branch)) return this.branch.run[this.branch.run.length - 1];
       return plain;
     },
-    /** In a route preview: the slide `step` places along the route from slide `index` (-1: the route's end), `plain` for a slide that is not on it. */
-    previewMove(index, step, plain) {
-      const names = this.preview.names, at = this.previewAt(index);
-      if (at < 0) return plain;
-      if (at + step < 0 || at + step >= names.length) return -1;
-      this.preview.at = at + step;
-      return scenes.findIndex(scene => scene.dataset.name === names[at + step]);
-    },
-    /** In a route preview: the place on the route of the slide at `index` (the place the route is at when it is that slide, else its first or next one), -1 when it is not on the route. */
-    previewAt(index) {
-      const names = this.preview.names, name = scenes[index].dataset.name;
-      if (names[this.preview.at] === name) return this.preview.at;
-      const later = names.indexOf(name, this.preview.at);
-      return later >= 0 ? later : names.indexOf(name);
-    },
-    /** The editor's Preview every route opens a tab at #slide?narrated=1&lessonroute=a,b,c: that route is the whole talk there. */
-    readPreview() {
-      const found = /[?&]lessonroute=([^&]*)/.exec(location.hash + location.search);
-      if (!found || sync.isAudience) return;
-      const names = found[1].split(',').map(part => { try { return decodeURIComponent(part); } catch (e) { return part; } }).filter(name => scenes.some(scene => scene.dataset.name === name));
-      if (names.length) this.preview = { names, at: 0 };
-    },
-
     /** A slide came on (goToSlide): its quiz gets its marks (or the prompt), the slide is written down, the transcript follows. */
     onSlide() {
       if (!this.on) return;
       this.hideBox();
-      if (this.preview) this.preview.at = Math.max(0, this.previewAt(state.currentIndex));   // (the place on the route follows the slide shown)
       if (this.branch) {   // (left the extra help and the places around it: it is over)
         const around = this.branch.run.concat(this.branch.quiz, this.rejoinOf(this.branch));
         if (!around.includes(state.currentIndex)) this.branch = null;

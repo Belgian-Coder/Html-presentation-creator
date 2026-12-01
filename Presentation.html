@@ -4740,45 +4740,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .picture-progress { font-family: var(--font-mono); }
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
-/* Earlier versions › Compare with now (17 editorVersions.renderCompare): then | now per slide, matched by name */
-.version-compare-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.version-compare-bar .editor-note { flex: 1 1 260px; margin: 0; }
-.version-compare-bar label { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; white-space: nowrap; }
-.version-compare { grid-column: 1 / -1; display: grid; gap: 8px; }
-/* Compare with now: changes to the whole presentation (theme, fonts, custom code), above the slide rows */
-.version-compare-deck { grid-column: 1 / -1; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-accent); border-radius: 8px; font-size: .85rem; }
-.version-compare-deck b { font-family: var(--font-heading); font-size: .9rem; }
-.version-compare-head, .version-compare-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; }
-.version-compare-head { grid-column: 1 / -1; padding: 0 9px; }
-.version-compare-head b { font-family: var(--font-heading); font-size: .9rem; }
-.version-compare-row { padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
-.version-compare-row[data-status="same"] { padding: 4px 8px; }
-.version-compare-side { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.version-compare-side > span { font-size: .9rem; overflow-wrap: anywhere; }
-.version-compare-side > .is-missing { color: var(--color-text-muted); font-style: italic; }
-.version-compare-side .editor-thumb { width: 100%; max-width: 280px; }
-.version-compare-info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .85rem; }
-.version-compare-status { font: .72rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; color: var(--color-text-muted); }
-[data-status="added"] > .version-compare-info .version-compare-status, [data-status="brought-back"] > .version-compare-info .version-compare-status { color: var(--color-teal); }
-[data-status="removed"] > .version-compare-info .version-compare-status { color: var(--color-rose); }
-[data-status="changed"] > .version-compare-info .version-compare-status { color: var(--color-accent-text, var(--color-accent)); }
-[data-status="moved"] > .version-compare-info .version-compare-status { color: var(--color-violet); }
-.version-compare-words { flex: 1 1 100%; display: grid; gap: 2px; color: var(--color-text-muted); overflow-wrap: anywhere; }
-.editor-template-grid .version-compare-row button, .editor-template-grid .version-compare-bar button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
-.editor-template-grid .rehearsal-always input, .version-compare-bar input { width: auto; margin: 0; accent-color: var(--color-accent); }
-/* ==== Preview every route (js 17 editorLessonRoutes, round 33B) ==== */
-.editor-template-grid > .lesson-routes { grid-column: 1 / -1; display: grid; gap: 8px; }
-.lesson-routes p { margin: 0; }
-.lesson-routes ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.lesson-route { all: unset; box-sizing: border-box; display: grid; gap: 3px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); cursor: pointer; }
-.lesson-route:hover { border-color: var(--color-accent); }
-.lesson-route:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.lesson-route-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-weight: 600; }
-.lesson-route-head small { font: .78rem var(--font-mono); color: var(--color-text-muted); font-weight: 400; }
-.lesson-route-answers { font-size: .85rem; color: var(--color-accent-text, var(--color-accent)); }
-.lesson-route-slides { font-size: .82rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
-.lesson-route-slides b { color: var(--color-text); font-weight: 600; }
+.editor-template-grid .rehearsal-always input { width: auto; margin: 0; accent-color: var(--color-accent); }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
@@ -8812,7 +8775,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "overlay.close": "Close overlay",
   "overlay.help": "B: background · G: safe areas · A: left, centre or right · H: this help",
   "lesson.extraHelp": "Extra help",
-  "lesson.routePreview": "Playing one route of the lesson: {count} slides.",
   "transcript.extraSlide": "Extra help: {title}",
   "editor.lessonBranch": "After this answer, show",
   "editor.lessonBranchNone": "— (carry on with the lesson)",
@@ -8826,20 +8788,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.lessonRejoinNote": "Extra help can be one slide or a few in a row. The last one says where the lesson goes on. A single slide with no choice here goes back after the quiz by itself.",
   "editor.lessonRejoinHistory": "Where extra help ends",
   "editor.lessonBranchNormal": "{title} (normal run: not used as extra help)",
-  "editor.routesIgnoredBranch": "Not used: the quiz \"{quiz}\" sends to \"{name}\", a slide of the normal run. Make it a backup slide or tick Skip.",
-  "editor.routesIgnoredRejoin": "Extra help of the quiz \"{quiz}\" goes on at \"{name}\", which is at or before the quiz. The lesson goes on after the quiz instead.",
-  "cmd.lessonRoutes": "Preview every route…",
-  "editor.routesTitle": "Every route through the lesson",
-  "editor.routesIntro": "A route is one path a learner can take, depending on their answers. Press a route to play it in a new tab.",
-  "editor.routesNoBranch": "No answer sends a learner to extra help yet, so the lesson has one route. To add a branch, select an answer of a quiz and pick a slide under “After this answer, show” in the Element tab.",
-  "editor.routesRoute": "Route {number}",
-  "editor.routesSlides": "{count} slides",
-  "editor.routesAnswers": "{quiz}: {answers}",
-  "editor.routesTimeNote": "Times add up each slide's narration length (else its planned time, else 5 seconds) with a short gap between slides.",
-  "editor.routesMore": "{count} more routes are not listed.",
-  "editor.routesPlay": "Play this route",
-  "editor.routesOpened": "The route plays in a new tab. Press Start there.",
-  "editor.routesNoSlides": "This presentation has no slides.",
   "rehearse.voice": "Record my voice while I rehearse",
   "rehearse.voiceNote": "The microphone is asked for only when a rehearsal starts. The recording stays in this browser unless you keep it in the file.",
   "rehearse.voiceButton": "Voice",
@@ -9243,8 +9191,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sameTimingPicked": "Same timing on the {count} selected slides",
   "cmd.tourFormTitle": "The form",
   "cmd.tourForm": "The slide's texts as simple fields: type in them and the slide follows. The small picture at the top (or ▭ Slide) shows the slide itself.",
-  "versions.statusBroughtBack": "brought back",
-  "versions.broughtBackNote": "Brought back. It can still differ a little: a picture or animation got a new name here, or a link to a slide that is gone was taken out.",
   "editor.layoutCategoryPick": "Show",
   "editor.layoutFavouriteNamed": "Favourite: {name}",
   "editor.layoutAddNamed": "Add the layout {name}",
@@ -9259,14 +9205,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.writePlan": "Use this plan for {count} slides",
   "rehearse.writePlan1": "Use this plan for 1 slide",
   "editor.formPeek": "Show the slide's picture again",
-  "versions.comparePicturesChanged": "A picture changed (same name, another picture).",
-  "versions.compareAnimationsChanged": "An animation it uses changed.",
-  "versions.deckChanged": "Changed for all slides",
-  "versions.deckTheme": "Theme: {then} then, {now} now",
-  "versions.deckThemeCustom": "your own colours",
-  "versions.deckFonts": "The fonts changed.",
-  "versions.deckCss": "The custom CSS changed.",
-  "versions.deckJs": "The custom JavaScript changed.",
   "editor.formView": "Form view of the slide",
   "editor.formToForm": "☰ Form view",
   "editor.formToSlide": "▭ Slide view",
@@ -10270,32 +10208,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "controls.slideList": "All slides: pick one to go there",
   "audience.waiting": "Waiting for the presenter window… (B shows the slides here)",
   "cmd.rehearsals": "Rehearsals…",
-  "versions.compare": "Compare with now",
-  "versions.compareTooltip": "Lists this version's slides next to the slides you have now: added, removed, changed, moved",
-  "versions.compareTitle": "{time} compared with now",
-  "versions.compareBack": "← All versions",
-  "versions.compareRestoreAll": "Restore all",
-  "versions.compareThen": "This version · {time}",
-  "versions.compareNow": "Now, in the editor",
-  "versions.compareSummary": "{changed} changed · {removed} removed · {added} added · {moved} moved · {same} the same",
-  "versions.compareShowSame": "Show the slides that are the same",
-  "versions.compareNoChange": "No slide differs from now.",
-  "versions.statusAdded": "added",
-  "versions.statusRemoved": "removed",
-  "versions.statusChanged": "changed",
-  "versions.statusMoved": "moved",
-  "versions.statusSame": "the same",
-  "versions.compareMovedFrom": "was slide {from}, now slide {to}",
-  "versions.compareNotThen": "not in this version",
-  "versions.compareNotNow": "not in the presentation now",
-  "versions.compareWordsAdded": "Added since: {words}",
-  "versions.compareWordsRemoved": "Taken out since: {words}",
-  "versions.compareLookOnly": "Same words: only the look, layout or animation changed.",
-  "versions.compareNotesChanged": "The speaker notes changed.",
-  "versions.bringBack": "Bring back this slide",
-  "versions.bringBackTooltip": "Puts this version's slide back into the presentation (one undo step)",
-  "versions.historyBringBack": "Bring back a slide",
-  "versions.broughtBack": "Brought back the slide “{slide}”. It is not saved yet: Undo takes it back.",
   "rehearse.button": "Rehearse",
   "rehearse.buttonTooltip": "Records this run with the time per slide and per click, to compare with your plan (Settings › Rehearsals)",
   "rehearse.askText": "Keep a record of each run, to compare it with your time plan later?",
@@ -22228,7 +22140,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (held === true) return;
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
-    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help and Preview every route decide here: round 33B)
+    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here: round 33B)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
@@ -22243,7 +22155,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
       const index = state.currentIndex;
       const plainPrevious = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
-      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson, Preview every route: round 33B)
+      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson: round 33B)
       if (previous >= 0) goToSlide(previous, true);
     }
     rehearsals.follow();
@@ -30383,7 +30295,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mixSentAt: 0,         // when the audience window was last told to keep its clips quiet (performance.now()); 0: it is not
 
     /** True when some slide has a narration. */
-    hasAny() { return narratedLesson.preview !== null || scenes.some(scene => scene.hasAttribute('data-narration')); },   // (a route preview plays slides without a narration too)
+    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -30401,7 +30313,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
-      showToast(narratedLesson.preview ? ui('lesson.routePreview', { count: narratedLesson.preview.names.length }) : ui('narrated.playing'));
+      showToast(ui('narrated.playing'));
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -30648,7 +30560,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
     setUp() {
-      narratedLesson.readPreview();   // (#slide?narrated=1&lessonroute=a,b,c: the editor's Preview every route, round 33B)
       const asked = deck.hasAttribute('data-narrated') || /[?&]narrated\b/.test(location.hash + location.search);
       if (asked && !sync.isAudience && this.hasAny()) this.showStart();
     },
@@ -30659,21 +30570,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      shows that slide (the extra help) and then goes on after the quiz. Extra help is one slide, or a few in a row: the slide
      with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
      are backup or Skip slides, so the normal run never meets them. A slide with no data-rejoin is a piece of extra help by itself
-     and the lesson goes on after the quiz. The editor's Preview every route lists every path by answer (routes). These are
+     and the lesson goes on after the quiz. These are
      plain functions on any list of slides, the page's or the editor's. */
   const lessonPaths = {
     MAX_RUN: 12,           // most slides in one piece of extra help
-    MAX_ROUTES: 40,        // most routes listed
-    GAP_SECONDS: .4,       // the quiet moment between two slides (as narratedPlay.GAP_MS)
-    DEFAULT_SECONDS: 5,    // a slide with no narration and no planned time (as narratedPlay.DEFAULT_SECONDS)
 
     nameOf(scene) { return scene.getAttribute('data-name') || ''; },
     titleOf(scene) { return scene.getAttribute('data-title') || this.nameOf(scene); },
-    /** The slides in the order the page plays them (the talk's slides, then the backup slides): { list, mainCount }. */
-    ordered(slides) {
-      const main = slides.filter(scene => !scene.hasAttribute('data-backup'));
-      return { list: main.concat(slides.filter(scene => scene.hasAttribute('data-backup'))), mainCount: main.length };
-    },
     /** The place in `list` of the slide an answer names (its data-branch), whatever that slide is, or -1. */
     rawTargetOf(card, list) {
       const name = (card.getAttribute('data-branch') || '').trim();
@@ -30683,22 +30586,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     targetOf(card, list) {
       const at = this.rawTargetOf(card, list);
       return at >= 0 && (list[at].hasAttribute('data-backup') || list[at].hasAttribute('data-skip')) ? at : -1;
-    },
-    /** What is wrong with the branches of the lesson: [{ quiz (a place), name (the slide named), kind: 'normal' (an answer names a slide of the normal run) | 'rejoin' (extra help goes on at or before its quiz) }]. */
-    problemsOf(list) {
-      const problems = [], targets = this.targetsIn(list);
-      list.forEach((scene, index) => {
-        const quiz = narratedLesson.quizOf(scene);
-        if (!quiz) return;
-        quiz.cards.forEach(card => {
-          const raw = this.rawTargetOf(card, list);
-          if (raw < 0 || raw === index) return;
-          if (this.targetOf(card, list) < 0) { problems.push({ quiz: index, name: this.nameOf(list[raw]), kind: 'normal' }); return; }
-          const run = this.runOf(list, raw, targets), name = (list[run[run.length - 1]].getAttribute('data-rejoin') || '').trim(), at = name ? list.findIndex(other => this.nameOf(other) === name) : -1;
-          if (at >= 0 && (at <= index || run.includes(at))) problems.push({ quiz: index, name, kind: 'rejoin' });
-        });
-      });
-      return problems;
     },
     /** The places some answer of a quiz sends to. */
     targetsIn(list) {
@@ -30740,49 +30627,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const at = name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
       return at >= 0 && at > quiz && !run.includes(at) ? at : fallback;
     },
-    /** How long a slide plays: its narration, else its planned time, else 5 seconds (as Play narrated does). */
-    secondsOf(scene) {
-      const length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
-      return scene.hasAttribute('data-narration') && length > 0 ? length : parseInt(scene.getAttribute('data-estimate'), 10) || this.DEFAULT_SECONDS;
-    },
-    /** Every route through the lesson: { routes: [{ names, picks: [{ quiz, cards, target }], seconds }], dropped }. A quiz where an answer sends
-        to extra help forks the route (answers that lead to the same place are one fork); every other quiz passes. */
-    routes(list, mainCount) {
-      const targets = this.targetsIn(list), found = [];
-      let dropped = 0;
-      const nextMain = from => { for (let at = from + 1; at < mainCount; at++) if (!list[at].hasAttribute('data-skip')) return at; return -1; };
-      const add = (names, seconds, scene) => ({ names: names.concat(this.nameOf(scene)), seconds: seconds + this.secondsOf(scene) + (names.length ? this.GAP_SECONDS : 0) });
-      const walk = (start, startNames, picks, startSeconds, passed) => {
-        let names = startNames, seconds = startSeconds, index = start;
-        const visited = new Set(passed);   // (the places of the lesson already walked: a place is never walked twice, so every route ends; extra help shared by two quizzes may repeat in the names)
-        while (index >= 0 && !visited.has(index)) {
-          visited.add(index);
-          ({ names, seconds } = add(names, seconds, list[index]));
-          const quiz = narratedLesson.quizOf(list[index]), groups = [];
-          if (quiz) quiz.cards.forEach((card, at) => {
-            const target = this.targetOf(card, list), same = groups.find(group => group.target === target);
-            if (same) same.cards.push(at); else groups.push({ target, cards: [at] });
-          });
-          if (groups.some(group => group.target >= 0)) {
-            groups.forEach(group => {
-              if (found.length >= this.MAX_ROUTES) { dropped++; return; }
-              const picked = picks.concat({ quiz: index, cards: group.cards, target: group.target });
-              if (group.target < 0) { walk(nextMain(index), names, picked, seconds, visited); return; }
-              const run = this.runOf(list, group.target, targets);
-              let more = { names, seconds };
-              run.forEach(member => { more = add(more.names, more.seconds, list[member]); });
-              walk(this.rejoinOf(list, run, nextMain(index), index), more.names, picked, more.seconds, visited);
-            });
-            return;
-          }
-          index = nextMain(index);
-        }
-        if (found.length < this.MAX_ROUTES) found.push({ names, picks, seconds }); else dropped++;
-      };
-      const first = nextMain(-1);
-      walk(first >= 0 ? first : (mainCount > 0 ? 0 : -1), [], [], 0, []);
-      return { routes: found, dropped };
-    },
   };
 
   /* ---- Lesson checkpoints and progress of a narrated copy (round 28B; the player is narratedPlay) ----
@@ -30808,7 +30652,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     startOverTimer: 0,
     info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf; round 33B)
     branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
-    preview: null,         // the editor's Preview every route, in its tab: { names, at } (this route only; at: the place on the route, as a slide may come twice)
     total: 0,              // the slides the bar counts: the talk's own, without extra help
 
     /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
@@ -30943,9 +30786,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The place the lesson goes on at after extra help `branch`. */
     rejoinOf(branch) { return lessonPaths.rejoinOf(scenes, branch.run, nextSlideIndex(branch.quiz), branch.quiz); },
     /** Next, from goNext: where it goes after the slide at `index` (`plain` is where it would go without branches; -1 is the end). An answered quiz
-        goes into the extra help its answer names, extra help goes on through its slides and then back to the lesson; a route preview follows its route. */
+        goes into the extra help its answer names, extra help goes on through its slides and then back to the lesson. */
     routeNext(index, plain) {
-      if (this.preview) return this.previewMove(index, 1, plain);
       if (!this.on || !this.info) return plain;
       const inside = this.branchAt(index);
       if (inside) { const at = inside.run.indexOf(index); return at < inside.run.length - 1 ? inside.run[at + 1] : this.rejoinOf(inside); }
@@ -30955,41 +30797,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Back, from goBack: the slide before `index` (`plain` without branches). Extra help goes back through its slides to its quiz; the slide the lesson went on at goes back into it. */
     routePrevious(index, plain) {
-      if (this.preview) return this.previewMove(index, -1, plain);
       if (!this.on || !this.info) return plain;
       const inside = this.branchAt(index);
       if (inside) { const at = inside.run.indexOf(index); return at > 0 ? inside.run[at - 1] : inside.quiz; }
       if (this.branch && index === this.rejoinOf(this.branch)) return this.branch.run[this.branch.run.length - 1];
       return plain;
     },
-    /** In a route preview: the slide `step` places along the route from slide `index` (-1: the route's end), `plain` for a slide that is not on it. */
-    previewMove(index, step, plain) {
-      const names = this.preview.names, at = this.previewAt(index);
-      if (at < 0) return plain;
-      if (at + step < 0 || at + step >= names.length) return -1;
-      this.preview.at = at + step;
-      return scenes.findIndex(scene => scene.dataset.name === names[at + step]);
-    },
-    /** In a route preview: the place on the route of the slide at `index` (the place the route is at when it is that slide, else its first or next one), -1 when it is not on the route. */
-    previewAt(index) {
-      const names = this.preview.names, name = scenes[index].dataset.name;
-      if (names[this.preview.at] === name) return this.preview.at;
-      const later = names.indexOf(name, this.preview.at);
-      return later >= 0 ? later : names.indexOf(name);
-    },
-    /** The editor's Preview every route opens a tab at #slide?narrated=1&lessonroute=a,b,c: that route is the whole talk there. */
-    readPreview() {
-      const found = /[?&]lessonroute=([^&]*)/.exec(location.hash + location.search);
-      if (!found || sync.isAudience) return;
-      const names = found[1].split(',').map(part => { try { return decodeURIComponent(part); } catch (e) { return part; } }).filter(name => scenes.some(scene => scene.dataset.name === name));
-      if (names.length) this.preview = { names, at: 0 };
-    },
-
     /** A slide came on (goToSlide): its quiz gets its marks (or the prompt), the slide is written down, the transcript follows. */
     onSlide() {
       if (!this.on) return;
       this.hideBox();
-      if (this.preview) this.preview.at = Math.max(0, this.previewAt(state.currentIndex));   // (the place on the route follows the slide shown)
       if (this.branch) {   // (left the extra help and the places around it: it is over)
         const around = this.branch.run.concat(this.branch.quiz, this.rejoinOf(this.branch));
         if (!around.includes(state.currentIndex)) this.branch = null;
@@ -32795,15 +32612,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const row = document.createElement('div');
         row.className = 'editor-version';
         row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
-          '<button data-version="compare"></button><button data-version="restore"></button><button data-version="download"></button>';
+          '<button data-version="restore"></button><button data-version="download"></button>';
         row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
         const change = changes.get(meta);
         row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (meta === oldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
         row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
         row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
-        row.querySelector('[data-version="compare"]').textContent = ui('versions.compare');
-        row.querySelector('[data-version="compare"]').title = ui('versions.compareTooltip');
-        row.querySelector('[data-version="compare"]').addEventListener('click', () => this.compare(meta));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
         if (origin) {   // a kept version of another copy: where it comes from
@@ -32840,7 +32654,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         element.dataset.version = kind;
         element.textContent = ui(label);
         if (tooltip) element.title = ui(tooltip);
-        row.querySelector('[data-version="compare"]').before(element);
+        row.querySelector('[data-version="restore"]').before(element);
         return element;
       };
       if (!meta.pin) {
@@ -32942,92 +32756,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return serializeDocument(other);
       }, html);
     },
-    /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
-        way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
-    async restore(meta) {
-      const html = await this.load(meta);
-      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
-      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
-      editorCanvas.finishTyping();
-      const own = editor.model;
-      let step;
-      try {
-        editor.model = other;   // (only for reading the snapshot)
-        step = editor.snapshot();
-      } finally {
-        editor.model = own;
-      }
-      step.selectedName = other.querySelector('#stage > section.scene').getAttribute('data-name');
-      step.selectedPath = null;
-      editor.closeDialog();
-      editor.nextLabel = ui('editor.historyRestoreVersion');
-      try {
-        editor.record();   // the present work: what Undo comes back to
-      } finally {
-        editor.nextLabel = null;
-      }
-      editor.restore(step);
-      showToast(ui('editor.versionsRestored', { time: this.labelOf(meta) }));
-    },
-
-    /* ---- Compare with now: a version's slides next to the editor's, matched by data-name (added, removed, changed,
-       moved, the same), still pictures of both sides (drawn when they scroll into view), the words added and taken
-       out; Bring back this slide puts one slide of the version back (ONE undo step), Restore all is restore() ---- */
-    comparing: null,      // { meta, other (the version's parsed document), assets, showSame }
-    pendingPictures: new WeakMap(),   // picture box -> [slide, assets]: drawn once it scrolls into view
-    /** Compare with now: reads the version, then shows the comparison in the same window. */
-    async compare(meta) {
-      const html = await this.load(meta);
-      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
-      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
-      editorCanvas.finishTyping();
-      const animationBlock = other.getElementById('deckAnimations');
-      this.comparing = { meta, other, assets: readAssetsOf(other), animations: parseJsonOr(animationBlock && animationBlock.textContent, {}) || {}, theme: this.themeOf(other), showSame: false };
-      this.renderCompare();
-    },
-    /** The slides of the version (then) and of the editor (now), matched by name, in the order of now; a removed slide
-        follows the slide it followed then: [{ status: 'added' | 'removed' | 'changed' | 'moved' | 'same', then, now, moved }]. */
-    compareRows(thenScenes, nowScenes, uses) {
-      const nameOf = scene => scene.getAttribute('data-name') || '';
-      const thenByName = new Map(thenScenes.map(scene => [nameOf(scene), scene]));
-      const nowNames = new Set(nowScenes.map(nameOf));
-      const inOrder = this.longestCommonOrder(thenScenes.map(nameOf).filter(name => nowNames.has(name)), nowScenes.map(nameOf).filter(name => thenByName.has(name)));
-      const removedAfter = new Map();   // the slide before it then (one that is still there) -> the removed slides; '' at the start
-      let anchor = '';
-      thenScenes.forEach(scene => {
-        if (nowNames.has(nameOf(scene))) { anchor = nameOf(scene); return; }
-        if (!removedAfter.has(anchor)) removedAfter.set(anchor, []);
-        removedAfter.get(anchor).push(scene);
-      });
-      const rows = [];
-      const addRemoved = key => (removedAfter.get(key) || []).forEach(scene => rows.push({ status: 'removed', then: scene, now: null, moved: false }));
-      addRemoved('');
-      nowScenes.forEach(scene => {
-        const then = thenByName.get(nameOf(scene));
-        if (!then) { rows.push({ status: 'added', then: null, now: scene, moved: false }); return; }
-        const moved = !inOrder.has(nameOf(scene));
-        const hidden = uses ? this.hiddenChanges(then, scene, uses) : { pictures: false, animations: false };   // (same HTML, other picture or animation)
-        const changed = then.outerHTML !== scene.outerHTML || hidden.pictures || hidden.animations;
-        rows.push({ status: changed ? 'changed' : moved ? 'moved' : 'same', then, now: scene, moved, hidden });
-        addRemoved(nameOf(scene));
-      });
-      return rows;
-    },
-    /** The pictures (data-asset paths) and animations (data-animation names) a slide uses. */
-    usesOf(scene) {
-      const pictures = new Set(), animations = new Set();
-      assetRefsOf(scene).forEach(ref => pictures.add(ref.name));
-      [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => { if (node.getAttribute('data-animation')) animations.add(node.getAttribute('data-animation')); });
-      return { pictures, animations };
-    },
-    /** Whether a picture a slide uses has other data (the same path, new bytes) or an animation it uses has another definition. */
-    hiddenChanges(then, now, uses) {
-      const before = this.usesOf(then), after = this.usesOf(now);
-      const differs = (names, older, newer, same) => Array.from(names).some(name => hasOwn(older, name) !== hasOwn(newer, name) || (hasOwn(older, name) && !same(older[name], newer[name])));
-      const pictures = differs(new Set([...before.pictures, ...after.pictures]), uses.thenAssets, uses.nowAssets, (a, b) => a === b);
-      const animations = differs(new Set([...before.animations, ...after.animations]), uses.thenAnimations, uses.nowAnimations, (a, b) => JSON.stringify(a) === JSON.stringify(b));
-      return { pictures, animations };
-    },
     /** A file's active theme as the tokens it puts on the page (colours, fonts, look), each checked; the CSS's own for the rest. */
     themeOf(documentNode) {
       const block = documentNode.getElementById('deckThemes');
@@ -33065,237 +32793,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['display', 'body', 'mono'].forEach(kind => box.style.setProperty('--font-theme-' + kind, 'var(--font-' + kind + ')'));
       box.style.colorScheme = isDarkColor(theme.tokens['--color-background']) ? 'dark' : 'light';
     },
-    /** The changes to the whole presentation (theme, fonts, custom CSS and JavaScript) between a version and now. */
-    deckChanges(other) {
-      const changes = [];
-      const then = this.themeOf(other);
-      const nowName = colorSettings.hasOverrides() ? '' : (colorSettings.activeThemeName() || '');
-      if (JSON.stringify(then.tokens) !== JSON.stringify(this.themeTokens(colorSettings.currentWithLook()))) {
-        changes.push(ui('versions.deckTheme', { then: then.name || ui('versions.deckThemeCustom'), now: nowName || ui('versions.deckThemeCustom') }));
-      }
-      const text = (documentNode, id) => { const block = documentNode.getElementById(id); return block ? block.textContent.trim() : ''; };
-      const deckAttributes = documentNode => { const deck = documentNode.getElementById('deck'); return deck ? ['data-font-headings', 'data-font-text', 'data-text-scale'].map(name => deck.getAttribute(name) || '').join('|') : ''; };
-      if (deckAttributes(other) !== deckAttributes(editor.model) || text(other, 'deckFonts') !== text(editor.model, 'deckFonts')) changes.push(ui('versions.deckFonts'));
-      if (text(other, 'deckCustomCss') !== text(editor.model, 'deckCustomCss')) changes.push(ui('versions.deckCss'));
-      if (text(other, 'deckCustomJs') !== text(editor.model, 'deckCustomJs')) changes.push(ui('versions.deckJs'));
-      return changes;
-    },
-    /** The names of both lists that keep their order (a longest common subsequence): the others moved. */
-    longestCommonOrder(first, second) {
-      const table = Array.from({ length: first.length + 1 }, () => new Array(second.length + 1).fill(0));
-      for (let i = first.length - 1; i >= 0; i--) {
-        for (let j = second.length - 1; j >= 0; j--) table[i][j] = first[i] === second[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
-      }
-      const kept = new Set();
-      for (let i = 0, j = 0; i < first.length && j < second.length;) {
-        if (first[i] === second[j]) { kept.add(first[i]); i++; j++; } else if (table[i + 1][j] >= table[i][j + 1]) i++; else j++;
-      }
-      return kept;
-    },
-    /** The words added and taken out between two states of a slide (its notes apart), and whether its notes changed. */
-    wordChanges(then, now) {
-      const words = scene => {
-        const copy = scene.cloneNode(true);
-        copy.querySelectorAll('.speaker-notes, script, style').forEach(node => node.remove());
-        return (copy.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’%-]*/gu) || []);
-      };
-      const without = (list, taken) => {
-        const left = new Map();
-        taken.forEach(word => left.set(word, (left.get(word) || 0) + 1));
-        return list.filter(word => { if (left.get(word) > 0) { left.set(word, left.get(word) - 1); return false; } return true; });
-      };
-      const notes = scene => { const block = scene.querySelector('.speaker-notes'); return block ? block.textContent.replace(/\s+/g, ' ').trim() : ''; };
-      const thenWords = words(then), nowWords = words(now);
-      return { added: without(nowWords, thenWords), removed: without(thenWords, nowWords), notes: notes(then) !== notes(now) };
-    },
-    /** "word word word …": at most 14 words. */
-    wordList(words) { return words.slice(0, 14).join(' ') + (words.length > 14 ? ' …' : ''); },
-    /** The comparison window: a bar (back, summary, Show the same, Restore all), the two headings, one row a slide. */
-    renderCompare() {
-      const { meta, other, assets, animations, showSame } = this.comparing;
-      const card = editor.element.querySelector('.editor-dialog-card');
-      const scrolled = !editor.element.querySelector('.editor-dialog').hidden && card.querySelector('.version-compare') ? card.scrollTop : 0;   // (after Bring back: the same place)
-      const dialog = editor.openDialog(ui('versions.compareTitle', { time: this.labelOf(meta) }), { done: true });
-      const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '';
-      const thenScenes = Array.from(other.querySelectorAll('#stage > section.scene'));
-      const nowScenes = editor.modelScenes();
-      const nowAssets = editor.modelAssets();
-      const rows = this.compareRows(thenScenes, nowScenes, { thenAssets: assets, nowAssets, thenAnimations: animations, nowAnimations: editor.animations() });
-      const counts = { changed: 0, removed: 0, added: 0, moved: 0, same: 0 };
-      rows.forEach(row => { counts[row.status]++; });
-      const bar = document.createElement('div');
-      bar.className = 'version-compare-bar';
-      bar.innerHTML = '<button data-compare="back"></button><p class="editor-note"></p><label><input type="checkbox" data-compare="same"> <span></span></label><button data-compare="restore"></button>';
-      bar.querySelector('[data-compare="back"]').textContent = ui('versions.compareBack');
-      bar.querySelector('.editor-note').textContent = counts.changed + counts.removed + counts.added + counts.moved ? ui('versions.compareSummary', counts) : ui('versions.compareNoChange');
-      bar.querySelector('label span').textContent = ui('versions.compareShowSame');
-      bar.querySelector('[data-compare="same"]').checked = showSame;
-      bar.querySelector('[data-compare="restore"]').textContent = ui('versions.compareRestoreAll');
-      bar.querySelector('[data-compare="back"]').addEventListener('click', () => { this.comparing = null; this.open(); });
-      bar.querySelector('[data-compare="same"]').addEventListener('change', event => { this.comparing.showSame = event.target.checked; this.renderCompare(); });
-      bar.querySelector('[data-compare="restore"]').addEventListener('click', () => { this.comparing = null; this.restore(meta); });
-      const head = document.createElement('div');
-      head.className = 'version-compare-head';
-      head.innerHTML = '<b></b><b></b>';
-      head.children[0].textContent = ui('versions.compareThen', { time: this.labelOf(meta) });
-      head.children[1].textContent = ui('versions.compareNow');
-      const list = document.createElement('div');
-      list.className = 'version-compare';
-      const deckChanges = this.deckChanges(other);   // the whole presentation, apart from the slides
-      if (deckChanges.length) {
-        const deckBox = document.createElement('div');
-        deckBox.className = 'version-compare-deck';
-        const heading = document.createElement('b');
-        heading.textContent = ui('versions.deckChanged');
-        deckBox.appendChild(heading);
-        deckChanges.forEach(change => { const item = document.createElement('span'); item.textContent = change; deckBox.appendChild(item); });
-        grid.appendChild(deckBox);
-      }
-      rows.forEach(row => { if (row.status !== 'same' || showSame) list.appendChild(this.compareRow(row, thenScenes, nowScenes, assets, nowAssets)); });
-      grid.prepend(bar);
-      grid.append(head, list);
-      scaleThumbnails(list);
-      this.drawPicturesInView(list);
-      if (scrolled) card.scrollTop = scrolled;
-    },
-    /** One row of the comparison: the slide then | now (a still picture for a changed, removed or added slide), its
-        status, the words that changed, and Bring back this slide for a removed or changed one. */
-    compareRow(row, thenScenes, nowScenes, thenAssets, nowAssets) {
-      const element = document.createElement('div');
-      element.className = 'version-compare-row';
-      element.dataset.status = row.status;
-      element.dataset.name = (row.then || row.now).getAttribute('data-name') || '';
-      const pictured = row.status !== 'same' && row.status !== 'moved';
-      const side = (scene, list, assets, missingKey) => {
-        const box = document.createElement('div');
-        box.className = 'version-compare-side';
-        if (scene && pictured) {
-          box.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>';
-          this.pendingPictures.set(box.firstChild, [scene, assets]);
-          if (scene === row.then) this.paintTheme(box.firstChild, this.comparing.theme);   // (in that version's own theme)
-        }
-        const label = document.createElement('span');
-        label.textContent = scene ? (list.indexOf(scene) + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name') || '') : ui(missingKey);
-        if (!scene) label.className = 'is-missing';
-        box.appendChild(label);
-        return box;
-      };
-      element.append(side(row.then, thenScenes, thenAssets, 'versions.compareNotThen'), side(row.now, nowScenes, nowAssets, 'versions.compareNotNow'));
-      const info = document.createElement('div');
-      info.className = 'version-compare-info';
-      const status = document.createElement('em');
-      status.className = 'version-compare-status';
-      const broughtBack = row.status !== 'same' && !!row.then && !!this.comparing.broughtBack && this.comparing.broughtBack.has(row.then.getAttribute('data-name'));
-      status.textContent = broughtBack ? ui('versions.statusBroughtBack') : ui('versions.status' + row.status.charAt(0).toUpperCase() + row.status.slice(1));
-      if (broughtBack) element.dataset.status = 'brought-back';
-      info.appendChild(status);
-      if (row.moved) {
-        const moved = document.createElement('span');
-        moved.textContent = (row.status === 'changed' ? ui('versions.statusMoved') + ': ' : '') + ui('versions.compareMovedFrom', { from: thenScenes.indexOf(row.then) + 1, to: nowScenes.indexOf(row.now) + 1 });
-        info.appendChild(moved);
-      }
-      if (broughtBack) {   // brought back already: what differs is only what it needed here (new names, links taken out)
-        const note = document.createElement('div');
-        note.className = 'version-compare-words';
-        note.textContent = ui('versions.broughtBackNote');
-        info.appendChild(note);
-      } else if (row.status === 'changed') {
-        const change = this.wordChanges(row.then, row.now);
-        const words = document.createElement('div');
-        words.className = 'version-compare-words';
-        const line = text => { const item = document.createElement('span'); item.textContent = text; words.appendChild(item); };
-        if (change.added.length) line(ui('versions.compareWordsAdded', { words: this.wordList(change.added) }));
-        if (change.removed.length) line(ui('versions.compareWordsRemoved', { words: this.wordList(change.removed) }));
-        const hidden = row.hidden || {};
-        if (hidden.pictures) line(ui('versions.comparePicturesChanged'));
-        if (hidden.animations) line(ui('versions.compareAnimationsChanged'));
-        if (!change.added.length && !change.removed.length && !change.notes && !hidden.pictures && !hidden.animations) line(ui('versions.compareLookOnly'));
-        if (change.notes) line(ui('versions.compareNotesChanged'));
-        info.appendChild(words);
-      }
-      if (!broughtBack && (row.status === 'changed' || row.status === 'removed')) {
-        const button = document.createElement('button');
-        button.dataset.compare = 'bring-back';
-        button.textContent = ui('versions.bringBack');
-        button.title = ui('versions.bringBackTooltip');
-        button.addEventListener('click', () => this.bringBack(row.then));
-        info.appendChild(button);
-      }
-      element.appendChild(info);
-      return element;
-    },
-    /** The still pictures of the comparison are drawn only when they scroll into view (a long deck stays quick). */
-    drawPicturesInView(list) {
-      const draw = box => {
-        const job = this.pendingPictures.get(box);
-        if (!job) return;
-        this.pendingPictures.delete(box);
-        runSafely('version picture', () => box.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(job[0], job[1])));
-      };
-      const boxes = Array.from(list.querySelectorAll('.editor-thumb'));
-      if (typeof IntersectionObserver !== 'function') { boxes.forEach(draw); return; }
-      const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        observer.unobserve(entry.target);
-        draw(entry.target);
-      }), { rootMargin: '300px 0px' });
-      boxes.forEach(box => observer.observe(box));
-    },
-    /** Bring back this slide: the version's slide goes into the presentation as ONE undo step. A changed slide takes the
-        place of today's; a removed one comes back after the slide it followed then (or before the one after it, or at
-        the end of the talk). Its pictures and animations come along. */
-    bringBack(thenScene) {
-      const thenScenes = Array.from(this.comparing.other.querySelectorAll('#stage > section.scene'));
-      const name = thenScene.getAttribute('data-name');
-      const nowByName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
-      const current = nowByName.get(name);
-      const at = thenScenes.indexOf(thenScene);
-      const before = thenScenes.slice(0, at).reverse().map(scene => nowByName.get(scene.getAttribute('data-name'))).find(Boolean);
-      const after = thenScenes.slice(at + 1).map(scene => nowByName.get(scene.getAttribute('data-name'))).find(Boolean);
+    /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
+        way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
+    async restore(meta) {
+      const html = await this.load(meta);
+      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
+      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
       editorCanvas.finishTyping();
-      let scene = null;
-      editor.nextLabel = ui('versions.historyBringBack');
+      const own = editor.model;
+      let step;
       try {
-        editor.edit(() => {
-          scene = editor.model.importNode(thenScene, true);
-          this.bringAlong(scene, current);
-          if (current) current.replaceWith(scene);
-          else this.placeBack(scene, before, after);
-          editor.changedNodes.add(scene);
-        }, { render: false });
+        editor.model = other;   // (only for reading the snapshot)
+        step = editor.snapshot();
+      } finally {
+        editor.model = own;
+      }
+      step.selectedName = other.querySelector('#stage > section.scene').getAttribute('data-name');
+      step.selectedPath = null;
+      editor.closeDialog();
+      editor.nextLabel = ui('editor.historyRestoreVersion');
+      try {
+        editor.record();   // the present work: what Undo comes back to
       } finally {
         editor.nextLabel = null;
       }
-      editor.select(scene);
-      showToast(ui('versions.broughtBack', { slide: scene.getAttribute('data-title') || name }));
-      (this.comparing.broughtBack = this.comparing.broughtBack || new Set()).add(name);   // (renamed pictures or links taken out: it may still differ)
-      this.renderCompare();
-    },
-    /** Puts a slide into the editor's stage with its banner line: after `before`, else before `after`, else at the end. */
-    placeBack(scene, before, after) {
-      let parent = editor.modelStage(), anchor = editor.endOfSlidesMarker();
-      if (before) { parent = before.parentNode; anchor = before.nextSibling; }
-      else if (after) {
-        parent = after.parentNode;
-        anchor = after;   // (before its banner line and the white space around it)
-        const isBannerOrSpace = node => node && ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.data.trim()));
-        while (isBannerOrSpace(anchor.previousSibling)) anchor = anchor.previousSibling;
-      }
-      placeSlide(parent, scene, anchor);
-    },
-    /** What a brought-back slide needs here: its pictures and animations from the version (when they are missing or
-        differ here), ids that are free here, and links only to slides that are here. */
-    bringAlong(scene, current) {
-      const other = this.comparing.other, block = other.getElementById('deckAnimations');
-      editor.takeFilesAlong([scene], this.comparing.assets, parseJsonOr(block && block.textContent, {}) || {});
-      scene.querySelectorAll('[id]').forEach(node => {
-        const taken = editor.model.getElementById(node.id);
-        if (taken && !(current && current.contains(taken))) node.removeAttribute('id');   // (ids stay unique)
-      });
-      const names = new Set(editor.modelScenes().map(slide => slide.getAttribute('data-name')).concat([scene.getAttribute('data-name')]));
-      remapSlideRefs([scene], target => names.has(target) ? target : '');
-      runSafely('data tables', () => editorTables.bringAlong([scene], other));   // its data tables and reusable blocks (round 19B)
+      editor.restore(step);
+      showToast(ui('editor.versionsRestored', { time: this.labelOf(meta) }));
     },
   };
 
@@ -39636,7 +39159,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + escapeHtml(ui('editor.narrationIntro')) + '</p>' +
         '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('record', 'editor.narrationRecord', ' class="is-primary"') + button('next-click', 'editor.narrationNextClick') + button('play', 'editor.narrationPlay') +
-        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + button('routes', 'cmd.lessonRoutes') + '</div>' +
+        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationCaptions')) + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationMedia')) + '</h4><p class="narr-media-note"></p>' +
@@ -39688,7 +39211,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'import') this.importFile();
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
-      else if (what === 'routes' && this.state !== 'recording') editorLessonRoutes.open();   // (Preview every route, round 33B)
     },
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
@@ -39950,8 +39472,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- Branching lessons in the editor (round 33B) ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
-     the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Preview every route (editorLessonRoutes) lists
-     every path through the lesson, by answer, with the slides and the time, and plays one in a new tab. Each choice is one undo step. */
+     the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
   const editorLesson = {
     /** The options of "After this answer, show": every other slide (backup and skipped ones say so), the answer's own choice selected. */
     branchOptionsHtml(answer) {
@@ -39982,73 +39503,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { editor.edit(() => { if (value === '-') scene.removeAttribute('data-rejoin'); else scene.setAttribute('data-rejoin', value); }, { node: scene }); } finally { editor.nextLabel = null; }
     },
   };
-
-  /* ---- Preview every route (round 33B): the window of every path through a branching lesson ---- */
-  const editorLessonRoutes = {
-    routes: [],   // the routes of the open window
-
-    /** Slide › Preview every route…: the window with every route, by answer, with its slides and its time. */
-    open() {
-      editorCanvas.finishTyping();
-      const slides = editor.modelScenes();
-      if (!slides.length) { showToast(ui('editor.routesNoSlides')); return; }
-      const { list, mainCount } = lessonPaths.ordered(slides);
-      const { routes, dropped } = lessonPaths.routes(list, mainCount);
-      const titles = new Map(list.map(scene => [lessonPaths.nameOf(scene), lessonPaths.titleOf(scene)]));
-      const extra = new Set(Array.from(lessonPaths.infoOf(list).remedial, at => lessonPaths.nameOf(list[at])));
-      this.routes = routes;
-      const dialog = editor.openDialog(ui('editor.routesTitle'), { done: true });
-      const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '';
-      const box = document.createElement('div');
-      box.className = 'lesson-routes';
-      grid.appendChild(box);
-      const add = (parent, tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; parent.appendChild(node); return node; };
-      add(box, 'p', 'editor-note', ui('editor.routesIntro'));
-      lessonPaths.problemsOf(list).forEach(problem => add(box, 'p', 'editor-note is-tip', ui(problem.kind === 'normal' ? 'editor.routesIgnoredBranch' : 'editor.routesIgnoredRejoin', { quiz: titles.get(lessonPaths.nameOf(list[problem.quiz])), name: titles.get(problem.name) || problem.name })));   // (answers the lesson ignores: flagged)
-      if (routes.length === 1 && !routes[0].picks.length) add(box, 'p', 'editor-note is-tip', ui('editor.routesNoBranch'));
-      const short = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
-      const list2 = add(box, 'ol');
-      routes.forEach((route, at) => {
-        const button = add(add(list2, 'li'), 'button', 'lesson-route');
-        button.type = 'button';
-        button.dataset.route = String(at);
-        button.title = ui('editor.routesPlay');
-        const head = add(button, 'span', 'lesson-route-head');
-        add(head, 'b', '', ui('editor.routesRoute', { number: at + 1 }));
-        add(head, 'small', '', formatMinutesSeconds(route.seconds) + ' · ' + ui('editor.routesSlides', { count: route.names.length }));
-        if (route.picks.length) {
-          const answers = route.picks.map(pick => {
-            const quiz = narratedLesson.quizOf(list[pick.quiz]);
-            return ui('editor.routesAnswers', { quiz: titles.get(lessonPaths.nameOf(list[pick.quiz])), answers: pick.cards.map(index => short(narratedLesson.answerText(quiz.cards[index]))).join(' / ') });
-          });
-          add(button, 'span', 'lesson-route-answers', answers.join(' · '));
-        }
-        const chain = add(button, 'span', 'lesson-route-slides');
-        route.names.forEach((name, index) => {
-          if (index) chain.appendChild(document.createTextNode(' → '));
-          const label = titles.get(name) || name;
-          if (extra.has(name)) add(chain, 'b', '', label); else chain.appendChild(document.createTextNode(label));
-        });
-      });
-      if (dropped) add(box, 'p', 'editor-note', ui('editor.routesMore', { count: dropped }));
-      add(box, 'p', 'editor-note', ui('editor.routesTimeNote'));
-      box.addEventListener('click', event => {
-        const target = event.target.closest('[data-route]');
-        if (target) this.play(this.routes[Number(target.dataset.route)]);
-      });
-    },
-    /** Plays one route: the work as it is now in a new tab, whose slides follow the route (the tab asks for a Start click first). */
-    play(route) {
-      if (!route) return;
-      editorCanvas.finishTyping();
-      const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
-      const opened = window.open(url + '#' + encodeURIComponent(route.names[0]) + '?narrated=1&lessonroute=' + route.names.map(encodeURIComponent).join(','), '_blank');
-      showToast(ui(opened ? 'editor.routesOpened' : 'toast.popupBlockedTab'));
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    },
-  };
-
   /* ---- Pictures and media › Make smaller… (round 23B) ----
      Large PNG, JPEG and WebP pictures (over 300 KB in the file) that a slide, the logo or a layout uses can be saved at a
      smaller size: a largest width (1920, 2560 or as it is), a quality and a format (WebP, or JPEG with a picture that has see-through
@@ -50649,7 +50103,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues (round 34B)
     ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // File: the operator window for the production cues (round 34B)
     ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // File: the broadcast overlay (round 34B)
-    ['lesson-routes', 'cmd.lessonRoutes', '', () => editorLessonRoutes.open()],   // Slide or File › Preview every route… (round 33B)
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
@@ -50735,11 +50188,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['save', 'save-as', 'review-copy', 'review-import', 'versions', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'lesson-routes', 'save-one-language', 'export-pdf', 'print-handout', 'print-cues', 'reading-version', 'media-inventory', 'save-pictures', 'new', 'import-slides', '-', 'play', 'play-narrated', '-', 'settings', 'tech-check', 'operator-window', 'overlay-window', '-', 'close']],
+    ['file', 'menu.file', ['save', 'save-as', 'review-copy', 'review-import', 'versions', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language', 'export-pdf', 'print-handout', 'print-cues', 'reading-version', 'media-inventory', 'save-pictures', 'new', 'import-slides', '-', 'play', 'play-narrated', '-', 'settings', 'tech-check', 'operator-window', 'overlay-window', '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'select-all', 'select-like', 'parent', 'find', 'find-replace', 'check-spelling', 'check-deck', 'shrink-to-fit', 'split-slide', '-', 'comment']],
     ['insert', 'menu.insert', ['insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox', 'insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link', '-', 'insert-image', 'insert-video', 'insert-sound', 'captions', 'captions-edit', 'insert-icon', 'insert-icon-library', 'insert-qr', '-', 'insert-chart', 'insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-table', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break', '-', 'insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']],
     ['format', 'menu.format', ['style-title', 'style-heading', 'style-body', 'style-caption', 'style-label', 'style-quote', 'style-plain', '-', 'bold', 'accent', '-', 'align-left', 'align-centre', 'align-right', '-', 'list-bullets', 'list-numbers', 'insert-link', '-', 'box-border', '-', 'copy-style', 'paste-style']],
-    ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'duplicate-glide', 'import-slides', 'outline-slides', 'delete-slide', '-', 'change-layout', 'reset-layout', 'slide-background', 'slide-notes', 'slide-time', 'narration', 'lesson-routes', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions', 'translations', 'language-add', 'link-map', 'data-tables', 'reusable-blocks', '-', 'slide-up', 'slide-down', 'slide-move-to', 'overview', '-', 'slide-transition', 'preview-transition', '-', 'tab-slide']],
+    ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'duplicate-glide', 'import-slides', 'outline-slides', 'delete-slide', '-', 'change-layout', 'reset-layout', 'slide-background', 'slide-notes', 'slide-time', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions', 'translations', 'language-add', 'link-map', 'data-tables', 'reusable-blocks', '-', 'slide-up', 'slide-down', 'slide-move-to', 'overview', '-', 'slide-transition', 'preview-transition', '-', 'tab-slide']],
     ['animate', 'menu.animate', ['animate-quick', 'draw-path', 'morph-pair', '-', 'copy-appear', 'paste-appear', '-', 'play-slide', 'record', '-', 'tab-animations']],
     ['arrange', 'menu.arrange', ['to-front', 'layer-forward', 'layer-back', 'to-back', '-', 'flip-x', 'flip-y', '-', 'group', 'ungroup', 'make-reusable', 'update-reusable', 'detach-reusable', '-', 'line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom', '-', 'spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid', '-', 'free', 'lock']],
     ['view', 'menu.view', ['zoom-in', 'zoom-out', 'zoom-selection', 'zoom-fit', 'view-form', 'language-next', '-', 'grid', 'snap', 'guide-x', 'guide-y', '-', 'timeline', 'pin-left', 'pin-right', 'tips', '-', 'tab-layers', 'tab-deck', 'tab-code', '-', 'fullscreen']],

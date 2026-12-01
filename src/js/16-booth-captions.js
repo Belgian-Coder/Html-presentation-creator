@@ -112,7 +112,7 @@
     mixSentAt: 0,         // when the audience window was last told to keep its clips quiet (performance.now()); 0: it is not
 
     /** True when some slide has a narration. */
-    hasAny() { return narratedLesson.preview !== null || scenes.some(scene => scene.hasAttribute('data-narration')); },   // (a route preview plays slides without a narration too)
+    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -130,7 +130,7 @@
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
-      showToast(narratedLesson.preview ? ui('lesson.routePreview', { count: narratedLesson.preview.names.length }) : ui('narrated.playing'));
+      showToast(ui('narrated.playing'));
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -377,7 +377,6 @@
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
     setUp() {
-      narratedLesson.readPreview();   // (#slide?narrated=1&lessonroute=a,b,c: the editor's Preview every route, round 33B)
       const asked = deck.hasAttribute('data-narrated') || /[?&]narrated\b/.test(location.hash + location.search);
       if (asked && !sync.isAudience && this.hasAny()) this.showStart();
     },

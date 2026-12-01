@@ -1,4 +1,4 @@
-//@ Section 17: editorNarration, editorLesson, editorLessonRoutes (narration and branching lessons).
+//@ Section 17: editorNarration, editorLesson (narration and branching lessons).
 //@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, releaseMicrophone (from 17-editor-core, 03-helpers, 16-lesson-paths, 02-state, 18-editor-canvas, 07-components-media)
 //@ where: editor-only
   /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
@@ -49,7 +49,7 @@
       grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + escapeHtml(ui('editor.narrationIntro')) + '</p>' +
         '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('record', 'editor.narrationRecord', ' class="is-primary"') + button('next-click', 'editor.narrationNextClick') + button('play', 'editor.narrationPlay') +
-        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + button('routes', 'cmd.lessonRoutes') + '</div>' +
+        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationCaptions')) + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationMedia')) + '</h4><p class="narr-media-note"></p>' +
@@ -101,7 +101,6 @@
       else if (what === 'import') this.importFile();
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
-      else if (what === 'routes' && this.state !== 'recording') editorLessonRoutes.open();   // (Preview every route, round 33B)
     },
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
@@ -363,8 +362,7 @@
 
   /* ---- Branching lessons in the editor (round 33B) ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
-     the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Preview every route (editorLessonRoutes) lists
-     every path through the lesson, by answer, with the slides and the time, and plays one in a new tab. Each choice is one undo step. */
+     the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
   const editorLesson = {
     /** The options of "After this answer, show": every other slide (backup and skipped ones say so), the answer's own choice selected. */
     branchOptionsHtml(answer) {
@@ -395,70 +393,3 @@
       try { editor.edit(() => { if (value === '-') scene.removeAttribute('data-rejoin'); else scene.setAttribute('data-rejoin', value); }, { node: scene }); } finally { editor.nextLabel = null; }
     },
   };
-
-  /* ---- Preview every route (round 33B): the window of every path through a branching lesson ---- */
-  const editorLessonRoutes = {
-    routes: [],   // the routes of the open window
-
-    /** Slide › Preview every route…: the window with every route, by answer, with its slides and its time. */
-    open() {
-      editorCanvas.finishTyping();
-      const slides = editor.modelScenes();
-      if (!slides.length) { showToast(ui('editor.routesNoSlides')); return; }
-      const { list, mainCount } = lessonPaths.ordered(slides);
-      const { routes, dropped } = lessonPaths.routes(list, mainCount);
-      const titles = new Map(list.map(scene => [lessonPaths.nameOf(scene), lessonPaths.titleOf(scene)]));
-      const extra = new Set(Array.from(lessonPaths.infoOf(list).remedial, at => lessonPaths.nameOf(list[at])));
-      this.routes = routes;
-      const dialog = editor.openDialog(ui('editor.routesTitle'), { done: true });
-      const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '';
-      const box = document.createElement('div');
-      box.className = 'lesson-routes';
-      grid.appendChild(box);
-      const add = (parent, tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; parent.appendChild(node); return node; };
-      add(box, 'p', 'editor-note', ui('editor.routesIntro'));
-      lessonPaths.problemsOf(list).forEach(problem => add(box, 'p', 'editor-note is-tip', ui(problem.kind === 'normal' ? 'editor.routesIgnoredBranch' : 'editor.routesIgnoredRejoin', { quiz: titles.get(lessonPaths.nameOf(list[problem.quiz])), name: titles.get(problem.name) || problem.name })));   // (answers the lesson ignores: flagged)
-      if (routes.length === 1 && !routes[0].picks.length) add(box, 'p', 'editor-note is-tip', ui('editor.routesNoBranch'));
-      const short = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
-      const list2 = add(box, 'ol');
-      routes.forEach((route, at) => {
-        const button = add(add(list2, 'li'), 'button', 'lesson-route');
-        button.type = 'button';
-        button.dataset.route = String(at);
-        button.title = ui('editor.routesPlay');
-        const head = add(button, 'span', 'lesson-route-head');
-        add(head, 'b', '', ui('editor.routesRoute', { number: at + 1 }));
-        add(head, 'small', '', formatMinutesSeconds(route.seconds) + ' · ' + ui('editor.routesSlides', { count: route.names.length }));
-        if (route.picks.length) {
-          const answers = route.picks.map(pick => {
-            const quiz = narratedLesson.quizOf(list[pick.quiz]);
-            return ui('editor.routesAnswers', { quiz: titles.get(lessonPaths.nameOf(list[pick.quiz])), answers: pick.cards.map(index => short(narratedLesson.answerText(quiz.cards[index]))).join(' / ') });
-          });
-          add(button, 'span', 'lesson-route-answers', answers.join(' · '));
-        }
-        const chain = add(button, 'span', 'lesson-route-slides');
-        route.names.forEach((name, index) => {
-          if (index) chain.appendChild(document.createTextNode(' → '));
-          const label = titles.get(name) || name;
-          if (extra.has(name)) add(chain, 'b', '', label); else chain.appendChild(document.createTextNode(label));
-        });
-      });
-      if (dropped) add(box, 'p', 'editor-note', ui('editor.routesMore', { count: dropped }));
-      add(box, 'p', 'editor-note', ui('editor.routesTimeNote'));
-      box.addEventListener('click', event => {
-        const target = event.target.closest('[data-route]');
-        if (target) this.play(this.routes[Number(target.dataset.route)]);
-      });
-    },
-    /** Plays one route: the work as it is now in a new tab, whose slides follow the route (the tab asks for a Start click first). */
-    play(route) {
-      if (!route) return;
-      editorCanvas.finishTyping();
-      const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
-      const opened = window.open(url + '#' + encodeURIComponent(route.names[0]) + '?narrated=1&lessonroute=' + route.names.map(encodeURIComponent).join(','), '_blank');
-      showToast(ui(opened ? 'editor.routesOpened' : 'toast.popupBlockedTab'));
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    },
-  };
-

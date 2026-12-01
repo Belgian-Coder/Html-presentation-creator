@@ -280,7 +280,7 @@
     if (held === true) return;
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
-    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help and Preview every route decide here: round 33B)
+    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help decides here: round 33B)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
@@ -295,7 +295,7 @@
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
       const index = state.currentIndex;
       const plainPrevious = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
-      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson, Preview every route: round 33B)
+      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson: round 33B)
       if (previous >= 0) goToSlide(previous, true);
     }
     rehearsals.follow();

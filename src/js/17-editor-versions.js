@@ -1,4 +1,4 @@
-//@ Section 17: editorVersions (File > Earlier versions: keep, pin, compare).
+//@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
 //@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas (from 17-editor-core, 02-state, 03-helpers, 18-editor-canvas, 13-settings, 15-images)
 //@ where: editor-only
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
@@ -185,15 +185,12 @@
         const row = document.createElement('div');
         row.className = 'editor-version';
         row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
-          '<button data-version="compare"></button><button data-version="restore"></button><button data-version="download"></button>';
+          '<button data-version="restore"></button><button data-version="download"></button>';
         row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
         const change = changes.get(meta);
         row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (meta === oldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
         row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
         row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
-        row.querySelector('[data-version="compare"]').textContent = ui('versions.compare');
-        row.querySelector('[data-version="compare"]').title = ui('versions.compareTooltip');
-        row.querySelector('[data-version="compare"]').addEventListener('click', () => this.compare(meta));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
         if (origin) {   // a kept version of another copy: where it comes from
@@ -230,7 +227,7 @@
         element.dataset.version = kind;
         element.textContent = ui(label);
         if (tooltip) element.title = ui(tooltip);
-        row.querySelector('[data-version="compare"]').before(element);
+        row.querySelector('[data-version="restore"]').before(element);
         return element;
       };
       if (!meta.pin) {
@@ -332,92 +329,6 @@
         return serializeDocument(other);
       }, html);
     },
-    /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
-        way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
-    async restore(meta) {
-      const html = await this.load(meta);
-      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
-      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
-      editorCanvas.finishTyping();
-      const own = editor.model;
-      let step;
-      try {
-        editor.model = other;   // (only for reading the snapshot)
-        step = editor.snapshot();
-      } finally {
-        editor.model = own;
-      }
-      step.selectedName = other.querySelector('#stage > section.scene').getAttribute('data-name');
-      step.selectedPath = null;
-      editor.closeDialog();
-      editor.nextLabel = ui('editor.historyRestoreVersion');
-      try {
-        editor.record();   // the present work: what Undo comes back to
-      } finally {
-        editor.nextLabel = null;
-      }
-      editor.restore(step);
-      showToast(ui('editor.versionsRestored', { time: this.labelOf(meta) }));
-    },
-
-    /* ---- Compare with now: a version's slides next to the editor's, matched by data-name (added, removed, changed,
-       moved, the same), still pictures of both sides (drawn when they scroll into view), the words added and taken
-       out; Bring back this slide puts one slide of the version back (ONE undo step), Restore all is restore() ---- */
-    comparing: null,      // { meta, other (the version's parsed document), assets, showSame }
-    pendingPictures: new WeakMap(),   // picture box -> [slide, assets]: drawn once it scrolls into view
-    /** Compare with now: reads the version, then shows the comparison in the same window. */
-    async compare(meta) {
-      const html = await this.load(meta);
-      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
-      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
-      editorCanvas.finishTyping();
-      const animationBlock = other.getElementById('deckAnimations');
-      this.comparing = { meta, other, assets: readAssetsOf(other), animations: parseJsonOr(animationBlock && animationBlock.textContent, {}) || {}, theme: this.themeOf(other), showSame: false };
-      this.renderCompare();
-    },
-    /** The slides of the version (then) and of the editor (now), matched by name, in the order of now; a removed slide
-        follows the slide it followed then: [{ status: 'added' | 'removed' | 'changed' | 'moved' | 'same', then, now, moved }]. */
-    compareRows(thenScenes, nowScenes, uses) {
-      const nameOf = scene => scene.getAttribute('data-name') || '';
-      const thenByName = new Map(thenScenes.map(scene => [nameOf(scene), scene]));
-      const nowNames = new Set(nowScenes.map(nameOf));
-      const inOrder = this.longestCommonOrder(thenScenes.map(nameOf).filter(name => nowNames.has(name)), nowScenes.map(nameOf).filter(name => thenByName.has(name)));
-      const removedAfter = new Map();   // the slide before it then (one that is still there) -> the removed slides; '' at the start
-      let anchor = '';
-      thenScenes.forEach(scene => {
-        if (nowNames.has(nameOf(scene))) { anchor = nameOf(scene); return; }
-        if (!removedAfter.has(anchor)) removedAfter.set(anchor, []);
-        removedAfter.get(anchor).push(scene);
-      });
-      const rows = [];
-      const addRemoved = key => (removedAfter.get(key) || []).forEach(scene => rows.push({ status: 'removed', then: scene, now: null, moved: false }));
-      addRemoved('');
-      nowScenes.forEach(scene => {
-        const then = thenByName.get(nameOf(scene));
-        if (!then) { rows.push({ status: 'added', then: null, now: scene, moved: false }); return; }
-        const moved = !inOrder.has(nameOf(scene));
-        const hidden = uses ? this.hiddenChanges(then, scene, uses) : { pictures: false, animations: false };   // (same HTML, other picture or animation)
-        const changed = then.outerHTML !== scene.outerHTML || hidden.pictures || hidden.animations;
-        rows.push({ status: changed ? 'changed' : moved ? 'moved' : 'same', then, now: scene, moved, hidden });
-        addRemoved(nameOf(scene));
-      });
-      return rows;
-    },
-    /** The pictures (data-asset paths) and animations (data-animation names) a slide uses. */
-    usesOf(scene) {
-      const pictures = new Set(), animations = new Set();
-      assetRefsOf(scene).forEach(ref => pictures.add(ref.name));
-      [scene, ...scene.querySelectorAll('[data-animation]')].forEach(node => { if (node.getAttribute('data-animation')) animations.add(node.getAttribute('data-animation')); });
-      return { pictures, animations };
-    },
-    /** Whether a picture a slide uses has other data (the same path, new bytes) or an animation it uses has another definition. */
-    hiddenChanges(then, now, uses) {
-      const before = this.usesOf(then), after = this.usesOf(now);
-      const differs = (names, older, newer, same) => Array.from(names).some(name => hasOwn(older, name) !== hasOwn(newer, name) || (hasOwn(older, name) && !same(older[name], newer[name])));
-      const pictures = differs(new Set([...before.pictures, ...after.pictures]), uses.thenAssets, uses.nowAssets, (a, b) => a === b);
-      const animations = differs(new Set([...before.animations, ...after.animations]), uses.thenAnimations, uses.nowAnimations, (a, b) => JSON.stringify(a) === JSON.stringify(b));
-      return { pictures, animations };
-    },
     /** A file's active theme as the tokens it puts on the page (colours, fonts, look), each checked; the CSS's own for the rest. */
     themeOf(documentNode) {
       const block = documentNode.getElementById('deckThemes');
@@ -455,237 +366,32 @@
       ['display', 'body', 'mono'].forEach(kind => box.style.setProperty('--font-theme-' + kind, 'var(--font-' + kind + ')'));
       box.style.colorScheme = isDarkColor(theme.tokens['--color-background']) ? 'dark' : 'light';
     },
-    /** The changes to the whole presentation (theme, fonts, custom CSS and JavaScript) between a version and now. */
-    deckChanges(other) {
-      const changes = [];
-      const then = this.themeOf(other);
-      const nowName = colorSettings.hasOverrides() ? '' : (colorSettings.activeThemeName() || '');
-      if (JSON.stringify(then.tokens) !== JSON.stringify(this.themeTokens(colorSettings.currentWithLook()))) {
-        changes.push(ui('versions.deckTheme', { then: then.name || ui('versions.deckThemeCustom'), now: nowName || ui('versions.deckThemeCustom') }));
-      }
-      const text = (documentNode, id) => { const block = documentNode.getElementById(id); return block ? block.textContent.trim() : ''; };
-      const deckAttributes = documentNode => { const deck = documentNode.getElementById('deck'); return deck ? ['data-font-headings', 'data-font-text', 'data-text-scale'].map(name => deck.getAttribute(name) || '').join('|') : ''; };
-      if (deckAttributes(other) !== deckAttributes(editor.model) || text(other, 'deckFonts') !== text(editor.model, 'deckFonts')) changes.push(ui('versions.deckFonts'));
-      if (text(other, 'deckCustomCss') !== text(editor.model, 'deckCustomCss')) changes.push(ui('versions.deckCss'));
-      if (text(other, 'deckCustomJs') !== text(editor.model, 'deckCustomJs')) changes.push(ui('versions.deckJs'));
-      return changes;
-    },
-    /** The names of both lists that keep their order (a longest common subsequence): the others moved. */
-    longestCommonOrder(first, second) {
-      const table = Array.from({ length: first.length + 1 }, () => new Array(second.length + 1).fill(0));
-      for (let i = first.length - 1; i >= 0; i--) {
-        for (let j = second.length - 1; j >= 0; j--) table[i][j] = first[i] === second[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
-      }
-      const kept = new Set();
-      for (let i = 0, j = 0; i < first.length && j < second.length;) {
-        if (first[i] === second[j]) { kept.add(first[i]); i++; j++; } else if (table[i + 1][j] >= table[i][j + 1]) i++; else j++;
-      }
-      return kept;
-    },
-    /** The words added and taken out between two states of a slide (its notes apart), and whether its notes changed. */
-    wordChanges(then, now) {
-      const words = scene => {
-        const copy = scene.cloneNode(true);
-        copy.querySelectorAll('.speaker-notes, script, style').forEach(node => node.remove());
-        return (copy.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’%-]*/gu) || []);
-      };
-      const without = (list, taken) => {
-        const left = new Map();
-        taken.forEach(word => left.set(word, (left.get(word) || 0) + 1));
-        return list.filter(word => { if (left.get(word) > 0) { left.set(word, left.get(word) - 1); return false; } return true; });
-      };
-      const notes = scene => { const block = scene.querySelector('.speaker-notes'); return block ? block.textContent.replace(/\s+/g, ' ').trim() : ''; };
-      const thenWords = words(then), nowWords = words(now);
-      return { added: without(nowWords, thenWords), removed: without(thenWords, nowWords), notes: notes(then) !== notes(now) };
-    },
-    /** "word word word …": at most 14 words. */
-    wordList(words) { return words.slice(0, 14).join(' ') + (words.length > 14 ? ' …' : ''); },
-    /** The comparison window: a bar (back, summary, Show the same, Restore all), the two headings, one row a slide. */
-    renderCompare() {
-      const { meta, other, assets, animations, showSame } = this.comparing;
-      const card = editor.element.querySelector('.editor-dialog-card');
-      const scrolled = !editor.element.querySelector('.editor-dialog').hidden && card.querySelector('.version-compare') ? card.scrollTop : 0;   // (after Bring back: the same place)
-      const dialog = editor.openDialog(ui('versions.compareTitle', { time: this.labelOf(meta) }), { done: true });
-      const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '';
-      const thenScenes = Array.from(other.querySelectorAll('#stage > section.scene'));
-      const nowScenes = editor.modelScenes();
-      const nowAssets = editor.modelAssets();
-      const rows = this.compareRows(thenScenes, nowScenes, { thenAssets: assets, nowAssets, thenAnimations: animations, nowAnimations: editor.animations() });
-      const counts = { changed: 0, removed: 0, added: 0, moved: 0, same: 0 };
-      rows.forEach(row => { counts[row.status]++; });
-      const bar = document.createElement('div');
-      bar.className = 'version-compare-bar';
-      bar.innerHTML = '<button data-compare="back"></button><p class="editor-note"></p><label><input type="checkbox" data-compare="same"> <span></span></label><button data-compare="restore"></button>';
-      bar.querySelector('[data-compare="back"]').textContent = ui('versions.compareBack');
-      bar.querySelector('.editor-note').textContent = counts.changed + counts.removed + counts.added + counts.moved ? ui('versions.compareSummary', counts) : ui('versions.compareNoChange');
-      bar.querySelector('label span').textContent = ui('versions.compareShowSame');
-      bar.querySelector('[data-compare="same"]').checked = showSame;
-      bar.querySelector('[data-compare="restore"]').textContent = ui('versions.compareRestoreAll');
-      bar.querySelector('[data-compare="back"]').addEventListener('click', () => { this.comparing = null; this.open(); });
-      bar.querySelector('[data-compare="same"]').addEventListener('change', event => { this.comparing.showSame = event.target.checked; this.renderCompare(); });
-      bar.querySelector('[data-compare="restore"]').addEventListener('click', () => { this.comparing = null; this.restore(meta); });
-      const head = document.createElement('div');
-      head.className = 'version-compare-head';
-      head.innerHTML = '<b></b><b></b>';
-      head.children[0].textContent = ui('versions.compareThen', { time: this.labelOf(meta) });
-      head.children[1].textContent = ui('versions.compareNow');
-      const list = document.createElement('div');
-      list.className = 'version-compare';
-      const deckChanges = this.deckChanges(other);   // the whole presentation, apart from the slides
-      if (deckChanges.length) {
-        const deckBox = document.createElement('div');
-        deckBox.className = 'version-compare-deck';
-        const heading = document.createElement('b');
-        heading.textContent = ui('versions.deckChanged');
-        deckBox.appendChild(heading);
-        deckChanges.forEach(change => { const item = document.createElement('span'); item.textContent = change; deckBox.appendChild(item); });
-        grid.appendChild(deckBox);
-      }
-      rows.forEach(row => { if (row.status !== 'same' || showSame) list.appendChild(this.compareRow(row, thenScenes, nowScenes, assets, nowAssets)); });
-      grid.prepend(bar);
-      grid.append(head, list);
-      scaleThumbnails(list);
-      this.drawPicturesInView(list);
-      if (scrolled) card.scrollTop = scrolled;
-    },
-    /** One row of the comparison: the slide then | now (a still picture for a changed, removed or added slide), its
-        status, the words that changed, and Bring back this slide for a removed or changed one. */
-    compareRow(row, thenScenes, nowScenes, thenAssets, nowAssets) {
-      const element = document.createElement('div');
-      element.className = 'version-compare-row';
-      element.dataset.status = row.status;
-      element.dataset.name = (row.then || row.now).getAttribute('data-name') || '';
-      const pictured = row.status !== 'same' && row.status !== 'moved';
-      const side = (scene, list, assets, missingKey) => {
-        const box = document.createElement('div');
-        box.className = 'version-compare-side';
-        if (scene && pictured) {
-          box.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>';
-          this.pendingPictures.set(box.firstChild, [scene, assets]);
-          if (scene === row.then) this.paintTheme(box.firstChild, this.comparing.theme);   // (in that version's own theme)
-        }
-        const label = document.createElement('span');
-        label.textContent = scene ? (list.indexOf(scene) + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name') || '') : ui(missingKey);
-        if (!scene) label.className = 'is-missing';
-        box.appendChild(label);
-        return box;
-      };
-      element.append(side(row.then, thenScenes, thenAssets, 'versions.compareNotThen'), side(row.now, nowScenes, nowAssets, 'versions.compareNotNow'));
-      const info = document.createElement('div');
-      info.className = 'version-compare-info';
-      const status = document.createElement('em');
-      status.className = 'version-compare-status';
-      const broughtBack = row.status !== 'same' && !!row.then && !!this.comparing.broughtBack && this.comparing.broughtBack.has(row.then.getAttribute('data-name'));
-      status.textContent = broughtBack ? ui('versions.statusBroughtBack') : ui('versions.status' + row.status.charAt(0).toUpperCase() + row.status.slice(1));
-      if (broughtBack) element.dataset.status = 'brought-back';
-      info.appendChild(status);
-      if (row.moved) {
-        const moved = document.createElement('span');
-        moved.textContent = (row.status === 'changed' ? ui('versions.statusMoved') + ': ' : '') + ui('versions.compareMovedFrom', { from: thenScenes.indexOf(row.then) + 1, to: nowScenes.indexOf(row.now) + 1 });
-        info.appendChild(moved);
-      }
-      if (broughtBack) {   // brought back already: what differs is only what it needed here (new names, links taken out)
-        const note = document.createElement('div');
-        note.className = 'version-compare-words';
-        note.textContent = ui('versions.broughtBackNote');
-        info.appendChild(note);
-      } else if (row.status === 'changed') {
-        const change = this.wordChanges(row.then, row.now);
-        const words = document.createElement('div');
-        words.className = 'version-compare-words';
-        const line = text => { const item = document.createElement('span'); item.textContent = text; words.appendChild(item); };
-        if (change.added.length) line(ui('versions.compareWordsAdded', { words: this.wordList(change.added) }));
-        if (change.removed.length) line(ui('versions.compareWordsRemoved', { words: this.wordList(change.removed) }));
-        const hidden = row.hidden || {};
-        if (hidden.pictures) line(ui('versions.comparePicturesChanged'));
-        if (hidden.animations) line(ui('versions.compareAnimationsChanged'));
-        if (!change.added.length && !change.removed.length && !change.notes && !hidden.pictures && !hidden.animations) line(ui('versions.compareLookOnly'));
-        if (change.notes) line(ui('versions.compareNotesChanged'));
-        info.appendChild(words);
-      }
-      if (!broughtBack && (row.status === 'changed' || row.status === 'removed')) {
-        const button = document.createElement('button');
-        button.dataset.compare = 'bring-back';
-        button.textContent = ui('versions.bringBack');
-        button.title = ui('versions.bringBackTooltip');
-        button.addEventListener('click', () => this.bringBack(row.then));
-        info.appendChild(button);
-      }
-      element.appendChild(info);
-      return element;
-    },
-    /** The still pictures of the comparison are drawn only when they scroll into view (a long deck stays quick). */
-    drawPicturesInView(list) {
-      const draw = box => {
-        const job = this.pendingPictures.get(box);
-        if (!job) return;
-        this.pendingPictures.delete(box);
-        runSafely('version picture', () => box.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(job[0], job[1])));
-      };
-      const boxes = Array.from(list.querySelectorAll('.editor-thumb'));
-      if (typeof IntersectionObserver !== 'function') { boxes.forEach(draw); return; }
-      const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        observer.unobserve(entry.target);
-        draw(entry.target);
-      }), { rootMargin: '300px 0px' });
-      boxes.forEach(box => observer.observe(box));
-    },
-    /** Bring back this slide: the version's slide goes into the presentation as ONE undo step. A changed slide takes the
-        place of today's; a removed one comes back after the slide it followed then (or before the one after it, or at
-        the end of the talk). Its pictures and animations come along. */
-    bringBack(thenScene) {
-      const thenScenes = Array.from(this.comparing.other.querySelectorAll('#stage > section.scene'));
-      const name = thenScene.getAttribute('data-name');
-      const nowByName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
-      const current = nowByName.get(name);
-      const at = thenScenes.indexOf(thenScene);
-      const before = thenScenes.slice(0, at).reverse().map(scene => nowByName.get(scene.getAttribute('data-name'))).find(Boolean);
-      const after = thenScenes.slice(at + 1).map(scene => nowByName.get(scene.getAttribute('data-name'))).find(Boolean);
+    /** Restore: the version becomes the work in the editor, as ONE undo step (an unsaved change). The model is read the
+        way Undo reads a step: a snapshot of that file, put in through editor.restore, after recording the present state. */
+    async restore(meta) {
+      const html = await this.load(meta);
+      const other = html === null ? null : new DOMParser().parseFromString(html, 'text/html');
+      if (!other || !other.getElementById('stage') || !other.querySelector('#stage > section.scene')) { showToast(ui('editor.versionsUnreadable')); return; }
       editorCanvas.finishTyping();
-      let scene = null;
-      editor.nextLabel = ui('versions.historyBringBack');
+      const own = editor.model;
+      let step;
       try {
-        editor.edit(() => {
-          scene = editor.model.importNode(thenScene, true);
-          this.bringAlong(scene, current);
-          if (current) current.replaceWith(scene);
-          else this.placeBack(scene, before, after);
-          editor.changedNodes.add(scene);
-        }, { render: false });
+        editor.model = other;   // (only for reading the snapshot)
+        step = editor.snapshot();
+      } finally {
+        editor.model = own;
+      }
+      step.selectedName = other.querySelector('#stage > section.scene').getAttribute('data-name');
+      step.selectedPath = null;
+      editor.closeDialog();
+      editor.nextLabel = ui('editor.historyRestoreVersion');
+      try {
+        editor.record();   // the present work: what Undo comes back to
       } finally {
         editor.nextLabel = null;
       }
-      editor.select(scene);
-      showToast(ui('versions.broughtBack', { slide: scene.getAttribute('data-title') || name }));
-      (this.comparing.broughtBack = this.comparing.broughtBack || new Set()).add(name);   // (renamed pictures or links taken out: it may still differ)
-      this.renderCompare();
-    },
-    /** Puts a slide into the editor's stage with its banner line: after `before`, else before `after`, else at the end. */
-    placeBack(scene, before, after) {
-      let parent = editor.modelStage(), anchor = editor.endOfSlidesMarker();
-      if (before) { parent = before.parentNode; anchor = before.nextSibling; }
-      else if (after) {
-        parent = after.parentNode;
-        anchor = after;   // (before its banner line and the white space around it)
-        const isBannerOrSpace = node => node && ((node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data)) || (node.nodeType === Node.TEXT_NODE && !node.data.trim()));
-        while (isBannerOrSpace(anchor.previousSibling)) anchor = anchor.previousSibling;
-      }
-      placeSlide(parent, scene, anchor);
-    },
-    /** What a brought-back slide needs here: its pictures and animations from the version (when they are missing or
-        differ here), ids that are free here, and links only to slides that are here. */
-    bringAlong(scene, current) {
-      const other = this.comparing.other, block = other.getElementById('deckAnimations');
-      editor.takeFilesAlong([scene], this.comparing.assets, parseJsonOr(block && block.textContent, {}) || {});
-      scene.querySelectorAll('[id]').forEach(node => {
-        const taken = editor.model.getElementById(node.id);
-        if (taken && !(current && current.contains(taken))) node.removeAttribute('id');   // (ids stay unique)
-      });
-      const names = new Set(editor.modelScenes().map(slide => slide.getAttribute('data-name')).concat([scene.getAttribute('data-name')]));
-      remapSlideRefs([scene], target => names.has(target) ? target : '');
-      runSafely('data tables', () => editorTables.bringAlong([scene], other));   // its data tables and reusable blocks (round 19B)
+      editor.restore(step);
+      showToast(ui('editor.versionsRestored', { time: this.labelOf(meta) }));
     },
   };
 

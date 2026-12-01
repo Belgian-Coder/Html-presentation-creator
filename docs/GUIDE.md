@@ -260,9 +260,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Drafts.** Until you save, a draft is kept in the browser, one per version of the file and tab. When you reopen, the editor asks once: *Continue with them*, *Not now* or *Discard all*. Drafts of older versions go after 30 days. If the browser cannot keep drafts the status line says so.
 
-**Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). *File › Earlier versions…* lists them with a picture of the first slide, the time, the number of slides and what changed (*+2 slides*, *edited 3 slides*). **Restore** puts one into the editor as an unsaved change (Undo takes it back). **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions.
-
-**Compare with now** (on each version) lists that version's slides next to yours, matched by slide name: *added*, *removed*, *changed*, *moved* or *the same*, with pictures and the words added or taken out. **Bring back this slide** puts a removed or changed slide back. **Restore all** brings back the whole version. **Keep this version** pins it with a short name and a note (*Client approved*). Kept versions stay on top, are never pushed out, and can be renamed or unpinned.
+**Earlier versions.** Every save also keeps a copy in this browser (the last 15, and the file as it was when you opened the editor). *File › Earlier versions…* lists them with a picture of the first slide, the time, the number of slides and what changed (*+2 slides*, *edited 3 slides*). **Restore** puts one into the editor as an unsaved change (Undo takes it back). **Download** saves it as a separate file such as `Presentation-2026-11-27-1432.html`. A private window cannot keep versions. **Keep this version** pins it with a short name and a note (*Client approved*). Kept versions stay on top, are never pushed out, and can be renamed or unpinned.
 
 ![Earlier versions](editor-versions.png)
 
@@ -428,8 +426,6 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 ![The transcript of a narrated lesson](narrated-transcript.png)
 
 **Branching lessons.** An answer can send the learner to a short slide of extra help. Select the answer, then *Element › Quiz in a narrated copy › After this answer, show* and pick the slide. Make that slide a backup slide, or tick *Skip*, so the normal run never meets it. It shows after **Continue**, then the lesson goes on after the quiz. For extra help of several slides in a row, put them together as backup slides and on the last one set *Slide › When this extra-help slide is done* (back after the quiz, or at a slide you choose). The progress bar says *Extra help*. Extra help must go back to a slide after its quiz.
-
-**Preview every route.** *File › Preview every route…* (also in the Narration window) lists every path through the lesson by answer, with the slides and total time, and plays the one you press in a new tab.
 
 ## 10. Languages
 
