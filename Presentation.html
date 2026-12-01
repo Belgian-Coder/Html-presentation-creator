@@ -4375,7 +4375,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: none; }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: calc(100vw - 16px); }   /* as wide as its longest row with its key */
-.editor-menubar-menu button { display: grid !important; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; }
+.editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
 .editor-menubar-menu [aria-disabled="true"] { opacity: .45; }
