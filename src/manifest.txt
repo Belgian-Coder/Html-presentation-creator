@@ -79,6 +79,7 @@ js/16-transcript-captions.js
 js/16b-custom-code.js
 js/16c-reading-notebook.js
 js/17-editor-storage.js
+js/17-editor-save-transaction.js
 js/17-editor-versions.js
 js/17-editor-routes.js
 js/17-editor-core.js

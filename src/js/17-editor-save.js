@@ -94,7 +94,7 @@
     /** Whether `text` (a file's content) is the version this page shows. */
     async isThisPage(text) {
       // a write that was cancelled and may have landed anyway: that text is this page's own work
-      if (this.cancelledWrites && this.cancelledWrites.size) { const print = textFingerprint(text); if (Array.from(this.cancelledWrites).some(mark => mark.print === print)) return true; }
+      if (saves.maybeLanded.has(textFingerprint(text))) return true;
       // what Save wrote there last time, when this page is that save (its stamp): the exact text
       const record = await editorFiles.get('fileSaved');
       const stamp = deck.getAttribute('data-saved-at');
@@ -110,69 +110,6 @@
       } catch (error) {
         return false;
       }
-    },
-    /** Writes `html` into the file. A write that does not finish (a locked or offline drive) shows "Still saving… Cancel" after
-        CONFIG.editor.saveStallMs; Cancel gives the editor back and the save counts as not done (the draft keeps the work). */
-    async writeFile(handle, html) {
-      let writable = null, gaveUp = false;
-      const mark = { print: textFingerprint(html) };   // (what the file would hold if a cancelled write lands after all)
-      const write = (async () => {
-        writable = await handle.createWritable();
-        if (gaveUp) { await this.abortWrite(writable, mark); return; }   // (the file opened only after Cancel: nothing is written)
-        await writable.write(new Blob([html], { type: 'text/html' }));
-        await writable.close();
-      })();
-      write.catch(() => {});   // (a write that fails after Cancel is of no interest)
-      const settled = write.then(() => {}, () => {});
-      let cancel;
-      const cancelled = new Promise((resolve, reject) => {
-        cancel = () => {
-          gaveUp = true;
-          (this.cancelledWrites || (this.cancelledWrites = new Set())).add(mark);   // (it may still land: until the browser says it was dropped, that file text is ours)
-          // the file stays locked until close() has finished or abort() is confirmed: the next save waits for that (runSave) and so does the cross-tab lock (withSaveLock)
-          const aborted = writable ? this.abortWrite(writable, mark) : null;
-          let giveUpTimer = 0;
-          const patience = new Promise(resolve => { giveUpTimer = setTimeout(() => resolve(false), CONFIG.editor.saveLockGiveUpMs); });   // (close() and abort() may both hang: the lock is not held for ever)
-          const settledInTime = (aborted ? Promise.race([settled, aborted.then(done => done || settled)]) : settled).then(() => true);
-          const over = Promise.race([settledInTime, patience]).then(inTime => {
-            clearTimeout(giveUpTimer);
-            if (!inTime) showToast(ui('editor.saveLockGaveUp'));
-          });
-          this.lateWrite = over;
-          over.then(() => { if (this.lateWrite === over) this.lateWrite = null; });
-          reject(new Error(ui('editor.saveCancelled')));
-        };
-      });
-      cancelled.catch(() => {});
-      const timer = setTimeout(() => this.showSaveStalled(cancel), CONFIG.editor.saveStallMs);
-      try {
-        await Promise.race([write, cancelled]);
-      } finally {
-        clearTimeout(timer);
-        this.hideSaveStalled();
-      }
-    },
-    /** The next save waits for a write that was cancelled but is not over (it can still land); "Still saving… Cancel" if that takes long. */
-    async waitForLateWrite() {
-      if (!this.lateWrite) return;
-      let giveUp;
-      const gave = new Promise((resolve, reject) => { giveUp = () => reject(new Error(ui('editor.saveStillWriting'))); });
-      gave.catch(() => {});
-      const timer = setTimeout(() => this.showSaveStalled(giveUp), CONFIG.editor.saveStallMs);
-      try {
-        await Promise.race([this.lateWrite, gave]);
-      } finally {
-        clearTimeout(timer);
-        this.hideSaveStalled();
-      }
-    },
-    /** Drops a write that was cancelled (writable.abort()): when the browser confirms it, the file is untouched. */
-    async abortWrite(writable, mark) {
-      try {
-        await writable.abort();
-        if (this.cancelledWrites) this.cancelledWrites.delete(mark);
-        return true;
-      } catch (error) { return false; /* it cannot be aborted: the write may land, and its text stays marked as ours */ }
     },
     /** "Still saving… [Cancel]": outside the editor (which is inert while saving); Cancel or Escape calls `cancel`. */
     showSaveStalled(cancel) {
@@ -202,7 +139,6 @@
         if (this.reloading) return;   // (the save before is reopening the page)
         this.blockEdits(true);
         try {
-          await this.waitForLateWrite();
           await work();
         } catch (error) {
           showToast(ui('editor.saveFailed', { error: error.message }));
@@ -247,7 +183,7 @@
         editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
         return;
       }
-      await this.withSaveLock(async () => {   // (the check and the write are one step: no other tab saves this file in between)
+      await saveTransaction(async save => {   // (the check and the write are one step: no other tab saves this file in between)
         let handle = this.fileHandle || await editorFiles.get('file');
         const check = handle ? await this.fileCheck(handle) : 'none';
         if (check === 'changed') { this.askWhereToSave(handle); return; }   // not the version this page shows: you choose
@@ -256,41 +192,12 @@
         if (!handle) {
           // the save window opens straight from the click (a question first would use up the browser's permission)
           showToast(ui('editor.pickThisFile', { file: currentFileName() }));
-          await this.pickAndSave();
+          await this.pickAndSave(save);
           return;
         }
-        await this.saveInto(handle);
-      });
+        await this.saveInto(handle, save);
+      }, true);
     },
-    /** Runs `work` while this tab holds the write lock of this file (navigator.locks, shared by every tab of the browser): two tabs
-        cannot both pass the check and then write. The lock is held through the check, the write and the reload. When another
-        tab holds it right now, nothing is written and you choose: save a copy, or try again. Without locks: runs at once. */
-    async withSaveLock(work) {
-      if (this.lockHeld || !navigator.locks || typeof navigator.locks.request !== 'function') return work();
-      if (this.lockHolding) await this.lockHolding;   // (the lock of a cancelled save is still held until its write is over)
-      const busy = Symbol('busy');
-      let outcome = null, started = false;
-      let finish;
-      const finished = new Promise(resolve => { finish = resolve; });   // (the save itself is over: the editor comes back, even when the lock is held a little longer)
-      const holding = navigator.locks.request(this.saveLockName(), { mode: 'exclusive', ifAvailable: true }, async lock => {
-        if (!lock) { finish({ busy }); return; }
-        started = true;
-        this.lockHeld = true;
-        try { outcome = { value: await work() }; } catch (error) { outcome = { error }; }
-        this.lockHeld = false;
-        finish(outcome);
-        if (this.lateWrite) await this.lateWrite;   // a cancelled write is not over: keep the lock until close() / abort() has settled
-      }).then(() => {}, error => { if (!started) finish({ refused: error }); });
-      this.lockHolding = holding.then(() => { if (this.lockHolding === tracked) this.lockHolding = null; });
-      const tracked = this.lockHolding;
-      const result = await finished;
-      if (result.refused) return work();   // (the browser refuses locks here: as before; an error of the save itself is not retried)
-      if (result.busy === busy) { this.askSaveConflict(); return busy; }
-      if (result.error) throw result.error;
-      return result.value;
-    },
-    /** The name of the write lock: this presentation's id and file name (every tab with this file shares it). */
-    saveLockName() { return 'presentation-save:' + DECK_ID + ':' + currentFileName(); },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */
     askSaveConflict() {
       const dialog = this.openDialog(ui('editor.saveBusyTitle'));
@@ -315,23 +222,24 @@
     /** The save window, then Save into the chosen file. Another name: asked first. The same name is not enough (another
         folder, another copy): its content decides. This file: saved. A new, empty file: a separate copy there, this page's
         file unchanged. A file with other content (changed outside, or another presentation): replaced only when you say so. */
-    async pickAndSave() {
+    async pickAndSave(save) {
       const handle = await this.pickFile(currentFileName());
       if (!handle) return;
       if (handle.name !== currentFileName()) {
-        if (askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) await this.saveInto(handle);
+        if (askToConfirm(ui('editor.otherFileName', { file: handle.name, current: currentFileName() }))) await this.saveInto(handle, save);
         return;
       }
-      await this.withSaveLock(async () => {
+      const intoFile = async inSave => {
         const text = await this.readHandle(handle);
-        if (text === null || !text.trim()) { await this.saveCopyInto(handle); return; }
+        if (text === null || !text.trim()) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
         const identical = await this.isThisPage(text);
         const remembered = this.fileHandle || await editorFiles.get('file');
         const known = identical && !!remembered && await this.isSameEntry(handle, remembered);
         if (!known && !askToConfirm(ui(identical ? 'editor.pickedSameContent' : 'editor.pickedOtherContent', { file: handle.name }))) return;
-        await this.saveInto(handle);
-      });
+        await this.saveInto(handle, inSave);
+      };
+      await (save ? intoFile(save) : saveTransaction(intoFile, true));
     },
     /** Whether two file handles are the same file on disk (identity by handle, not by content). */
     async isSameEntry(handle, other) {
@@ -345,9 +253,9 @@
     },
     /** A new file with this file's name in another place: the work goes there as a separate presentation (its own deck
         id); this page's file stays as it is and is still the one Save writes to. */
-    async saveCopyInto(handle) {
+    async saveCopyInto(handle, save) {
       try {
-        await this.writeFile(handle, this.serialize({ newFile: true }));
+        await save.write(handle, this.serialize({ newFile: true }));
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));
         return;
@@ -378,21 +286,20 @@
       });
       grid.append(note, buttons);
     },
-    /** Writes the work into `handle`; this file: the page then opens it again (reloadAfterSave). */
-    async saveInto(handle) {
-      if (handle.name === currentFileName() && !this.lockHeld) { await this.withSaveLock(() => this.writeInto(handle)); return; }   // (this file: one tab writes at a time)
-      await this.writeInto(handle);
+    /** Writes the work into `handle` as part of `save` (one is made here when the caller has none: locked for this file); this file: the page then opens it again (reloadAfterSave). */
+    async saveInto(handle, save) {
+      if (save) await this.writeInto(handle, save);
+      else await saveTransaction(inSave => this.writeInto(handle, inSave), handle.name === currentFileName());
     },
-    /** The write itself, without taking the lock (saveInto, or a caller that holds it, takes care of that; without Web Locks nobody holds it). */
-    async writeInto(handle) {
+    /** The write itself, inside `save`: nothing is reloaded unless the write is confirmed. */
+    async writeInto(handle, save) {
       if (!(await this.allowWriting(handle))) { showToast(ui('editor.notAllowed')); return; }
       const savedAt = new Date().toISOString();
-      const savedRevision = this.revision || 0;   // (the work as written: edits are blocked meanwhile, see runSave)
       let savedHtml = '';
       try {
         // a file with another name is a separate presentation: it gets a deck id of its own
         savedHtml = handle.name === currentFileName() ? this.serialize({ savedAt }) : this.serialize({ newFile: true });
-        await this.writeFile(handle, savedHtml);
+        await save.write(handle, savedHtml);
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));
         return;
@@ -402,7 +309,7 @@
       await editorFiles.set('file', handle);
       await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml) });   // (the next Save checks the file against this)
       await editorVersions.keepSaved(savedHtml, savedAt);   // Earlier versions: once the file is written (before the page reloads)
-      await this.reloadAfterSave(savedAt, savedRevision);
+      await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed)
     },
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
         page carries this save's stamp are the browser's own copies of settings and the draft cleared
@@ -445,7 +352,7 @@
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
       try {
-        await this.writeFile(handle, html);
+        await saveTransaction(save => save.write(handle, html), false);
         showToast(ui('editor.savedElsewhere', { file: handle.name }));
         return true;
       } catch (error) {
