@@ -20005,7 +20005,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fitHeroTitles(stage);   // (the still copies take the size along)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHeroTitles(stage));   // (the fonts came: other widths)
       agenda.setUp();
-      scenes.forEach(scene => runSafely('quiet slide', () => quietHiddenSlide(scene, true)));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
+      runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
     enter(scene, showEndState) {
       runSafely('progress line', () => progressLine.show(scene));
@@ -20197,6 +20197,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     } catch (error) { /* no getAnimations */ }
     pausedInHiddenSlides.set(scene, paused);
+  }
+  /** quietHiddenSlide (endless animations only) for many slides at start-up, with ONE look at the page's animations: asking each slide
+      made the browser style the whole page again for every slide (round 30A). */
+  function quietHiddenSlides(sceneList) {
+    const paused = new Map(sceneList.map(scene => [scene, pausedInHiddenSlides.get(scene) || []]));
+    try {
+      document.getAnimations().forEach(animation => {
+        const target = animation.effect && animation.effect.target, scene = target && target.closest ? target.closest('.scene') : null;
+        if (!scene || !paused.has(scene)) return;
+        try { if (animation.playState === 'running' && animation.effect.getComputedTiming().endTime === Infinity) { animation.pause(); paused.get(scene).push(animation); } } catch (error) { /* it plays on */ }
+      });
+    } catch (error) { /* no getAnimations */ }
+    paused.forEach((list, scene) => pausedInHiddenSlides.set(scene, list));
   }
   /** The slide comes back: what it paused when it left goes on (an animation its new visit replaced is gone anyway). */
   function wakeHiddenSlide(scene) {
@@ -29482,7 +29495,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.classList.add('is-editing');
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
-      this.select(wanted || this.modelScenes()[0]);
+      this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
       this.renderAll();
       runSafely('tour', () => editorTour.start());   // the first time in this browser: a short guided tour (section 20c)
@@ -29610,7 +29623,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;
-      this.select(scenesNow.find(scene => scene.getAttribute('data-name') === snapshot.selectedName) || scenesNow[0]);
+      this.select(scenesNow.find(scene => scene.getAttribute('data-name') === snapshot.selectedName) || scenesNow[0], true);   // (drawn once at the end of restore, with the element and tab it keeps)
       // undo keeps the element you were working on, and the Animations, Layers, Code or All slides tab when it was open
       // (e.g. after dragging a timeline bar, or changing the talk length in Check my slides)
       if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; }
@@ -30379,12 +30392,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Slides ---- */
-    select(scene) {
+    select(scene, redrawLater) {
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       this.selected = scene || null;
       editorCanvas.selectElement(null);
-      if (this.element) this.renderAll();
+      if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
     },
     selectedIndex() { return this.modelScenes().indexOf(this.selected); },
     insertSlide(source, after) {
@@ -31160,7 +31173,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layoutPreview.watch(grid, assets);   // (the tiles were scaled by the tabs just above and are again as they are built: mountPictures)
       this.mountPictures(grid, pictures);
     },
-    /** + Slide: a layout's picture is built when its tile comes near the visible part of the list (the first ones at once),
+    /** + Slide: a layout's picture is built when its tile comes near the visible part of the list (the first 8 at once),
         not all 70 on opening. A search or a tab shows tiles: they are built then. */
     mountPictures(grid, pictures) {
       if (grid.pictureWatch) grid.pictureWatch.disconnect();
@@ -31177,7 +31190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tileOf = button => button.closest('.layout-tile') || button;
       const buttons = Array.from(pictures.keys());
       if (typeof IntersectionObserver !== 'function') { buttons.forEach(mount); return; }
-      const firstTiles = buttons.filter(button => !button.hidden).slice(0, 12);
+      const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near: round 30A)
       firstTiles.forEach(button => mount(button, true));
       if (firstTiles.length) scaleThumbnailsNow(firstTiles);
       const watch = grid.pictureWatch = new IntersectionObserver(entries => {
@@ -31737,7 +31750,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* (the scale is set on the picture's stage itself: a fixed --thumb-scale in the CSS for that stage would win over one
      inherited from its box, and the slide would be cut off on the right instead of shrunk, e.g. in two columns on a phone.
      A list or grid that changes width, a drawer opening, a tab shown, a phone turned, scales its pictures again) */
-  const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => { if (entry.target.matches('.editor-slide-list')) scaleSlideList(entry.target, []); else scaleThumbnailsNow(entry.target); })) : null;
+  const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => { if (entry.target.matches('.editor-slide-list')) scaleSlideList(entry.target, [], true); else scaleThumbnailsNow(entry.target); })) : null;
   const watchedThumbnailLists = new WeakSet();
   function scaleThumbnailsNow(container) {
     const boxes = [];
@@ -31760,16 +31773,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      width scales all again. A cover title is fitted when its line is first shown (contentvisibilityautostatechange). */
   const slideListWidths = new WeakMap();   // the list -> the box width its pictures were scaled for
   const unfittedPictures = new WeakSet();   // pictures of the list whose cover title is not fitted yet
-  /** Scales the pictures in the slide list: `freshStages` are the ones built just now (all of them when the width changed). */
-  function scaleSlideList(list, freshStages) {
+  /** Scales the pictures in the slide list: `freshStages` are the ones built just now. The width is measured when it is not
+      known yet or when `measure` is set (the list was resized: all pictures are scaled again); else the known width is used. */
+  function scaleSlideList(list, freshStages, measure) {
     if (!list) return;
-    const box = list.querySelector('li.is-selected .editor-thumb') || list.querySelector('.editor-thumb');
-    const width = box ? box.clientWidth : 0;   // (hidden: 0 wide; scaled once it shows)
-    if (width > 0) {
-      const stages = width !== slideListWidths.get(list) ? list.querySelectorAll('.editor-thumb-stage') : freshStages;
-      stages.forEach(stage => stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width));
-      slideListWidths.set(list, width);
+    let width = slideListWidths.get(list) || 0;
+    if (measure || !width) {
+      const box = list.querySelector('li.is-selected .editor-thumb') || list.querySelector('.editor-thumb');
+      const measured = box ? box.clientWidth : 0;   // (hidden: 0 wide; scaled once it shows)
+      if (measured > 0 && measured !== width) { width = measured; freshStages = list.querySelectorAll('.editor-thumb-stage'); slideListWidths.set(list, width); }
     }
+    if (width > 0) freshStages.forEach(stage => stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width));
     if (thumbnailResize && !watchedThumbnailLists.has(list)) { watchedThumbnailLists.add(list); thumbnailResize.observe(list); }
   }
   /** Fits the cover title of a slide-list line's picture, once, when the line is on screen. */
