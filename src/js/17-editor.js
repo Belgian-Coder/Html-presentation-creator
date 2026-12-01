@@ -129,8 +129,7 @@
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.className = 'draft-ask';
-      box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-modal', 'true');
+      modalWindow.wire(box, () => { box.remove(); resolve('later'); });   // (Escape keeps the drafts for later; no shortcut of the slides fires)
       const card = document.createElement('div');
       card.className = 'draft-ask-card';
       const text = document.createElement('p');
@@ -146,15 +145,6 @@
         button.addEventListener('click', () => { box.remove(); resolve(choice); });
         buttons.appendChild(button);
         return button;
-      });
-      // the keyboard stays in the question: Tab cycles, Escape keeps the drafts for later, no shortcut of the slides fires
-      box.addEventListener('keydown', event => {
-        event.stopPropagation();
-        if (event.key === 'Escape') { event.preventDefault(); box.remove(); resolve('later'); return; }
-        if (event.key !== 'Tab') return;
-        const at = made.indexOf(document.activeElement);
-        event.preventDefault();
-        made[(at + (event.shiftKey ? made.length - 1 : 1)) % made.length].focus();
       });
       card.append(text, buttons);
       box.appendChild(card);
@@ -906,10 +896,7 @@
         if (taken && !(current && current.contains(taken))) node.removeAttribute('id');   // (ids stay unique)
       });
       const names = new Set(editor.modelScenes().map(slide => slide.getAttribute('data-name')).concat([scene.getAttribute('data-name')]));
-      [scene, ...scene.querySelectorAll('[data-goto], [data-until]')].forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
-        const target = node.getAttribute(attribute);
-        if (target !== null && target !== '' && !names.has(target)) node.removeAttribute(attribute);
-      }));
+      remapSlideRefs([scene], target => names.has(target) ? target : '');
       if (assetsChanged) writeAssetsOf(editor.model, assets);
       if (animationsChanged) editor.saveAnimations(definitions);
       runSafely('data tables', () => editorTables.bringAlong([scene], other));   // its data tables and reusable blocks (round 19B)
@@ -1888,13 +1875,10 @@
       this.changed(options && options.node);
       if (!options || options.render !== false) this.renderAll();
     },
-    /** A slide got another name: agenda buttons that point to it (data-goto, data-until) follow. */
+    /** A slide got another name: everything that points to it (slideRefs) follows. */
     renameLinks(oldName, name) {
       if (!oldName || oldName === name) return;
-      ['data-goto', 'data-until', 'data-branch', 'data-rejoin'].forEach(attribute => this.model.querySelectorAll('[' + attribute + '="' + CSS.escape(oldName) + '"]').forEach(link => {
-        link.setAttribute(attribute, name);   // agenda buttons keep pointing to this slide
-        this.changedNodes.add(link.closest('section.scene') || link);
-      }));
+      remapSlideRefs([this.model.documentElement], target => target === oldName ? name : target).forEach(ref => this.changedNodes.add(ref.node.closest('section.scene') || ref.node));
       editorRoutes.renameSlide(oldName, name);   // and the talk versions
     },
     /** Marks a node (and its slide) as changed, keeps a draft, shows "not saved". */
@@ -2677,22 +2661,25 @@
       const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow') &&
         !node.querySelector(textual) && node.textContent.trim());
       const heading = scene => content(scene).querySelector('h1, h2');
-      let made = null, leftOver = 0;
+      let made = null;
+      const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       this.edit(() => {
         made = this.insertSlide(source, old);
         // the title, the small label, then the texts in order
         const oldHeading = heading(old), newHeading = heading(made);
         if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
+        else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
         const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
         if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
-        else if (newLabel && !oldLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
+        else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
+        else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
         const sources = pieces(old), texts = sources.map(node => node.innerHTML.trim());
         const places = pieces(made);
         places.forEach((place, index) => { if (index < texts.length) { place.innerHTML = texts[index]; editorLanguages.carry(sources[index], place); editorTools.unmarkSample(place); } });
         const list = content(made).querySelector('ul, ol');
         const extra = texts.slice(places.length);
         if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); point.removeAttribute('data-reveal-step'); list.appendChild(point); });
-        else leftOver = extra.length;
+        else unplaced.push(...sources.slice(places.length));
         if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
         // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
         const name = old.getAttribute('data-name');
@@ -2702,8 +2689,11 @@
         if (oldNotes && newNotes) newNotes.replaceWith(oldNotes.cloneNode(true));
         else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
         else if (newNotes) newNotes.innerHTML = '';
-        const notes = made.querySelector(':scope > .speaker-notes');
-        if (leftOver && notes) notes.insertAdjacentHTML('beforeend', extra.map(text => '<p>' + text + '</p>').join(''));
+        if (unplaced.length) {
+          let notes = made.querySelector(':scope > .speaker-notes');
+          if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
+          editorLanguages.addToNotes(notes, unplaced);
+        }
         // the old slide goes, with its banner comment
         for (let node = old.previousSibling; node && (node.nodeType === Node.TEXT_NODE && !node.nodeValue.trim() || node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data));) {
           const previous = node.previousSibling;
@@ -2717,7 +2707,7 @@
       }, { render: false });
       this.select(made);
       this.closeDialog();
-      showToast(ui(leftOver ? 'editor.layoutChangedNotes' : 'editor.layoutChanged', { count: leftOver }));
+      showToast(ui(unplaced.length ? 'editor.layoutChangedNotes' : 'editor.layoutChanged', { count: unplaced.length }));
     },
     addSlide(source) {
       let added = null;
@@ -2897,10 +2887,11 @@
           '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideAddX">+ ┃ ' + escapeHtml(ui('editor.guideWord')) + '</button><button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">+ ━ ' + escapeHtml(ui('editor.guideWord')) + '</button>' +
           '<button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui="editor.tlTitle" data-ui-title="editor.tlToggleTooltip"></button></span>' +
         '</footer>' +
-        '<div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
+        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
       deck.appendChild(element);
       applyInterfaceTexts(element);
+      modalWindow.wire(element.querySelector('.editor-dialog'));
       element.addEventListener('click', event => {
         const button = event.target.closest('button[data-action]');
         // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
@@ -3346,11 +3337,7 @@
           after = scene;
         });
         // links between them (an agenda, a button to a slide) follow the new names; to a slide that did not come: gone
-        inserted.forEach(scene => [scene, ...scene.querySelectorAll('[data-goto], [data-until]')].forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
-          const target = node.getAttribute(attribute);
-          if (target === null) return;
-          if (names.has(target)) node.setAttribute(attribute, names.get(target)); else node.removeAttribute(attribute);
-        })));
+        remapSlideRefs(inserted, target => names.get(target) || '');
         if (assetsChanged) writeAssetsOf(this.model, assets);
         if (animationsChanged) this.saveAnimations(definitions);
         runSafely('data tables', () => editorTables.bringAlong(inserted, foreignDocument));   // the data tables and reusable blocks the slides use (round 19B)
@@ -3489,7 +3476,6 @@
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelector('#editorDialogTitle').textContent = title;
-      if (!dialog.trapsTab) { dialog.trapsTab = true; dialog.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(dialog, event); }); }   // (Tab stays in the window, round 29B)
       const button = dialog.querySelector('[data-action="close-dialog"]');
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
@@ -3498,10 +3484,8 @@
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;
       dialog.querySelector('.editor-template-grid').scrollTop = 0;
-      if (dialog.hidden) this.dialogReturn = focusReturn.take(dialog) || document.activeElement;   // (where the keyboard goes back to: the menu button when a menu command opened it)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
-      dialog.hidden = false;
-      Array.from(this.element.children).forEach(child => { if (child !== dialog) child.inert = true; });
+      modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
@@ -3515,15 +3499,9 @@
       if (!this.element) return;
       layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
-      dialog.hidden = true;
+      modalWindow.hide(dialog);
       this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
       dialog.querySelector('.editor-template-grid').classList.remove('is-overview');
-      Array.from(this.element.children).forEach(child => { child.inert = false; });
-      const back = this.dialogReturn;
-      this.dialogReturn = null;
-      const active = document.activeElement, lost = !active || active === document.body || dialog.contains(active);   // (Tab past the last control leaves the keyboard on the page: it comes back too)
-      if (back && back.isConnected && back !== document.body && lost) back.focus({ preventScroll: true });
-      else if (dialog.contains(active)) active.blur();
     },
     /** True while the overview (section 20) is open. */
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
@@ -3864,7 +3842,7 @@
       const key = event.key.toLowerCase();
       if (settingsPanel.isOpen()) {
         if (event.key === 'Escape') { event.preventDefault(); settingsPanel.close(); }
-        else if (event.key === 'Tab') settingsPanel.keepFocusInside(event);
+        else if (event.key === 'Tab') trapTab(settingsPanel.element, event);
         else if (withModifier && key === 's') { event.preventDefault(); settingsPanel.close(); if (event.shiftKey) this.saveAs(); else this.save(); }
         return;
       }
@@ -5125,12 +5103,7 @@
     /** How many links (agenda buttons, links to a slide) in these slides point to a slide that is left out. */
     linksCut(scenes) {
       const keep = new Set(scenes.map(scene => scene.getAttribute('data-name')));
-      let count = 0;
-      scenes.forEach(scene => [scene].concat(Array.from(scene.querySelectorAll('[data-goto], [data-until]'))).forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
-        const target = node.getAttribute(attribute);
-        if (target !== null && !keep.has(target)) count++;
-      })));
-      return count;
+      return slideRefs(scenes).filter(ref => !keep.has(ref.target)).length;
     },
   };
 
@@ -6292,6 +6265,15 @@
     carry(from, to) {
       if (!from || !to) return;
       Array.from(from.attributes).forEach(attribute => { if (/^data-tr-(?!orig$)/.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
+    },
+    /** Change layout…: words with no place in the new layout join the speaker notes, each as a paragraph, in every language they are written in. */
+    addToNotes(notes, sources) {
+      const paragraph = (words) => '<p>' + words.trim() + '</p>';
+      const codes = new Set();
+      [notes, ...sources].forEach(node => Array.from(node.attributes).forEach(attribute => { const found = /^data-tr-(?!orig$)(.+)$/.exec(attribute.name); if (found && attribute.value) codes.add(found[1]); }));
+      const before = notes.innerHTML;
+      codes.forEach(code => notes.setAttribute('data-tr-' + code, (notes.getAttribute('data-tr-' + code) || before) + sources.map(source => paragraph(source.getAttribute('data-tr-' + code) || source.innerHTML)).join('')));
+      notes.insertAdjacentHTML('beforeend', sources.map(source => paragraph(source.innerHTML)).join(''));
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */
     hasTranslations(element) { return Array.from(element.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value); },

@@ -460,6 +460,45 @@
     },
   };
 
+  /* ---- One lifecycle for every window that takes the keyboard (round 37B) ----
+     The second-audience window, the notebook, the check windows and the editor's window all use it. `wire` once, when the
+     window is made: Tab stays inside it and, with `onEscape`, the window owns the keys (Esc closes it, no slide key fires).
+     `show` opens it: the rest of the page goes inert, the keyboard goes in (`focus`). `hide` gives the page and the
+     keyboard back, to where it was when the window opened. */
+  const modalWindow = {
+    returns: new WeakMap(),   // window -> the control the keyboard goes back to
+    behind: new WeakMap(),    // window -> what it made inert
+    wire(element, onEscape) {
+      element.setAttribute('role', 'dialog');
+      element.setAttribute('aria-modal', 'true');
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Tab') trapTab(element, event);
+        if (!onEscape) return;
+        event.stopPropagation();
+        if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
+      });
+    },
+    show(element, focus) {
+      if (element.hidden) {
+        this.returns.set(element, focusReturn.take(element));
+        element.hidden = false;
+        const behind = Array.from(element.parentNode.children).filter(node => node !== element && !node.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName));
+        behind.forEach(node => { node.inert = true; });
+        this.behind.set(element, behind);
+      }
+      if (focus) focus.focus({ preventScroll: true });
+    },
+    hide(element) {
+      const active = document.activeElement, lost = !active || active === document.body || element.contains(active);   // (a keyboard that moved on stays there)
+      element.hidden = true;
+      (this.behind.get(element) || []).forEach(node => { node.inert = false; });
+      this.behind.delete(element);
+      const back = this.returns.get(element);
+      this.returns.delete(element);
+      if (lost) focusReturn.restore(back);
+    },
+  };
+
   /* ---- Buttons: they drop focus after a click, so a clicker's Space/Enter never fires them twice ---- */
   function setUpButtons() {
     const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); event.currentTarget.blur(); action(); });
@@ -760,7 +799,7 @@
         return;
       }
       if (event.key === 'Tab') {
-        settingsPanel.keepFocusInside(event);
+        trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
         return;
       }
       // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a

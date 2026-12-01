@@ -223,3 +223,36 @@
     }
   }
 
+  /* ---- Everything that names a slide (round 37B) ----
+     One list for rename, import, restoring one slide and the scoped copy (deck.py has the same list for its checks).
+     A reference to a slide that is not there goes; a data-rejoin becomes empty (empty means "after the quiz").
+     Talk versions (data-routes) are the editor's own. */
+  const SLIDE_REFS = [
+    'data-goto', 'data-until',      // agenda items, links, buttons; where an agenda chapter ends
+    'data-branch', 'data-rejoin',   // a quiz answer's extra help; where that help ends
+    'href',                         // <a href="#name">
+  ];
+
+  /** Every reference to a slide on `roots` and inside them, as { node, attribute, target } (an empty value names none). */
+  function slideRefs(roots) {
+    const refs = [];
+    roots.forEach(root => [root, ...root.querySelectorAll('[data-goto], [data-until], [data-branch], [data-rejoin], a[href^="#"]')].forEach(node => SLIDE_REFS.forEach(attribute => {
+      const value = node.getAttribute(attribute) || '';
+      const target = attribute === 'href' ? (node.matches('a') && value.startsWith('#') ? value.slice(1) : '') : value;
+      if (target) refs.push({ node, attribute, target });
+    })));
+    return refs;
+  }
+
+  /** Points every reference on `roots` to `rename(target)`: another name, or '' for a slide that is not there (the reference goes; a data-rejoin becomes empty). Returns the references changed. */
+  function remapSlideRefs(roots, rename) {
+    return slideRefs(roots).filter(ref => {
+      const name = rename(ref.target);
+      if (name === ref.target) return false;
+      if (name) ref.node.setAttribute(ref.attribute, ref.attribute === 'href' ? '#' + name : name);
+      else if (ref.attribute === 'data-rejoin') ref.node.setAttribute(ref.attribute, '');
+      else ref.node.removeAttribute(ref.attribute);
+      return true;
+    });
+  }
+

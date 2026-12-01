@@ -274,25 +274,18 @@
     /** More › Second audience window...: the dialog. */
     openDialog() {
       if (!this.dialog) this.buildDialog();
-      this.returnFocus = focusReturn.take(this.dialog);
       this.renderDialog();
-      this.dialog.hidden = false;
-      this.dialog.querySelector('.second-card').focus();
+      modalWindow.show(this.dialog, this.dialog.querySelector('.second-card'));
     },
     closeDialog() {
-      if (!this.dialog || this.dialog.hidden) return;
-      this.dialog.hidden = true;
-      focusReturn.restore(this.returnFocus);
-      this.returnFocus = null;
+      if (this.dialog && !this.dialog.hidden) modalWindow.hide(this.dialog);
     },
     buildDialog() {
       const element = this.dialog = document.createElement('div');
       element.className = 'second-window';
       element.hidden = true;
-      element.setAttribute('role', 'dialog');
-      element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'secondWindowTitle');
-      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
+      modalWindow.wire(element, () => this.closeDialog());   // (the keys belong to the dialog while it is open; the slides stay where they are)
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
           '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close" data-ui="second.close"></button></div>' +
@@ -319,11 +312,6 @@
         this.renderDialog();
       });
       element.addEventListener('click', event => { if (event.target === element) this.closeDialog(); });
-      // the keys belong to the dialog while it is open (Esc closes it); the slides stay where they are
-      element.addEventListener('keydown', event => {
-        event.stopPropagation();
-        if (event.key === 'Escape') { event.preventDefault(); this.closeDialog(); }
-      });
     },
     /** The languages to choose from (the original too, but never the one this window shows), the layout and the windows that are open. */
     renderDialog() {

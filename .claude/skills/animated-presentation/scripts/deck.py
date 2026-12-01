@@ -54,6 +54,7 @@ BLOCKS = {   # short name -> (selector attribute, id, kind)
     'ui-texts': ('deckUiTexts', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
     'custom-js': ('deckCustomJs', 'text'), 'tables': ('deckTables', 'json'), 'blocks': ('deckBlocks', 'json'),
 }
+SLIDE_REFS = ('data-goto', 'data-until', 'data-branch', 'data-rejoin')   # attributes that name a slide (data-branch: a quiz answer's extra help; data-rejoin: where it ends); the page's slideRefs lists the same
 SCRIPTED = {'timeline', 'mindset', 'flow', 'docs', 'product', 'reuse'}   # slides run by their own code (js section 6): layout fixed
 NAME_RE = re.compile(r'^[^\W_](?:[^\W_]|-)*$')   # letters and digits of any alphabet, dashes (and lower case: see valid_name)
 ALLOWED_MEDIA = re.compile(r'^data:(image/(png|jpeg|gif|webp|svg\+xml|avif)|video/(mp4|webm|ogg)|audio/(mpeg|mp4|wav|ogg|webm|x-m4a|aac)|text/vtt(;charset=[a-z0-9-]+)?|font/[a-z0-9-]+|application/(font-woff2?|x-font-[a-z]+));base64,')
@@ -548,7 +549,7 @@ def validate(deck):
     for node in deck.nodes:
         if node.in_template:
             continue
-        for attribute in ('data-goto', 'data-until', 'data-branch', 'data-rejoin'):   # (data-branch: a quiz answer's extra help; data-rejoin: where it ends)
+        for attribute in SLIDE_REFS:
             target = node.get(attribute)
             if target and target not in names:
                 slide = deck.slide_of(node)
@@ -1022,7 +1023,7 @@ def main(argv):
             raise SystemExit('"%s" is run by its own code, which finds it by this name: keep its data-name.' % old_name)
         if 'data-name' in changes and changes['data-name'] != old_name:   # links follow (as in the editor)
             for node in deck.nodes:
-                for attribute in ('data-goto', 'data-until', 'data-branch', 'data-rejoin'):
+                for attribute in SLIDE_REFS:
                     if node.get(attribute) == old_name and node is not slide:
                         edit.replace(node.start, node.open_end, start_tag_with(deck, node, {attribute: changes['data-name']}))
         edit.commit('slide "%s": %s' % (rest[0], ', '.join(rest[1:] + ['-' + r for r in options.get('--remove', [])])))

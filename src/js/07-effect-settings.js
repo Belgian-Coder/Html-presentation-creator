@@ -582,7 +582,7 @@
 
   effectSettings('decision', [
     fxTextSetting('question', 'fx.set.question', '.fx-decision-tree > li > .node'),
-    { key: 'branches', label: 'fx.set.branches', note: 'fx.set.branchesNote', type: 'list', min: 2, max: 5,
+    { key: 'branches', label: 'fx.set.alternatives', note: 'fx.set.branchesNote', type: 'list', min: 2, max: 5,
       read: el => Array.from(el.querySelectorAll('.fx-decision-tree > li > ul > li')).map(item => {
         const outcome = item.querySelector(':scope > ul > li > .node');
         const parts = [chartText(item.querySelector(':scope > .node')), outcome ? chartText(outcome) : '', outcome && outcome.getAttribute('data-goto') ? '> ' + outcome.getAttribute('data-goto') : ''];

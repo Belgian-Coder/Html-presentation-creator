@@ -431,8 +431,8 @@
   }
 
   /** Narrows a copy of the file to the slides named in `names`, in that order (version: the file then presents one talk
-      version, so its list of versions goes). The other slides leave with their banner comments, links to them (data-goto,
-      data-until) are cut, and the versions list loses their names. Returns how many links were cut. */
+      version, so its list of versions goes). The other slides leave with their banner comments, links to them (slideRefs)
+      are cut, and the versions list loses their names. Returns how many links were cut. */
   function narrowToSlides(copy, names, version) {
     const stageElement = copy.getElementById('stage');
     if (!stageElement) return 0;
@@ -464,11 +464,7 @@
       stageElement.insertBefore(scene, end);
     });
     if (end) stageElement.insertBefore(copy.createTextNode('\n  '), end);
-    let cut = 0;
-    stageElement.querySelectorAll('[data-goto], [data-until]').forEach(node => ['data-goto', 'data-until'].forEach(attribute => {
-      const target = node.getAttribute(attribute);
-      if (target !== null && !keep.has(target)) { node.removeAttribute(attribute); cut++; }
-    }));
+    const cut = remapSlideRefs([stageElement], target => keep.has(target) ? target : '').length;
     const deckElement = copy.getElementById('deck');
     const routes = parseJsonOr(deckElement.getAttribute('data-routes'), []);
     if (version || !Array.isArray(routes)) deckElement.removeAttribute('data-routes');
@@ -513,16 +509,6 @@
       const target = toSlides ? null : this.returnFocus;
       this.returnFocus = null;
       focusReturn.restore(target);
-    },
-    /** Tab and Shift+Tab cycle through the panel only, never to the buttons behind it. */
-    keepFocusInside(event) {
-      const focusable = Array.from(this.element.querySelectorAll('button:not(:disabled):not([hidden]), input:not([hidden]), select'));
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (!this.element.contains(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      }
     },
 
     /** Creates the pickers, the time fields and the button actions once. */
@@ -820,7 +806,6 @@
   const projectorCheck = {
     element: null,
     index: 0,
-    returnFocus: null,
     options: { washed: true, blur: true, edges: true },
     look: { contrast: 0.62, brightness: 1.12, saturation: 0.8, blurPx: 2.4 },   // the projector (the score uses the same numbers)
     edgePercent: 5,                                                               // a projector may cut off this much at each edge
@@ -829,33 +814,27 @@
     /** Opens the check on the current slide (in the editor: its selected slide). */
     open() {
       if (!this.element) this.build();
-      this.returnFocus = focusReturn.take(this.element);
       let index = state.currentIndex;
       if (hasEditor() && editorIsOpen() && editor.selected) {
         const name = editor.selected.getAttribute('data-name');
         const found = scenes.findIndex(scene => scene.dataset.name === name);
         if (found >= 0) index = found;
       }
-      this.element.hidden = false;
+      modalWindow.show(this.element, this.element.querySelector('.projector-check-close'));
       this.show(Math.max(0, index));
-      this.element.querySelector('.projector-check-close').focus();
     },
     close() {
       if (!this.isOpen()) return;
-      this.element.hidden = true;
+      modalWindow.hide(this.element);
       this.element.querySelector('.projector-check-stage').replaceChildren();
-      focusReturn.restore(this.returnFocus);
-      this.returnFocus = null;
     },
     /** The overlay, once: the bar, the simulated screen with its edge frame, the slide buttons, options and score. */
     build() {
       const element = this.element = document.createElement('div');
       element.className = 'projector-check';
       element.hidden = true;
-      element.setAttribute('role', 'dialog');
-      element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'projectorCheckTitle');
-      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
+      modalWindow.wire(element);
       element.innerHTML =
         '<div class="projector-check-bar"><h2 id="projectorCheckTitle" data-ui="projector.title"></h2>' +
           '<span class="projector-check-note" data-ui="projector.note"></span>' +
@@ -987,12 +966,7 @@
     onKey(event) {
       const active = document.activeElement;
       if (event.key === 'Escape') { event.preventDefault(); this.close(); return; }
-      if (event.key === 'Tab') {   // (the keyboard stays inside the check)
-        const focusable = Array.from(this.element.querySelectorAll('button, input'));
-        const first = focusable[0], last = focusable[focusable.length - 1];
-        if (!this.element.contains(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
-        return;
-      }
+      if (event.key === 'Tab') return;   // (the window keeps it inside: modalWindow)
       if ((event.key === ' ' || event.key === 'Enter') && active && this.element.contains(active) && active.matches('button, input')) return;   // (presses it)
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(event.key)) { event.preventDefault(); this.show(this.index + 1); }
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(event.key)) { event.preventDefault(); this.show(this.index - 1); }

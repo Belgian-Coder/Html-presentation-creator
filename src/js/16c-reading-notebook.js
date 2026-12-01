@@ -260,6 +260,7 @@
     scaleAt: 2,            // index in SCALES (large by default)
     theme: '',
     renderedKey: '',
+    pageHtml: '',          // what the page shows now (the same words: the nodes stay)
     drawTimer: 0,
     settleTimer: 0,
     captionTimer: 0,
@@ -422,8 +423,9 @@
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
     },
-    /** The page: the slide's title and its text (following: what the clicks so far show; paused: all of it). */
-    draw() {
+    /** The page: the slide's title and its text (following: what the clicks so far show; paused: all of it).
+        Following, it draws once more when the numbers have counted up (`settled`); the nodes stay when the words are the same. */
+    draw(settled) {
       const index = this.shownIndex(), scene = scenes[index];
       if (!this.box || !scene) return;
       const live = this.onLive(index);
@@ -436,13 +438,14 @@
       const more = live && !!scene.querySelector('[data-cue-hidden]');   // (click items not shown yet)
       page.setAttribute('data-slide', scene.dataset.name);
       page.setAttribute('lang', document.documentElement.lang || 'en');
-      page.innerHTML = '<p class="rv-count">' + escapeHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + escapeHtml(title) + '</h2>\n' +
+      const html = '<p class="rv-count">' + escapeHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + escapeHtml(title) + '</h2>\n' +
         (reading.html.trim() ? reading.html : '<p class="rv-empty">' + escapeHtml(ui('readview.empty')) + '</p>') +
         (more ? '<p class="rv-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+      if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; }
       if (changed) page.scrollTop = 0;
       this.refreshMarks();
       clearTimeout(this.settleTimer);
-      if (live) this.settleTimer = setTimeout(() => { this.renderedKey = ''; this.update(); }, 1600);   // (a number that counted up has settled)
+      if (live && !settled) this.settleTimer = setTimeout(() => this.draw(true), 1600);   // (a number that counted up has settled)
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {
@@ -506,7 +509,6 @@
     KEY: DECK_ID + '-deck.notebook',
     dialog: null,
     spotOpen: null,      // the slide and click the window's note field belongs to
-    returnFocus: null,
     saveTimer: 0,
 
     /** Only a viewer has it: a copy without the editor (not the window of a presenter), and the reading window. */
@@ -583,27 +585,21 @@
     open(focusNote) {
       if (!this.available()) return;
       if (!this.dialog) this.build();
-      this.returnFocus = focusReturn.take(this.dialog);
       this.spotOpen = this.spot();
       this.render();
-      this.dialog.hidden = false;
-      const field = this.dialog.querySelector('.notebook-text');
-      (focusNote && this.spotOpen ? field : this.dialog.querySelector('.notebook-card')).focus({ preventScroll: true });
+      modalWindow.show(this.dialog, this.dialog.querySelector(focusNote && this.spotOpen ? '.notebook-text' : '.notebook-card'));
     },
     close() {
       if (!this.isOpen()) return;
       this.flushNote();
-      this.dialog.hidden = true;
-      focusReturn.restore(this.returnFocus);
-      this.returnFocus = null;
+      modalWindow.hide(this.dialog);
     },
     build() {
       const element = this.dialog = document.createElement('div');
       element.className = 'notebook';
       element.hidden = true;
-      element.setAttribute('role', 'dialog');
-      element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'notebookTitle');
+      modalWindow.wire(element, () => this.close());   // (the keys belong to the window while it is open: the slides stay where they are)
       element.innerHTML =
         '<div class="notebook-card" tabindex="-1">' +
           '<div class="notebook-bar"><h2 id="notebookTitle" data-ui="notebook.title"></h2><button type="button" class="notebook-close" data-ui="notebook.close"></button></div>' +
@@ -620,11 +616,6 @@
       deck.appendChild(element);
       applyInterfaceTexts(element);
       markInterface(element);
-      element.addEventListener('keydown', event => {   // the keys belong to the window while it is open: the slides stay where they are
-        event.stopPropagation();
-        if (event.key === 'Tab') trapTab(element, event);
-        else if (event.key === 'Escape') { event.preventDefault(); this.close(); }
-      });
       element.addEventListener('click', event => { if (event.target === element) this.close(); });
       element.querySelector('.notebook-close').addEventListener('click', () => this.close());
       element.querySelector('.notebook-text').addEventListener('input', () => { clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.flushNote(), 400); });

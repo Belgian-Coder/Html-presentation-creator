@@ -5,10 +5,10 @@
     setUpErrorReporting();
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
-    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) || (deck.hasAttribute('data-show-pack') && location.hash === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
-    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) {   // (the editor's cue sheet, round 17B; the address is read now: the first slide changes it)
-      const cueAddress = location.hash;
-      document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(cueAddress)), 600));
+    const printAddress = location.hash;   // (read now: the first slide changes it)
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(printAddress)) || (deck.hasAttribute('data-show-pack') && printAddress === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(printAddress === '#print-handout')), 600));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(printAddress) && hasPresenterView()) {   // (the editor's cue sheet, round 17B)
+      document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(printAddress)), 600));
     }
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     calmMotion.init();             // Settings › Calm motion (round 26B)

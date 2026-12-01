@@ -188,19 +188,16 @@
     waitingKey: null,     // stops the wait for a clicker press
     pendingAck: null,     // { token, resolve } while the cue is on its way
     audienceInfo: null,   // the audience window's size and screen, from the last confirmation
-    returnFocus: null,
     audio: null,
 
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
     open() {
       if (!this.element) this.build();
-      this.returnFocus = focusReturn.take(this.element);
       this.reset();
       this.resetStartButton();
-      this.element.hidden = false;
       this.draw();
-      this.element.querySelector('.tech-check-start').focus();
+      modalWindow.show(this.element, this.element.querySelector('.tech-check-start'));
     },
     /** Run button back to "Run the check" and enabled (a run cut short by closing the window leaves it disabled). */
     resetStartButton() {
@@ -214,9 +211,7 @@
       this.stop();
       this.reset();
       this.resetStartButton();
-      this.element.hidden = true;
-      focusReturn.restore(this.returnFocus);
-      this.returnFocus = null;
+      modalWindow.hide(this.element);
     },
     /** Stops whatever waits (a run, a key, a question, an answer from the audience window). */
     stop() {
@@ -236,10 +231,8 @@
       const element = this.element = document.createElement('div');
       element.className = 'tech-check';
       element.hidden = true;
-      element.setAttribute('role', 'dialog');
-      element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'techCheckTitle');
-      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
+      modalWindow.wire(element);
       element.innerHTML =
         '<div class="tech-check-card" tabindex="-1">' +
           '<div class="tech-check-bar"><h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
