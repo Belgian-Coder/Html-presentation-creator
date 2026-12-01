@@ -3055,6 +3055,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* running text: a calm size under a heading, a line of 60 characters at most, no lone last word */
 .subtitle { font-size: 2rem; line-height: 1.4; max-width: var(--measure); text-wrap: pretty; }
 h1, h2 { line-height: 1.04; }
+.fx-zoom-detail .zd-summary, .content:has(> .cards.cols-5.draw-icons) > .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
+.fx-zoom-detail .zd-picture { height: 420px; }
 h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
 .card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
@@ -3064,10 +3066,12 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .data-table td, .data-table th, .agenda-number, .process-steps li::before, .chart-value, .chart-label, .fx-bar-race .fx-br-num, .fx-funnel li span, .fx-donut .fx-donut-data li span,
 .fx-poll .poll-votes, .fx-plans .plan-price, .fx-checklist .cl-count, .fx-line-draw li b, .fx-ranking .rank-num, .break-until .break-time { font-variant-numeric: tabular-nums; }
 /* a quote: its opening mark hangs in the margin, so the words themselves line up with the title grid; an empty picture's hint reads from a distance */
-.quote::before { margin-inline-start: -.42em; }
+.quote { position: relative; }
+.quote::before { position: absolute; right: 100%; }   /* (the mark ends where the words start, whatever its width in the font: the first line lines up with the second) */
 .image-placeholder { font-size: 1.6rem; }
-/* the thank-you slide: the two words stay on one line, and the line under them has air */
-.closing h1 { white-space: nowrap; }
+/* the thank-you slide: the two words stay on one line where the column is wide enough (else they wrap evenly), and the line under them has air */
+.thanks-contact > div:first-child { container-type: inline-size; }   /* (the column the title fits: 6 em of the widest theme's "Thank you" is 5.5 em) */
+.thanks-contact h1 { font-size: min(calc(10rem * var(--title-scale, 1)), calc(100cqw / 6)); text-wrap: balance; }
 .closing h1 + .subtitle { margin-top: 18px; }
 /* the title slide: air between a title's descenders and the tagline; a product tour's picture and its tabs keep a clear gutter */
 .hero { gap: 30px; }   /* (the title slide is tall: tighter rows, a clear gap only under the title's descenders) */
@@ -3952,6 +3956,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
 .editor button:where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .editor button:where(:not(.scene *)):disabled { opacity: .4; cursor: default; }
+/* a button is at least 24 px (round 29B): just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
+.editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: .86rem; padding: 4px 10px; }
@@ -4217,7 +4223,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-dialog { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
 .editor-dialog-card { width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-presenter-background); border: 1px solid var(--color-line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; }
-.editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; }
+.editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; }   /* (not the deck's title spacing) */
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; position: relative; z-index: 3; }   /* (above the + Slide tabs' cover shadow: Cancel is never cut) */
 .editor-template-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .editor-template-grid button { display: grid; gap: 6px; padding: 8px; white-space: normal; }
@@ -5378,10 +5384,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor-form-where { flex-direction: column; gap: 4px; }
 }
 /* ==== Accessibility (round 29B): targets of at least 24 px; the layer and order buttons readable at rest ==== */
-.editor:not(.is-touch) :is(button, summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):where(:not(.editor-stage *, .editor-thumb *)) { min-height: 24px; box-sizing: border-box; }   /* (a touch editor sizes its own: 44 px) */
-.editor:not(.is-touch) :is(button, summary):where(:not(.editor-stage *, .editor-thumb *)) { min-width: 24px; }
-.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; align-items: center; }
-.editor:not(.is-touch) input[type="range"] { min-height: 24px; }
+:where(.editor:not(.is-touch) :is(summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):not(.editor-stage *, .editor-thumb *)) { min-height: 24px; box-sizing: border-box; }   /* (a touch editor sizes its own: 44 px) */
+:where(.editor:not(.is-touch) summary:not(.editor-stage *, .editor-thumb *)) { min-width: 24px; }
+:where(.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 24px; box-sizing: border-box; align-items: center; }
+:where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
 .editor summary { display: list-item; }
 .editor .layer-toggle { opacity: .75; }
 .editor .layer-toggle.is-on, .layer-row:hover .layer-toggle { opacity: 1; }
@@ -12065,7 +12071,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       !element.disabled && element.tabIndex >= 0 && !element.closest('[hidden], [inert]') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden' && !radioOf(element));
     if (!stops.length) { event.preventDefault(); return; }
     const first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
-    if (!container.contains(active) || (event.shiftKey && (active === first || !stops.includes(active) && active === container)) || (!event.shiftKey && active === last)) {
+    if (!stops.includes(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) {   // (a keyboard on the page, on the window itself or on a stop-less part like a tabindex -1 card comes back in)
       event.preventDefault();
       (event.shiftKey ? last : first).focus();
     }
@@ -20077,9 +20083,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      motion the slide jumps to its end state and the same words are said. */
   const screenReader = {
     spoken: { scene: null, step: 0 },   // the slide and click step said last
+    /** True where nothing is said: the editor is open, or this is the audience window or an extra one (sync.isAudience covers second language, side by side, confidence monitor), whose slide follows the presenter's (a narrated copy says its own). */
+    silent() { return editorIsOpen() || (sync.isAudience && !deck.hasAttribute('data-narrated')); },
     /** A new slide: "Title. Slide 4 of 16." and how many clicks it has. Not while the editor is open. */
     slide(scene, index) {
-      if (editorIsOpen()) return;
+      if (this.silent()) return;
       const backup = isBackupSlide(index);
       let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: titleOf(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
       const steps = stepsOf(scene);
@@ -20089,7 +20097,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A click step on the current slide: the words of what appears (not the whole slide), "Step 2 of 4." when it has none, "Back to step 1 of 4." going back. */
     step(scene) {
-      if (editorIsOpen()) return;
+      if (this.silent()) return;
       const from = this.spoken.scene === scene ? this.spoken.step : 0, to = state.step;
       this.spoken = { scene, step: to };
       if (to === from) return;
@@ -20103,9 +20111,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).join('. ');
       announce(words || ui('sr.step', { step: to, total }));
     },
+    /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
+    textOf(element) {
+      const parts = [], walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let lastBlock = null;
+      while (walker.nextNode()) {
+        const node = walker.currentNode, parent = node.parentElement;
+        if (!parent || !node.nodeValue.trim() || parent.closest('script, style, [hidden]') || !parent.getClientRects().length) continue;
+        let block = parent;
+        while (block !== element && /^(inline|contents)/.test(getComputedStyle(block).display)) block = block.parentElement;
+        if (block === lastBlock && parts.length) parts[parts.length - 1] += node.nodeValue; else parts.push(node.nodeValue);
+        lastBlock = block;
+      }
+      return parts.map(part => part.replace(/\s+/g, ' ').trim()).filter(Boolean).reduce((all, part) => all + (all && !/[.!?:;,…]$/.test(all) ? '. ' : all ? ' ' : '') + part, '');
+    },
     /** The words of an element (its label, its text, else the description of its picture), short enough to listen to. */
     wordsOf(element) {
-      let text = (element.getAttribute('aria-label') || element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim();
+      let text = (element.getAttribute('aria-label') || this.textOf(element) || element.textContent || '').replace(/\s+/g, ' ').trim();
       if (!text) { const picture = element.matches('img[alt]') ? element : element.querySelector('img[alt]'); text = picture ? (picture.getAttribute('alt') || '').trim() : ''; }
       return text.length > 300 ? text.slice(0, 299) + '…' : text;
     },
