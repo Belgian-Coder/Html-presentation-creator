@@ -1,5 +1,5 @@
 //@ Section 17: linkMap, mediaInventory, editorReview (links, pictures and media, review copies).
-//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, deck, assetRefsOf (from 17-editor-core, 03-helpers, 18-editor-canvas, 17-editor-routes, 15-images, 02-state)
+//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, deck, assetRefsOf, slideRefs (from 17-editor-core, 03-helpers, 18-editor-canvas, 17-editor-routes, 15-images, 02-state)
 //@ where: editor-only
   /* ---- Links between slides… (Slide menu, and All slides › Links between slides; round 19A) ----
      Every link in the file that jumps to a slide, one row each, in slide order: an agenda item (data-goto), a button or
@@ -17,22 +17,12 @@
     /** Every link of the presentation as rows, in slide order (nothing in the speaker notes: it does not work there). */
     collect() {
       const rows = [];
-      editor.modelScenes().forEach(scene => {
-        scene.querySelectorAll('[data-goto], [data-until], a[href^="#"]').forEach(element => {
-          if (element.closest('.speaker-notes')) return;
-          const words = (element.querySelector('b, strong, h3') || element).textContent.replace(/\s+/g, ' ').trim();
-          const label = words.length > 48 ? words.slice(0, 46) + '…' : words;
-          const goto = (element.getAttribute('data-goto') || '').trim(), until = (element.getAttribute('data-until') || '').trim();
-          if (goto) rows.push({ scene, element, kind: element.matches('.agenda-item') ? 'agenda' : 'link', field: 'data-goto', target: goto, label });
-          if (until) rows.push({ scene, element, kind: 'until', field: 'data-until', target: until, label });
-          const href = element.matches('a[href^="#"]') ? element.getAttribute('href') : '';
-          if (href && href.length > 1) {
-            let target = href.slice(1).split(/[?&]/)[0];
-            try { target = decodeURIComponent(target); } catch (error) { /* the name as written */ }
-            rows.push({ scene, element, kind: 'text', field: 'href', target, label });
-          }
-        });
-      });
+      editor.modelScenes().forEach(scene => slideRefs([scene]).filter(ref => ref.attribute !== 'data-branch' && ref.attribute !== 'data-rejoin' && !ref.node.closest('.speaker-notes')).forEach(({ node: element, attribute, target }) => {
+        const words = (element.querySelector('b, strong, h3') || element).textContent.replace(/\s+/g, ' ').trim();
+        const label = words.length > 48 ? words.slice(0, 46) + '…' : words;
+        const kind = attribute === 'data-until' ? 'until' : attribute === 'href' ? 'text' : element.matches('.agenda-item') ? 'agenda' : 'link';
+        rows.push({ scene, element, kind, field: attribute, target, label });
+      }));
       return rows;
     },
     /** The facts about a row against the file and the chosen talk version: { broken, backup, outside, leaves }. */

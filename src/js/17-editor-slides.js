@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slides (select, insert, change layout, move), the screen and the slide list.
 //@ inside: const editor = { ... } (from 17-editor-save)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely (from 17-editor-core, 18-editor-canvas, 19-tools-animations, 03-helpers, 17-editor-languages, 05-sync)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs (from 17-editor-core, 18-editor-canvas, 19-tools-animations, 03-helpers, 17-editor-languages, 05-sync, 03-helpers)
 //@ where: editor-only
     /* ---- Slides ---- */
     select(scene, redrawLater) {
@@ -29,11 +29,10 @@
       // agenda buttons of a template point to template slides: point them to the slides after this one instead
       const following = after ? this.modelScenes().slice(this.modelScenes().indexOf(after) + 1) : [];
       let next = 0;
-      scene.querySelectorAll('[data-goto^="template-"]').forEach(link => {
-        const target = following[next++];
-        if (target) link.setAttribute('data-goto', target.getAttribute('data-name')); else link.removeAttribute('data-goto');
+      slideRefs([scene]).filter(ref => ref.target.startsWith('template-')).forEach(ref => {
+        const target = ref.attribute === 'data-goto' ? following[next++] : null;   // (any other pointer to a template goes)
+        if (target) ref.node.setAttribute('data-goto', target.getAttribute('data-name')); else ref.node.removeAttribute(ref.attribute);
       });
-      scene.querySelectorAll('[data-until^="template-"]').forEach(link => link.removeAttribute('data-until'));
       if (/^template-/.test(source.getAttribute('data-name') || '')) editorTools.markLayoutSamples(scene);   // (its example texts: until typed over)
       const banner = this.model.createComment(' ==================== SLIDE ' + name + ' ==================== ');
       const anchor = after ? after.nextSibling : this.endOfSlidesMarker();
@@ -50,7 +49,7 @@
     /** Change layout… (Slide menu, Slide tab, Ctrl+K): the slide is made again from the chosen layout, as PowerPoint's
         Layout does: its title, its small label and its texts (points, paragraphs, card texts, in order) go into the new
         layout's places; texts with no place go into its list (extra points) or else into the speaker notes; places left
-        over in a list go. The slide keeps its name (links to it still work), its title, time, transition, background
+        over in a list go; its free text boxes, tables and charts move along unchanged. The slide keeps its name (links to it still work), its title, time, transition, background
         and speaker notes. One undo step. */
     changeLayout(source) {
       const old = this.selected;
@@ -58,7 +57,7 @@
       if (!old) return;
       const content = scene => scene.querySelector(':scope > .content') || scene;
       const textual = 'li, p, h3, blockquote';
-      const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow') &&
+      const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow, table, figure.chart') &&
         !node.querySelector(textual) && node.textContent.trim());
       const heading = scene => content(scene).querySelector('h1, h2');
       let made = null;
@@ -81,6 +80,9 @@
         if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); point.removeAttribute('data-reveal-step'); list.appendChild(point); });
         else unplaced.push(...sources.slice(places.length));
         if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
+        // what no layout has a place for stays whole: freely placed boxes go on the slide, tables and charts into its content
+        Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart'))
+          .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
         // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
         const name = old.getAttribute('data-name');
         Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });

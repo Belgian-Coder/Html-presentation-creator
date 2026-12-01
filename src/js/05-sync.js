@@ -241,9 +241,6 @@
         case 'hold':   // the hold screen of the audience window (round 23A)
           if (sync.isAudience) applyAudienceHold(payload);
           break;
-        case 'confidence': case 'prompter': case 'cues': case 'overlay':   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
-          if (sync.kind.receive && sync.kind.receive[message.type]) sync.kind.receive[message.type](payload);
-          break;
         case 'snapshot':
           if (sync.isAudience) applySnapshot(payload);
           break;
@@ -297,6 +294,8 @@
           if (sync.kind.onCaption) sync.kind.onCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
           break;
         default: {
+          const take = sync.kind.receive && sync.kind.receive[message.type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
+          if (take) { take(payload); break; }
           const behaviour = behaviourOf(scene);
           if (behaviour.onPeerMessage) runSafely('slide "' + scene.dataset.name + '" (message)', () => behaviour.onPeerMessage(message.type, scene));
         }
@@ -476,7 +475,7 @@
     (scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'))).forEach(element => {   // (a click item that is a number itself too)
       const target = parseFloat(element.dataset.to);
       const from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
-      const waiting = !showEndState && !onClick && element.closest('[data-reveal-step]:not(.is-revealed):not(' + SHOWN_BEFORE_CLICK + ')');   // it counts on its click (not an item on screen before it)
+      const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
         element.countUpRun = (element.countUpRun || 0) + 1;    // stops a count that may still run
         element.textContent = countUpText(element, target);

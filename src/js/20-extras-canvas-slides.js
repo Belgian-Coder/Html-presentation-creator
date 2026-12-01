@@ -1,6 +1,6 @@
 //@ Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, + Insert bar.
 //@ inside: const editorLayers = { ... } (from 20-extras-style-appearance; the object ends here)
-//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES (from 17-editor-core, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations, 01-config)
+//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState (from 17-editor-core, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations, 01-config, 06-behaviours)
 //@ where: editor-only
     showView() {
       const stage = editor.element && editor.element.querySelector('.editor-stage');
@@ -271,7 +271,7 @@
       const outgoing = before ? playingCopy(before) : null;
       if (outgoing) {   // the slide before shows as it ends: everything there (its clicks done, its rise-ins finished)
         outgoing.classList.add('is-active', 'is-visible');
-        outgoing.querySelectorAll('[data-reveal-step]').forEach(item => item.classList.add('is-revealed'));
+        applyCueState(outgoing, undefined, { live: false, effects: false });   // (all its clicks shown)
         if (outgoing.hasAttribute('data-end-state')) outgoing.classList.add('is-finished');
         stage.appendChild(outgoing);
       }

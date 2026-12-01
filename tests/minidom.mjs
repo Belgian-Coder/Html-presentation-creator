@@ -1,8 +1,17 @@
 // A tiny DOM for the unit tests: parses a small HTML text and supports what the copy policy and the asset walk use
 // (attributes, children, template content, #id / .class / tag / [attribute] selectors, outerHTML). Not a general DOM.
+/** A text node (data is its text, as in the browser). */
+class Txt {
+  constructor(text) { this.text = text; }
+  get data() { return this.text; }
+  set data(value) { this.text = value; }
+  get nodeType() { return 3; }
+}
+
 class El {
   constructor(tag, doc) { this.tag = tag; this.doc = doc; this.attrs = new Map(); this.children = []; this.parent = null; if (tag === 'template') this.content = new El('#fragment', doc); }
   get localName() { return this.tag; }
+  get id() { return this.getAttribute('id') || ''; }
   getAttribute(name) { return this.attrs.has(name) ? this.attrs.get(name) : null; }
   setAttribute(name, value) { this.attrs.set(name, String(value)); }
   hasAttribute(name) { return this.attrs.has(name); }
@@ -12,7 +21,16 @@ class El {
   createElement(tag) { return new El(tag, this.doc); }
   set innerHTML(html) { parseInto(this.content || this, html, this.doc); }
   get textContent() { return this.children.map(child => child.text !== undefined ? child.text : child.textContent).join(''); }
-  set textContent(text) { this.children = []; this.append({ text: String(text) }); }
+  set textContent(text) { this.children = []; this.append(new Txt(String(text))); }
+  get firstChild() { return this.children[0] || null; }
+  get childNodes() { return this.children; }
+  cloneNode() {   // (always deep)
+    const copy = new El(this.tag, this.doc);
+    this.attrs.forEach((value, name) => copy.attrs.set(name, value));
+    this.children.forEach(child => copy.append(child.tag ? child.cloneNode() : new Txt(child.text)));
+    if (this.content) this.content.children.forEach(child => copy.content.append(child.tag ? child.cloneNode() : new Txt(child.text)));
+    return copy;
+  }
   get outerHTML() {
     const attrs = [...this.attrs].map(([name, value]) => ' ' + name + '="' + value + '"').join('');
     const inner = (this.content ? this.content.children : this.children).map(child => child.text !== undefined ? child.text : child.outerHTML).join('');
@@ -36,13 +54,13 @@ function parseInto(root, html, doc) {
   let match;
   while ((match = token.exec(html))) {
     const [, close, tag, attrs, text] = match, parent = stack[stack.length - 1];
-    if (text !== undefined) parent.append({ text });
+    if (text !== undefined) parent.append(new Txt(text));
     else if (close) stack.pop();
     else if (tag) {
       const element = new El(tag.toLowerCase(), doc);
       for (const [, name, double, single] of attrs.matchAll(/([\w-]+)(?:="([^"]*)"|='([^']*)')?/g)) element.setAttribute(name, double ?? single ?? '');
       parent.append(element);
-      if (tag === 'script') { const end = html.indexOf('</script>', token.lastIndex); element.append({ text: html.slice(token.lastIndex, end) }); token.lastIndex = end + 9; }
+      if (tag === 'script') { const end = html.indexOf('</script>', token.lastIndex); element.append(new Txt(html.slice(token.lastIndex, end))); token.lastIndex = end + 9; }
       else if (!VOID.has(tag)) stack.push(element.content || element);
     }
   }

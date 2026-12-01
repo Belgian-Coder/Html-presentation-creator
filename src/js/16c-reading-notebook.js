@@ -134,6 +134,7 @@
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
     inlineHtml(element) {
+      if (element.matches('.count-up[data-to]')) return escapeHtml(countUpText(element, parseFloat(element.dataset.to)));   // (a count-up reads as its end value, whatever the count shows now)
       let html = '', afterElement = false, afterTag = '';
       element.childNodes.forEach(node => {
         if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
@@ -263,7 +264,6 @@
     renderedKey: '',
     pageHtml: '',          // what the page shows now (the same words: the nodes stay)
     drawTimer: 0,
-    settleTimer: 0,
     captionTimer: 0,
     hadPeer: false,
     statusText: '',
@@ -425,8 +425,8 @@
       this.drawTimer = setTimeout(() => this.draw(), 30);
     },
     /** The page: the slide's title and its text (following: what the clicks so far show; paused: all of it).
-        Following, it draws once more when the numbers have counted up (`settled`); the nodes stay when the words are the same. */
-    draw(settled) {
+        The nodes stay when the words are the same. */
+    draw() {
       const index = this.shownIndex(), scene = scenes[index];
       if (!this.box || !scene) return;
       const live = this.onLive(index);
@@ -445,8 +445,6 @@
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; }
       if (changed) page.scrollTop = 0;
       this.refreshMarks();
-      clearTimeout(this.settleTimer);
-      if (live && !settled) this.settleTimer = setTimeout(() => this.draw(true), 1600);   // (a number that counted up has settled)
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {

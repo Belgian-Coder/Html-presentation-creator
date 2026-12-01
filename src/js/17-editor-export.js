@@ -725,8 +725,8 @@
       waterfall(element, name) {   // (every bar with its change and the running total; the one computed total, as the chart shows it)
         const rows = waterfallRows(element).map(row => {
           const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em'));
-          const change = row.kind === 'start' || row.kind === 'total' ? chartNumber(row.to) : (row.to - row.from >= 0 ? '+' : '−') + chartNumber(Math.abs(row.to - row.from));
-          return [label, change, chartNumber(row.to), note];
+          const change = row.kind === 'start' || row.kind === 'total' ? formatChartNumber(row.to) : (row.to - row.from >= 0 ? '+' : '−') + formatChartNumber(Math.abs(row.to - row.from));
+          return [label, change, formatChartNumber(row.to), note];
         });
         return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
       },
@@ -735,7 +735,7 @@
         if (!slider) return '';
         const rowOf = (label, index) => [label, input.look.format(slider.at(index), input.decimals)].concat(measures.map(measure => measure.look.format(measure.values[index], measure.decimals)));
         const rows = [rowOf(ui('reading.baseline'), slider.baseIndex)].concat(parts.presets.map(preset => rowOf(preset.label + (preset.text ? ' (' + preset.text + ')' : ''), slider.indexOf(parseWrittenNumber(preset.text).value))));
-        const intro = ui('reading.whatif', { input: parts.rowLabel || slider.name, from: input.look.format(slider.lo, input.decimals), to: input.look.format(slider.hi, input.decimals), step: chartNumber(slider.step), base: input.look.format(slider.at(slider.baseIndex), input.decimals) });
+        const intro = ui('reading.whatif', { input: parts.rowLabel || slider.name, from: input.look.format(slider.lo, input.decimals), to: input.look.format(slider.hi, input.decimals), step: formatChartNumber(slider.step), base: input.look.format(slider.at(slider.baseIndex), input.decimals) });
         return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name })) + ' ' + escapeHtml(intro) + '</p>\n' +
           this.dataTableHtml(name, [ui('reading.colItem'), parts.rowLabel || slider.name].concat(measures.map(measure => measure.label)), rows);
       },
@@ -747,7 +747,7 @@
           rows.push([row.label, group, row.estimate.text, row.low.text, row.high.text]);
         });
         const reference = intervalReference(element);
-        return (reference ? '<p class="effect">' + escapeHtml(ui('reading.intervalRef', { value: chartNumber(reference.value), label: reference.label ? ' (' + reference.label + ')' : '' })) + '</p>\n' : '') +
+        return (reference ? '<p class="effect">' + escapeHtml(ui('reading.intervalRef', { value: formatChartNumber(reference.value), label: reference.label ? ' (' + reference.label + ')' : '' })) + '</p>\n' : '') +
           this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colGroup'), ui('reading.colEstimate'), ui('reading.colLow'), ui('reading.colHigh')], rows);
       },
       poll(element) { return element.closest('.fx-poll-list') ? '' : this.pollHtml(element, [element]); },

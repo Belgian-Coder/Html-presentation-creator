@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for clipboard and keys, and several elements (align, spread, move).
 //@ inside: const editorTools = { ... } (from 19-tools-panel)
-//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp (from 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
+//@ uses: editor, editorCanvas, showToast, CONFIG, editorLayers, stage, escapeHtml, clamp, assetRefsOf, hasOwn (from 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state, 15-images)
 //@ where: editor-only
     /* ---- Clipboard and keys (called by editor.onKeyDown when no text has the keyboard) ---- */
     copy(cut) {
@@ -48,10 +48,7 @@
         copy.style.setProperty('--y', Math.round(editorCanvas.freeValue(element, '--y') + origin.top - sceneOrigin.top - editorCanvas.scene.clientTop) + 'px');
       }
       // src / poster come back through resolveAssets, so they are not stored twice
-      [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(name => {
-        const path = node.getAttribute(name);
-        if (path && hasOwn(assets, path)) files[path] = assets[path];
-      }));
+      assetRefsOf(copy).forEach(ref => { if (hasOwn(assets, ref.name)) files[ref.name] = assets[ref.name]; });
       const withItself = selector => (copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // an image itself, or one inside
       withItself('[data-asset]').forEach(node => node.removeAttribute('src'));
       withItself('[data-asset-poster]').forEach(node => node.removeAttribute('poster'));

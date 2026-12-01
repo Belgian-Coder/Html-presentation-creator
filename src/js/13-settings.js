@@ -423,7 +423,7 @@
        view (no editor: also review and narrated copies), share (view without review: no review ids), noPresenter, slidesOnly (no speaker
        notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
      A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
-     block, 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
+     block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
@@ -435,6 +435,7 @@
     ['slidesOnly', 'attr', 'data-note-step'],
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
+    ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
     ['view', 'remove', 'template#slideTemplates'],
     ['slidesOnly', 'remove', '.speaker-notes'],
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
@@ -454,11 +455,13 @@
 
   /** Takes everything COPY_POLICY lists for these destinations out of `copy`. */
   function applyCopyPolicy(copy, destinations) {
+    const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)];
     COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what]) => {
       const list = what.split(' ');
-      if (kind === 'attr') copy.querySelectorAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
-      else if (kind === 'json') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = '\n{}\n'; });
-      else if (kind === 'remove') copy.querySelectorAll(what).forEach(element => element.remove());
+      const inAll = selector => scopes().flatMap(scope => Array.from(scope.querySelectorAll(selector)));   // (the layouts a copy keeps are part of it: the policy reaches into them too)
+      if (kind === 'attr') inAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
+      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
+      else if (kind === 'remove') inAll(what).forEach(element => element.remove());
       else {
         const block = copy.getElementById('deckUiTexts'), table = block && parseJsonOr(block.textContent, null);
         if (table) block.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !list.some(prefix => key.startsWith(prefix)))), null, 2) + '\n';

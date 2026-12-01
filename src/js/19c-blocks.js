@@ -1,5 +1,5 @@
 //@ Section 19c: editorBlocks (reusable blocks).
-//@ uses: editor, editorCanvas, escapeHtml, showToast, editorLayers, root, scenes, editorTools (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 02-state, 19-tools-animations)
+//@ uses: editor, editorCanvas, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 02-state, 19-tools-animations, 15-images)
 //@ where: editor-only
   const editorBlocks = {
     OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
@@ -184,12 +184,10 @@
       list.forEach(entry => {
         if (!entry.html.includes(from)) return;
         entry.html = this.markupEdit(entry.html, content => {
-          let changed = false;
-          content.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => {
-            if (node.getAttribute(attribute) === from) { node.setAttribute(attribute, to); changed = true; }
-          }));
-          if (changed) count++;
-          return changed;
+          const refs = assetRefsOf(content).filter(ref => ref.name === from);
+          refs.forEach(ref => ref.element.setAttribute(ref.attribute, to));
+          if (refs.length) count++;
+          return refs.length > 0;
         });
       });
       if (count) this.save(list);

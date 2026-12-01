@@ -266,13 +266,13 @@
     return Array.from(figure.querySelectorAll('table tr')).map(row => {
       const cells = row.querySelectorAll('th, td');
       const valueText = cells[1] ? cells[1].textContent.trim() : '0';
-      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText, value: chartNumber(valueText), highlight: row.classList.contains('is-highlight') };
+      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText, value: parseChartNumber(valueText), highlight: row.classList.contains('is-highlight') };
     }).filter(row => row.label || row.valueText);
   }
 
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
       A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
-  function chartNumber(text) {
+  function parseChartNumber(text) {
     let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
     const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
     clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');

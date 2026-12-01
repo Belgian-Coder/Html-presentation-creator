@@ -37,13 +37,13 @@
     return (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
   }
   /** A number as people write it, at most two decimals. */
-  function chartNumber(value) { return String(Math.round(value * 100) / 100); }
+  function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
   /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M). */
   function chartCompact(value) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
     if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
     if (size >= 1e4) return sign + String(Math.round(size / 100) / 10) + 'k';
-    return sign + chartNumber(size);
+    return sign + formatChartNumber(size);
   }
   /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */
   function chartInstant(el, info) { el.classList.toggle('is-instant', !!(info && (info.showEndState || info.reduced))); }
@@ -84,7 +84,7 @@
         const written = wrong.item.querySelector('span'), shown = document.createElement('span');
         shown.className = 'fx-waterfall-sum';
         shown.setAttribute('data-fx-runtime', '');
-        shown.textContent = chartNumber(wrong.to);
+        shown.textContent = formatChartNumber(wrong.to);
         if (written) written.after(shown);
         wrong.item.classList.add('is-total-fixed');
       }
@@ -217,9 +217,9 @@
         svg.classList.add('curve');
         plot.appendChild(svg);
         plot.appendChild(chartPart('i', 'tick top', ''));
-        plot.lastChild.textContent = chartNumber(high);
+        plot.lastChild.textContent = formatChartNumber(high);
         plot.appendChild(chartPart('i', 'tick base', ''));
-        plot.lastChild.textContent = chartNumber(low);
+        plot.lastChild.textContent = formatChartNumber(low);
         xs.forEach((x, index) => {
           const y = at(panel.values[index] === undefined || panel.values[index] === null ? 0 : panel.values[index]);
           const gap = panel.values[index] === undefined || panel.values[index] === null;
@@ -410,7 +410,7 @@
   function sankeyLabelRoom(el, probe) {
     const measure = sankeyMeasurer(el), last = probe.columns.length - 1;
     const widthOf = node => {
-      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('≈+' + chartNumber(node.total)).length;   // (the amount a click adds after the label)
+      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length;   // (the amount a click adds after the label)
       const value = measure.value(String(Math.round(node.total * 100) / 100));
       return { name: measure.name(node.name), extra: 8 + value + tail };
     };
@@ -425,7 +425,7 @@
     const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
       if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs (round 30B)
-        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + chartNumber(node.total)).length);
+        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length);
         if (size.name + size.extra > middleRoom) {
           const words = node.name.split(/\s+/), rows = [];
           let row = '';
@@ -543,7 +543,7 @@
         label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
         if (!isSource) sources.forEach((source, index) => {
           const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
-          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : ''), dx: 10 }, (guess ? '≈+' : '+') + chartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
+          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : ''), dx: 10 }, (guess ? '≈+' : '+') + formatChartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
         });
         nodeLayer.appendChild(label);
       });

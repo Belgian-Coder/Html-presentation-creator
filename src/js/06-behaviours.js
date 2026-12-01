@@ -764,7 +764,7 @@
   function focusOnStep(scene, step, changed = new Set()) {
     clearTimeout(scene.focusTimer);
     // not dimmed: click items not shown yet, and those that change now (`changed`: shown or hidden by this step): their own transition plays
-    const hidden = element => (element.matches('[data-reveal-step]:not(.is-revealed)') && !element.matches(SHOWN_BEFORE_CLICK)) || (changed.has(element) && !element.matches('[data-focus]'));
+    const hidden = element => cueAccess.hides(element) || (changed.has(element) && !element.matches('[data-focus]'));
     scene.querySelectorAll('.is-dimmed').forEach(element => { if (hidden(element)) element.classList.remove('is-dimmed'); });
     const focused = step > 0 ? Array.from(scene.querySelectorAll('[data-focus][data-reveal-step]')).filter(element => revealStepOf(element) === step) : [];
     if (!focused.length) {
@@ -871,7 +871,7 @@
     scene.querySelectorAll('.count-up').forEach(element => {
       const target = parseFloat(element.dataset.to), from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
       if (!Number.isFinite(target)) return;
-      const waiting = target !== from && element.closest('[data-reveal-step]:not(.is-revealed):not(' + SHOWN_BEFORE_CLICK + ')');
+      const waiting = target !== from && cueAccess.hidden(element);
       element.countUpRun = (element.countUpRun || 0) + 1;   // (stops a count that may still run)
       element.textContent = countUpText(element, waiting ? from : target);
     });

@@ -42,24 +42,26 @@ test('formatWrittenNumber writes a number the way another was written', () => {
   assert.equal(en.formatWrittenNumber(-3, null), '-3');
 });
 
-test('chartNumber: rows of a table', () => {
-  const { chartNumber } = load(['chartNumber']);
-  assert.equal(chartNumber('1,234.5'), 1234.5);
-  assert.equal(chartNumber('1.234,5'), 1234.5);
-  assert.equal(chartNumber('1,200'), 1200);
-  assert.equal(chartNumber('42%'), 42);
-  assert.equal(chartNumber('−3'), -3);
-  assert.equal(chartNumber('n/a'), 0);
+test('parseChartNumber: rows of a table', () => {
+  const { parseChartNumber } = load(['parseChartNumber']);
+  assert.equal(parseChartNumber('1,234.5'), 1234.5);
+  assert.equal(parseChartNumber('1.234,5'), 1234.5);
+  assert.equal(parseChartNumber('1,200'), 1200);
+  assert.equal(parseChartNumber('42%'), 42);
+  assert.equal(parseChartNumber('−3'), -3);
+  assert.equal(parseChartNumber('n/a'), 0);
 });
 
 test('chartRowsOf reads label, value and highlight of every table row', () => {
   const cell = text => ({ textContent: text });
   const row = (label, value, highlight) => ({ querySelectorAll: () => (value === undefined ? [cell(label)] : [cell(label), cell(value)]), classList: { contains: name => name === 'is-highlight' && !!highlight } });
-  const figure = { querySelectorAll: () => [row(' Q1 ', '34'), row('Q2', '1,500', true), row('', '')] };
-  const { chartRowsOf } = load(['chartNumber', 'chartRowsOf']);
+  const figure = { querySelectorAll: () => [row(' Q1 ', '34'), row('Q2', '1,500', true), row('Q3', '34%'), row('Q4', '1.234,5'), row('', '')] };
+  const { chartRowsOf } = load(['parseChartNumber', 'chartRowsOf']);
   assert.deepEqual(plain(chartRowsOf(figure)), [
     { label: 'Q1', valueText: '34', value: 34, highlight: false },
     { label: 'Q2', valueText: '1,500', value: 1500, highlight: true },
+    { label: 'Q3', valueText: '34%', value: 34, highlight: false },
+    { label: 'Q4', valueText: '1.234,5', value: 1234.5, highlight: false },
   ]);
 });
 

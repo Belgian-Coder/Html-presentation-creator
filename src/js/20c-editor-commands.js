@@ -1,5 +1,5 @@
 //@ Section 20c: COMMANDS table, COMMAND_WORDS, editorTour (guided tour), editorA11y.
-//@ uses: editor, editorCommands, deck, root, editorLayers, clamp, agenda, editorBlocks (from 17-editor-core, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 07-components-media)
+//@ uses: editor, editorCommands, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow (from 17-editor-core, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 07-components-media, 09-controls-input)
 //@ where: editor-only
   /* ===========================================================================
      20c. EDITOR COMMANDS: find any action, the bar over the selection, number
@@ -308,7 +308,7 @@
       this.end(false);
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
-      layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" role="dialog" aria-modal="true" aria-labelledby="editorTourTitle">' +
+      layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" aria-labelledby="editorTourTitle">' +
         '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-count"></span>' +
         '<button type="button" class="editor-tour-skip"></button><button type="button" class="editor-tour-back"></button>' +
         '<button type="button" class="editor-tour-next"></button></div></section>';
@@ -319,6 +319,7 @@
       layer.querySelector('.editor-tour-next').addEventListener('click', () => this.show(this.index + 1));
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });   // (the editor behind takes no clicks)
       layer.addEventListener('keydown', event => this.onKey(event));
+      modalWindow.wire(layer.querySelector('.editor-tour-card'));   // (Tab stays inside the card)
       this.onResize = () => this.place();
       window.addEventListener('resize', this.onResize);
       editor.element.appendChild(layer);

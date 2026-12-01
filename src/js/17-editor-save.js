@@ -8,11 +8,12 @@
     buildCopy(options) {
       const { scope, narrated, notesTranscript } = options || {};
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
+      // (not the ones the copy is read from: the themes, interface texts and block masters, whose files pruning must see)
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
       const held = [], parts = [];
       this.model.querySelectorAll('script, style').forEach(element => {
         const text = element.firstChild;
-        if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts)$/.test(element.id)) return;
+        if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts|deckBlocks)$/.test(element.id)) return;
         held.push({ element, text, data: text.data, marker: '@@deck-part-' + held.length + '@@' });
       });
       held.forEach(item => { item.text.data = item.marker; });

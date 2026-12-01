@@ -13431,9 +13431,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'hold':   // the hold screen of the audience window (round 23A)
           if (sync.isAudience) applyAudienceHold(payload);
           break;
-        case 'confidence': case 'prompter': case 'cues': case 'overlay':   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
-          if (sync.kind.receive && sync.kind.receive[message.type]) sync.kind.receive[message.type](payload);
-          break;
         case 'snapshot':
           if (sync.isAudience) applySnapshot(payload);
           break;
@@ -13487,6 +13484,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (sync.kind.onCaption) sync.kind.onCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
           break;
         default: {
+          const take = sync.kind.receive && sync.kind.receive[message.type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
+          if (take) { take(payload); break; }
           const behaviour = behaviourOf(scene);
           if (behaviour.onPeerMessage) runSafely('slide "' + scene.dataset.name + '" (message)', () => behaviour.onPeerMessage(message.type, scene));
         }
@@ -13666,7 +13665,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     (scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'))).forEach(element => {   // (a click item that is a number itself too)
       const target = parseFloat(element.dataset.to);
       const from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
-      const waiting = !showEndState && !onClick && element.closest('[data-reveal-step]:not(.is-revealed):not(' + SHOWN_BEFORE_CLICK + ')');   // it counts on its click (not an item on screen before it)
+      const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
       if (motion.reduced || showEndState || target === from) {
         element.countUpRun = (element.countUpRun || 0) + 1;    // stops a count that may still run
         element.textContent = countUpText(element, target);
@@ -14534,7 +14533,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function focusOnStep(scene, step, changed = new Set()) {
     clearTimeout(scene.focusTimer);
     // not dimmed: click items not shown yet, and those that change now (`changed`: shown or hidden by this step): their own transition plays
-    const hidden = element => (element.matches('[data-reveal-step]:not(.is-revealed)') && !element.matches(SHOWN_BEFORE_CLICK)) || (changed.has(element) && !element.matches('[data-focus]'));
+    const hidden = element => cueAccess.hides(element) || (changed.has(element) && !element.matches('[data-focus]'));
     scene.querySelectorAll('.is-dimmed').forEach(element => { if (hidden(element)) element.classList.remove('is-dimmed'); });
     const focused = step > 0 ? Array.from(scene.querySelectorAll('[data-focus][data-reveal-step]')).filter(element => revealStepOf(element) === step) : [];
     if (!focused.length) {
@@ -14641,7 +14640,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scene.querySelectorAll('.count-up').forEach(element => {
       const target = parseFloat(element.dataset.to), from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
       if (!Number.isFinite(target)) return;
-      const waiting = target !== from && element.closest('[data-reveal-step]:not(.is-revealed):not(' + SHOWN_BEFORE_CLICK + ')');
+      const waiting = target !== from && cueAccess.hidden(element);
       element.countUpRun = (element.countUpRun || 0) + 1;   // (stops a count that may still run)
       element.textContent = countUpText(element, waiting ? from : target);
     });
@@ -14917,13 +14916,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return Array.from(figure.querySelectorAll('table tr')).map(row => {
       const cells = row.querySelectorAll('th, td');
       const valueText = cells[1] ? cells[1].textContent.trim() : '0';
-      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText, value: chartNumber(valueText), highlight: row.classList.contains('is-highlight') };
+      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText, value: parseChartNumber(valueText), highlight: row.classList.contains('is-highlight') };
     }).filter(row => row.label || row.valueText);
   }
 
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
       A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
-  function chartNumber(text) {
+  function parseChartNumber(text) {
     let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
     const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
     clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
@@ -19890,13 +19889,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
   }
   /** A number as people write it, at most two decimals. */
-  function chartNumber(value) { return String(Math.round(value * 100) / 100); }
+  function formatChartNumber(value) { return String(Math.round(value * 100) / 100); }
   /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M). */
   function chartCompact(value) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
     if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
     if (size >= 1e4) return sign + String(Math.round(size / 100) / 10) + 'k';
-    return sign + chartNumber(size);
+    return sign + formatChartNumber(size);
   }
   /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */
   function chartInstant(el, info) { el.classList.toggle('is-instant', !!(info && (info.showEndState || info.reduced))); }
@@ -19937,7 +19936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const written = wrong.item.querySelector('span'), shown = document.createElement('span');
         shown.className = 'fx-waterfall-sum';
         shown.setAttribute('data-fx-runtime', '');
-        shown.textContent = chartNumber(wrong.to);
+        shown.textContent = formatChartNumber(wrong.to);
         if (written) written.after(shown);
         wrong.item.classList.add('is-total-fixed');
       }
@@ -20070,9 +20069,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         svg.classList.add('curve');
         plot.appendChild(svg);
         plot.appendChild(chartPart('i', 'tick top', ''));
-        plot.lastChild.textContent = chartNumber(high);
+        plot.lastChild.textContent = formatChartNumber(high);
         plot.appendChild(chartPart('i', 'tick base', ''));
-        plot.lastChild.textContent = chartNumber(low);
+        plot.lastChild.textContent = formatChartNumber(low);
         xs.forEach((x, index) => {
           const y = at(panel.values[index] === undefined || panel.values[index] === null ? 0 : panel.values[index]);
           const gap = panel.values[index] === undefined || panel.values[index] === null;
@@ -20263,7 +20262,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function sankeyLabelRoom(el, probe) {
     const measure = sankeyMeasurer(el), last = probe.columns.length - 1;
     const widthOf = node => {
-      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('≈+' + chartNumber(node.total)).length;   // (the amount a click adds after the label)
+      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length;   // (the amount a click adds after the label)
       const value = measure.value(String(Math.round(node.total * 100) / 100));
       return { name: measure.name(node.name), extra: 8 + value + tail };
     };
@@ -20278,7 +20277,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
       if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs (round 30B)
-        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + chartNumber(node.total)).length);
+        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length);
         if (size.name + size.extra > middleRoom) {
           const words = node.name.split(/\s+/), rows = [];
           let row = '';
@@ -20396,7 +20395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
         if (!isSource) sources.forEach((source, index) => {
           const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
-          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : ''), dx: 10 }, (guess ? '≈+' : '+') + chartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
+          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : ''), dx: 10 }, (guess ? '≈+' : '+') + formatChartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
         });
         nodeLayer.appendChild(label);
       });
@@ -21006,7 +21005,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
   }
   /** A number for an axis or a row: at most two decimals, a real minus sign. */
-  function intervalNumber(value) { return chartNumber(value).replace('-', '−'); }
+  function intervalNumber(value) { return formatChartNumber(value).replace('-', '−'); }
   effects.push({
     name: 'interval',
     selector: '.fx-interval',
@@ -21626,7 +21625,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9,
     problems(el) {   // (a written total that is not the sum of the bars)
       const total = waterfallTotal(el);
-      return total && total.differs ? [ui('fx.set.waterfallTotal', { written: chartNumber(total.written), sum: chartNumber(total.sum) })] : [];
+      return total && total.differs ? [ui('fx.set.waterfallTotal', { written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) })] : [];
     },
     read: el => waterfallRows(el).map(row => {
       const label = chartText(row.item.querySelector('b')), value = chartText(row.item.querySelector('span')), note = chartText(row.item.querySelector('em'));
@@ -21640,7 +21639,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > ol > li')), parsed, (item, row) => {
         fxSetText(item.querySelector('b'), row.label);
         item.toggleAttribute('data-total', row.kind === 'total');   // (a total stays a total whatever its sign: "Total: −20")
-        fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : chartNumber(running)) : row.text);
+        fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : formatChartNumber(running)) : row.text);
         fxOptionalText(item.querySelector('span'), item.querySelector('em'), 'em', '', row.note, false);
       });
       kept.forEach((item, index) => { if (index === 0) item.removeAttribute('data-reveal-step'); else item.setAttribute('data-reveal-step', index); });
@@ -21665,12 +21664,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('sankey', [
     { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24,
-      read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + chartNumber(line.value)),   // (as written: a path stays a path)
+      read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)),   // (as written: a path stays a path)
       problems: el => sankeyEstimateNote(el),
       write(el, lines) {
         const written = sankeyLines(lines.join(';')), flows = sankeyFlows(lines.join(';'));
         if (!flows.length) return;
-        el.setAttribute('data-flows', written.map(line => line.names.join(' > ') + ': ' + chartNumber(line.value)).join('; '));
+        el.setAttribute('data-flows', written.map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)).join('; '));
         fxClicksSetting('', ':scope > span[data-reveal-step]', '', 24).write(el, Math.max(1, Math.min(24, sankeySources(flows).length)));   // (one click per source, up to the 24 lines the flows allow)
       } },
     fxListSetting('heads', 'fx.set.columns', 'fx.set.columnsNote', ':scope > .fx-sankey-heads > span', { min: 2, max: 5 }),
@@ -28835,7 +28834,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        view (no editor: also review and narrated copies), share (view without review: no review ids), noPresenter, slidesOnly (no speaker
        notes: also review and narrated), preview (Play from here), new (New presentation: a fresh deck that keeps only theme and layouts).
      A row: [destinations that drop it, kind, what]. 'attr' takes the attributes off every element (the deck too), 'json' empties a data
-     block, 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
+     block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
@@ -28847,6 +28846,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slidesOnly', 'attr', 'data-note-step'],
     ['view new', 'json', 'deckTables deckBlocks'],
     ['new', 'json', 'deckAnimations'],
+    ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
     ['view', 'remove', 'template#slideTemplates'],
     ['slidesOnly', 'remove', '.speaker-notes'],
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
@@ -28866,11 +28866,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Takes everything COPY_POLICY lists for these destinations out of `copy`. */
   function applyCopyPolicy(copy, destinations) {
+    const scopes = () => [copy, ...Array.from(copy.querySelectorAll('template')).map(template => template.content)];
     COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).forEach(([, kind, what]) => {
       const list = what.split(' ');
-      if (kind === 'attr') copy.querySelectorAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
-      else if (kind === 'json') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = '\n{}\n'; });
-      else if (kind === 'remove') copy.querySelectorAll(what).forEach(element => element.remove());
+      const inAll = selector => scopes().flatMap(scope => Array.from(scope.querySelectorAll(selector)));   // (the layouts a copy keeps are part of it: the policy reaches into them too)
+      if (kind === 'attr') inAll(list.map(name => '[' + name + ']').join(', ')).forEach(element => list.forEach(name => element.removeAttribute(name)));
+      else if (kind === 'json' || kind === 'empty') list.forEach(id => { const block = copy.getElementById(id); if (block) block.textContent = kind === 'json' ? '\n{}\n' : ''; });
+      else if (kind === 'remove') inAll(what).forEach(element => element.remove());
       else {
         const block = copy.getElementById('deckUiTexts'), table = block && parseJsonOr(block.textContent, null);
         if (table) block.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !list.some(prefix => key.startsWith(prefix)))), null, 2) + '\n';
@@ -31806,6 +31808,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
     inlineHtml(element) {
+      if (element.matches('.count-up[data-to]')) return escapeHtml(countUpText(element, parseFloat(element.dataset.to)));   // (a count-up reads as its end value, whatever the count shows now)
       let html = '', afterElement = false, afterTag = '';
       element.childNodes.forEach(node => {
         if (node.nodeType === Node.TEXT_NODE) { html += escapeHtml(node.data); afterElement = false; return; }
@@ -31935,7 +31938,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderedKey: '',
     pageHtml: '',          // what the page shows now (the same words: the nodes stay)
     drawTimer: 0,
-    settleTimer: 0,
     captionTimer: 0,
     hadPeer: false,
     statusText: '',
@@ -32097,8 +32099,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.drawTimer = setTimeout(() => this.draw(), 30);
     },
     /** The page: the slide's title and its text (following: what the clicks so far show; paused: all of it).
-        Following, it draws once more when the numbers have counted up (`settled`); the nodes stay when the words are the same. */
-    draw(settled) {
+        The nodes stay when the words are the same. */
+    draw() {
       const index = this.shownIndex(), scene = scenes[index];
       if (!this.box || !scene) return;
       const live = this.onLive(index);
@@ -32117,8 +32119,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; }
       if (changed) page.scrollTop = 0;
       this.refreshMarks();
-      clearTimeout(this.settleTimer);
-      if (live && !settled) this.settleTimer = setTimeout(() => this.draw(true), 1600);   // (a number that counted up has settled)
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {
@@ -34284,11 +34284,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     buildCopy(options) {
       const { scope, narrated, notesTranscript } = options || {};
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
+      // (not the ones the copy is read from: the themes, interface texts and block masters, whose files pruning must see)
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
       const held = [], parts = [];
       this.model.querySelectorAll('script, style').forEach(element => {
         const text = element.firstChild;
-        if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts)$/.test(element.id)) return;
+        if (!text || element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE || text.data.length < 100000 || /^(deckThemes|deckUiTexts|deckBlocks)$/.test(element.id)) return;
         held.push({ element, text, data: text.data, marker: '@@deck-part-' + held.length + '@@' });
       });
       held.forEach(item => { item.text.data = item.marker; });
@@ -34941,11 +34942,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // agenda buttons of a template point to template slides: point them to the slides after this one instead
       const following = after ? this.modelScenes().slice(this.modelScenes().indexOf(after) + 1) : [];
       let next = 0;
-      scene.querySelectorAll('[data-goto^="template-"]').forEach(link => {
-        const target = following[next++];
-        if (target) link.setAttribute('data-goto', target.getAttribute('data-name')); else link.removeAttribute('data-goto');
+      slideRefs([scene]).filter(ref => ref.target.startsWith('template-')).forEach(ref => {
+        const target = ref.attribute === 'data-goto' ? following[next++] : null;   // (any other pointer to a template goes)
+        if (target) ref.node.setAttribute('data-goto', target.getAttribute('data-name')); else ref.node.removeAttribute(ref.attribute);
       });
-      scene.querySelectorAll('[data-until^="template-"]').forEach(link => link.removeAttribute('data-until'));
       if (/^template-/.test(source.getAttribute('data-name') || '')) editorTools.markLayoutSamples(scene);   // (its example texts: until typed over)
       const banner = this.model.createComment(' ==================== SLIDE ' + name + ' ==================== ');
       const anchor = after ? after.nextSibling : this.endOfSlidesMarker();
@@ -34962,7 +34962,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Change layout… (Slide menu, Slide tab, Ctrl+K): the slide is made again from the chosen layout, as PowerPoint's
         Layout does: its title, its small label and its texts (points, paragraphs, card texts, in order) go into the new
         layout's places; texts with no place go into its list (extra points) or else into the speaker notes; places left
-        over in a list go. The slide keeps its name (links to it still work), its title, time, transition, background
+        over in a list go; its free text boxes, tables and charts move along unchanged. The slide keeps its name (links to it still work), its title, time, transition, background
         and speaker notes. One undo step. */
     changeLayout(source) {
       const old = this.selected;
@@ -34970,7 +34970,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!old) return;
       const content = scene => scene.querySelector(':scope > .content') || scene;
       const textual = 'li, p, h3, blockquote';
-      const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow') &&
+      const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow, table, figure.chart') &&
         !node.querySelector(textual) && node.textContent.trim());
       const heading = scene => content(scene).querySelector('h1, h2');
       let made = null;
@@ -34993,6 +34993,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); point.removeAttribute('data-reveal-step'); list.appendChild(point); });
         else unplaced.push(...sources.slice(places.length));
         if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
+        // what no layout has a place for stays whole: freely placed boxes go on the slide, tables and charts into its content
+        Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart'))
+          .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
         // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
         const name = old.getAttribute('data-name');
         Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
@@ -38045,8 +38048,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       waterfall(element, name) {   // (every bar with its change and the running total; the one computed total, as the chart shows it)
         const rows = waterfallRows(element).map(row => {
           const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em'));
-          const change = row.kind === 'start' || row.kind === 'total' ? chartNumber(row.to) : (row.to - row.from >= 0 ? '+' : '−') + chartNumber(Math.abs(row.to - row.from));
-          return [label, change, chartNumber(row.to), note];
+          const change = row.kind === 'start' || row.kind === 'total' ? formatChartNumber(row.to) : (row.to - row.from >= 0 ? '+' : '−') + formatChartNumber(Math.abs(row.to - row.from));
+          return [label, change, formatChartNumber(row.to), note];
         });
         return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
       },
@@ -38055,7 +38058,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!slider) return '';
         const rowOf = (label, index) => [label, input.look.format(slider.at(index), input.decimals)].concat(measures.map(measure => measure.look.format(measure.values[index], measure.decimals)));
         const rows = [rowOf(ui('reading.baseline'), slider.baseIndex)].concat(parts.presets.map(preset => rowOf(preset.label + (preset.text ? ' (' + preset.text + ')' : ''), slider.indexOf(parseWrittenNumber(preset.text).value))));
-        const intro = ui('reading.whatif', { input: parts.rowLabel || slider.name, from: input.look.format(slider.lo, input.decimals), to: input.look.format(slider.hi, input.decimals), step: chartNumber(slider.step), base: input.look.format(slider.at(slider.baseIndex), input.decimals) });
+        const intro = ui('reading.whatif', { input: parts.rowLabel || slider.name, from: input.look.format(slider.lo, input.decimals), to: input.look.format(slider.hi, input.decimals), step: formatChartNumber(slider.step), base: input.look.format(slider.at(slider.baseIndex), input.decimals) });
         return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name })) + ' ' + escapeHtml(intro) + '</p>\n' +
           this.dataTableHtml(name, [ui('reading.colItem'), parts.rowLabel || slider.name].concat(measures.map(measure => measure.label)), rows);
       },
@@ -38067,7 +38070,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           rows.push([row.label, group, row.estimate.text, row.low.text, row.high.text]);
         });
         const reference = intervalReference(element);
-        return (reference ? '<p class="effect">' + escapeHtml(ui('reading.intervalRef', { value: chartNumber(reference.value), label: reference.label ? ' (' + reference.label + ')' : '' })) + '</p>\n' : '') +
+        return (reference ? '<p class="effect">' + escapeHtml(ui('reading.intervalRef', { value: formatChartNumber(reference.value), label: reference.label ? ' (' + reference.label + ')' : '' })) + '</p>\n' : '') +
           this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colGroup'), ui('reading.colEstimate'), ui('reading.colLow'), ui('reading.colHigh')], rows);
       },
       poll(element) { return element.closest('.fx-poll-list') ? '' : this.pollHtml(element, [element]); },
@@ -39240,22 +39243,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Every link of the presentation as rows, in slide order (nothing in the speaker notes: it does not work there). */
     collect() {
       const rows = [];
-      editor.modelScenes().forEach(scene => {
-        scene.querySelectorAll('[data-goto], [data-until], a[href^="#"]').forEach(element => {
-          if (element.closest('.speaker-notes')) return;
-          const words = (element.querySelector('b, strong, h3') || element).textContent.replace(/\s+/g, ' ').trim();
-          const label = words.length > 48 ? words.slice(0, 46) + '…' : words;
-          const goto = (element.getAttribute('data-goto') || '').trim(), until = (element.getAttribute('data-until') || '').trim();
-          if (goto) rows.push({ scene, element, kind: element.matches('.agenda-item') ? 'agenda' : 'link', field: 'data-goto', target: goto, label });
-          if (until) rows.push({ scene, element, kind: 'until', field: 'data-until', target: until, label });
-          const href = element.matches('a[href^="#"]') ? element.getAttribute('href') : '';
-          if (href && href.length > 1) {
-            let target = href.slice(1).split(/[?&]/)[0];
-            try { target = decodeURIComponent(target); } catch (error) { /* the name as written */ }
-            rows.push({ scene, element, kind: 'text', field: 'href', target, label });
-          }
-        });
-      });
+      editor.modelScenes().forEach(scene => slideRefs([scene]).filter(ref => ref.attribute !== 'data-branch' && ref.attribute !== 'data-rejoin' && !ref.node.closest('.speaker-notes')).forEach(({ node: element, attribute, target }) => {
+        const words = (element.querySelector('b, strong, h3') || element).textContent.replace(/\s+/g, ' ').trim();
+        const label = words.length > 48 ? words.slice(0, 46) + '…' : words;
+        const kind = attribute === 'data-until' ? 'until' : attribute === 'href' ? 'text' : element.matches('.agenda-item') ? 'agenda' : 'link';
+        rows.push({ scene, element, kind, field: attribute, target, label });
+      }));
       return rows;
     },
     /** The facts about a row against the file and the chosen talk version: { broken, backup, outside, leaves }. */
@@ -44059,12 +44052,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       list.forEach(entry => {
         if (!entry.html.includes(from)) return;
         entry.html = this.markupEdit(entry.html, content => {
-          let changed = false;
-          content.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => {
-            if (node.getAttribute(attribute) === from) { node.setAttribute(attribute, to); changed = true; }
-          }));
-          if (changed) count++;
-          return changed;
+          const refs = assetRefsOf(content).filter(ref => ref.name === from);
+          refs.forEach(ref => ref.element.setAttribute(ref.attribute, to));
+          if (refs.length) count++;
+          return refs.length > 0;
         });
       });
       if (count) this.save(list);
@@ -46050,7 +46041,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
         scene.querySelectorAll('[data-editor-note]').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
-        scene.querySelectorAll('.fx-waterfall').forEach(chart => { const total = waterfallTotal(chart); if (total && total.differs) findings.push([scene, total.item, ui('editor.checkWaterfallTotal', { label: total.label, written: chartNumber(total.written), sum: chartNumber(total.sum) }), [], 'total']); });   // (the printed total is not what the bars add up to)
+        scene.querySelectorAll('.fx-waterfall').forEach(chart => { const total = waterfallTotal(chart); if (total && total.differs) findings.push([scene, total.item, ui('editor.checkWaterfallTotal', { label: total.label, written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) }), [], 'total']); });   // (the printed total is not what the bars add up to)
         this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
         scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
           if (!(media.getAttribute('data-asset') || '').trim() || media.querySelector(':scope > track[data-asset]')) return;
@@ -46948,10 +46939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         copy.style.setProperty('--y', Math.round(editorCanvas.freeValue(element, '--y') + origin.top - sceneOrigin.top - editorCanvas.scene.clientTop) + 'px');
       }
       // src / poster come back through resolveAssets, so they are not stored twice
-      [copy].concat(Array.from(copy.querySelectorAll('*'))).forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(name => {
-        const path = node.getAttribute(name);
-        if (path && hasOwn(assets, path)) files[path] = assets[path];
-      }));
+      assetRefsOf(copy).forEach(ref => { if (hasOwn(assets, ref.name)) files[ref.name] = assets[ref.name]; });
       const withItself = selector => (copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // an image itself, or one inside
       withItself('[data-asset]').forEach(node => node.removeAttribute('src'));
       withItself('[data-asset-poster]').forEach(node => node.removeAttribute('poster'));
@@ -49234,7 +49222,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const outgoing = before ? playingCopy(before) : null;
       if (outgoing) {   // the slide before shows as it ends: everything there (its clicks done, its rise-ins finished)
         outgoing.classList.add('is-active', 'is-visible');
-        outgoing.querySelectorAll('[data-reveal-step]').forEach(item => item.classList.add('is-revealed'));
+        applyCueState(outgoing, undefined, { live: false, effects: false });   // (all its clicks shown)
         if (outgoing.hasAttribute('data-end-state')) outgoing.classList.add('is-finished');
         stage.appendChild(outgoing);
       }
@@ -51063,7 +51051,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.end(false);
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
-      layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" role="dialog" aria-modal="true" aria-labelledby="editorTourTitle">' +
+      layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" aria-labelledby="editorTourTitle">' +
         '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-count"></span>' +
         '<button type="button" class="editor-tour-skip"></button><button type="button" class="editor-tour-back"></button>' +
         '<button type="button" class="editor-tour-next"></button></div></section>';
@@ -51074,6 +51062,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layer.querySelector('.editor-tour-next').addEventListener('click', () => this.show(this.index + 1));
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });   // (the editor behind takes no clicks)
       layer.addEventListener('keydown', event => this.onKey(event));
+      modalWindow.wire(layer.querySelector('.editor-tour-card'));   // (Tab stays inside the card)
       this.onResize = () => this.place();
       window.addEventListener('resize', this.onResize);
       editor.element.appendChild(layer);

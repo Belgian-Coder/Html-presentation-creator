@@ -491,7 +491,7 @@
     return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
   }
   /** A number for an axis or a row: at most two decimals, a real minus sign. */
-  function intervalNumber(value) { return chartNumber(value).replace('-', '−'); }
+  function intervalNumber(value) { return formatChartNumber(value).replace('-', '−'); }
   effects.push({
     name: 'interval',
     selector: '.fx-interval',

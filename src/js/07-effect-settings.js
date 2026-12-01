@@ -1,5 +1,5 @@
 //@ Section 7: effectSettings(), the fields of an effect in the editor Element tab.
-//@ uses: chartText, root, chartNumber, whatIfParts, effects, clamp, parseWrittenNumber, whatIfDecimals (from 07-fx-analysis, 02-state, 07-components-charts, 07-fx-what-if, 07-components-motion, 03-helpers)
+//@ uses: chartText, root, formatChartNumber, whatIfParts, effects, clamp, parseWrittenNumber, whatIfDecimals (from 07-fx-analysis, 02-state, 07-components-charts, 07-fx-what-if, 07-components-motion, 03-helpers)
 //@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ==== EFFECT SETTINGS: the fields of an effect in the editor's Element tab (section Effect) ====
@@ -533,7 +533,7 @@
     key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9,
     problems(el) {   // (a written total that is not the sum of the bars)
       const total = waterfallTotal(el);
-      return total && total.differs ? [ui('fx.set.waterfallTotal', { written: chartNumber(total.written), sum: chartNumber(total.sum) })] : [];
+      return total && total.differs ? [ui('fx.set.waterfallTotal', { written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) })] : [];
     },
     read: el => waterfallRows(el).map(row => {
       const label = chartText(row.item.querySelector('b')), value = chartText(row.item.querySelector('span')), note = chartText(row.item.querySelector('em'));
@@ -547,7 +547,7 @@
       const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > ol > li')), parsed, (item, row) => {
         fxSetText(item.querySelector('b'), row.label);
         item.toggleAttribute('data-total', row.kind === 'total');   // (a total stays a total whatever its sign: "Total: −20")
-        fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : chartNumber(running)) : row.text);
+        fxSetText(item.querySelector('span'), row.kind === 'total' ? (row.text && parseWrittenNumber(row.text).value === running ? row.text : formatChartNumber(running)) : row.text);
         fxOptionalText(item.querySelector('span'), item.querySelector('em'), 'em', '', row.note, false);
       });
       kept.forEach((item, index) => { if (index === 0) item.removeAttribute('data-reveal-step'); else item.setAttribute('data-reveal-step', index); });
@@ -572,12 +572,12 @@
 
   effectSettings('sankey', [
     { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24,
-      read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + chartNumber(line.value)),   // (as written: a path stays a path)
+      read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)),   // (as written: a path stays a path)
       problems: el => sankeyEstimateNote(el),
       write(el, lines) {
         const written = sankeyLines(lines.join(';')), flows = sankeyFlows(lines.join(';'));
         if (!flows.length) return;
-        el.setAttribute('data-flows', written.map(line => line.names.join(' > ') + ': ' + chartNumber(line.value)).join('; '));
+        el.setAttribute('data-flows', written.map(line => line.names.join(' > ') + ': ' + formatChartNumber(line.value)).join('; '));
         fxClicksSetting('', ':scope > span[data-reveal-step]', '', 24).write(el, Math.max(1, Math.min(24, sankeySources(flows).length)));   // (one click per source, up to the 24 lines the flows allow)
       } },
     fxListSetting('heads', 'fx.set.columns', 'fx.set.columnsNote', ':scope > .fx-sankey-heads > span', { min: 2, max: 5 }),

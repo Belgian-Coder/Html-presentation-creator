@@ -1,0 +1,46 @@
+// The copy pipeline end to end on a small document: buildCopy and serialize (src/js/17-editor-save.js) with the real policy and asset
+// pruning, asserted on the written text: a big reusable master keeps its picture, a retained layout loses its private cues,
+// New presentation drops the old deck's custom JavaScript while the author's own save keeps it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './helpers.mjs';
+import { parseDocument } from './minidom.mjs';
+
+const base = load(['parseJsonOr', 'hasOwn']);
+const context = load(
+  ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
+    'assetsParsed', 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'serialize'],
+  {
+    parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
+    rehearsalAudio: { keptNamesOf: () => [] },
+    applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} },
+    serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,
+  });
+
+const BIG = 'x'.repeat(100001);   // (a block master text over the size that buildCopy keeps out of the copy as a marker)
+const FIXTURE = `
+<div id="deck" data-deck-id="deck-1">
+  <div id="stage"><section class="scene" data-name="a"><img data-asset="img/slide.png"></section></div>
+  <template id="slideTemplates"><section data-name="template-title" data-cues="LAYOUTCUE-private"><img data-asset="img/layout.png"></section></template>
+  <script id="deckBlocks">{"blocks":[{"html":"<img data-asset=\\"img/master.png\\">","pad":"${BIG}"}]}</script>
+  <script id="deckAssets">{"img/slide.png":"s","img/layout.png":"l","img/master.png":"m","img/unused.png":"u"}</script>
+  <script type="text/plain" id="deckCustomJs">CUSTOMJS-private</script>
+</div>`;
+
+const written = options => context.serialize.call({ model: parseDocument(FIXTURE), buildCopy: context.buildCopy }, options);
+
+test('save keeps the picture only a big reusable master uses, and drops the unused one', () => {
+  const html = written({});
+  assert.ok(html.includes('"img/master.png"'));
+  assert.ok(!html.includes('img/unused.png'));
+});
+
+test('a layout kept in a copy without presenter view has no production cues', () => {
+  assert.ok(written({}).includes('LAYOUTCUE-private'));
+  assert.ok(!written({ withoutPresenter: true }).includes('LAYOUTCUE-private'));
+});
+
+test('New presentation: no custom JavaScript from the old deck, while Save as keeps it', () => {
+  assert.ok(written({ newFile: true }).includes('CUSTOMJS-private'));
+  assert.ok(!written({ newDeck: true }).includes('CUSTOMJS-private'));
+});
