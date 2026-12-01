@@ -3261,6 +3261,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
 .lesson-progress-fill { height: 100%; width: 0; background: var(--color-accent); transition: width var(--duration-medium, .3s) ease; }
 .lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
+.lesson-progress.is-extra .lesson-progress-text { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .lesson-progress button, .narrated-transcript-button { font: inherit; font-size: .85rem; min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }
 .lesson-progress button:hover, .narrated-transcript-button:hover { border-color: var(--color-accent); }
 .lesson-progress button:focus-visible, .narrated-transcript-button:focus-visible, .lesson-continue:focus-visible, .narrated-transcript button:focus-visible, .narrated-transcript input:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
@@ -3947,6 +3948,34 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .8rem; }
 .rehearsal-speakers li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .6em; border-radius: 50%; background: var(--color-teal); }
 .rehearsal-speaker { font-style: normal; font-size: .75rem; color: var(--color-teal); white-space: nowrap; }
+/* ==== Rehearsal voice (js 10 rehearsalAudio, round 33B): the player, the cards and bars that press to hear, the recordings list ==== */
+.rehearsal-player { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); }
+.rehearsal-player[hidden] { display: none; }
+.rehearsal-player audio { width: 100%; max-width: 520px; height: 36px; }
+.rehearsal-player-status { font: .78rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-slide.has-voice { cursor: pointer; }
+.rehearsal-hear { font: inherit; font-size: .72rem; padding: 0 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+.rehearsal-hear:hover { border-color: var(--color-accent); }
+.rehearsal-hear:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.rehearsal-slide.has-voice:hover { border-color: var(--color-accent); }
+.rehearsal-bar.has-voice:focus-visible, .rehearsal-click:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.rehearsal-slide.is-heard { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.rehearsal-bar.has-voice { cursor: pointer; }
+.rehearsal-bar.has-voice:hover i { filter: brightness(1.25); }
+.rehearsal-bar.has-voice em::before { content: "\25B6\00A0"; font-size: .8em; }
+.rehearsal-click { all: unset; cursor: pointer; display: inline-block; margin: 0 2px 2px 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); font: .75rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-click:hover { border-color: var(--color-accent); color: var(--color-text); }
+.rehearsal-recordings { display: grid; gap: 6px; }
+.rehearsal-recordings h4 { margin: 4px 0 0; font-size: .9rem; }
+.rehearsal-recordings ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rehearsal-recordings li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: .8rem var(--font-mono); }
+.rehearsal-recordings li > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.rehearsal-recordings > button { justify-self: start; }
+.rehearsal-recordings button { font: inherit; font-size: .8rem; padding: 1px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+.rehearsal-recordings button:hover { border-color: var(--color-accent); }
+.rehearsal-voice-note { font-size: .8rem; color: var(--color-text-muted); }
+.presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
+.presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
 .settings-card button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
@@ -4476,6 +4505,18 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-template-grid .version-compare-row button, .editor-template-grid .version-compare-bar button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
 .editor-template-grid .rehearsal-always input, .version-compare-bar input { width: auto; margin: 0; accent-color: var(--color-accent); }
+/* ==== Preview every route (js 17 editorLessonRoutes, round 33B) ==== */
+.editor-template-grid > .lesson-routes { grid-column: 1 / -1; display: grid; gap: 8px; }
+.lesson-routes p { margin: 0; }
+.lesson-routes ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.lesson-route { all: unset; box-sizing: border-box; display: grid; gap: 3px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); cursor: pointer; }
+.lesson-route:hover { border-color: var(--color-accent); }
+.lesson-route:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.lesson-route-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-weight: 600; }
+.lesson-route-head small { font: .78rem var(--font-mono); color: var(--color-text-muted); font-weight: 400; }
+.lesson-route-answers { font-size: .85rem; color: var(--color-accent-text, var(--color-accent)); }
+.lesson-route-slides { font-size: .82rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.lesson-route-slides b { color: var(--color-text); font-weight: 600; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
@@ -8381,6 +8422,72 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "lesson.extraHelp": "Extra help",
+  "lesson.routePreview": "Playing one route of the lesson: {count} slides.",
+  "transcript.extraSlide": "Extra help: {title}",
+  "editor.lessonBranch": "After this answer, show",
+  "editor.lessonBranchNone": "— (carry on with the lesson)",
+  "editor.lessonBranchNote": "Pick a short slide of extra help for a learner who chooses this answer. It shows after Continue, then the lesson goes on after the quiz. Make it a backup slide or tick Skip, so it is not in the normal run.",
+  "editor.lessonBranchBackup": "{title} (backup)",
+  "editor.lessonBranchSkipped": "{title} (skipped)",
+  "editor.lessonBranchHistory": "Extra help after an answer",
+  "editor.lessonRejoin": "When this extra-help slide is done",
+  "editor.lessonRejoinNone": "Go on to the next extra-help slide",
+  "editor.lessonRejoinAfter": "Back to the lesson, after the quiz",
+  "editor.lessonRejoinAt": "Back to the lesson at: {title}",
+  "editor.lessonRejoinNote": "Extra help can be one slide or a few in a row. The last one says where the lesson goes on. A single slide with no choice here goes back after the quiz by itself.",
+  "editor.lessonRejoinHistory": "Where extra help ends",
+  "cmd.lessonRoutes": "Preview every route…",
+  "editor.routesTitle": "Every route through the lesson",
+  "editor.routesIntro": "A route is one path a learner can take, depending on their answers. Press a route to play it in a new tab.",
+  "editor.routesNoBranch": "No answer sends a learner to extra help yet, so the lesson has one route. To add a branch, select an answer of a quiz and pick a slide under “After this answer, show” in the Element tab.",
+  "editor.routesRoute": "Route {number}",
+  "editor.routesSlides": "{count} slides",
+  "editor.routesAnswers": "{quiz}: {answers}",
+  "editor.routesStraight": "Every quiz answer carries on with the lesson.",
+  "editor.routesTimeNote": "Times add up each slide's narration length (else its planned time, else 5 seconds) with a short gap between slides.",
+  "editor.routesMore": "{count} more routes are not listed.",
+  "editor.routesPlay": "Play this route",
+  "editor.routesOpened": "The route plays in a new tab. Press Start there.",
+  "editor.routesNoSlides": "This presentation has no slides.",
+  "rehearse.voice": "Record my voice while I rehearse",
+  "rehearse.voiceNote": "The microphone is asked for only when a rehearsal starts. The recording stays in this browser unless you keep it in the file.",
+  "rehearse.voiceButton": "Voice",
+  "rehearse.voiceTooltip": "Record your voice during the next rehearsal (the microphone is asked for then)",
+  "rehearse.voiceOn": "Your voice will be recorded in the next rehearsal.",
+  "rehearse.voiceOff": "Your voice will not be recorded.",
+  "rehearse.voiceRecording": "Recording your voice too.",
+  "rehearse.voiceNoMic": "The microphone could not be used. The rehearsal goes on without your voice.",
+  "rehearse.voiceNoRecorder": "This browser cannot record sound. The rehearsal goes on without your voice.",
+  "rehearse.voiceSaved": "Your voice was kept: {length}, {size}.",
+  "rehearse.hear": "Hear what you said here",
+  "rehearse.hearButton": "Hear",
+  "rehearse.hearRun": "Hear what you said here in the run of {when}",
+  "rehearse.hearClick": "Hear what you said at this click",
+  "rehearse.playerTitle": "Hear a rehearsal",
+  "rehearse.playerIdle": "Press a slide, a bar or a click time below to hear what you said there.",
+  "rehearse.playing": "{when} · {slide} from {time}",
+  "rehearse.recTitle": "Voice recordings",
+  "rehearse.recLine": "{when} · {length} · {size}",
+  "rehearse.recBrowser": "this browser",
+  "rehearse.recFile": "in the file",
+  "rehearse.recBoth": "this browser and the file",
+  "rehearse.recTotal": "{count} recordings in this browser use {size}.",
+  "rehearse.recTotalOne": "1 recording in this browser uses {size}.",
+  "rehearse.recPlay": "Play",
+  "rehearse.recDelete": "Delete",
+  "rehearse.recDeleteAll": "Delete all recordings in this browser",
+  "rehearse.recConfirm": "Delete this voice recording from this browser? It cannot be brought back.",
+  "rehearse.recConfirmAll": "Delete every voice recording of this presentation from this browser? Recordings kept in the file stay.",
+  "rehearse.recKeep": "Keep in the file",
+  "rehearse.recKeepTooltip": "Stores the recording inside this presentation. The file grows, and anyone who gets the file can hear it. Copies for the audience and for review never carry it.",
+  "rehearse.recUnkeep": "Remove from the file",
+  "rehearse.recKept": "The recording is now kept in the file. It is not saved yet: Undo takes it back.",
+  "rehearse.recUnkept": "The recording is no longer in the file. It is not saved yet: Undo takes it back.",
+  "rehearse.recHistoryKeep": "Keep a rehearsal recording in the file",
+  "rehearse.recHistoryUnkeep": "Remove a rehearsal recording from the file",
+  "rehearse.recNoStorage": "This browser cannot store recordings.",
+  "rehearse.recMissing": "That recording is not available any more.",
   "prompter.button": "Teleprompter…",
   "prompter.tooltip": "Open a window with only what you say now, in very large type. It follows your slide and click.",
   "prompter.windowTitle": "Teleprompter",
@@ -11974,6 +12081,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
+      rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
     },
     exportFilePrefix: 'presentation',                 // exported files are named presentation-time-plan-<date>.json etc.
@@ -20792,7 +20900,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (held === true) return;
     rehearsals.beforeNext();   // a rehearsal notes a Next pressed while the slide still moves (section 10)
     const index = state.currentIndex;
-    const next = nextSlideIndex(index);   // (-1: the end; skipped slides passed over)
+    const next = narratedLesson.routeNext(index, nextSlideIndex(index));   // (-1: the end; skipped slides passed over; a branching lesson's extra help and Preview every route decide here: round 33B)
     // a chapter opened from an agenda slide goes back to the agenda at its end (section 7)
     if (held === 'skipped') { if (next >= 0) goToSlide(next); }
     else if (!advanceWithinScene(currentScene()) && !agenda.takeNext() && next >= 0) goToSlide(next);
@@ -20806,7 +20914,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
       const index = state.currentIndex;
-      const previous = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
+      const plainPrevious = index === mainSlideCount ? (state.returnIndex >= 0 ? state.returnIndex : lastSlideOfTalk()) : index > mainSlideCount ? index - 1 : previousSlideIndex(index);   // (skipped slides passed over)
+      const previous = narratedLesson.routePrevious(index, plainPrevious);   // (extra help of a branching lesson, Preview every route: round 33B)
       if (previous >= 0) goToSlide(previous, true);
     }
     rehearsals.follow();
@@ -21966,6 +22075,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
+      if (kind === 'rehearsal') rehearsalAudio.begin(this.place);   // (the voice too, when it was asked for: round 33B)
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
@@ -22019,6 +22129,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.book();
       this.place.click++;
       this.place.atNow = performance.now();
+      rehearsalAudio.mark(this.place.name, this.place.click);
     },
     /** After any move (another slide or another click): the time so far goes to what was shown before. */
     follow() {
@@ -22031,6 +22142,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.place.name = scene.dataset.name;
       this.place.step = this.place.click = state.step;
       this.place.atNow = performance.now();
+      rehearsalAudio.mark(this.place.name, this.place.click);
     },
     /** Ends the run being recorded and keeps it (the last 5) when it is long enough; keep false drops it. The kept run, or null. */
     stop(keep) {
@@ -22039,15 +22151,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const run = this.run;
       this.run = null;
       this.place = null;
-      if (keep === false) { this.rehearsing = false; this.renderButton(); return null; }
+      if (keep === false) { rehearsalAudio.end(false); this.rehearsing = false; this.renderButton(); return null; }
       const slides = {};
       Object.keys(run.slides).forEach(name => {
         const slide = run.slides[name];
         if (slide.ms >= 500 || slide.early.length) slides[name] = { ms: Math.round(slide.ms), steps: slide.steps.map(Math.round), early: slide.early.slice(), visits: (slide.visits || []).filter(ms => ms >= 500).map(Math.round) };
       });
       const totalMs = Object.keys(slides).reduce((sum, name) => sum + slides[name].ms, 0);
-      if (totalMs < this.minimumMs) return null;
+      if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
       const kept = { at: run.at, kind: run.kind, totalMs, slides };
+      const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id: round 33B)
+      if (voice) kept.audio = voice;
       const list = this.saved().concat([kept]);
       storage.write(CONFIG.storageKeys.rehearsals, list.slice(-this.keep));
       return kept;
@@ -22073,6 +22187,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!button) return;
       button.classList.toggle('is-on', this.rehearsing);
       button.setAttribute('aria-pressed', String(this.rehearsing));
+      const voice = presenter.panel.querySelector('.presenter-rehearse-voice');   // (Voice: on for the next rehearsal, round 33B)
+      if (voice) { voice.setAttribute('aria-pressed', String(rehearsalAudio.wanted())); voice.classList.toggle('is-recording', !!rehearsalAudio.current); }
     },
     /** The presenter view opened: a run is recorded when you said yes once. */
     onPresenterOpen() {
@@ -22143,6 +22259,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const slides = this.slideList(inEditor);
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
+      rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
       const add = (parent, tag, className, text) => {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -22157,6 +22274,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       checkbox.checked = this.recordAlways() === 'yes';
       checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
       add(always, 'span', '', ui('rehearse.always'));
+      const voiceLabel = add(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
+      const voiceBox = add(voiceLabel, 'input');
+      voiceBox.type = 'checkbox';
+      voiceBox.checked = rehearsalAudio.wanted();
+      voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
+      add(voiceLabel, 'span', '', ui('rehearse.voice'));
+      add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
       this.renderSpeakers(box, slides, runs, add);   // (round 27B: the time per speaker)
       if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); return; }
       const runList = add(box, 'ol', 'rehearsal-runs');
@@ -22180,9 +22304,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           add(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +
             (hasOwn(averages, slide.name) ? ui('rehearse.proposed', { proposed: formatMinutesSeconds(averages[slide.name]) }) : ui('rehearse.noProposal', { seconds: this.passMs / 1000 })));
         }
-        const bar = (ms, classes, label) => {
+        const bar = (ms, classes, label, runAt) => {
           const row = add(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
           row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
+          if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
           add(row, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
           add(row, 'em', '', formatMinutesSeconds(ms / 1000));
         };
@@ -22190,12 +22315,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
         timed.forEach(({ run, slide: entry }, index) => {
           const over = slide.planSeconds > 0 && entry.ms > slide.planSeconds * 1000 + CONFIG.pace.slideMarginMs;
-          bar(Number(entry.ms) || 0, [index < timed.length - 1 ? 'is-older' : '', over ? 'is-over' : ''], this.whenText(run.at));
+          bar(Number(entry.ms) || 0, [index < timed.length - 1 ? 'is-older' : '', over ? 'is-over' : ''], this.whenText(run.at), run.at);
         });
         const last = timed.length ? timed[timed.length - 1].slide : null;
         if (last && Array.isArray(last.steps) && last.steps.length > 1) {
           const times = last.steps.map((ms, click) => (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + this.shortTime(Number(ms) || 0)).join(' · ');   // (a click is often a few seconds)
-          add(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times }));
+          add(card, 'p', 'rehearsal-clicks', ui('rehearse.clicks', { times })).dataset.run = String(timed[timed.length - 1].run.at);   // (round 33B: its click times press to hear)
         }
         // one line per slide: the click most often left before it finished, counted against the runs that reached that
         // click (a run that left the slide earlier never had the chance; the slide's entrance, click 0, is not counted)
@@ -22284,6 +22409,388 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('rehearse.usedHere', { count: applyPlanSeconds(averages) }));
       if (settingsPanel.isOpen()) settingsPanel.render();
       updatePresenterView();
+    },
+  };
+  /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
+     "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
+     sound while a rehearsal runs (MediaRecorder; the microphone is asked for only when a rehearsal starts, never otherwise) with cue
+     marks: [slide name, click, milliseconds into the sound] each time the slide or click changes. The sound and its cues stay in this browser
+     (IndexedDB, per deck id, never saved into the file); the rehearsal that made it notes its id (`audio`). In the Rehearsals report
+     a slide card, a run's bar and a click time press to hear what you said there (the sound seeks to the cue). The list at the end
+     shows each recording with its size, and deletes it. In the editor "Keep in the file" stores one like a narration (an asset, listed in
+     data-rehearsal-audio on #deck); copies for the audience and for review never carry it. */
+  const rehearsalAudio = {
+    MAX_CUES: 800,
+    TYPES: ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'],   // what a recording may be made as, best first
+    current: null,        // the recording in progress: { id, at, recorder, stream, chunks, cues, started (performance.now), mime }
+    asking: 0,            // counts the starts: a microphone request that answers after its rehearsal ended is dropped
+    pending: null,        // where the rehearsal was while the microphone was being asked for: the first cue
+    dbPromise: null,
+    player: null,         // the one sound element, kept between the redraws of the report
+    heard: '',            // the id of the recording the player holds
+    heardUrl: '',
+    token: 0,             // the latest redraw of a report: an older one stops
+
+    /** True when the voice is asked for in the next rehearsal. */
+    wanted() { return storage.read(CONFIG.storageKeys.rehearseVoice) === 'yes'; },
+    setWanted(on) {
+      storage.write(CONFIG.storageKeys.rehearseVoice, on ? 'yes' : 'no');
+      rehearsals.renderButton();
+      showToast(ui(on ? 'rehearse.voiceOn' : 'rehearse.voiceOff'));
+    },
+    toggleWanted() { this.setWanted(!this.wanted()); },
+    /** "1.4 MB" or "230 KB". */
+    sizeText(bytes) { return bytes >= 1048576 ? (Math.round(bytes / 104857.6) / 10).toLocaleString() + ' MB' : Math.max(1, Math.round(bytes / 1024)).toLocaleString() + ' KB'; },
+
+    /* ---- Recording ---- */
+    /** A rehearsal starts (rehearsals.start) at `place`: when the voice is wanted, the microphone is asked for now and the recording starts. */
+    async begin(place) {
+      this.end(false);
+      if (!this.wanted()) return;
+      const ticket = ++this.asking;
+      this.pending = place ? { name: place.name, step: place.click } : null;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (error) { if (ticket === this.asking) { this.pending = null; showToast(ui('rehearse.voiceNoMic')); } return; }
+      if (ticket !== this.asking || !rehearsals.run) { stream.getTracks().forEach(track => track.stop()); return; }   // (the rehearsal ended while the microphone was asked for)
+      let recorder;
+      const type = this.TYPES.find(name => MediaRecorder.isTypeSupported(name)) || '';
+      try { recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (error) { stream.getTracks().forEach(track => track.stop()); this.pending = null; showToast(ui('rehearse.voiceNoRecorder')); return; }
+      const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType || type };
+      recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) recording.chunks.push(event.data); });
+      recorder.start(1000);
+      this.current = recording;
+      if (this.pending) this.mark(this.pending.name, this.pending.step);
+      this.pending = null;
+      rehearsals.renderButton();
+      showToast(ui('rehearse.voiceRecording'));
+    },
+    /** The slide or click changed during a rehearsal: a cue [slide name, click, ms into the sound]. */
+    mark(name, click) {
+      if (!this.current) { if (this.pending) this.pending = { name, step: click }; return; }
+      const cues = this.current.cues, last = cues[cues.length - 1];
+      if (last && last[0] === name && last[1] === click) return;
+      if (cues.length < this.MAX_CUES) cues.push([name, click, Math.max(0, Math.round(performance.now() - this.current.started))]);
+    },
+    /** The rehearsal ended (rehearsals.stop): the recording is kept in this browser (keep) or thrown away. Returns the id the rehearsal notes ('' for none). */
+    end(keep) {
+      this.asking++;   // (a microphone request still open is dropped when it answers)
+      this.pending = null;
+      const recording = this.current;
+      this.current = null;
+      if (!recording) return '';
+      const ms = Math.round(performance.now() - recording.started);
+      const finished = recording.recorder.state === 'inactive' ? Promise.resolve() : new Promise(resolve => recording.recorder.addEventListener('stop', resolve, { once: true }));
+      try { if (recording.recorder.state !== 'inactive') recording.recorder.stop(); } catch (error) { /* it had stopped */ }
+      recording.stream.getTracks().forEach(track => track.stop());   // (the microphone is free again)
+      if (!keep) return '';
+      finished.then(() => this.store(recording, ms));
+      return recording.id;
+    },
+    /** Writes a finished recording to this browser's store. */
+    async store(recording, ms) {
+      const blob = new Blob(recording.chunks, { type: recording.mime || 'audio/webm' });
+      if (!blob.size) return;
+      const done = await this.ask('readwrite', store => store.put({ id: recording.id, at: recording.at, ms, size: blob.size, mime: blob.type, cues: recording.cues, blob }));
+      showToast(done ? ui('rehearse.voiceSaved', { length: formatMinutesSeconds(ms / 1000), size: this.sizeText(blob.size) }) : ui('rehearse.recNoStorage'));
+    },
+
+    /* ---- This browser's store (IndexedDB) ---- */
+    /** The database: a promise of it, or of null where the browser has none. */
+    open() {
+      if (!this.dbPromise) this.dbPromise = new Promise(resolve => {
+        if (typeof indexedDB === 'undefined') { resolve(null); return; }
+        try {
+          const request = indexedDB.open(DECK_ID + '-deck-rehearsal-audio', 1);
+          request.onupgradeneeded = () => request.result.createObjectStore('recordings', { keyPath: 'id' });
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => resolve(null);
+          request.onblocked = () => resolve(null);
+        } catch (error) { resolve(null); }
+      });
+      return this.dbPromise;
+    },
+    /** One request on the store, as a promise of { value } (null when it failed). */
+    async ask(mode, make) {
+      const db = await this.open();
+      if (!db) return null;
+      return new Promise(resolve => {
+        try {
+          const transaction = db.transaction('recordings', mode), request = make(transaction.objectStore('recordings'));
+          transaction.oncomplete = () => resolve({ value: request ? request.result : undefined });
+          transaction.onerror = transaction.onabort = () => resolve(null);
+        } catch (error) { resolve(null); }
+      });
+    },
+    /** The recordings of this browser: [{ id, at, ms, size, cues, browser: true }]. */
+    async stored() {
+      const got = await this.ask('readonly', store => store.getAll());
+      return (got && Array.isArray(got.value) ? got.value : []).filter(record => record && typeof record.id === 'string' && record.blob)
+        .map(record => ({ id: record.id, at: Number(record.at) || 0, ms: Number(record.ms) || 0, size: Number(record.size) || 0, cues: Array.isArray(record.cues) ? record.cues : [], browser: true }));
+    },
+    /** The recordings kept in the file: [{ id, asset, at, ms, size, cues, file: true }] (`inEditor`: the editor's work, else the page's file). */
+    kept(inEditor) {
+      const holder = inEditor && editorIsOpen() ? editor.model.getElementById('deck') : deck;
+      const list = parseJsonOr(holder && holder.getAttribute('data-rehearsal-audio'), []);
+      return (Array.isArray(list) ? list : []).filter(item => item && typeof item.id === 'string' && typeof item.asset === 'string')
+        .map(item => ({ id: item.id, asset: item.asset, at: Number(item.at) || 0, ms: Number(item.ms) || 0, size: Number(item.size) || 0, cues: Array.isArray(item.cues) ? item.cues : [], file: true }));
+    },
+    /** Every recording, oldest first: this browser's and the file's (one that is in both says so). */
+    async all(inEditor) {
+      const byId = new Map((await this.stored()).map(item => [item.id, item]));
+      this.kept(inEditor).forEach(item => { const own = byId.get(item.id); if (own) { own.file = true; own.asset = item.asset; } else byId.set(item.id, item); });
+      return Array.from(byId.values()).sort((first, second) => first.at - second.at);
+    },
+    /** What can be played for a recording: a blob address (this browser) or the file's sound. */
+    async urlOf(item, inEditor) {
+      if (item.browser) {
+        const got = await this.ask('readonly', store => store.get(item.id));
+        if (got && got.value && got.value.blob) return URL.createObjectURL(got.value.blob);
+      }
+      if (item.file) {
+        const table = inEditor && editorIsOpen() ? editor.modelAssets() : deckAssets;
+        return hasOwn(table, item.asset) ? String(table[item.asset]) : '';
+      }
+      return '';
+    },
+
+    /* ---- Where in a recording ---- */
+    /** The visits to slide `name` in a recording: [{ start, end }] in milliseconds (a visit is the cues in a row that name the slide). */
+    visitsOf(item, name) {
+      const cues = item.cues, visits = [];
+      for (let at = 0; at < cues.length; at++) {
+        if (cues[at][0] !== name) continue;
+        let last = at;
+        while (last + 1 < cues.length && cues[last + 1][0] === name) last++;
+        visits.push({ start: Number(cues[at][2]) || 0, end: last + 1 < cues.length ? Number(cues[last + 1][2]) || 0 : item.ms });
+        at = last;
+      }
+      return visits;
+    },
+    /** Where the longest visit to a slide starts (ms), or -1 when the recording never was there. */
+    slideStart(item, name) {
+      const visits = this.visitsOf(item, name).sort((first, second) => (second.end - second.start) - (first.end - first.start));
+      return visits.length ? visits[0].start : -1;
+    },
+    /** Where a click of a slide starts (ms): its first cue, else the slide's longest visit. */
+    clickStart(item, name, click) {
+      const cue = item.cues.find(entry => entry[0] === name && entry[1] === click);
+      return cue ? Number(cue[2]) || 0 : this.slideStart(item, name);
+    },
+
+    /* ---- Playing ---- */
+    ensurePlayer() {
+      if (!this.player) {
+        const player = this.player = document.createElement('audio');
+        player.controls = true;
+        player.preload = 'metadata';
+        player.className = 'rehearsal-audio';
+      }
+      return this.player;
+    },
+    /** Plays recording `item` from `startMs`; `text` says where (shown under the player). */
+    async playAt(item, startMs, text, inEditor) {
+      const player = this.ensurePlayer();
+      if (this.heard !== item.id) {
+        const url = await this.urlOf(item, inEditor);
+        if (!url) { showToast(ui('rehearse.recMissing')); return; }
+        if (/^blob:/.test(this.heardUrl)) URL.revokeObjectURL(this.heardUrl);
+        this.heard = item.id;
+        this.heardUrl = url;
+        player.src = url;
+        await new Promise(resolve => {
+          const done = () => { player.removeEventListener('loadedmetadata', done); player.removeEventListener('error', done); resolve(); };
+          player.addEventListener('loadedmetadata', done);
+          player.addEventListener('error', done);
+          if (player.readyState >= 1) done();
+        });
+      }
+      if (!Number.isFinite(player.duration)) {   // (a recording made by the browser has no length written in: asking for a very late time makes it find the end)
+        await new Promise(resolve => { const settled = () => { player.removeEventListener('timeupdate', settled); resolve(); }; player.addEventListener('timeupdate', settled); player.currentTime = 1e101; setTimeout(settled, 1500); });
+      }
+      player.currentTime = Math.max(0, startMs) / 1000;
+      const started = player.play();
+      if (started && started.catch) started.catch(() => {});
+      const status = document.querySelector('.rehearsal-player-status');
+      if (status) status.textContent = text;
+    },
+    /** Stops the player and lets go of its recording (it was deleted). */
+    release(id) {
+      if (this.heard !== id || !this.player) return;
+      this.player.pause();
+      this.player.removeAttribute('src');
+      if (/^blob:/.test(this.heardUrl)) URL.revokeObjectURL(this.heardUrl);
+      this.heard = '';
+      this.heardUrl = '';
+    },
+
+    /* ---- The report ---- */
+    /** Part of the Rehearsals view (rehearsals.renderView): once the recordings are read, the player, the cards, bars and click times that press to hear, and the list. */
+    async decorate(box, inEditor) {
+      const token = ++this.token, items = await this.all(inEditor);
+      if (token !== this.token || !box.isConnected) return;
+      const runs = rehearsals.saved(), byId = new Map(items.map(item => [item.id, item]));
+      const slideText = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
+      const hear = (item, startMs, name) => this.playAt(item, startMs, ui('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
+      if (!items.length) return;
+      const holder = document.createElement('div');
+      holder.className = 'rehearsal-player';
+      const heading = document.createElement('b');
+      heading.textContent = ui('rehearse.playerTitle');
+      const status = document.createElement('div');
+      status.className = 'rehearsal-player-status';
+      status.textContent = ui('rehearse.playerIdle');
+      holder.append(heading, this.ensurePlayer(), status);
+      const note = box.querySelector(':scope > p');
+      if (note) note.after(holder); else box.prepend(holder);
+      const press = (node, title, action) => {   // (a card, a bar or a click time: pressed or Enter)
+        node.tabIndex = 0;
+        node.setAttribute('role', 'button');
+        node.title = title;
+        node.addEventListener('click', event => { event.stopPropagation(); action(); });
+        node.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === node) { event.preventDefault(); event.stopPropagation(); action(); } });
+      };
+      box.querySelectorAll('.rehearsal-slide[data-name]').forEach(card => {
+        const name = card.dataset.name;
+        const voiced = runs.filter(run => run.audio && byId.has(run.audio) && hasOwn(run.slides, name) && this.slideStart(byId.get(run.audio), name) >= 0);
+        if (!voiced.length) return;
+        const latest = byId.get(voiced[voiced.length - 1].audio);
+        card.classList.add('has-voice');
+        const hearCard = () => { box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(latest, this.slideStart(latest, name), name); };
+        card.title = ui('rehearse.hear');
+        card.addEventListener('click', hearCard);   // (a press anywhere on the card; the Hear button is for the keyboard)
+        const hearButton = document.createElement('button');
+        hearButton.type = 'button';
+        hearButton.className = 'rehearsal-hear';
+        hearButton.textContent = ui('rehearse.hearButton');
+        hearButton.title = ui('rehearse.hear');
+        hearButton.addEventListener('click', event => { event.stopPropagation(); hearCard(); });
+        const head = card.querySelector('.rehearsal-head');
+        if (head) head.appendChild(hearButton);
+        card.querySelectorAll('.rehearsal-bar[data-run]').forEach(bar => {
+          const run = voiced.find(one => String(one.at) === bar.dataset.run);
+          if (!run) return;
+          const item = byId.get(run.audio);
+          bar.classList.add('has-voice');
+          press(bar, ui('rehearse.hearRun', { when: rehearsals.whenText(run.at) }), () => { box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(item, this.slideStart(item, name), name); });
+        });
+        const clicks = card.querySelector('.rehearsal-clicks[data-run]');
+        const clicksRun = clicks && voiced.find(one => String(one.at) === clicks.dataset.run);
+        if (clicksRun) {
+          const item = byId.get(clicksRun.audio), steps = clicksRun.slides[name].steps || [];
+          const parts = ui('rehearse.clicks', { times: '\u0000' }).split('\u0000');
+          clicks.textContent = parts[0];
+          steps.forEach((ms, click) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'rehearsal-click';
+            button.title = ui('rehearse.hearClick');
+            button.textContent = (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + rehearsals.shortTime(Number(ms) || 0);
+            button.addEventListener('click', event => { event.stopPropagation(); box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(item, this.clickStart(item, name, click), name); });
+            clicks.appendChild(button);
+          });
+          if (parts[1]) clicks.appendChild(document.createTextNode(parts[1]));
+        }
+      });
+      this.renderList(box, items, inEditor);
+    },
+    /** The list of recordings with their sizes: play, delete (this browser) and, in the editor, keep in the file. */
+    renderList(box, items, inEditor) {
+      const section = document.createElement('div');
+      section.className = 'rehearsal-recordings';
+      const title = document.createElement('h4');
+      title.textContent = ui('rehearse.recTitle');
+      const list = document.createElement('ul');
+      const addButton = (parent, key, action, tooltip) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = ui(key);
+        if (tooltip) button.title = ui(tooltip);
+        button.addEventListener('click', action);
+        parent.appendChild(button);
+        return button;
+      };
+      const redraw = () => rehearsals.renderView(box, inEditor);
+      items.slice().reverse().forEach(item => {
+        const row = document.createElement('li');
+        row.dataset.recording = item.id;
+        const where = item.browser && item.file ? 'rehearse.recBoth' : item.file ? 'rehearse.recFile' : 'rehearse.recBrowser';
+        const text = document.createElement('span');
+        text.textContent = ui('rehearse.recLine', { when: rehearsals.whenText(item.at), length: formatMinutesSeconds(item.ms / 1000), size: this.sizeText(item.size) }) + ' · ' + ui(where);
+        row.appendChild(text);
+        addButton(row, 'rehearse.recPlay', () => this.playAt(item, 0, ui('rehearse.playing', { when: rehearsals.whenText(item.at), slide: ui('rehearse.recTitle'), time: '0:00' }), inEditor));
+        if (item.browser) addButton(row, 'rehearse.recDelete', async () => {
+          if (!askToConfirm(ui('rehearse.recConfirm'))) return;
+          this.release(item.id);
+          await this.ask('readwrite', store => store.delete(item.id));
+          redraw();
+        });
+        if (inEditor && editorIsOpen()) {
+          if (item.file) addButton(row, 'rehearse.recUnkeep', () => this.unkeep(item, redraw));
+          else addButton(row, 'rehearse.recKeep', () => this.keep(item, redraw), 'rehearse.recKeepTooltip');
+        }
+        list.appendChild(row);
+      });
+      const stored = items.filter(item => item.browser);
+      const footer = document.createElement('p');
+      footer.className = 'rehearsal-voice-note';
+      footer.textContent = ui(stored.length === 1 ? 'rehearse.recTotalOne' : 'rehearse.recTotal', { count: stored.length, size: this.sizeText(stored.reduce((sum, item) => sum + item.size, 0)) });
+      section.append(title, list, footer);
+      if (stored.length) addButton(section, 'rehearse.recDeleteAll', async () => {
+        if (!askToConfirm(ui('rehearse.recConfirmAll'))) return;
+        stored.forEach(item => this.release(item.id));
+        await this.ask('readwrite', store => store.clear());
+        redraw();
+      });
+      box.appendChild(section);
+    },
+
+    /* ---- In the file (the editor) ---- */
+    /** The editor's: stores this browser's recording in the file like a narration (an asset, listed in data-rehearsal-audio on #deck): ONE undo step. */
+    async keep(item, redraw) {
+      if (!editorIsOpen()) return;
+      const got = await this.ask('readonly', store => store.get(item.id));
+      const record = got && got.value;
+      if (!record || !record.blob) { showToast(ui('rehearse.recMissing')); return; }
+      const dataUrl = editorNarration.normalized(await editorNarration.readAsDataUrl(record.blob));
+      if (!dataUrl) { showToast(ui('rehearse.voiceNoRecorder')); return; }
+      const free = await editor.whenModelFree();
+      if (!free) { showToast(ui('editor.narrationBusy')); return; }
+      editor.nextLabel = ui('rehearse.recHistoryKeep');
+      try {
+        editor.edit(() => {
+          const assets = editor.modelAssets(), holder = editor.model.getElementById('deck');
+          const list = this.kept(true).filter(entry => entry.id !== item.id).map(entry => ({ id: entry.id, asset: entry.asset, at: entry.at, ms: entry.ms, size: entry.size, cues: entry.cues }));
+          list.push({ id: item.id, asset: addAsset(assets, dataUrl, 'rehearsal-voice'), at: item.at, ms: item.ms, size: item.size, cues: item.cues });
+          writeAssetsOf(editor.model, assets);
+          holder.setAttribute('data-rehearsal-audio', JSON.stringify(list));
+        });
+      } finally { editor.nextLabel = null; }
+      showToast(ui('rehearse.recKept'));
+      redraw();
+    },
+    /** The editor's: takes a recording out of the file again (its sound leaves the file when saved): ONE undo step. */
+    async unkeep(item, redraw) {
+      if (!editorIsOpen()) return;
+      const free = await editor.whenModelFree();
+      if (!free) { showToast(ui('editor.narrationBusy')); return; }
+      editor.nextLabel = ui('rehearse.recHistoryUnkeep');
+      try {
+        editor.edit(() => {
+          const holder = editor.model.getElementById('deck'), assets = editor.modelAssets();
+          const list = this.kept(true).filter(entry => entry.id !== item.id).map(entry => ({ id: entry.id, asset: entry.asset, at: entry.at, ms: entry.ms, size: entry.size, cues: entry.cues }));
+          if (list.length) holder.setAttribute('data-rehearsal-audio', JSON.stringify(list)); else holder.removeAttribute('data-rehearsal-audio');
+          if (item.asset && hasOwn(assets, item.asset) && !list.some(entry => entry.asset === item.asset)) { delete assets[item.asset]; writeAssetsOf(editor.model, assets); }
+        });
+      } finally { editor.nextLabel = null; }
+      showToast(ui('rehearse.recUnkept'));
+      redraw();
+    },
+    /** The file names the recordings kept in a document use (a copy that is saved keeps their sounds). */
+    keptNamesOf(documentNode) {
+      const holder = documentNode.getElementById ? documentNode.getElementById('deck') : documentNode.querySelector('#deck');
+      const list = parseJsonOr(holder && holder.getAttribute('data-rehearsal-audio'), []);
+      return (Array.isArray(list) ? list : []).map(item => item && item.asset).filter(name => typeof name === 'string');
     },
   };
   window.addEventListener('pagehide', () => rehearsals.onPresenterClose());   // (a run being recorded is kept when the page is left)
@@ -23180,6 +23687,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet, round 32A)
             '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
             '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
+            '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal (round 33B)
             (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
             '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
@@ -23297,6 +23805,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearsals.onTimerReset(() => presenterTimer.reset());   // (a run being recorded is kept; a new one starts)
     });
     onToolClick('.presenter-rehearse', () => rehearsals.toggle());
+    onToolClick('.presenter-rehearse-voice', () => rehearsalAudio.toggleWanted());   // (round 33B)
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
     onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen (round 23A)
@@ -27375,6 +27884,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['data-asset', 'data-asset-poster', 'data-asset-background', 'data-narration', 'data-narration-captions'].forEach(name => { if (element.hasAttribute(name)) used.add(element.getAttribute(name)); });   // (the narration of a slide: round 24B)
     });
     collect(documentNode);
+    rehearsalAudio.keptNamesOf(documentNode).forEach(name => used.add(name));   // (a rehearsal recording kept in the file: round 33B)
     documentNode.querySelectorAll('template').forEach(template => collect(template.content));
     Object.keys(assets).forEach(path => { if (!used.has(path)) delete assets[path]; });
     return assets;
@@ -27719,7 +28229,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mixSentAt: 0,         // when the audience window was last told to keep its clips quiet (performance.now()); 0: it is not
 
     /** True when some slide has a narration. */
-    hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
+    hasAny() { return narratedLesson.preview !== null || scenes.some(scene => scene.hasAttribute('data-narration')); },   // (a route preview plays slides without a narration too)
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -27737,7 +28247,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
-      showToast(ui('narrated.playing'));
+      showToast(narratedLesson.preview ? ui('lesson.routePreview', { count: narratedLesson.preview.names.length }) : ui('narrated.playing'));
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -27984,8 +28494,116 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
     setUp() {
+      narratedLesson.readPreview();   // (#slide?narrated=1&lessonroute=a,b,c: the editor's Preview every route, round 33B)
       const asked = deck.hasAttribute('data-narrated') || /[?&]narrated\b/.test(location.hash + location.search);
       if (asked && !sync.isAudience && this.hasAny()) this.showStart();
+    },
+  };
+
+  /* ---- Branching lessons (round 33B): extra help after a quiz answer ----
+     An answer of a quiz may carry data-branch="slide-name": in a narrated copy, after the viewer's answer and Continue, the lesson
+     shows that slide (the extra help) and then goes on after the quiz. Extra help is one slide, or a few in a row: the slide
+     with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
+     are backup or Skip slides, so the normal run never meets them. A slide with no data-rejoin is a piece of extra help by itself
+     and the lesson goes on after the quiz. The editor's Preview every route lists every path by answer (routes). These are
+     plain functions on any list of slides, the page's or the editor's. */
+  const lessonPaths = {
+    MAX_RUN: 12,           // most slides in one piece of extra help
+    MAX_ROUTES: 40,        // most routes listed
+    GAP_SECONDS: .4,       // the quiet moment between two slides (as narratedPlay.GAP_MS)
+    DEFAULT_SECONDS: 5,    // a slide with no narration and no planned time (as narratedPlay.DEFAULT_SECONDS)
+
+    nameOf(scene) { return scene.getAttribute('data-name') || ''; },
+    titleOf(scene) { return scene.getAttribute('data-title') || this.nameOf(scene); },
+    /** The slides in the order the page plays them (the talk's slides, then the backup slides): { list, mainCount }. */
+    ordered(slides) {
+      const main = slides.filter(scene => !scene.hasAttribute('data-backup'));
+      return { list: main.concat(slides.filter(scene => scene.hasAttribute('data-backup'))), mainCount: main.length };
+    },
+    /** The place in `list` of the slide an answer sends to (its data-branch), or -1. */
+    targetOf(card, list) {
+      const name = (card.getAttribute('data-branch') || '').trim();
+      return name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
+    },
+    /** The places some answer of a quiz sends to. */
+    targetsIn(list) {
+      const targets = new Set();
+      list.forEach((scene, index) => {
+        const quiz = narratedLesson.quizOf(scene);
+        if (quiz) quiz.cards.forEach(card => { const at = this.targetOf(card, list); if (at >= 0 && at !== index) targets.add(at); });
+      });
+      return targets;
+    },
+    /** The slides of the extra help that starts at `start`: it ends at the first slide with data-rejoin (the ones between are backup or Skip slides
+        that no other answer sends to); without one it is the slide alone. */
+    runOf(list, start, targets) {
+      if (list[start].hasAttribute('data-rejoin')) return [start];
+      for (let at = start + 1; at < list.length && at - start < this.MAX_RUN; at++) {
+        const scene = list[at];
+        if (targets.has(at) || (!scene.hasAttribute('data-skip') && !scene.hasAttribute('data-backup'))) break;
+        if (scene.hasAttribute('data-rejoin')) return Array.from({ length: at - start + 1 }, (item, step) => start + step);
+      }
+      return [start];
+    },
+    /** What the lesson's branches are: { targets, remedial (every place that belongs to extra help), owner (place -> the quiz that sends there) }. */
+    infoOf(list) {
+      const targets = this.targetsIn(list), remedial = new Set(), owner = new Map();
+      list.forEach((scene, index) => {
+        const quiz = narratedLesson.quizOf(scene);
+        if (!quiz) return;
+        quiz.cards.forEach(card => {
+          const at = this.targetOf(card, list);
+          if (at >= 0 && at !== index) this.runOf(list, at, targets).forEach(member => { remedial.add(member); if (!owner.has(member)) owner.set(member, index); });
+        });
+      });
+      return { targets, remedial, owner };
+    },
+    /** Where the lesson goes on after extra help `run`: the data-rejoin of its last slide, else `fallback` (the place after the quiz). */
+    rejoinOf(list, run, fallback) {
+      const name = (list[run[run.length - 1]].getAttribute('data-rejoin') || '').trim();
+      const at = name ? list.findIndex(scene => this.nameOf(scene) === name) : -1;
+      return at >= 0 ? at : fallback;
+    },
+    /** How long a slide plays: its narration, else its planned time, else 5 seconds (as Play narrated does). */
+    secondsOf(scene) {
+      const length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
+      return scene.hasAttribute('data-narration') && length > 0 ? length : parseInt(scene.getAttribute('data-estimate'), 10) || this.DEFAULT_SECONDS;
+    },
+    /** Every route through the lesson: { routes: [{ names, picks: [{ quiz, cards, target }], seconds }], dropped }. A quiz where an answer sends
+        to extra help forks the route (answers that lead to the same place are one fork); every other quiz passes. */
+    routes(list, mainCount) {
+      const targets = this.targetsIn(list), found = [];
+      let dropped = 0;
+      const nextMain = from => { for (let at = from + 1; at < mainCount; at++) if (!list[at].hasAttribute('data-skip')) return at; return -1; };
+      const add = (names, seconds, scene) => ({ names: names.concat(this.nameOf(scene)), seconds: seconds + this.secondsOf(scene) + (names.length ? this.GAP_SECONDS : 0) });
+      const walk = (start, startNames, picks, startSeconds) => {
+        let names = startNames, seconds = startSeconds, index = start;
+        while (index >= 0 && !names.includes(this.nameOf(list[index]))) {
+          ({ names, seconds } = add(names, seconds, list[index]));
+          const quiz = narratedLesson.quizOf(list[index]), groups = [];
+          if (quiz) quiz.cards.forEach((card, at) => {
+            const target = this.targetOf(card, list), same = groups.find(group => group.target === target);
+            if (same) same.cards.push(at); else groups.push({ target, cards: [at] });
+          });
+          if (groups.some(group => group.target >= 0)) {
+            groups.forEach(group => {
+              if (found.length >= this.MAX_ROUTES) { dropped++; return; }
+              const picked = picks.concat({ quiz: index, cards: group.cards, target: group.target });
+              if (group.target < 0) { walk(nextMain(index), names, picked, seconds); return; }
+              const run = this.runOf(list, group.target, targets);
+              let more = { names, seconds };
+              run.forEach(member => { more = add(more.names, more.seconds, list[member]); });
+              walk(this.rejoinOf(list, run, nextMain(index)), more.names, picked, more.seconds);
+            });
+            return;
+          }
+          index = nextMain(index);
+        }
+        if (found.length < this.MAX_ROUTES) found.push({ names, picks, seconds }); else dropped++;
+      };
+      const first = nextMain(-1);
+      walk(first >= 0 ? first : (mainCount > 0 ? 0 : -1), [], [], 0);
+      return { routes: found, dropped };
     },
   };
 
@@ -28010,12 +28628,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     barFill: null,
     startOverButton: null,
     startOverTimer: 0,
+    info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf; round 33B)
+    branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
+    preview: null,         // the editor's Preview every route, in its tab: { names } (this route only)
+    total: 0,              // the slides the bar counts: the talk's own, without extra help
 
     /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
     setUp() {
       if (!deck.hasAttribute('data-narrated') || sync.isAudience || !narratedPlay.hasAny()) return;
       this.on = true;
-      scenes.forEach((scene, index) => { if (index < mainSlideCount) this.mainNames.add(scene.dataset.name); });
+      this.info = lessonPaths.infoOf(scenes);
+      scenes.forEach((scene, index) => { if (index < mainSlideCount && !this.info.remedial.has(index)) this.mainNames.add(scene.dataset.name); });   // (extra help is not part of the progress)
+      this.total = this.mainNames.size;
       this.load();
       deck.classList.add('is-lesson');
       scenes.forEach(scene => {
@@ -28117,10 +28741,69 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return true;
     },
 
+    /** The way into extra help from the quiz at `index`, when its saved answer has one: { quiz, run } or null. */
+    branchFrom(index) {
+      const scene = scenes[index], quiz = this.quizOf(scene), answer = this.answerFor(scene);
+      if (!quiz || !answer || !this.info) return null;
+      const start = lessonPaths.targetOf(quiz.cards[answer.choice], scenes);
+      return start < 0 || start === index ? null : { quiz: index, run: lessonPaths.runOf(scenes, start, this.info.targets) };
+    },
+    /** The extra help the slide at `index` is part of: the one being taken, else one that a saved answer leads to; null for any other slide. */
+    branchAt(index) {
+      if (!this.info || !this.info.remedial.has(index)) return null;
+      if (this.branch && this.branch.run.includes(index)) return this.branch;
+      for (let at = 0; at < scenes.length; at++) {
+        const found = this.branchFrom(at);
+        if (found && found.run.includes(index)) { this.branch = found; return found; }
+      }
+      return null;
+    },
+    /** The place the lesson goes on at after extra help `branch`. */
+    rejoinOf(branch) { return lessonPaths.rejoinOf(scenes, branch.run, nextSlideIndex(branch.quiz)); },
+    /** Next, from goNext: where it goes after the slide at `index` (`plain` is where it would go without branches; -1 is the end). An answered quiz
+        goes into the extra help its answer names, extra help goes on through its slides and then back to the lesson; a route preview follows its route. */
+    routeNext(index, plain) {
+      if (this.preview) return this.previewMove(index, 1, plain);
+      if (!this.on || !this.info) return plain;
+      const inside = this.branchAt(index);
+      if (inside) { const at = inside.run.indexOf(index); return at < inside.run.length - 1 ? inside.run[at + 1] : this.rejoinOf(inside); }
+      const into = this.branchFrom(index);
+      if (into) { this.branch = into; return into.run[0]; }
+      return plain;
+    },
+    /** Back, from goBack: the slide before `index` (`plain` without branches). Extra help goes back through its slides to its quiz; the slide the lesson went on at goes back into it. */
+    routePrevious(index, plain) {
+      if (this.preview) return this.previewMove(index, -1, plain);
+      if (!this.on || !this.info) return plain;
+      const inside = this.branchAt(index);
+      if (inside) { const at = inside.run.indexOf(index); return at > 0 ? inside.run[at - 1] : inside.quiz; }
+      if (this.branch && index === this.rejoinOf(this.branch)) return this.branch.run[this.branch.run.length - 1];
+      return plain;
+    },
+    /** In a route preview: the slide `step` places along the route from slide `index` (-1: the route's end), `plain` for a slide that is not on it. */
+    previewMove(index, step, plain) {
+      const names = this.preview.names, at = names.indexOf(scenes[index].dataset.name);
+      if (at < 0) return plain;
+      return scenes.findIndex(scene => scene.dataset.name === names[at + step]);
+    },
+    /** The editor's Preview every route opens a tab at #slide?narrated=1&lessonroute=a,b,c: that route is the whole talk there. */
+    readPreview() {
+      const found = /[?&]lessonroute=([^&]*)/.exec(location.hash + location.search);
+      if (!found || sync.isAudience) return;
+      let text = found[1];
+      try { text = decodeURIComponent(text); } catch (e) { /* the text as it is */ }
+      const names = text.split(',').filter(name => scenes.some(scene => scene.dataset.name === name));
+      if (names.length) this.preview = { names };
+    },
+
     /** A slide came on (goToSlide): its quiz gets its marks (or the prompt), the slide is written down, the transcript follows. */
     onSlide() {
       if (!this.on) return;
       this.hideBox();
+      if (this.branch) {   // (left the extra help and the places around it: it is over)
+        const around = this.branch.run.concat(this.branch.quiz, this.rejoinOf(this.branch));
+        if (!around.includes(state.currentIndex)) this.branch = null;
+      }
       this.nextAt = 0;
       this.nextScene = null;
       this.toastedScene = null;
@@ -28140,7 +28823,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.showPrompt();
         }
       }
-      if (this.tracking) this.record(scene);
+      if (this.tracking) this.record(scene); else this.updateBar();
       narratedTranscript.onSlide();
     },
     /** After the Start click (or Esc on the Start screen): from here the slides seen are written down. */
@@ -28151,17 +28834,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The slide is seen and the one left last. */
     record(scene) {
       const name = scene.dataset.name;
-      if (!this.progress.seen.includes(name)) this.progress.seen.push(name);
+      const fresh = !this.progress.seen.includes(name);
+      if (fresh) this.progress.seen.push(name);
       this.progress.at = name;
       this.save();
       this.updateBar();
+      if (fresh && this.info && this.info.remedial.has(state.currentIndex) && narratedTranscript.opened) narratedTranscript.render();   // (the extra help just seen joins the transcript)
     },
     /** Where a viewer left off, for the Start screen: { index, slide, total } or null (nothing saved, or only the first slide). */
     resumePoint() {
       if (!this.on) return null;
       const index = scenes.findIndex(scene => scene.dataset.name === this.progress.at);
       if (index < 0 || (index <= firstSlideOfTalk() && !Object.keys(this.progress.answers).length)) return null;
-      return { index, slide: index + 1, total: mainSlideCount };
+      const owner = this.branchAt(index);   // (left in extra help: it is said as the slide of its quiz)
+      return { index, slide: (owner ? owner.quiz : index) + 1, total: this.total };
     },
     /** Continue where you left off: that slide (its answers are back). */
     resume(point) { if (point && point.index !== state.currentIndex) goToSlide(point.index); else this.onSlide(); },
@@ -28170,6 +28856,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const wasPlaying = narratedPlay.on;
       if (wasPlaying) narratedPlay.stop();
       this.progress = { seen: [], answers: {}, skipped: {}, at: '' };
+      this.branch = null;
       this.save();
       scenes.forEach(scene => { const quiz = this.quizOf(scene); if (quiz) this.clearCards(quiz); });
       this.hideBox();
@@ -28315,9 +29002,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The bar: slides seen of the slides of the talk. */
     updateBar() {
       if (!this.bar) return;
-      const seen = this.progress.seen.filter(name => this.mainNames.has(name)).length, total = Math.max(1, mainSlideCount);
+      const seen = this.progress.seen.filter(name => this.mainNames.has(name)).length, total = Math.max(1, this.total);
+      const extra = !!this.info && this.info.remedial.has(state.currentIndex);   // (on a slide of extra help: it says so)
+      this.bar.classList.toggle('is-extra', extra);
       this.barFill.style.width = Math.round(100 * Math.min(seen, total) / total) + '%';
-      this.barText.textContent = ui('lesson.progress', { seen, total });
+      this.barText.textContent = (extra ? ui('lesson.extraHelp') + ' · ' : '') + ui('lesson.progress', { seen, total });
       this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', String(Math.round(100 * Math.min(seen, total) / total)));
       this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuetext', this.barText.textContent);
     },
@@ -28402,11 +29091,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Every slide of the talk that has words: its caption lines, else its notes. */
     build() {
       const entries = [];
+      const info = narratedLesson.info;
       scenes.forEach((scene, index) => {
-        if (index >= mainSlideCount) return;
+        const extra = !!info && info.remedial.has(index);   // (extra help: listed after its quiz, once the viewer has seen it)
+        if (index >= mainSlideCount && !extra) return;
         const lines = this.linesOf(scene);
-        if (lines.length) entries.push({ scene, index, title: titleOf(scene), lines });
+        if (lines.length) entries.push({ scene, index, title: titleOf(scene), lines, extra, order: extra ? info.owner.get(index) + .5 + index / 10000 : index });
       });
+      if (info && info.remedial.size) entries.sort((first, second) => first.order - second.order);
       return entries;
     },
     /** The lines of one slide as [{ start (seconds, or null), text, step (the click step showing at that time) }]. */
@@ -28435,12 +29127,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.entries.forEach(entry => {
         const lines = entry.lines.filter(line => !query || line.text.toLowerCase().includes(query));
         entry.lines.forEach(line => { line.button = null; });
-        if (!lines.length) return;
+        if (!lines.length || (entry.extra && !narratedLesson.progress.seen.includes(entry.scene.dataset.name))) return;   // (extra help the viewer has not met is not in their transcript)
         const item = document.createElement('li');
         item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
-        heading.textContent = ui('transcript.slide', { number: entry.index + 1, title: entry.title });
+        heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
         const sub = document.createElement('ul');
         lines.forEach(line => {
           const row = document.createElement('li');
@@ -30568,6 +31260,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         deckStyle: deckElement.getAttribute('style'),
         routes: deckElement.getAttribute('data-routes'),   // the talk versions (editorRoutes)
         languages: deckElement.getAttribute('data-languages'),   // the languages of the slides (editorLanguages, round 25A)
+        rehearsalAudio: deckElement.getAttribute('data-rehearsal-audio'),   // the rehearsal recordings kept in the file (rehearsalAudio, round 33B)
         footer: deckElement.getAttribute('data-footer'), footerText: deckElement.getAttribute('data-footer-text'), guides: deckElement.getAttribute('data-editor-guides'), progressLine: deckElement.getAttribute('data-progress-line'), loop: deckElement.getAttribute('data-loop'), fontHeadings: deckElement.getAttribute('data-font-headings'), fontText: deckElement.getAttribute('data-font-text'), textScale: deckElement.getAttribute('data-text-scale'), talkMinutes: deckElement.getAttribute('data-talk-minutes'), optionalChapters: deckElement.getAttribute('data-optional-chapters'),   // (section 7; your guides, section 19)
         animations: this.model.getElementById('deckAnimations') ? this.model.getElementById('deckAnimations').textContent : '',
         textStyles: this.model.getElementById('deckTextStyles') ? this.model.getElementById('deckTextStyles').textContent : null,
@@ -30588,6 +31281,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (snapshot.deckStyle === null) deckElement.removeAttribute('style'); else deckElement.setAttribute('style', snapshot.deckStyle);
       if (typeof snapshot.routes === 'string') deckElement.setAttribute('data-routes', snapshot.routes); else deckElement.removeAttribute('data-routes');   // the talk versions (editorRoutes)
       if (typeof snapshot.languages === 'string') deckElement.setAttribute('data-languages', snapshot.languages); else deckElement.removeAttribute('data-languages');   // the languages of the slides (round 25A)
+      if (typeof snapshot.rehearsalAudio === 'string') deckElement.setAttribute('data-rehearsal-audio', snapshot.rehearsalAudio); else deckElement.removeAttribute('data-rehearsal-audio');   // the recordings kept in the file (round 33B)
       [['data-footer', snapshot.footer], ['data-footer-text', snapshot.footerText], ['data-editor-guides', snapshot.guides], ['data-progress-line', snapshot.progressLine], ['data-loop', snapshot.loop], ['data-font-headings', snapshot.fontHeadings], ['data-font-text', snapshot.fontText], ['data-text-scale', snapshot.textScale], ['data-talk-minutes', snapshot.talkMinutes], ['data-optional-chapters', snapshot.optionalChapters]].forEach(([name, value]) => { if (value === null || value === undefined) deckElement.removeAttribute(name); else deckElement.setAttribute(name, value); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
         const [theme, colors] = JSON.parse(snapshot.themeState);
@@ -30671,7 +31365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A slide got another name: agenda buttons that point to it (data-goto, data-until) follow. */
     renameLinks(oldName, name) {
       if (!oldName || oldName === name) return;
-      ['data-goto', 'data-until'].forEach(attribute => this.model.querySelectorAll('[' + attribute + '="' + CSS.escape(oldName) + '"]').forEach(link => {
+      ['data-goto', 'data-until', 'data-branch', 'data-rejoin'].forEach(attribute => this.model.querySelectorAll('[' + attribute + '="' + CSS.escape(oldName) + '"]').forEach(link => {
         link.setAttribute(attribute, name);   // agenda buttons keep pointing to this slide
         this.changedNodes.add(link.closest('section.scene') || link);
       }));
@@ -30773,6 +31467,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (withoutEditor) stripAuthoringData(copy);   // (the data tables and reusable blocks, with the marks that link to them, are the editor's: before the unused pictures are dropped)
       if (withoutEditor) copy.querySelectorAll('template#slideTemplates').forEach(templates => templates.remove());   // (the layouts of + Slide leave with the editor: so do the pictures only they use)
       if (savedAt) copy.getElementById('deck').setAttribute('data-saved-at', savedAt);   // to check after the reload
+      if (withoutEditor || withoutPresenter || previewCopy || review || narrated) copy.getElementById('deck').removeAttribute('data-rehearsal-audio');   // (the author's own voice recordings never go in a copy for others; their sounds go with the unused files below: round 33B)
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       if (previewCopy) copy.getElementById('deck').setAttribute('data-preview-copy', '');   // "Play from here": no editor there
       renumberSlideBanners(copy);
@@ -32425,6 +33120,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
+        editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         editorTools.slideNotesHtml() +   // the notes for the editor on this slide
         editorTools.slideSectionHtml(scene) +
@@ -32568,6 +33264,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
         else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker (round 27B)
+        else if (field === 'rejoin') editorLesson.assignRejoin(scene, value);   // where extra help ends (round 33B)
         else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
         else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
         else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
@@ -35892,6 +36589,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }));
       editor.model.querySelectorAll('template').forEach(template => template.content.querySelectorAll(selector).forEach(element => namesOf(element).forEach(name => { useOf(name).templates = true; })));
       blockAssetNamesOf(editor.model).forEach(name => { useOf(name).blocks = true; });   // (the master of a reusable block holds the picture)
+      rehearsalAudio.keptNamesOf(editor.model).forEach(name => { useOf(name).elsewhere = true; });   // (a rehearsal recording kept in the file: round 33B)
       // the same data under two or more names
       const byData = new Map();
       Object.keys(assets).forEach(name => { const list = byData.get(assets[name]) || []; list.push(name); byData.set(assets[name], list); });
@@ -36307,7 +37005,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + escapeHtml(ui('editor.narrationIntro')) + '</p>' +
         '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('record', 'editor.narrationRecord', ' class="is-primary"') + button('next-click', 'editor.narrationNextClick') + button('play', 'editor.narrationPlay') +
-        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + '</div>' +
+        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + button('routes', 'cmd.lessonRoutes') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationCaptions')) + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
         '<h4>' + escapeHtml(ui('editor.narrationMedia')) + '</h4><p class="narr-media-note"></p>' +
@@ -36359,6 +37057,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'import') this.importFile();
       else if (what === 'captions-add') this.addCaptions();
       else if (what === 'captions-remove') this.removeCaptions();
+      else if (what === 'routes' && this.state !== 'recording') editorLessonRoutes.open();   // (Preview every route, round 33B)
     },
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
@@ -36617,6 +37316,106 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
       const opened = window.open(url + '#' + (editor.selected ? editor.selected.getAttribute('data-name') : '') + '?narrated=1', '_blank');
       showToast(ui(opened ? 'editor.playOpened' : 'toast.popupBlockedTab'));
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    },
+  };
+
+  /* ---- Branching lessons in the editor (round 33B) ----
+     An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
+     the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Preview every route (editorLessonRoutes) lists
+     every path through the lesson, by answer, with the slides and the time, and plays one in a new tab. Each choice is one undo step. */
+  const editorLesson = {
+    /** The options of "After this answer, show": every other slide (backup and skipped ones say so), the answer's own choice selected. */
+    branchOptionsHtml(answer) {
+      const current = answer.getAttribute('data-branch') || '', home = answer.closest('section.scene');
+      const option = (value, label) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      const slides = editor.modelScenes().filter(scene => scene !== home);
+      const lines = slides.map(scene => {
+        const title = lessonPaths.titleOf(scene);
+        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : title);
+      });
+      if (current && !slides.some(scene => lessonPaths.nameOf(scene) === current)) lines.push(option(current, current));   // (a slide that is gone stays visible, to be changed)
+      return option('', ui('editor.lessonBranchNone')) + lines.join('');
+    },
+    /** The Slide tab's "When this extra-help slide is done": only on a backup or skipped slide, on one with the mark, or on one an answer sends to. */
+    slideFieldHtml(scene) {
+      const name = lessonPaths.nameOf(scene), slides = editor.modelScenes();
+      const sent = slides.some(other => Array.from(other.querySelectorAll('.quiz-answers > [data-branch]')).some(card => card.getAttribute('data-branch') === name));
+      if (!(sent || scene.hasAttribute('data-rejoin') || scene.hasAttribute('data-backup') || scene.hasAttribute('data-skip'))) return '';
+      const current = scene.hasAttribute('data-rejoin') ? scene.getAttribute('data-rejoin') : '-';   // ('-': no mark; '': back after the quiz; else a slide's name)
+      const option = (value, label) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      const choices = option('-', ui('editor.lessonRejoinNone')) + option('', ui('editor.lessonRejoinAfter')) +
+        slides.filter(other => other !== scene).map(other => option(lessonPaths.nameOf(other), ui('editor.lessonRejoinAt', { title: lessonPaths.titleOf(other) }))).join('');
+      return editor.field('editor.lessonRejoin', '<select data-slide-field="rejoin">' + choices + '</select>', ui('editor.lessonRejoinNote'));
+    },
+    /** Writes the Slide tab's choice: '-' removes the mark, '' goes back after the quiz, a name goes on at that slide. */
+    assignRejoin(scene, value) {
+      editor.nextLabel = ui('editor.lessonRejoinHistory');
+      try { editor.edit(() => { if (value === '-') scene.removeAttribute('data-rejoin'); else scene.setAttribute('data-rejoin', value); }, { node: scene }); } finally { editor.nextLabel = null; }
+    },
+  };
+
+  /* ---- Preview every route (round 33B): the window of every path through a branching lesson ---- */
+  const editorLessonRoutes = {
+    routes: [],   // the routes of the open window
+
+    /** Slide › Preview every route…: the window with every route, by answer, with its slides and its time. */
+    open() {
+      editorCanvas.finishTyping();
+      const slides = editor.modelScenes();
+      if (!slides.length) { showToast(ui('editor.routesNoSlides')); return; }
+      const { list, mainCount } = lessonPaths.ordered(slides);
+      const { routes, dropped } = lessonPaths.routes(list, mainCount);
+      const titles = new Map(list.map(scene => [lessonPaths.nameOf(scene), lessonPaths.titleOf(scene)]));
+      const extra = new Set(Array.from(lessonPaths.infoOf(list).remedial, at => lessonPaths.nameOf(list[at])));
+      this.routes = routes;
+      const dialog = editor.openDialog(ui('editor.routesTitle'), { done: true });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = 'lesson-routes';
+      grid.appendChild(box);
+      const add = (parent, tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; parent.appendChild(node); return node; };
+      add(box, 'p', 'editor-note', ui('editor.routesIntro'));
+      if (routes.length === 1 && !routes[0].picks.length) add(box, 'p', 'editor-note is-tip', ui('editor.routesNoBranch'));
+      const short = text => (text.length > 40 ? text.slice(0, 39) + '…' : text);
+      const list2 = add(box, 'ol');
+      routes.forEach((route, at) => {
+        const button = add(add(list2, 'li'), 'button', 'lesson-route');
+        button.type = 'button';
+        button.dataset.route = String(at);
+        button.title = ui('editor.routesPlay');
+        const head = add(button, 'span', 'lesson-route-head');
+        add(head, 'b', '', ui('editor.routesRoute', { number: at + 1 }));
+        add(head, 'small', '', formatMinutesSeconds(route.seconds) + ' · ' + ui('editor.routesSlides', { count: route.names.length }));
+        if (route.picks.length) {
+          const answers = route.picks.map(pick => {
+            const quiz = narratedLesson.quizOf(list[pick.quiz]);
+            return ui('editor.routesAnswers', { quiz: titles.get(lessonPaths.nameOf(list[pick.quiz])), answers: pick.cards.map(index => short(narratedLesson.answerText(quiz.cards[index]))).join(' / ') });
+          });
+          add(button, 'span', 'lesson-route-answers', answers.join(' · '));
+        }
+        const chain = add(button, 'span', 'lesson-route-slides');
+        route.names.forEach((name, index) => {
+          if (index) chain.appendChild(document.createTextNode(' → '));
+          const label = titles.get(name) || name;
+          if (extra.has(name)) add(chain, 'b', '', label); else chain.appendChild(document.createTextNode(label));
+        });
+      });
+      if (dropped) add(box, 'p', 'editor-note', ui('editor.routesMore', { count: dropped }));
+      add(box, 'p', 'editor-note', ui('editor.routesTimeNote'));
+      box.addEventListener('click', event => {
+        const target = event.target.closest('[data-route]');
+        if (target) this.play(this.routes[Number(target.dataset.route)]);
+      });
+    },
+    /** Plays one route: the work as it is now in a new tab, whose slides follow the route (the tab asks for a Start click first). */
+    play(route) {
+      if (!route) return;
+      editorCanvas.finishTyping();
+      const url = URL.createObjectURL(new Blob([editor.serialize({ previewCopy: true })], { type: 'text/html' }));
+      const opened = window.open(url + '#' + route.names[0] + '?narrated=1&lessonroute=' + route.names.join(','), '_blank');
+      showToast(ui(opened ? 'editor.routesOpened' : 'toast.popupBlockedTab'));
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
   };
@@ -38366,6 +39165,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it (round 28B)
       if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionLesson"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback"' + disabled + ' placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
+      if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch"' + disabled + '>' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer: round 33B)
       html += editorEffects.sectionHtml(element, disabled);   // an effect's own fields (Effect section)
       html += editorTables.sectionHtml(element, disabled) + editorBlocks.sectionHtml(element, disabled);   // Data table and Reusable block (round 19B)
       const table = element.closest('table.data-table');   // a table (or a cell of it): rows and columns
@@ -38600,6 +39400,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const answer = element.closest('.quiz-answers > *'), text = String(value).replace(/\s+/g, ' ').trim().slice(0, 600);
           if (!answer) return;
           if (text) answer.setAttribute('data-feedback', text); else answer.removeAttribute('data-feedback');
+        },
+        lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer, round 33B)
+          const answer = element.closest('.quiz-answers > *');
+          if (!answer) return;
+          if (value) answer.setAttribute('data-branch', value); else answer.removeAttribute('data-branch');
         },
         authorNote: () => { const text = String(value).trim().slice(0, 20000); if (text) element.setAttribute('data-editor-note', text); else element.removeAttribute('data-editor-note'); },   // (editor only)
         linkSlide: () => { if (value) { element.setAttribute('data-goto', value); element.removeAttribute('data-href'); } else { element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back'); } },
@@ -47224,6 +48029,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['lesson-routes', 'cmd.lessonRoutes', '', () => editorLessonRoutes.open()],   // Slide or File › Preview every route… (round 33B)
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
