@@ -69,11 +69,15 @@
 .quickbar-gap { width: 1px; margin: 4px 3px; background: var(--color-line); }
 .editor-quickbar { transition: opacity .12s; }
 .editor-quickbar.is-faded { pointer-events: none; }
-.editor-quick-menu { width: 470px; max-width: calc(100vw - 16px); }
+.editor-quick-menu { width: 520px; max-width: calc(100vw - 16px); }
 .editor-quick-menu .anim-quick-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* (tidy columns, not a wall of chips) */
 .editor-quick-menu .anim-quick-group > span:first-child { grid-column: 1 / -1; width: auto; margin-top: 4px; }
 .editor-quick-menu .anim-quick button { border-radius: 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-quick-menu .anim-quick-group > em { grid-column: 1 / -1; }
+.editor-quick-menu .anim-quick [data-preset] { display: grid; gap: 4px; padding: 6px; text-align: center; }   /* a gallery tile: the demo over its name */
+.anim-demo { position: relative; height: 46px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.anim-demo b { position: absolute; left: 50%; top: 50%; width: 120px; height: 80px; margin: -40px 0 0 -60px; transform: scale(.4); }   /* (the slide's px, made small) */
+.anim-demo i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 14px; background: var(--color-accent); color: var(--color-bg, #000); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
 .editor-quick-menu .anim-quick button:disabled { opacity: .4; }
 .anim-choose { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .anim-choose > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

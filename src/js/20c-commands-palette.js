@@ -439,6 +439,7 @@
       }
       if (action === 'bar-animate') {   // the quick animations under the button (the pointer over one plays it)
         editorLayers.openList(button, 'editor-quick-menu', editorMotion.quickHtml());
+        editorMotion.playDemos(editorLayers.historyList);
         if (editorLayers.historyList) { editorLayers.historyList.addEventListener('pointerover', event => editorMotion.onQuickHover(event)); editorLayers.historyList.addEventListener('pointerleave', () => editorMotion.endQuickHover()); }
         return true;
       }

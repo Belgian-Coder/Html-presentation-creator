@@ -56,6 +56,7 @@
       if (noPresenter) copyDeck.setAttribute('data-no-presenter', '');
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (round 25A)
       let html = serializeDocument(copy);
+      if (view) parts.forEach(part => { if (held.some(item => item.marker === part[0] && item.element.id === 'deckFonts')) part[1] = usedFontFaces(part[1], copy); });   // (only the fonts it uses; the icons go with the editor)
       if (parts.length) {   // the big texts go back in (one pass, joined as they are used)
         let joined = '', from = 0;
         parts.map(([marker, text]) => [html.indexOf(marker), marker, text]).filter(item => item[0] >= 0).sort((a, b) => a[0] - b[0]).forEach(([at, marker, text]) => { joined += html.slice(from, at) + text; from = at + marker.length; });

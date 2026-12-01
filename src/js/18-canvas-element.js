@@ -646,32 +646,18 @@
       const element = this.selected;
       const definition = definitionToShow || (element && editor.animations()[element.getAttribute('data-animation')]);
       if (!definition) return;
-      const frames = sortedKeyframes(definition);
-      const used = Object.assign(usedProperties(frames), { origin: originShift(definition.origin) });
-      const ownOpacity = element ? (parseFloat(element.style.getPropertyValue('--element-opacity')) || 1) : 1;
-      const keyframes = frames.map(frame => {
-        const css = keyframeCss(frame, used);
-        const read = property => (css.match(new RegExp(property + ': ([^;]+);')) || [])[1];
-        const result = { offset: frame.at / 100 };
-        if (segmentEasing(frame.ease)) result.easing = segmentEasing(frame.ease);   // from this keyframe to the next
-        if (used.opacity) result.opacity = String((Number.isFinite(Number(frame.opacity)) && frame.opacity !== '' ? Number(frame.opacity) : 1) * ownOpacity);   // (times its own opacity, Style)
-        if (used.transform) result.transform = read('transform');
-        if (used.blur) result.filter = read('filter');
-        return result;
-      });
+      const { keyframes, timing } = webAnimation(definition, element ? (parseFloat(element.style.getPropertyValue('--element-opacity')) || 1) : 1);   // (times its own opacity, Style)
       this.stopPreview();   // one preview at a time
       const hiddenUntilClick = Array.from(this.scene.querySelectorAll('[data-reveal-step]:not(.is-revealed)'));
       hiddenUntilClick.forEach(item => item.classList.add('is-revealed'));   // keep click items visible meanwhile
       element.classList.add('is-previewing');   // the still rules skip .is-previewing, so the preview can move it
       // a few seconds at most: fewer rounds of a long animation (a single very long one plays faster)
-      const duration = Math.max(1, Number(definition.duration) || 800), cap = CONFIG.editor.previewMaxMs;
+      const duration = timing.duration, cap = CONFIG.editor.previewMaxMs;
       const rounds = Math.max(1, Math.min(definition.repeat === 'infinite' ? 3 : Math.max(1, Number(definition.repeat) || 1), Math.floor(cap / duration)));
-      const animation = element.animate(keyframes, {
-        duration, delay: Math.min(1000, Math.max(0, Number(definition.delay) || 0)),
-        easing: { elastic: cssToken('--ease-elastic', 'ease-out'), 'ease-out': cssToken('--ease-out', 'ease-out') }[definition.easing] || definition.easing || 'ease-out',
-        iterations: loop ? Infinity : rounds, direction: definition.alternate ? 'alternate' : 'normal',
-        endDelay: loop ? CONFIG.editor.previewLoopRestMs : 0,
-      });
+      const animation = element.animate(keyframes, Object.assign(timing, {
+        delay: Math.min(1000, Math.max(0, Number(definition.delay) || 0)),
+        iterations: loop ? Infinity : rounds, endDelay: loop ? CONFIG.editor.previewLoopRestMs : 0,
+      }));
       if (duration > cap) animation.playbackRate = duration / cap;
       const done = () => {
         if (this.previewRun && this.previewRun.animation !== animation) return;   // a newer preview owns the element now

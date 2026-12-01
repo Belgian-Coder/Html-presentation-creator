@@ -441,6 +441,14 @@
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
   ];
 
+  /** The fonts block of a copy to share (no editor) with only the fonts it uses: the theme's (as shown now) and any
+      font named in its slides or text styles. The full file keeps them all, so opening it brings every font back. */
+  function usedFontFaces(cssText, copy) {
+    const theme = getComputedStyle(root), block = id => (copy.getElementById(id) || {}).outerHTML || '';
+    const named = ['--font-display', '--font-body', '--font-mono'].map(token => theme.getPropertyValue(token)).join(' ') + block('deck') + block('deckTextStyles');
+    return cssText.replace(/@font-face\s*\{[^}]*\}\s*/g, rule => { const family = (rule.match(/font-family:\s*'([^']+)'/) || [])[1]; return !family || named.includes(family) ? rule : ''; });
+  }
+
   /** The destinations of a copy (the names COPY_POLICY uses) from serialize's options. */
   function copyDestinations(options) {
     const o = options || {}, names = [];

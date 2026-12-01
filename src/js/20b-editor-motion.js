@@ -208,7 +208,7 @@
       const when = '<div class="anim-quick-group anim-quick-when"><span>' + escapeHtml(ui('editor.quickWhen')) + '</span>' +
         [['slide', 'editor.animWithSlide', !onClick], ['click', 'editor.animOnClick', onClick]].map(([value, label, on]) => '<button data-action="motion-quick-when" data-when="' + value + '"' + locked + ' aria-pressed="' + on + '"' + (on ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>';
       return '<div class="anim-quick">' + when + (recent.length ? [['editor.quickRecent', recent.map(name => [name, labels.get(name)])]] : []).concat(QUICK_ANIMATIONS).map(([group, presets]) => '<div class="anim-quick-group"><span>' + escapeHtml(ui(group)) + '</span>' +
-        presets.map(([name, label]) => '<button data-action="motion-quick" data-preset="' + name + '" title="' + escapeHtml(ui(label)) + '"' + locked + (name === current ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>').join('') +
+        presets.map(([name, label]) => '<button data-action="motion-quick" data-preset="' + name + '" title="' + escapeHtml(ui(label)) + '"' + locked + (name === current ? ' class="is-current"' : '') + '><span class="anim-demo" aria-hidden="true"><b><i>Aa</i></b></span>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>').join('') +
         this.mineHtml(locked) +
         '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.quickPath')) + '</span><button data-action="motion-draw"' + oneOnly + (this.drawing ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.drawPathTooltip')) + '">' + escapeHtml(ui('editor.drawPath')) + '</button>' +
           '<button data-action="motion-orient" aria-pressed="' + this.orientPath + '"' + (this.orientPath ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.orientPathTooltip')) + '">' + escapeHtml(ui('editor.orientPath')) + '</button>' +
@@ -291,7 +291,7 @@
       if (!hasOwn(list, name) || !askToConfirm(ui('editor.mineRemove', { name }))) return;
       delete list[name];
       this.saveMyAnimations(list);
-      if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-quick-menu')) editorLayers.historyList.innerHTML = this.quickHtml();   // the Animate popover too
+      if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-quick-menu')) { editorLayers.historyList.innerHTML = this.quickHtml(); this.playDemos(editorLayers.historyList); }   // the Animate popover too
       editor.renderPanel();
     },
     exportMine() {
@@ -341,6 +341,16 @@
         '<button data-action="motion-mine-import" title="' + escapeHtml(ui('editor.mineImportTooltip')) + '">' + escapeHtml(ui('editor.mineImport')) + '</button></div>';
     },
 
+    /** The animation list's tiles play their own animation on a small sample, again and again (not with reduced motion). */
+    playDemos(list) {
+      if (!list || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      list.querySelectorAll('[data-preset] .anim-demo i').forEach(sample => {
+        const definition = ANIMATION_PRESETS[sample.closest('[data-preset]').dataset.preset];
+        if (!definition) return;
+        const { keyframes, timing } = webAnimation(definition);
+        sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs }));
+      });
+    },
     /** The pointer over a quick animation (Animations tab, the Animate list) or one of Mine: it plays on the selected
         element again and again while the pointer stays on it, and stops when it leaves (the file does not change). */
     onQuickHover(event) {

@@ -95,6 +95,28 @@
 
   /** A design token's value ("--ease-out"), for the animation preview; `fallback` when it is not set. */
   function cssToken(name, fallback) { return getComputedStyle(root).getPropertyValue(name).trim() || fallback; }
+  /** An animation as Web Animations keyframes and timing (the canvas preview and the demos in the animation list).
+      `opacity` is the element's own opacity, which every keyframe's opacity is multiplied by. */
+  function webAnimation(definition, opacity = 1) {
+    const frames = sortedKeyframes(definition);
+    const used = Object.assign(usedProperties(frames), { origin: originShift(definition.origin) });
+    const keyframes = frames.map(frame => {
+      const css = keyframeCss(frame, used);
+      const read = property => (css.match(new RegExp(property + ': ([^;]+);')) || [])[1];
+      const result = { offset: frame.at / 100 };
+      if (segmentEasing(frame.ease)) result.easing = segmentEasing(frame.ease);   // from this keyframe to the next
+      if (used.opacity) result.opacity = String((Number.isFinite(Number(frame.opacity)) && frame.opacity !== '' ? Number(frame.opacity) : 1) * opacity);
+      if (used.transform) result.transform = read('transform');
+      if (used.blur) result.filter = read('filter');
+      return result;
+    });
+    const timing = {
+      duration: Math.max(1, Number(definition.duration) || 800),
+      easing: { elastic: cssToken('--ease-elastic', 'ease-out'), 'ease-out': cssToken('--ease-out', 'ease-out') }[definition.easing] || definition.easing || 'ease-out',
+      direction: definition.alternate ? 'alternate' : 'normal',
+    };
+    return { keyframes, timing };
+  }
 
   /* ---- Effects drawn at run time, on the canvas (the gauge's dial, the donut's ring, the heatmap's squares, the wheel, the waffle) ----
      The canvas shows a slide as written and never runs effects, so these would show only their texts and their place on
