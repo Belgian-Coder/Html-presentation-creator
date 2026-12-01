@@ -514,7 +514,7 @@
   function updateVideos(scene, step) {
     scene.querySelectorAll(MEDIA_PLAYED).forEach(video => {   // (a sound the same way: the same calls)
       // the presenter view stays quiet while an audience window plays the sound
-      video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || !!sync.view;   // (an extra window is always quiet: the audience window plays the sound)
+      video.muted = video.defaultMuted || !!(presenter.panel && peerWindow()) || sync.kind.follows;   // (an extra window is always quiet: the audience window plays the sound)
       const shouldPlay = scene.classList.contains('is-active') && step >= playStepOf(video);
       const resume = video.resumeAt;   // back to a cue left earlier (Q&A): where it was, playing or paused (slideComponents.resumeMedia)
       video.resumeAt = null;
@@ -591,7 +591,7 @@
     ducked: new Map(),   // clip -> its volume before
     timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
     apply(payload) {
-      if (!sync.isAudience || sync.view) return;   // (only the audience window plays clip sound; an extra window is always quiet)
+      if (!sync.isAudience || sync.kind.follows) return;   // (only the audience window plays clip sound; an extra window is always quiet)
       clearTimeout(this.timer);
       const scene = currentScene();
       if (Number.isFinite(payload.level) && scene && scene.dataset.name === payload.slideName) {
@@ -859,8 +859,7 @@
       stage.addEventListener('click', event => {
         const item = event.target.closest('.agenda-item, [data-goto], [data-href]');
         if (!item || !stage.contains(item) || event.target.closest('a[href]')) return;   // (a text link inside goes where it says)
-        // not while it waits for its click, nor once a click took it away (it is invisible there)
-        if (item.closest('[data-reveal-step]:not(.is-revealed), [data-reveal-step].is-revealed:is([data-reveal-effect="leave"], [data-reveal-effect="fade-out"])')) return;
+        if (cueAccess.hidden(item)) return;   // (not while it waits for its click, nor once a click took it away: it is invisible there)
         event.stopPropagation();
         item.blur();
         if (!item.hasAttribute('data-goto') && !item.matches('.agenda-item')) {   // a web address: in a new tab (only web and mail)
@@ -1508,7 +1507,7 @@
       scene.contains(animation.effect.target) && Number.isFinite(animation.effect.getComputedTiming().endTime) && animation.effect.getComputedTiming().endTime <= SLOW_DRIFT_MS);
     if (moving) return false;
     const counting = Array.from(scene.querySelectorAll('.count-up:not([data-count-style="roll"])')).some(number => {
-      if (!number.getClientRects().length || number.closest('[data-reveal-step]:not(.is-revealed)')) return false;   // (out of sight, or waiting for its click)
+      if (!number.getClientRects().length || cueAccess.hidden(number)) return false;   // (out of sight, or waiting for its click)
       const target = parseFloat(number.dataset.to);
       return Number.isFinite(target) && number.textContent !== countUpText(number, target);
     });

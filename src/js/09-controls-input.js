@@ -771,11 +771,8 @@
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
-    if (sync.view === 'prompter' && prompterKey(event)) return;   // (the teleprompter keeps its own keys: pause, size, mirror; none moves a slide, round 32B)
-    if (sync.view === 'reading' && readingView.onKey(event)) return;   // (the reading view's own keys, round 34A)
-    if (sync.view === 'operator' && operatorKey(event)) return;   // (the operator window: Space, Enter or A answer the cue that needs it, round 34B)
-    if (sync.view === 'overlay' && overlayKey(event)) return;   // (the broadcast overlay: B, G and A change its look, round 34B)
-    if (sync.view && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
+    if (sync.kind.key && sync.kind.key(event)) return;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
+    if (sync.kind.follows && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
     // PageDown / PageUp leave it and still change the slide, so the talk never gets stuck.
@@ -896,7 +893,7 @@
       startY = event.touches[0].clientY;
     }, { passive: true });
     document.addEventListener('touchend', event => {
-      if (sync.view) return;   // (an extra window only follows the presenter)
+      if (sync.kind.follows) return;   // (an extra window only follows the presenter)
       if (startX === null || settingsPanel.isOpen() || editorIsOpen() || ink.mode) return;   // (a line drawn with a finger is no swipe)   // a drag inside the settings panel never changes slides
       const deltaX = event.changedTouches[0].clientX - startX;
       const deltaY = event.changedTouches[0].clientY - startY;

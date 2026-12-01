@@ -34,6 +34,8 @@
       return this.list;
     },
     find(source) { return this.list.find(item => item.win === source) || null; },
+    /** The open windows of one kind. */
+    of(view) { return this.alive().filter(item => item.view === view); },
     /** The name of a language of the deck ('' is the original). */
     languageName(code) {
       if (!code || code === deckLanguages.originalCode) return deckLanguages.originalName();
@@ -54,9 +56,8 @@
       const payload = message.payload || {};
       if (!payload.view) return false;   // the audience window: the usual way
       let item = this.find(event.source);
-      if (item && message.type === 'prompter-ack') { item.prompterPaused = !!payload.paused; this.renderPrompterRow(); }   // (the teleprompter paused or resumed: round 32)
-      if (item && message.type === 'cue-ack') operatorDesk.onAck(payload);   // (the operator answered a stand by or a go, round 34B)
-      if (item && message.type === 'overlay-ack') broadcastOverlay.onAck(payload);   // (a lower third came up or went, round 34B)
+      const reply = item && WINDOW_KINDS[item.view].reply && WINDOW_KINDS[item.view].reply[message.type];
+      if (reply) reply(item, payload);   // (what the window's kind does with its reply: the teleprompter paused or resumed, the operator answered a stand by or a go, a lower third came up or went)
       if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
       if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
         if (message.type === 'presence') item.answeredAt = performance.now();
@@ -75,14 +76,12 @@
       }
       return true;   // (the answers to a ping and the presence of a known window need nothing)
     },
-    /** Presenter window: the confidence monitor gets the state now (at most about once a second per window), from the message handler, not a timer. */
+    /** Presenter window: a window whose kind keeps a state (the confidence monitor, the operator window) gets it now (at most about once a second per window), from the message handler, not a timer. */
     answerState(item) {
-      if (item.view !== 'confidence' && item.view !== 'operator') return;
       const now = performance.now();
-      if (now - (item.stateAt || 0) < 700) return;
+      if (!WINDOW_KINDS[item.view].state || now - (item.stateAt || 0) < 700) return;
       item.stateAt = now;
-      if (item.view === 'operator') { operatorDesk.sendTo(item); return; }   // (the operator window gets the cues' state, round 34B)
-      postToWindow(item.win, 'confidence', this.payload());
+      WINDOW_KINDS[item.view].state(item);
     },
     /** Presenter window: asks every extra window "are you there?" (each answer carries the number back, and where the window is). */
     pingAll() {
@@ -111,30 +110,25 @@
     },
     /** The name of an open extra window, for the checks and the list. */
     describe(item) {
-      if (item.view === 'confidence') return ui('conf.windowTitle');
-      if (item.view === 'prompter') return ui('prompter.windowTitle');
-      if (item.view === 'reading') return ui('readview.windowTitle');
-      if (item.view === 'operator') return ui('operator.windowTitle');
-      if (item.view === 'overlay') return ui('overlay.windowTitle');
+      if (!this.isAudienceOutput(item)) return ui(WINDOW_KINDS[item.view].title);
       if (item.view === 'split') return ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) });
       return ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
     },
-    /** True for a window the audience sees (not the confidence monitor, the teleprompter, the operator window or the overlay). */
-    isAudienceOutput(item) { return !['confidence', 'prompter', 'operator', 'overlay', 'reading'].includes(item.view); },
+    /** True for a window the audience sees (not the confidence monitor, the teleprompter, the reading view, the operator window or the overlay). */
+    isAudienceOutput(item) { return WINDOW_KINDS[item.view].audience; },
     /** The extra windows that do not answer or are on another slide, for the check row: [{ item, status }]; audienceOnly leaves out the confidence monitor and the teleprompter. */
     trouble(audienceOnly) {
       return this.alive().filter(item => !audienceOnly || this.isAudienceOutput(item)).map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');
     },
     /** Presenter window: every extra window gets the snapshot again (Resync in the check row). */
     resyncAll() {
-      this.alive().forEach(item => { item.out = 0; sendSnapshot(item.win); postToWindow(item.win, 'confidence', this.payload()); });
+      this.alive().forEach(item => { item.out = 0; sendSnapshot(item.win); if (WINDOW_KINDS[item.view].state) WINDOW_KINDS[item.view].state(item); });
     },
-    /** A window said hello: it goes to the slide and click the talk is at, and gets the confidence message. */
+    /** A window said hello: it goes to the slide and click the talk is at, and gets what its kind needs (its state, its set-up). */
     greet(item) {
       sendSnapshot(item.win);
-      postToWindow(item.win, 'confidence', this.payload());
-      if (item.view === 'operator') operatorDesk.sendTo(item);   // (round 34B)
-      if (item.view === 'overlay') { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); }   // (a window that says hello has just loaded: no lower third is up in it)
+      if (WINDOW_KINDS[item.view].state) WINDOW_KINDS[item.view].state(item);
+      if (WINDOW_KINDS[item.view].greet) WINDOW_KINDS[item.view].greet(item);
     },
 
     /** Presenter window: what the confidence monitor shows besides the slide. */
@@ -169,15 +163,15 @@
       }, 1000);
     },
 
-    /** Presenter window: opens a window of kind `view` ('second', 'split' or 'confidence') and remembers it. */
+    /** Presenter window: opens a window of kind `view` (a row of WINDOW_KINDS) and remembers it. */
     open(view, code) {
       if (!/^(https?|file):$/.test(location.protocol)) { showToast(ui('toast.presenterNeedsFile')); return null; }
       const url = new URL(audienceUrl());
       const mine = deckLanguages.code || deckLanguages.originalCode;
       url.searchParams.set('view', view);
-      url.searchParams.set('lang', view === 'second' ? code : mine);
-      if (view === 'split') url.searchParams.set('pair', code);
-      const single = view === 'confidence' || view === 'prompter' || view === 'operator' || view === 'overlay' || view === 'reading';   // (one window of each of these)
+      url.searchParams.set('lang', mine);
+      if (WINDOW_KINDS[view].code) url.searchParams.set(WINDOW_KINDS[view].code, code);   // (the second window's language, the side-by-side window's pair)
+      const single = WINDOW_KINDS[view].single;
       const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), 'popup,width=1280,height=720');
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
       this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (single ? '' : code)));   // (the same name, or the same window, is one entry)
@@ -187,27 +181,15 @@
       this.renderRow();
       return item;
     },
-    /** More › Confidence monitor...: opens it, or brings the open one forward. */
-    openConfidence() {
-      const open = this.alive().find(item => item.view === 'confidence');
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      this.open('confidence', '');
-    },
-    /** More › Teleprompter…: opens it, or brings the open one forward (round 32B). */
-    openPrompter() {
-      const open = this.alive().find(item => item.view === 'prompter');
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      this.open('prompter', '');
-    },
-    /** More › Reading view…: opens it, or brings the open one forward (round 34A). */
-    openReading() {
-      const open = this.alive().find(item => item.view === 'reading');
+    /** More › Confidence monitor…, Teleprompter…, Reading view…, Operator window…, Broadcast overlay…: opens the window of a single kind, or brings the open one forward. */
+    openSingle(view) {
+      const open = this.of(view)[0];
       if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return open; }
-      return this.open('reading', '');
+      return this.open(view, '');
     },
     /** Presenter window: tells the teleprompter to pause or resume (a toggle in its window; its answer says what it did). */
     pausePrompter() {
-      const item = this.alive().find(other => other.view === 'prompter');
+      const item = this.of('prompter')[0];
       if (!item) return;
       postToWindow(item.win, 'prompter', { command: 'toggle' });   // (the window answers with its real state, 'prompter-ack'; the label changes then)
     },
@@ -215,7 +197,7 @@
     renderPrompterRow() {
       const panel = presenter.panel;
       if (!panel) return;
-      const item = this.alive().find(other => other.view === 'prompter');
+      const item = this.of('prompter')[0];
       const row = panel.querySelector('.presenter-prompter-row'), button = panel.querySelector('.presenter-prompter');
       if (!row || !button) return;
       row.hidden = !item;
@@ -242,12 +224,12 @@
       panel.querySelector('.presenter-stage-clear').addEventListener('click', event => { event.currentTarget.blur(); input.value = ''; this.message = ''; this.sendState(); });
       panel.querySelector('.presenter-stage-close').addEventListener('click', event => {
         event.currentTarget.blur();
-        this.alive().filter(item => item.view === 'confidence').forEach(item => this.closeWindow(item));
+        this.of('confidence').forEach(item => this.closeWindow(item));
       });
       panel.querySelector('.presenter-prompter-pause').addEventListener('click', event => { event.currentTarget.blur(); this.pausePrompter(); });   // the teleprompter's row (round 32B)
       panel.querySelector('.presenter-prompter-close').addEventListener('click', event => {
         event.currentTarget.blur();
-        this.alive().filter(item => item.view === 'prompter').forEach(item => this.closeWindow(item));
+        this.of('prompter').forEach(item => this.closeWindow(item));
       });
       this.rowKey = '';
       this.renderRow();
@@ -258,8 +240,8 @@
       this.renderPrompterRow();
       broadcastOverlay.renderRow();   // (round 34B)
       operatorDesk.renderRow();
-      const confidence = this.alive().some(item => item.view === 'confidence'), second = this.alive().some(item => this.isAudienceOutput(item));
-      const reading = this.alive().some(item => item.view === 'reading');
+      const confidence = this.of('confidence').length > 0, second = this.alive().some(item => this.isAudienceOutput(item));
+      const reading = this.of('reading').length > 0;
       const key = (confidence ? 'c' : '') + (second ? 's' : '') + (reading ? 'r' : '');
       if (key === this.rowKey) return;
       this.rowKey = key;
@@ -349,12 +331,8 @@
     /** Start-up of an extra window (this page was opened with ?view=): its look and its parts. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-' + sync.view);
-      if (sync.view === 'confidence') { document.title = DEFAULT_TITLE + ' · ' + ui('conf.windowTitle'); confidenceMonitor.setUp(); }
-      else if (sync.view === 'prompter') { document.title = DEFAULT_TITLE + ' · ' + ui('prompter.windowTitle'); prompter.setUp(); }
-      else if (sync.view === 'operator') { document.title = DEFAULT_TITLE + ' · ' + ui('operator.windowTitle'); operatorDesk.setUp(); }   // (round 34B)
-      else if (sync.view === 'overlay') { document.title = DEFAULT_TITLE + ' · ' + ui('overlay.windowTitle'); broadcastOverlay.setUp(); }
-      else if (sync.view === 'split') { document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle'); splitHost.setUp(); }
-      else if (sync.view !== 'reading') document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle');   // (the reading view sets its own, section 16c)
+      if (sync.kind.title) document.title = DEFAULT_TITLE + ' · ' + ui(sync.kind.title);
+      if (sync.kind.setUp) sync.kind.setUp();   // (the reading view sets itself up, section 16c)
     },
   };
 
@@ -953,7 +931,7 @@
     /** Tells every open operator window and the light. */
     broadcast() {
       this.renderLight();
-      const targets = extraWindows.alive().filter(item => item.view === 'operator');
+      const targets = extraWindows.of('operator');
       if (!targets.length) return;
       const payload = this.payload();
       targets.forEach(item => postToWindow(item.win, 'cues', payload));
@@ -985,15 +963,10 @@
       const panel = presenter.panel;
       const button = panel && panel.querySelector('.presenter-operator');
       if (!button) return;
-      const open = extraWindows.alive().some(item => item.view === 'operator');
+      const open = extraWindows.of('operator').length > 0;
       if (button.classList.contains('is-on') !== open) { button.classList.toggle('is-on', open); presenterMore.markBusy(); }
     },
     /** More › Operator window…: opens it, or brings the open one forward. */
-    open() {
-      const open = extraWindows.alive().find(item => item.view === 'operator');
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      extraWindows.open('operator', '');
-    },
 
     /* ---- The operator window (view 'operator') ---- */
     /** "14:03:21" of a time in milliseconds (the computer's clock, 24 hours). */
@@ -1209,7 +1182,7 @@
       this.options = { auto: ['chapter', 'slide', 'off'].includes(saved.auto) ? saved.auto : 'chapter', seconds: [0, 4, 6, 8, 12, 20].includes(saved.seconds) ? saved.seconds : 8, captions: saved.captions === true };
     },
     saveOptions() { storage.write(this.OPTIONS_KEY, this.options); },
-    windows() { return extraWindows.alive().filter(item => item.view === 'overlay'); },
+    windows() { return extraWindows.of('overlay'); },
     /** The lines of a lower third for slide `index`: the speaker with the role and the chapter's label, or the chapter alone; `custom` ("Name / Role") from a cue replaces the speaker's lines. */
     linesFor(index, custom) {
       const name = speakers.of(index), chapter = titleOf(scenes[index]);
@@ -1252,9 +1225,7 @@
     /** More › Broadcast overlay…: opens it, or brings the open one forward. */
     open() {
       this.loadOptions();
-      const open = this.windows()[0];
-      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
-      extraWindows.open('overlay', '');
+      extraWindows.openSingle('overlay');
     },
     /** The row under the tools (Show or Hide, when to show, for how long, captions, Close) and the mark on the More item. */
     renderRow() {
@@ -1377,4 +1348,27 @@
       return true;
     },
   };
+
+  /* ---- What each window kind does (round 38A): the rest of its row in WINDOW_KINDS (section 5), set here because the parts are only in a copy with the presenter view ----
+       receive / reply  the messages the window takes, and what the presenter does with its replies (see the table)
+       state            the presenter sends it its state: when it says hello, when it shows a sign of life, at a Resync
+       greet            more for a window that says hello (it has just loaded)
+       setUp, key, answer, onCaption   in the window itself: its page, its keys (true when one was used), what its pong adds, its caption line */
+  const sendConfidence = item => postToWindow(item.win, 'confidence', extraWindows.payload());
+  Object.assign(WINDOW_KINDS.split, { setUp: () => splitHost.setUp() });
+  Object.assign(WINDOW_KINDS.confidence, { receive: { confidence: payload => confidenceMonitor.receive(payload) }, state: sendConfidence, setUp: () => confidenceMonitor.setUp() });
+  Object.assign(WINDOW_KINDS.prompter, {
+    receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload) },
+    reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed: round 32)
+    state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
+  });
+  Object.assign(WINDOW_KINDS.operator, {
+    receive: { cues: payload => operatorDesk.receive(payload) }, reply: { 'cue-ack': (item, payload) => operatorDesk.onAck(payload) },   // (the operator answered a stand by or a go, round 34B)
+    state: item => operatorDesk.sendTo(item), setUp: () => operatorDesk.setUp(), key: event => operatorDesk.onKey(event),
+  });
+  Object.assign(WINDOW_KINDS.overlay, {
+    receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went, round 34B)
+    greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
+    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: text => broadcastOverlay.caption(text),
+  });
 /* PRESENTER-ONLY-END */

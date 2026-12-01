@@ -1516,7 +1516,7 @@
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
   /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
   function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
-  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && !['confidence', 'prompter', 'operator', 'overlay', 'reading'].includes(sync.view)) audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
+  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && sync.kind.audience) audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
   /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
   function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
   function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
@@ -1541,21 +1541,10 @@
   /** A side-by-side window asks the translation inside it "are you there?" and reports its last answer (round 31B); null elsewhere. */
   function pingFrames() { if (hasPresenterView() && sync.view === 'split') splitHost.pingFrames(); }
   function frameAnswer() { return hasPresenterView() && sync.view === 'split' ? splitHost.answerOfFrame() : null; }
-  function receiveConfidence(payload) { if (hasPresenterView()) (sync.view === 'prompter' ? prompter : confidenceMonitor).receive(payload); }
-  /** The teleprompter (round 32B): the presenter's command, this window's pause for the answer to a ping, and its keys (true when one was used). */
-  function receivePrompterCommand(payload) { if (hasPresenterView()) prompter.command(payload); }
-  function prompterAnswer() { return hasPresenterView() && sync.view === 'prompter' ? prompter.answer() : null; }
-  function prompterKey(event) { return hasPresenterView() && prompter.onKey(event); }
-  /** Production cues (round 34B): the operator window's state, the overlay's lower third and caption, their keys, and the windows' commands. */
-  function receiveCues(payload) { if (hasPresenterView()) operatorDesk.receive(payload); }
-  function receiveOverlay(payload) { if (hasPresenterView()) broadcastOverlay.receive(payload); }
-  function showOverlayCaption(text) { if (hasPresenterView()) broadcastOverlay.caption(text); }
-  function operatorKey(event) { return hasPresenterView() && operatorDesk.onKey(event); }
-  function overlayKey(event) { return hasPresenterView() && broadcastOverlay.onKey(event); }
   function openOperatorWindow() { if (hasPresenterView()) presenterView.openOperator(); }
   function openOverlayWindow() { if (hasPresenterView()) presenterView.openOverlay(); }
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** The reading view (round 34A): opened as an extra window of a copy that has the presenter view (true), else by readingView itself. */
-  function openExtraReading() { return hasPresenterView() ? extraWindows.openReading() : null; }
+  function openExtraReading() { return hasPresenterView() ? extraWindows.openSingle('reading') : null; }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }

@@ -17,8 +17,6 @@
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),
-    // parts the audience has not seen yet on the live slide (an answer behind its click, the foil of a scratch card)
-    UNSEEN: '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer',
     // parts that stay hidden on screen but are read once their click has come (the written number of an odometer, behind its rolling digits)
     SHOWN: '.fx-odometer.is-rolled > .fx-odometer-number',
     heading: null,   // the element that gave the slide's title (not written twice)
@@ -46,12 +44,12 @@
     },
     /** True when a part is left out of the reading: the skip list, or (live slide) a part that is not on screen. */
     skipped(element) { return element.closest(this.SKIP) ? true : this.notShown(element); },
-    /** On the live slide: true for a part that is not shown now (hidden, not displayed, see-through, or an answer still behind its click). */
+    /** On the live slide: true for a part that is not shown now: the cue state keeps it back (cueAccess.hidden: a click not come, an answer behind its click), or the slide hides it (not displayed, see-through: a screen the slide's script has not brought on). */
     notShown(element) {
       const scene = this.liveScene;
       if (!scene || !scene.contains(element) || element === scene) return false;
       if (this.hiddenMemo.has(element)) return this.hiddenMemo.get(element);
-      let hidden = element.matches(this.UNSEEN);
+      let hidden = cueAccess.hidden(element);
       if (!hidden) {
         const own = element.matches(this.SHOWN) ? null : getComputedStyle(element);
         hidden = !!own && (own.display === 'none' || own.visibility === 'hidden' || (own.opacity === '0' && !(element.getAnimations && element.getAnimations().length)));

@@ -788,7 +788,7 @@
     /** Answer number `index` (0, 1, …) of the quiz on screen is chosen: the right one shows, then the feedback. */
     choose(index) {
       const scene = currentScene(), quiz = this.quizOf(scene);
-      if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index] || !this.isVisibleChoice(quiz.cards[index])) return;   // (a choice that is not on the slide yet cannot be chosen: by key, pointer or Enter)
+      if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index] || cueAccess.hidden(quiz.cards[index])) return;   // (a choice that is not on the slide yet cannot be chosen: by key, pointer or Enter)
       const answer = { choice: index, right: index === quiz.rightIndex };
       answer.print = this.printOf(scene);
       this.progress.answers[scene.dataset.name] = answer;
@@ -805,10 +805,6 @@
       quiz.cards.forEach(card => card.setAttribute('tabindex', '-1'));
       this.showFeedback(quiz, answer, true);
       this.updateBar();
-    },
-    /** Whether an answer is on the slide now: it has no click of its own, its click has come, or its effect (Highlight, …) leaves it showing before the click. */
-    isVisibleChoice(card) {
-      return !card.hasAttribute('data-reveal-step') || card.classList.contains('is-revealed') || card.matches(SHOWN_BEFORE_CLICK);
     },
     /** Whether an element that celebrates (data-confetti) may do so now: on a quiz slide of a narrated copy only after the RIGHT answer was chosen. */
     allowsCelebration(element) {
@@ -945,7 +941,7 @@
       if (!quiz || this.answerFor(scene)) return false;
       const card = active && active.closest ? active.closest('[data-lesson-card]') : null;
       if ((event.key === 'Enter' || event.key === ' ') && card && scene.contains(card)) { event.preventDefault(); if (!event.repeat) this.choose(quiz.cards.indexOf(card)); return true; }
-      if (/^[1-9]$/.test(event.key) && quiz.cards[Number(event.key) - 1] && this.isVisibleChoice(quiz.cards[Number(event.key) - 1])) { event.preventDefault(); if (!event.repeat) this.choose(Number(event.key) - 1); return true; }
+      if (/^[1-9]$/.test(event.key) && quiz.cards[Number(event.key) - 1] && !cueAccess.hidden(quiz.cards[Number(event.key) - 1])) { event.preventDefault(); if (!event.repeat) this.choose(Number(event.key) - 1); return true; }
       return false;
     },
   };

@@ -80,13 +80,28 @@
      presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
-  // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame', 'confidence' or 'prompter' (round 32B), 'operator' or 'overlay' (round 34B), 'reading' (round 34A)
-  const EXTRA_VIEW = (/^(second|split|frame|confidence|prompter|operator|overlay|reading)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
-  // the language this extra window was opened for: the second window's own, the side-by-side window's pair ('' for the others); its hello carries it so a presenter that was reloaded finds the entry's name again
-  const EXTRA_CODE = EXTRA_VIEW === 'second' ? (new URLSearchParams(location.search).get('lang') || '') : EXTRA_VIEW === 'split' ? (new URLSearchParams(location.search).get('pair') || '') : '';
+  /* The kinds of window (round 38A): ONE row each ('' is the audience window or the presenter); everything that treats windows differently reads its row.
+     audience: an output the audience sees, so it goes on hold · follows: only follows the presenter (no keys but full screen, no swipes, always quiet) ·
+     keepsLanguage · single: one window of the kind at a time · code: the address parameter of what it was opened for · title: the interface text of its name ·
+     key: its own keys · receive { type: fn(payload) } / reply { type: fn(item, payload) }: the messages only it takes, and what it sends back besides hello,
+     presence and pong. Section 12c adds the parts only the presenter view has (receive, reply, state, greet, setUp, key, answer, onCaption). */
+  const WINDOW_KINDS = {
+    '': { audience: true },
+    second: { audience: true, follows: true, keepsLanguage: true, code: 'lang', title: 'second.windowTitle' },
+    split: { audience: true, follows: true, code: 'pair', title: 'second.windowTitle' },
+    frame: { audience: true, follows: true, keepsLanguage: true, title: 'second.windowTitle' },
+    confidence: { follows: true, single: true, title: 'conf.windowTitle' },
+    prompter: { follows: true, single: true, title: 'prompter.windowTitle' },
+    reading: { follows: true, single: true, title: 'readview.windowTitle', key: event => readingView.onKey(event) },
+    operator: { follows: true, single: true, title: 'operator.windowTitle' },
+    overlay: { follows: true, single: true, title: 'overlay.windowTitle' },
+  };
+  const EXTRA_VIEW = Object.keys(WINDOW_KINDS).find(view => view && view === new URLSearchParams(location.search).get('view')) || '';
+  // what this extra window was opened for (the second window's language, the side-by-side window's pair); its hello carries it so a presenter that was reloaded finds the entry's name again
+  const EXTRA_CODE = WINDOW_KINDS[EXTRA_VIEW].code ? new URLSearchParams(location.search).get(WINDOW_KINDS[EXTRA_VIEW].code) || '' : '';
   const sync = {
     view: EXTRA_VIEW,
-    fixedLanguage: EXTRA_VIEW === 'second' || EXTRA_VIEW === 'frame',   // these windows keep the language they were opened in
+    kind: WINDOW_KINDS[EXTRA_VIEW],
     isAudience: new URLSearchParams(location.search).has('audience') || !!EXTRA_VIEW,
     audienceWindow: null,        // set in the presenter window
     applyingRemoteMessage: false,
@@ -108,16 +123,18 @@
     try { return !!source && source !== window && source.opener === window && !source.closed; } catch (e) { return false; }
   }
 
-  // what an extra window may say to the presenter besides hello and presence: answers and acknowledgements (the teleprompter, the operator's cue-ack, the overlay's overlay-ack)
-  const EXTRA_REPLIES = ['pong', 'prompter-ack', 'cue-ack', 'overlay-ack'];
+  /** The message types of one field of the window kinds (receive, reply). */
+  const kindMessages = field => Object.values(WINDOW_KINDS).flatMap(kind => Object.keys(kind[field] || {}));
+  /** What an extra window may say to the presenter besides hello and presence: the answer to a ping and the replies of the kinds (the teleprompter's, the operator's, the overlay's). */
+  const isReply = type => type === 'pong' || kindMessages('reply').includes(type);
   function sendToPeer(type, payload) {
     if (sync.applyingRemoteMessage) return;
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
-    if (sync.view && type !== 'hello' && type !== 'presence' && !EXTRA_REPLIES.includes(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
-    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'techcheck-ack' && !EXTRA_REPLIES.includes(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (type === 'hello' || type === 'presence' || EXTRA_REPLIES.includes(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.kind.follows && type !== 'hello' && type !== 'presence' && !isReply(type)) return;   // (an extra window only follows the presenter: it says nothing about its own slide)
+    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'techcheck-ack' && !isReply(type)) return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (sync.isAudience && (type === 'hello' || type === 'presence' || isReply(type))) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
@@ -129,10 +146,11 @@
     try { target.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
   }
 
-  // messages from the audience window that the presenter does not pass on to the extra windows (window-specific, or answers)
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
   let sharedStageScale = 0;
-  const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang', 'prompter-ack', 'cues', 'cue-ack', 'overlay', 'overlay-ack'];
+  // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
+  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'lang'];
+  const isForwarded = type => !OWN_MESSAGES.includes(type) && !kindMessages('receive').includes(type) && !kindMessages('reply').includes(type);
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
@@ -161,7 +179,7 @@
     if (message.type === 'ping') {   // the audience window answers where it is
       if (sync.isAudience) {
         pingFrames();   // (a side-by-side window asks its translation too, and tells what it answered)
-        sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer(), prompter: prompterAnswer() });
+        sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer(), prompter: sync.kind.answer ? sync.kind.answer() : null });
       }
       return;
     }
@@ -196,7 +214,7 @@
       switch (message.type) {
         case 'go':
           // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
-          if (sync.view && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
+          if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
           // the sender never sends its own slide twice, so the same slide means "restart"
           if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
             runSafely('slide components', () => slideComponents.leave(currentScene()));
@@ -220,11 +238,8 @@
         case 'hold':   // the hold screen of the audience window (round 23A)
           if (sync.isAudience) applyAudienceHold(payload);
           break;
-        case 'confidence':   // the timer, the speaker and the message for the confidence monitor (round 28A)
-          if (sync.view === 'confidence' || sync.view === 'prompter') receiveConfidence(payload);
-          break;
-        case 'prompter':   // the presenter view's button: pause, resume or restart the teleprompter's scrolling (round 32B)
-          if (sync.view === 'prompter') receivePrompterCommand(payload);
+        case 'confidence': case 'prompter': case 'cues': case 'overlay':   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third
+          if (sync.kind.receive && sync.kind.receive[message.type]) sync.kind.receive[message.type](payload);
           break;
         case 'snapshot':
           if (sync.isAudience) applySnapshot(payload);
@@ -276,13 +291,7 @@
           break;
         case 'caption':
           liveCaptions.display(payload.text, payload.hold);
-          if (sync.view === 'overlay') showOverlayCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
-          break;
-        case 'cues':   // the production cues' state and log for the operator window (round 34B)
-          if (sync.view === 'operator') receiveCues(payload);
-          break;
-        case 'overlay':   // a lower third to show or hide, or the overlay's options (round 34B)
-          if (sync.view === 'overlay') receiveOverlay(payload);
+          if (sync.kind.onCaption) sync.kind.onCaption(payload.text);   // (the broadcast overlay has its own caption line, round 34B)
           break;
         default: {
           const behaviour = behaviourOf(scene);
@@ -291,7 +300,7 @@
       }
       updatePresenterView();
       // a move made in the audience window also goes to the extra windows (sendToPeer is silent while a message is applied); what belongs to one window only stays out
-      if (!sync.isAudience && event.source === sync.audienceWindow && !NOT_FORWARDED.includes(message.type)) sendToExtraWindows(message);
+      if (!sync.isAudience && event.source === sync.audienceWindow && isForwarded(message.type)) sendToExtraWindows(message);
     } finally {
       sync.applyingRemoteMessage = false;
     }
