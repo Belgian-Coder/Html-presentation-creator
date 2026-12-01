@@ -1,0 +1,535 @@
+/*@ Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg, matrix, kanban, orbit, constellation. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ---- fx-equation: tiles slide together, the signs pop, the result lands with a flash ---- */
+.fx-equation { list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; grid-auto-columns: max-content; justify-content: center; align-items: center; column-gap: 18px; }
+.fx-equation li { grid-row: 1; position: relative; box-sizing: border-box; max-width: 300px; padding: 34px 36px; text-align: center; overflow-wrap: anywhere;
+  border-radius: calc(20px * var(--radius-scale)); background: var(--color-surface); border: 2px solid var(--color-line); box-shadow: 0 12px 26px rgb(0 0 0 / .25);
+  font-family: var(--font-display); font-weight: 800; font-size: 2.4rem; line-height: 1.15; color: var(--color-text); }
+.fx-equation li:nth-of-type(1) { grid-column: 1; }
+.fx-equation li:nth-of-type(2) { grid-column: 3; }
+.fx-equation li:nth-of-type(3) { grid-column: 5; }
+.fx-equation li:nth-of-type(4) { grid-column: 7; }
+.fx-equation li:nth-of-type(5) { grid-column: 9; }
+.fx-equation li:nth-of-type(6) { grid-column: 11; }
+.fx-equation li[data-reveal-step] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); opacity: 1; transform: none; }
+.fx-equation .op { grid-row: 1; width: 64px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 4.2rem; line-height: 1; color: var(--color-accent); }
+
+/* start state (the script is running): the signs and the result wait, every slot stays reserved so the row stays centred;
+   the parts of the sum start a little outward and slide in (translate only, no layout change) */
+.fx-equation.fx-live li { transition: translate .9s var(--ease-in-out); }
+/* until the result comes, the whole row sits shifted so the visible parts are centred (--fx-eq-off is measured by the script) */
+/* (the tiles of a sum of 3, 4 or 5 tiles: :nth-of-type(k):nth-last-of-type(n) is tile k of a row of exactly n tiles; no :has, so no page-wide restyle after every edit) */
+.fx-equation.fx-live { translate: var(--fx-eq-off, 0px) 0; transition: translate .8s var(--ease-in-out); }
+.fx-equation.fx-live.is-solved { translate: 0 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(1):nth-last-of-type(3) { translate: -80px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(2):nth-last-of-type(2) { translate: 80px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(1):nth-last-of-type(4) { translate: -100px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(3):nth-last-of-type(2) { translate: 100px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(1):nth-last-of-type(5) { translate: -120px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(2):nth-last-of-type(4) { translate: -40px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(3):nth-last-of-type(3) { translate: 40px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(4):nth-last-of-type(2) { translate: 120px 0; }
+.fx-equation.fx-live .op { opacity: 0; scale: 0; transition: opacity .2s var(--ease-out) .6s, scale .55s var(--ease-pop) .6s; }
+.fx-equation.fx-live.is-joined .op:not(.is-equals), .fx-equation.fx-live.is-solved .op { opacity: 1; scale: 1; }
+.fx-equation.fx-live.is-solved .op.is-equals { transition-delay: .1s; }
+.fx-equation.fx-live li[data-reveal-step] { opacity: 0; transform: none; transition: none; }
+.fx-equation.fx-live.is-solved li[data-reveal-step] { opacity: 1; animation: fx-equation-land .8s var(--ease-drop) .3s both, fx-equation-ring 1s ease-out .9s both; }
+.fx-equation li::after { content: none; }
+.fx-equation.fx-live.is-solved li[data-reveal-step]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-text); opacity: 0; pointer-events: none; animation: fx-equation-flash .9s ease-out .9s both; }
+.fx-equation.is-instant, .fx-equation.is-instant li, .fx-equation.is-instant li::after, .fx-equation.is-instant .op { transition: none !important; animation: none !important; }
+
+@keyframes fx-equation-land { from { opacity: 0; transform: translateY(-130px) scale(1.3); } to { opacity: 1; transform: none; } }
+@keyframes fx-equation-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 70%, transparent), 0 12px 26px rgb(0 0 0 / .25); }
+  to { box-shadow: 0 0 0 44px color-mix(in srgb, var(--color-accent) 0%, transparent), 0 12px 26px rgb(0 0 0 / .25); } }
+@keyframes fx-equation-flash { 0% { opacity: 0; } 15% { opacity: .85; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-equation, html:not(.force-motion) .fx-equation li, html:not(.force-motion) .fx-equation li::after, html:not(.force-motion) .fx-equation .op { transition: none !important; animation: none !important; }
+}
+
+/* ---- fx-mind-map: branches grow from a centre bubble, one per click ---- */
+.fx-mind-map { position: relative; width: 1280px; height: 540px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; }
+.fx-mind-map .mm-center { flex-basis: 100%; margin: 0; text-align: center; font-family: var(--font-display); font-size: 3rem; font-weight: 800; color: var(--color-accent); }
+.fx-mind-map .mm-topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.fx-mind-map .mm-topics li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
+/* the drawn version replaces the plain texts (they stay in the file, out of sight) */
+.fx-mind-map.fx-drawn > :not([data-fx-runtime]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fx-mind-map .mm-stage { position: absolute; inset: 0; }
+.fx-mind-map .mm-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fx-mind-map .mm-line { fill: none; stroke: var(--mm); stroke-width: 5; stroke-dasharray: 1 2; }
+.fx-mind-map .mm-bubble { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; box-sizing: border-box; min-width: 150px; max-width: 270px; padding: 14px 26px;
+  border: 3px solid var(--mm); border-radius: calc(18px * var(--radius-scale)); text-align: center; line-height: 1.15; font-size: 1.7rem; font-weight: 700; color: var(--color-text);
+  background: color-mix(in srgb, var(--mm) 16%, var(--color-background)); }
+.fx-mind-map .mm-bubble.mm-core { --mm: var(--color-accent); min-width: 230px; min-height: 120px; font-family: var(--font-display); font-size: 2.5rem; font-weight: 800;
+  background: color-mix(in srgb, var(--mm) 28%, var(--color-background)); box-shadow: 0 0 0 10px color-mix(in srgb, var(--mm) 14%, transparent); }
+.fx-mind-map .mm-c0 { --mm: var(--color-accent); }
+.fx-mind-map .mm-c1 { --mm: var(--color-teal); }
+.fx-mind-map .mm-c2 { --mm: var(--color-violet); }
+.fx-mind-map .mm-c3 { --mm: var(--color-rose); }
+/* start state while presenting: lines undrawn, bubbles small and hidden */
+.fx-mind-map.fx-live .mm-line { stroke-dashoffset: 1; transition: stroke-dashoffset .7s var(--ease-in-out); }
+.fx-mind-map.fx-live .mm-line.is-on { stroke-dashoffset: 0; }
+.fx-mind-map.fx-live .mm-bubble[data-mm-step] { opacity: 0; transform: translate(-50%, -50%) scale(.2); transition: opacity .2s, transform .3s var(--ease-in); }
+.fx-mind-map.fx-live .mm-bubble[data-mm-step].is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: opacity .2s .5s, transform .7s var(--ease-pop) .5s; }
+.fx-mind-map.fx-live.mm-instant .mm-line, .fx-mind-map.fx-live.mm-instant .mm-bubble { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-mind-map .mm-line, html:not(.force-motion) .fx-mind-map .mm-bubble { transition: none !important; } }
+
+/* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
+.fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
+.fx-org-tree { justify-self: center; align-self: center; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); }
+.fx-org-tree ul { position: relative; }
+.fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 8px 0; }
+.fx-org-tree > li { padding-top: 0; }
+.fx-org-tree .node { position: relative; z-index: 1; box-sizing: border-box; min-width: 150px; padding: 14px 20px; text-align: center; font-size: 1.6rem; font-weight: 700; line-height: 1.15; color: var(--color-text);
+  border: 3px solid var(--color-teal); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-teal) 14%, var(--color-background)); }
+.fx-org-tree > li > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background)); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
+.fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); }
+/* connectors: a stem down from the parent, a bar across the children, a stem into each child */
+.fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .25s var(--ease-out); }
+.fx-org-tree li::before { content: ""; position: absolute; top: 27px; left: 0; right: 0; height: 3px; background: var(--line); transform-origin: 50% 50%; transition: transform .3s var(--ease-out) .2s; }
+.fx-org-tree li:first-child::before { left: 50%; }
+.fx-org-tree li:last-child::before { right: 50%; }
+.fx-org-tree li:only-child::before { display: none; }
+.fx-org-tree > li::before, .fx-org-tree > li::after { display: none; }
+.fx-org-tree li::after { content: ""; position: absolute; top: 28px; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .2s var(--ease-out) .5s; }
+/* before its click: the connectors of a level are undrawn (a still copy has no is-revealed and shows everything) */
+.fx-org-tree:not(.still-slide *) ul:not(:has(> li > .node.is-revealed))::before { transform: scaleY(0); transition-delay: 0s; }
+.fx-org-tree:not(.still-slide *) li:has(> .node[data-reveal-step]:not(.is-revealed))::before { transform: scaleX(0); transition-delay: 0s; }
+.fx-org-tree:not(.still-slide *) li:has(> .node[data-reveal-step]:not(.is-revealed))::after { transform: scaleY(0); transition-delay: 0s; }
+/* a box slides down out of its parent once its connectors are drawn */
+.fx-org-tree .node[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-120px) scale(.85); transition: opacity .15s, transform .2s var(--ease-in); }
+.fx-org-tree .node[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .3s var(--ease-out) .65s, transform .7s var(--ease-pop) .65s; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-org-tree .node, html:not(.force-motion) .fx-org-tree ul::before, html:not(.force-motion) .fx-org-tree li::before, html:not(.force-motion) .fx-org-tree li::after { transition: none !important; }
+}
+
+/* ---- fx-venn: three translucent circles slide together, then the overlap lights up ---- */
+.fx-venn { position: relative; width: 1280px; height: 540px; }
+.fx-venn .venn-circle { position: absolute; width: 330px; height: 330px; box-sizing: border-box; border: 3px solid var(--vc); border-radius: 50%; background: color-mix(in srgb, var(--vc) 26%, transparent);
+  transition: transform .9s var(--ease-out), opacity .5s var(--ease-out); }
+.fx-venn .venn-a { --vc: var(--color-accent); left: 370px; top: 20px; }
+.fx-venn .venn-b { --vc: var(--color-teal); left: 580px; top: 20px; }
+.fx-venn .venn-c { --vc: var(--color-rose); left: 475px; top: 195px; }
+.fx-venn .venn-circle span { position: absolute; display: block; text-align: center; font-family: var(--font-display); font-size: 2.1rem; font-weight: 800; line-height: 1.1; color: var(--color-text); }
+.fx-venn .venn-a span { left: 14px; top: 110px; width: 150px; }
+.fx-venn .venn-b span { right: 14px; top: 110px; width: 150px; }
+.fx-venn .venn-c span { left: 75px; top: 215px; width: 180px; }
+/* the overlap: three full-size layers, each cut to one circle, so only the shared part is left */
+.fx-venn .venn-core, .fx-venn .venn-core > div, .fx-venn .venn-core > div > div { position: absolute; inset: 0; pointer-events: none; }
+.fx-venn .venn-core { clip-path: circle(165px at 535px 185px); transform-origin: 640px 243px; }
+.fx-venn .venn-core > div { clip-path: circle(165px at 745px 185px); }
+.fx-venn .venn-core > div > div { clip-path: circle(165px at 640px 360px); background: color-mix(in srgb, var(--color-accent) 55%, var(--color-background)); }
+.fx-venn .venn-core-label { position: absolute; left: 570px; top: 203px; width: 140px; height: 80px; display: grid; place-items: center; text-align: center; line-height: 1.1;
+  font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; color: var(--color-text); }
+/* before their click */
+.fx-venn .venn-a[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateX(-320px); }
+.fx-venn .venn-b[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateX(320px); }
+.fx-venn .venn-c[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(260px); }
+.fx-venn .venn-circle[data-reveal-step].is-revealed { opacity: 1; transform: none; }
+.fx-venn .venn-core[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: scale(.5); transition: opacity .2s, transform .2s; }
+.fx-venn .venn-core[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .3s var(--ease-out), transform .7s var(--ease-pop); animation: fx-venn-glow 1.6s var(--ease-out) .3s both; }
+.fx-venn .venn-core-label[data-reveal-step]:not(.is-revealed) { opacity: 0; transition: opacity .15s; }
+.fx-venn .venn-core-label[data-reveal-step].is-revealed { opacity: 1; transition: opacity .4s var(--ease-out) .3s; }
+@keyframes fx-venn-glow { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-venn .venn-circle, html:not(.force-motion) .fx-venn .venn-core, html:not(.force-motion) .fx-venn .venn-core-label { transition: none !important; animation: none !important; }
+}
+
+/* ---- fx-cycle: steps on a ring; a comet circles it and lights each step as it passes ---- */
+.fx-cycle { position: relative; width: 1280px; height: 540px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; }
+.fx-cycle .cy-center { flex-basis: 100%; margin: 0; text-align: center; font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; color: var(--color-accent); }
+.fx-cycle .cy-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.fx-cycle .cy-steps li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
+/* the centre text stays; the list is replaced by the drawn ring */
+.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 300px; flex-basis: auto; transform: translate(-50%, -50%); }
+.fx-cycle.fx-drawn > .cy-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fx-cycle .cy-stage { position: absolute; inset: 0; }
+.fx-cycle .cy-ring { position: absolute; left: 440px; top: 70px; width: 400px; height: 400px; box-sizing: border-box; border: 3px solid var(--color-line); border-radius: 50%; }
+@property --cy-p { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+/* the progress arc: grows clockwise from the first step to the current one */
+.fx-cycle .cy-progress { position: absolute; left: 440px; top: 70px; width: 400px; height: 400px; border-radius: 50%; --cy-p: 360deg;
+  background: conic-gradient(from 0deg, var(--color-accent) var(--cy-p), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); }
+.fx-cycle .cy-arrow { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; background: var(--color-accent); clip-path: polygon(20% 8%, 100% 50%, 20% 92%, 40% 50%); }
+.fx-cycle .cy-comet { position: absolute; left: 440px; top: 70px; width: 400px; height: 400px; }
+.fx-cycle .cy-tail { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, transparent 230deg, var(--color-accent) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); }
+.fx-cycle .cy-head { position: absolute; left: 50%; top: 3px; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--color-accent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 30%, transparent), 0 0 24px 6px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.fx-cycle .cy-node { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 10px 24px 10px 12px; white-space: nowrap;
+  border: 3px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-accent) 24%, var(--color-background)); color: var(--color-text);
+  font-size: 1.7rem; font-weight: 700; box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.fx-cycle .cy-node b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--color-accent) 40%, var(--color-background)); font-family: var(--font-mono); font-size: 1.3rem; font-weight: 800; }
+/* start state while presenting: steps dim, the comet hidden until the first click */
+.fx-cycle.fx-live .cy-node { transition: transform .2s var(--ease-out), border-color .3s, background-color .3s, box-shadow .3s, color .3s; }
+.fx-cycle.fx-live .cy-node:not(.is-lit) { border-color: var(--color-line); background: var(--color-surface); color: var(--color-text-muted); box-shadow: none; transform: translate(-50%, -50%) scale(.94); }
+.fx-cycle.fx-live .cy-node.is-lit { transition: transform .7s var(--ease-pop) .65s, border-color .3s .65s, background-color .3s .65s, box-shadow .5s .65s, color .3s .65s; }
+.fx-cycle.fx-live .cy-progress { --cy-p: 0deg; transition: --cy-p .9s cubic-bezier(.5, 0, .2, 1); }
+.fx-cycle.fx-live .cy-arrow { background: var(--color-line); transition: background-color .3s; }
+.fx-cycle.fx-live .cy-arrow.is-lit { background: var(--color-accent); transition: background-color .3s .65s; }
+.fx-cycle.fx-live .cy-comet { opacity: 0; transition: opacity .3s; }
+.fx-cycle.fx-live .cy-comet.is-flying { opacity: 1; }
+.fx-cycle.fx-live.cy-instant .cy-node, .fx-cycle.fx-live.cy-instant .cy-comet, .fx-cycle.fx-live.cy-instant .cy-progress, .fx-cycle.fx-live.cy-instant .cy-arrow { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-cycle .cy-node, html:not(.force-motion) .fx-cycle .cy-comet, html:not(.force-motion) .fx-cycle .cy-progress, html:not(.force-motion) .fx-cycle .cy-arrow { transition: none !important; } }
+
+/* ---- fx-pyramid: layers drop in from the bottom up, each with a side note on a drawn line ---- */
+.fx-pyramid { --W: 880px; --n: 5; list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; gap: 8px; }
+.fx-pyramid:has(> li:nth-child(6)) { --n: 6; }
+.fx-pyramid:not(:has(> li:nth-child(5))) { --n: 4; }
+.fx-pyramid:not(:has(> li:nth-child(4))) { --n: 3; }
+.fx-pyramid > li:nth-child(1) { --k: 0; --pc: var(--color-accent); }
+.fx-pyramid > li:nth-child(2) { --k: 1; --pc: var(--color-rose); }
+.fx-pyramid > li:nth-child(3) { --k: 2; --pc: var(--color-violet); }
+.fx-pyramid > li:nth-child(4) { --k: 3; --pc: var(--color-teal); }
+.fx-pyramid > li:nth-child(5) { --k: 4; --pc: color-mix(in srgb, var(--color-teal) 55%, var(--color-violet)); }
+.fx-pyramid > li:nth-child(6) { --k: 5; --pc: color-mix(in srgb, var(--color-accent) 55%, var(--color-rose)); }
+/* each row: the layer (centred in the pyramid's width), then the note; --E is where the layer's right edge is */
+.fx-pyramid > li { --E: calc(var(--W) / 2 + var(--W) * (2 * var(--k) + 3) / (4 * (var(--n) + 1))); position: relative; display: grid; grid-template-columns: var(--W) 1fr; align-items: center; height: 80px; }
+.fx-pyramid .layer { grid-column: 1; justify-self: center; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--W) * (var(--k) + 2) / (var(--n) + 1)); height: 100%;
+  clip-path: polygon(calc(50% / (var(--k) + 2)) 0, calc(100% - 50% / (var(--k) + 2)) 0, 100% 100%, 0 100%); white-space: nowrap;
+  background: var(--pc); font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--color-background); }
+.fx-pyramid .note { grid-column: 2; padding-left: 46px; font-size: 1.6rem; line-height: 1.25; color: var(--color-text-muted); }
+/* the line from the layer's edge to the note, and a dot where it starts */
+.fx-pyramid > li::before { content: ""; position: absolute; top: 50%; left: var(--E); width: calc(var(--W) + 34px - var(--E)); height: 3px; margin-top: -1.5px; background: var(--pc); transform-origin: 0 50%; }
+.fx-pyramid > li::after { content: ""; position: absolute; top: 50%; left: var(--E); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--pc); }
+/* before its click: the layer is up out of sight, the line undrawn (a still copy has no is-revealed and shows everything) */
+.fx-pyramid:not(.still-slide *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; }
+.fx-pyramid:not(.still-slide *) > li:not(.is-revealed) > .layer { opacity: 0; }
+.fx-pyramid:not(.still-slide *) > li:not(.is-revealed) > .note { opacity: 0; }
+.fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::before { transform: scaleX(0); }
+.fx-pyramid:not(.still-slide *) > li:not(.is-revealed)::after { transform: scale(0); }
+.fx-pyramid > li.is-revealed > .layer { animation: fx-pyramid-drop .95s both; }
+.fx-pyramid > li.is-revealed > .note { transition: opacity .4s var(--ease-out) 1.2s; }
+.fx-pyramid > li.is-revealed::before { transition: transform .5s var(--ease-out) .75s; }
+.fx-pyramid > li.is-revealed::after { transition: transform .3s var(--ease-pop) .7s; }
+@keyframes fx-pyramid-drop {
+  0% { transform: translateY(-190px); opacity: 0; animation-timing-function: ease-in; }
+  18% { opacity: 1; }
+  52% { transform: translateY(0); animation-timing-function: ease-out; }
+  70% { transform: translateY(-26px); animation-timing-function: ease-in; }
+  84% { transform: translateY(0); animation-timing-function: ease-out; }
+  92% { transform: translateY(-8px); animation-timing-function: ease-in; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-pyramid .layer { animation: none !important; }
+  html:not(.force-motion) .fx-pyramid .note, html:not(.force-motion) .fx-pyramid > li::before, html:not(.force-motion) .fx-pyramid > li::after { transition: none !important; }
+}
+
+/* ---- fx-iceberg: an iceberg with a water line; click 1 drops the camera below the water ---- */
+.fx-iceberg {
+  --fx-sky: color-mix(in srgb, var(--color-teal) 7%, var(--color-background));
+  --fx-water: color-mix(in srgb, var(--color-teal) 26%, var(--color-background));
+  --fx-deep: color-mix(in srgb, var(--color-teal) 40%, var(--color-surface));
+  --fx-ice: color-mix(in srgb, var(--color-teal) 14%, var(--color-surface));
+  position: relative; height: 500px; overflow: hidden;
+  background: var(--fx-sky); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale));
+}
+.fx-iceberg .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-iceberg .fx-camera { position: absolute; left: 0; top: 0; width: 1280px; height: 500px; }
+.fx-iceberg .fx-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-iceberg .fx-water-body { fill: var(--fx-water); }
+.fx-iceberg .fx-berg-deep { fill: var(--fx-deep); stroke: var(--color-teal); stroke-width: 2; stroke-linejoin: round; opacity: .9; }
+.fx-iceberg .fx-berg-tip { fill: var(--fx-ice); stroke: var(--color-teal); stroke-width: 3; stroke-linejoin: round; }
+
+/* the moving water line */
+.fx-iceberg .fx-wave { position: absolute; left: 0; width: 2560px; height: 28px; pointer-events: none; }
+.fx-iceberg .fx-wave path { fill: var(--fx-water); stroke: var(--color-teal); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.fx-iceberg .fx-wave-back { top: 150px; opacity: .55; }
+.fx-iceberg .fx-wave-front { top: 158px; opacity: .85; }
+
+/* the two lists */
+.fx-iceberg :is(.fx-above, .fx-below) {
+  position: absolute; margin: 0; padding: 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start;
+}
+.fx-iceberg :is(.fx-above, .fx-below)::before {
+  content: attr(data-label); flex: 0 0 100%;
+  font-family: var(--font-mono); font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.fx-iceberg .fx-above { left: 40px; top: 22px; width: 400px; }
+.fx-iceberg .fx-below { left: 370px; top: 226px; width: 540px; justify-content: center; }
+.fx-iceberg .fx-below::before { text-align: center; color: var(--color-text); }
+.fx-iceberg :is(.fx-above, .fx-below) li {
+  padding: 7px 16px; font-size: 1.25rem; line-height: 1.2; color: var(--color-text);
+  background: var(--color-surface); border: 1px solid var(--color-line);
+  border-radius: calc(999px * var(--radius-scale));
+}
+.fx-iceberg .fx-above li { border-color: var(--color-teal); }
+
+/* start state: water line low, the hidden part only a dim shape */
+.fx-iceberg.fx-live .fx-camera { transform: translateY(240px); transition: transform 1.6s var(--ease-in-out); }
+.fx-iceberg.fx-live .fx-berg-deep { opacity: .16; transition: opacity 1.4s var(--ease-out) .3s; }
+.fx-iceberg.fx-live .fx-below li { opacity: 0; translate: 0 14px; }
+.fx-iceberg.fx-live .fx-below::before { opacity: 0; }
+.fx-iceberg.fx-live .fx-below li { transition: opacity .6s var(--ease-out), translate .6s var(--ease-out); }
+.fx-iceberg.fx-live .fx-below::before { transition: opacity .6s var(--ease-out) .9s; }
+
+/* after click 1: the camera has dropped, the hidden part shows */
+.fx-iceberg.fx-live.fx-open .fx-camera { transform: none; }
+.fx-iceberg.fx-live.fx-open .fx-berg-deep { opacity: .9; }
+.fx-iceberg.fx-live.fx-open .fx-below li { opacity: 1; translate: none; }
+.fx-iceberg.fx-live.fx-open .fx-below::before { opacity: 1; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(1) { transition-delay: 1.0s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(2) { transition-delay: 1.2s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(3) { transition-delay: 1.4s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(4) { transition-delay: 1.6s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(5) { transition-delay: 1.8s; }
+.fx-iceberg.fx-live.fx-open .fx-below li:nth-child(n+6) { transition-delay: 2.0s; }
+
+/* waves drift sideways all the time */
+.fx-iceberg.fx-live .fx-wave-front { animation: fx-iceberg-wave 5s linear infinite; }
+.fx-iceberg.fx-live .fx-wave-back { animation: fx-iceberg-wave 8s linear infinite reverse; }
+@keyframes fx-iceberg-wave { from { transform: translateX(0); } to { transform: translateX(-160px); } }
+
+/* jump instead of glide (Back, less motion) */
+.fx-iceberg.fx-instant, .fx-iceberg.fx-instant * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-iceberg.fx-live .fx-wave { animation: none; }
+  html:not(.force-motion) .fx-iceberg.fx-live, html:not(.force-motion) .fx-iceberg.fx-live * { transition: none !important; }
+}
+
+/* ---- fx-matrix: a 2x2 matrix; chips fly in from off the slide, one per click ---- */
+.fx-matrix {
+  display: grid; grid-template-columns: 52px 1fr; grid-template-rows: 1fr 46px; gap: 10px 14px; height: 520px;
+}
+.fx-matrix .fx-axis {
+  font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+.fx-matrix .fx-axis-y { grid-area: 1 / 1; place-self: center; width: max-content; white-space: nowrap; transform: rotate(-90deg); }
+.fx-matrix .fx-axis-x { grid-area: 2 / 2; }
+.fx-matrix .fx-axis::after { content: "\2192"; font-size: 1.6rem; color: var(--color-accent); }
+
+/* the four boxes */
+.fx-matrix .fx-plot { grid-area: 1 / 2; position: relative; display: grid; grid-template: 1fr 1fr / 1fr 1fr; }
+.fx-matrix .fx-quad {
+  --tone: var(--color-accent);
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 54px 20px 16px;
+  position: relative; min-width: 0; border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--tone) 7%, transparent);
+}
+.fx-matrix .fx-quad[data-quadrant="1"] { --tone: var(--color-teal); border-top-left-radius: calc(18px * var(--radius-scale)); }
+.fx-matrix .fx-quad[data-quadrant="2"] { --tone: var(--color-accent); border-top-right-radius: calc(18px * var(--radius-scale)); }
+.fx-matrix .fx-quad[data-quadrant="3"] { --tone: var(--color-violet); border-bottom-left-radius: calc(18px * var(--radius-scale)); }
+.fx-matrix .fx-quad[data-quadrant="4"] { --tone: var(--color-rose); border-bottom-right-radius: calc(18px * var(--radius-scale)); }
+.fx-matrix .fx-quad-name {
+  position: absolute; left: 20px; top: 16px; font-family: var(--font-mono); font-size: 1.3rem;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--tone);
+}
+
+/* a chip: sits in its box, or goes exactly where --x and --y say */
+.fx-matrix .fx-chip {
+  --tilt: -1.4deg; --from-x: -1300px; --from-y: 0px; --from-r: -40deg;
+  display: inline-flex; align-items: center; gap: 10px; padding: 9px 20px; font-size: 1.45rem; line-height: 1.2;
+  color: var(--color-text); background: var(--color-surface); border: 1px solid var(--tone, var(--color-accent));
+  border-radius: calc(999px * var(--radius-scale)); box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 12%, transparent);
+  rotate: var(--tilt); white-space: nowrap;
+}
+.fx-matrix .fx-chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--color-accent)); }
+.fx-matrix .fx-chip[style*="--x"] { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; }
+.fx-matrix .fx-chip:nth-child(even) { --tilt: 1.2deg; }
+
+/* where each chip comes from: its quadrant's corner of the slide */
+.fx-matrix .fx-quad[data-quadrant="1"] .fx-chip { --from-x: -1300px; --from-y: -260px; }
+.fx-matrix .fx-quad[data-quadrant="2"] .fx-chip { --from-x: 1300px; --from-y: -260px; --from-r: 40deg; }
+.fx-matrix .fx-quad[data-quadrant="3"] .fx-chip { --from-x: -1300px; --from-y: 260px; }
+.fx-matrix .fx-quad[data-quadrant="4"] .fx-chip { --from-x: 1300px; --from-y: 260px; --from-r: 40deg; }
+.fx-matrix .fx-chip[style*="--x"]:nth-child(even) { --from-x: 1300px; --from-r: 40deg; }
+
+/* before its click the chip waits off the slide; the click lands it with a small tilt */
+.fx-matrix.fx-live .fx-chip[data-reveal-step] {
+  opacity: 0; transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-r)) scale(.7);
+  transition: transform .9s var(--ease-out), opacity .25s linear;
+}
+.fx-matrix.fx-live .fx-chip[data-reveal-step].is-revealed { opacity: 1; transform: none; }
+.fx-matrix.fx-instant .fx-chip { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-matrix.fx-live .fx-chip[data-reveal-step] { transition: none; transform: none; }
+}
+
+/* ---- fx-kanban: a 3-lane board; each click lifts a card, slides it one lane on and drops it with a tilt ---- */
+.fx-kanban {
+  --pitch: 435px; position: relative; height: 500px;
+  display: grid; grid-template-columns: repeat(3, 410px); gap: 25px;
+}
+.fx-kanban .fx-lane {
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale));
+  padding: 18px 22px;
+}
+.fx-kanban .fx-lane h3 {
+  margin: 0; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--color-text-muted);
+}
+.fx-kanban .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+/* the cards as written: one fixed row each (the editor shows this) */
+.fx-kanban .fx-cards { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.fx-kanban :is(.fx-card, .fx-ghost) {
+  --row: 0; --tone: var(--color-text-muted); --tilt: .8deg;
+  position: absolute; left: 16px; top: 66px; width: 378px; height: 58px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px;
+  font-size: 1.35rem; line-height: 1.2; color: var(--color-text);
+  background: var(--color-background); border: 1px solid var(--color-line); border-left: 5px solid var(--tone);
+  border-radius: calc(12px * var(--radius-scale)); box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+.fx-kanban .fx-card { --col: 0; top: calc(66px + var(--row) * 70px); translate: calc(var(--col) * var(--pitch)) 0; }
+.fx-kanban .fx-card:nth-child(1) { --row: 0; }
+.fx-kanban .fx-card:nth-child(2) { --row: 1; --tilt: -.9deg; }
+.fx-kanban .fx-card:nth-child(3) { --row: 2; }
+.fx-kanban .fx-card:nth-child(4) { --row: 3; --tilt: -.7deg; }
+.fx-kanban .fx-card:nth-child(5) { --row: 4; }
+.fx-kanban .fx-card:nth-child(6) { --row: 5; --tilt: -1deg; }
+
+/* where a card ends (as written): the last word of its data-path */
+.fx-kanban .fx-card[data-path$="doing"] { --col: 1; --tone: var(--color-accent); }
+.fx-kanban .fx-card[data-path$="done"] { --col: 2; --tone: var(--color-teal); }
+.fx-kanban :is(.fx-card[data-path$="done"], .fx-ghost.fx-at-2)::after { content: "\2713"; color: var(--color-teal); font-weight: 700; }
+
+/* while the slide plays, run-time copies of the cards stack from the top of their lane */
+.fx-kanban .fx-ghosts { display: none; }
+.fx-kanban:is(.fx-live, .fx-still) .fx-ghosts { display: block; }
+.fx-kanban:is(.fx-live, .fx-still) .fx-cards { opacity: 0; }
+.fx-kanban .fx-ghost { transition: translate .9s var(--ease-in-out), border-color .4s; }
+.fx-kanban .fx-ghost.fx-at-0 { --tone: var(--color-text-muted); }
+.fx-kanban .fx-ghost.fx-at-1 { --tone: var(--color-accent); }
+.fx-kanban .fx-ghost.fx-at-2 { --tone: var(--color-teal); }
+.fx-kanban .fx-ghost.fx-moved { rotate: var(--tilt); }
+.fx-kanban .fx-ghost.fx-moving { z-index: 5; animation: fx-kanban-lift 1.15s var(--ease-in-out); }
+@keyframes fx-kanban-lift {
+  0% { scale: 1; rotate: 0deg; box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text) 10%, transparent); }
+  25% { scale: 1.07; rotate: -3deg; box-shadow: 0 22px 36px color-mix(in srgb, var(--color-text) 28%, transparent); }
+  70% { scale: 1.07; rotate: 2deg; box-shadow: 0 22px 36px color-mix(in srgb, var(--color-text) 28%, transparent); }
+  100% { scale: 1; rotate: var(--tilt); box-shadow: 0 3px 10px color-mix(in srgb, var(--color-text) 10%, transparent); }
+}
+.fx-kanban.fx-instant .fx-ghost { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-kanban.fx-live .fx-ghost { transition: none; animation: none; }
+}
+
+/* ---- fx-orbit: items circling a central idea on two elliptical rings; a click stops on the next item ---- */
+@property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.fx-orbit { position: relative; height: 520px; }
+
+/* the two rings */
+.fx-orbit::before, .fx-orbit::after {
+  content: ""; position: absolute; left: 50%; box-sizing: border-box; translate: -50% -50%;
+  border: 2px dashed var(--color-line); border-radius: 50%; pointer-events: none;
+}
+.fx-orbit::before { top: 240px; width: 1000px; height: 380px; }
+.fx-orbit::after { top: 240px; width: 540px; height: 216px; }
+
+/* the central idea */
+.fx-orbit .fx-core {
+  position: absolute; left: 50%; top: 240px; translate: -50% -50%; z-index: 2; white-space: nowrap;
+  padding: 16px 38px; font-family: var(--font-display); font-size: 2.1rem; font-weight: 800; line-height: 1.1;
+  color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+  border: 2px solid var(--color-accent); border-radius: 999px;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+/* the items: their place is worked out from an angle with sin() and cos() */
+.fx-orbit .fx-items { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; --n: 6; }
+.fx-orbit .fx-items:has(> li:nth-child(5):last-child) { --n: 5; }
+.fx-orbit .fx-items:has(> li:nth-child(4):last-child) { --n: 4; }
+.fx-orbit .fx-items > li {
+  --k: 0; --rx: 500px; --ry: 190px; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: var(--fx-orbit-a0);
+  position: absolute; left: 50%; top: 240px; z-index: 1; max-width: 210px; padding: 10px 20px; text-align: center;
+  translate: calc(-50% + cos(var(--fx-orbit-a)) * var(--rx)) calc(-50% + sin(var(--fx-orbit-a)) * var(--ry));
+  color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
+  border-radius: calc(14px * var(--radius-scale));
+}
+.fx-orbit .fx-items > li:nth-child(even) { --rx: 270px; --ry: 108px; }
+.fx-orbit .fx-items > li:nth-child(1) { --k: 0; }
+.fx-orbit .fx-items > li:nth-child(2) { --k: 1; }
+.fx-orbit .fx-items > li:nth-child(3) { --k: 2; }
+.fx-orbit .fx-items > li:nth-child(4) { --k: 3; }
+.fx-orbit .fx-items > li:nth-child(5) { --k: 4; }
+.fx-orbit .fx-items > li:nth-child(6) { --k: 5; }
+.fx-orbit .fx-items b { display: block; font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+.fx-orbit .fx-items span { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.3; color: var(--color-text-muted); }
+
+/* playing: the items circle slowly (the description is then shown in the caption below) */
+.fx-orbit.fx-live .fx-items > li { animation: fx-orbit-spin 72s linear infinite; transition: scale .5s var(--ease-pop), opacity .4s, border-color .3s, box-shadow .4s; }
+.fx-orbit.fx-live .fx-items > li:nth-child(even) { animation-duration: 46s; animation-direction: reverse; }
+@keyframes fx-orbit-spin {
+  from { --fx-orbit-a: var(--fx-orbit-a0); }
+  to { --fx-orbit-a: calc(var(--fx-orbit-a0) + 360deg); }
+}
+.fx-orbit.fx-live .fx-items span { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* a click: everything stops, the chosen item grows */
+.fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }
+.fx-orbit.fx-frozen .fx-items > li { animation: none !important; }   /* a jump (Back, less motion): the same fixed places every time */
+.fx-orbit.fx-paused .fx-items > li:not(.fx-on) { opacity: .5; }
+.fx-orbit .fx-items > li.fx-on {
+  scale: 1.3; z-index: 3; border-color: var(--color-accent);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+/* the caption (a run-time part) */
+.fx-orbit .fx-caption {
+  position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 1.5rem; line-height: 1.3;
+  color: var(--color-text-muted); opacity: 0; transition: opacity .4s var(--ease-out);
+}
+.fx-orbit .fx-caption b { color: var(--color-accent); margin-right: .5em; }
+.fx-orbit.fx-paused .fx-caption { opacity: 1; }
+.fx-orbit:not(.fx-live) .fx-caption { display: none; }
+.fx-orbit .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-orbit.fx-instant, .fx-orbit.fx-instant * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-orbit.fx-live .fx-items > li { animation: none; transition: none; }
+}
+
+/* ---- fx-constellation: twinkling stars that connect into a shape on click 1 while the name glows ---- */
+.fx-constellation {
+  position: relative; height: 500px; overflow: hidden;
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale));
+}
+.fx-constellation .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-constellation .fx-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* the name and the line under it */
+.fx-constellation .fx-words { position: absolute; left: 64px; top: 50%; translate: 0 -50%; width: 460px; z-index: 1; }
+.fx-constellation .fx-name {
+  margin: 0; font-family: var(--font-display); font-size: 4rem; font-weight: 800; line-height: 1.05;
+  color: var(--color-accent); text-shadow: 0 0 22px color-mix(in srgb, var(--color-accent) 70%, transparent), 0 0 60px color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+.fx-constellation .fx-sub { margin: 14px 0 0; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .08em; color: var(--color-text-muted); }
+
+/* the stars, the lines and the stars of the shape (made by the script) */
+.fx-constellation .fx-star { fill: var(--color-text); opacity: .7; }
+.fx-constellation .fx-line { stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.fx-constellation .fx-lines { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-accent) 80%, transparent)); }
+.fx-constellation .fx-node { fill: var(--color-accent); transform-box: fill-box; transform-origin: center; transform: scale(1.5); }
+.fx-constellation .fx-halo { fill: var(--color-accent); opacity: .3; transform-box: fill-box; transform-origin: center; }
+
+/* start state: just stars, a dim name, no lines */
+.fx-constellation.fx-live .fx-star { animation: fx-constellation-twinkle var(--tw, 4s) ease-in-out var(--td, 0s) infinite alternate; }
+.fx-constellation.fx-live .fx-line { transition: stroke-dashoffset .5s linear; }
+.fx-constellation.fx-live .fx-node { transition: transform .6s var(--ease-pop), fill .4s, opacity .4s; }
+.fx-constellation.fx-live .fx-halo { transition: opacity .8s var(--ease-out); }
+.fx-constellation.fx-live .fx-name { transition: color 1s var(--ease-out), text-shadow 1.2s var(--ease-out); }
+.fx-constellation.fx-live:not(.fx-open) .fx-line { stroke-dashoffset: 1; }
+.fx-constellation.fx-live:not(.fx-open) .fx-node { transform: scale(.55); fill: var(--color-text); opacity: .7; }
+.fx-constellation.fx-live:not(.fx-open) .fx-halo { opacity: 0; }
+.fx-constellation.fx-live:not(.fx-open) .fx-name { color: var(--color-text-muted); text-shadow: none; }
+
+/* after click 1: the lines draw one after another, then the name lights up */
+.fx-constellation.fx-live.fx-open .fx-line { transition-delay: var(--dl, 0s); }
+.fx-constellation.fx-live.fx-open .fx-node { transition-delay: var(--dl, 0s); opacity: 1; }
+.fx-constellation.fx-live.fx-open .fx-halo { transition-delay: var(--dl, 0s); }
+.fx-constellation.fx-live.fx-open .fx-name { transition-delay: 1.4s; animation: fx-constellation-glow 3.2s ease-in-out 2.6s 1 forwards; }   /* (round 26B: one glow, then it stays lit) */
+@keyframes fx-constellation-twinkle { from { opacity: .15; } to { opacity: 1; } }
+@keyframes fx-constellation-glow {
+  from { text-shadow: 0 0 14px color-mix(in srgb, var(--color-accent) 50%, transparent), 0 0 40px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+  to { text-shadow: 0 0 26px color-mix(in srgb, var(--color-accent) 85%, transparent), 0 0 70px color-mix(in srgb, var(--color-accent) 50%, transparent); }
+}
+.fx-constellation.fx-instant, .fx-constellation.fx-instant * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
+  html:not(.force-motion) .fx-constellation.fx-live, html:not(.force-motion) .fx-constellation.fx-live * { transition: none !important; }
+}
+

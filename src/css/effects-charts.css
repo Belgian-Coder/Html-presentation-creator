@@ -1,0 +1,334 @@
+/*@ Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ===========================================================================
+   5b. EFFECTS (.fx-*, section 7 of the script)
+   Each effect's rules sit between its own banner. The HTML as written shows the
+   end state; the script adds the motion.
+   =========================================================================== */
+/* − value + on a number the presenter may change (adjustableValues): shows on hover, never in a still copy or print */
+:where([data-fx-adjustable]:not(.is-free)) { position: relative; }
+.fx-adjust { position: absolute; z-index: 5; top: -22px; right: -22px; display: flex; align-items: center; gap: 2px; padding: 4px;
+  font: 600 1.1rem/1 var(--font-body); letter-spacing: 0; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
+  border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+[data-fx-adjustable]:hover > .fx-adjust, .fx-adjust:focus-within { opacity: 1; pointer-events: auto; }
+.fx-adjust button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.fx-adjust button:hover { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.fx-adjust input { width: 4.2em; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; -moz-appearance: textfield; }
+.fx-adjust input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.still-slide .fx-adjust, .editor-stage .fx-adjust { display: none; }
+@media print { .fx-adjust { display: none !important; } }
+/* ==== EFFECTS CSS START ==== */
+/* ---- fx-odometer: one huge number whose digits roll like a slot machine ---- */
+.fx-odometer { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.fx-odometer .fx-odometer-start { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-odometer .fx-odometer-number, .fx-odometer .fx-od-roll {
+  display: flex; align-items: flex-end; justify-content: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 16rem; line-height: 1.05; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; color: var(--color-accent);
+}
+.fx-odometer .fx-odometer-prefix, .fx-odometer .fx-odometer-suffix, .fx-odometer .fx-od-affix {
+  align-self: flex-end; padding-bottom: .22em; font-size: .4em; line-height: 1; font-weight: 700; white-space: pre; color: var(--color-accent);
+}
+.fx-odometer .fx-odometer-label { font-family: var(--font-mono); font-size: 1.6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+/* the rolling number (made by the script) replaces the written one while the slide plays */
+.fx-odometer .fx-od-roll { display: none; }
+.fx-odometer.fx-live .fx-odometer-number { display: none; }
+.fx-odometer.fx-live .fx-od-roll { display: flex; }
+/* each digit: a window with a tall strip of digits behind it, soft at the top and bottom like a drum */
+.fx-odometer .fx-od-col {
+  display: block; width: .6em; height: 1.05em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+.fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
+.fx-odometer .fx-od-sep { display: block; line-height: 1.05; }
+
+/* ---- fx-donut: a ring chart with a legend beside it ---- */
+.fx-donut { display: grid; align-items: center; row-gap: 14px; }
+.fx-donut:has(> .fx-donut-ring) { grid-template-columns: 440px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 88px; }
+.fx-donut > .fx-donut-ring { grid-column: 1; grid-row: 1 / span 4; }
+.fx-donut:has(> .fx-donut-ring) > .fx-donut-caption { grid-column: 2; grid-row: 2; }
+.fx-donut:has(> .fx-donut-ring) > .fx-donut-data { grid-column: 2; grid-row: 3; }
+.fx-donut .fx-donut-caption { margin: 0; font-family: var(--font-mono); font-size: 1.4rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+/* the legend: one line per item, its colour square matches the segment */
+.fx-donut .fx-donut-data { list-style: none; margin: 0; padding: 0; display: grid; }
+.fx-donut .fx-donut-data li {
+  display: flex; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--color-line);
+  font-size: 2.1rem; line-height: 1.2; cursor: default; transition: transform .35s var(--ease-pop);
+}
+.fx-donut .fx-donut-data li::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: calc(7px * var(--radius-scale)); background: var(--seg); }
+.fx-donut .fx-donut-data li b { flex: 1; font-weight: 600; }
+.fx-donut .fx-donut-data li span { font-family: var(--font-mono); font-weight: 600; color: var(--color-text-muted); }
+.fx-donut .fx-donut-data li:hover { transform: translateX(10px); }
+.fx-donut .fx-donut-data li:hover span { color: var(--color-text); }
+/* segment colours, the same order in the legend and in the ring */
+.fx-donut .fx-donut-data li:nth-child(6n+1), .fx-donut .fx-donut-seg-1 { --seg: var(--color-accent); }
+.fx-donut .fx-donut-data li:nth-child(6n+2), .fx-donut .fx-donut-seg-2 { --seg: var(--color-teal); }
+.fx-donut .fx-donut-data li:nth-child(6n+3), .fx-donut .fx-donut-seg-3 { --seg: var(--color-rose); }
+.fx-donut .fx-donut-data li:nth-child(6n+4), .fx-donut .fx-donut-seg-4 { --seg: var(--color-violet); }
+.fx-donut .fx-donut-data li:nth-child(6n+5), .fx-donut .fx-donut-seg-5 { --seg: var(--color-text-muted); }
+.fx-donut .fx-donut-data li:nth-child(6n+6), .fx-donut .fx-donut-seg-6 { --seg: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
+/* the ring (made by the script) */
+.fx-donut .fx-donut-ring { position: relative; width: 440px; height: 440px; }
+.fx-donut .fx-donut-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.fx-donut .fx-donut-track { fill: none; stroke: var(--color-line); stroke-width: 58; opacity: .45; }
+.fx-donut .fx-donut-seg {
+  fill: none; stroke: var(--seg); stroke-width: 58; stroke-dasharray: var(--dash);
+  transition: transform .4s var(--ease-pop), opacity .3s var(--ease-out);
+}
+.fx-donut .fx-donut-seg.is-lift { transform: translate(var(--dx), var(--dy)); }
+.fx-donut .fx-donut-ring.has-lift .fx-donut-seg:not(.is-lift) { opacity: .4; }
+.fx-donut .fx-donut-total { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 5.4rem; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+/* while playing: the segments start empty and the script sweeps them in */
+.fx-donut.fx-live .fx-donut-seg { stroke-dasharray: 0 100; }
+.fx-donut.fx-live.is-done .fx-donut-seg { stroke-dasharray: var(--dash); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-donut .fx-donut-seg, html:not(.force-motion) .fx-donut .fx-donut-data li { transition: none; } }
+
+/* ---- fx-bar-race: a bar chart race, one click per period ---- */
+.fx-bar-race { position: relative; --br-track: 780px; --br-name: 230px; }
+.fx-bar-race table { width: 100%; border-collapse: collapse; font-size: 1.5rem; }
+.fx-bar-race th, .fx-bar-race td { padding: 8px 14px; border-bottom: 1px solid var(--color-line); text-align: right; font-weight: 500; }
+.fx-bar-race th:first-child { text-align: left; }
+.fx-bar-race tr:first-child th { font-family: var(--font-mono); font-weight: 600; color: var(--color-text-muted); }
+.fx-bar-race.fx-live > table, .fx-bar-race.fx-still > table { display: none; }
+.fx-bar-race .fx-br-click { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+/* the chart (made by the script): every row sits at --rank rows from the top, its bar is --v of the longest */
+.fx-bar-race:not(.fx-live):not(.fx-still) .fx-br-chart { display: none; }
+.fx-bar-race .fx-br-chart { --row-h: min(84px, calc(440px / var(--rows))); --br-ms: 900ms; position: relative; height: calc(var(--rows) * var(--row-h)); }
+.fx-bar-race .fx-br-row {
+  position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: calc(var(--row-h) - 12px); display: flex; align-items: center;
+  transform: translateY(calc(var(--rank) * var(--row-h))); transition: transform var(--br-ms) var(--ease-in-out);
+}
+.fx-bar-race .fx-br-name { flex: none; width: var(--br-name); padding-right: 18px; box-sizing: border-box; text-align: right; font-size: 1.7rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-bar-race .fx-br-track { position: relative; flex: none; width: var(--br-track); height: 100%; }
+.fx-bar-race .fx-br-bar {
+  position: absolute; inset: 0; background: var(--seg); transform-origin: 0 50%; transform: scaleX(var(--v));
+  transition: transform var(--br-ms) var(--ease-in-out);
+}
+.fx-bar-race .fx-br-num {
+  position: absolute; top: 50%; left: var(--br-name); margin-left: 14px; font-family: var(--font-display); font-weight: 700; font-size: 1.7rem; font-variant-numeric: tabular-nums;
+  transform: translate(calc(var(--v) * var(--br-track)), -50%); transition: transform var(--br-ms) var(--ease-in-out);
+}
+.fx-bar-race .fx-br-period {
+  position: absolute; z-index: 0; right: 0; bottom: -10px; font-family: var(--font-display); font-weight: 800; font-size: 10rem; line-height: 1;
+  color: var(--color-text-muted); opacity: .17; pointer-events: none;
+}
+.fx-bar-race .fx-br-period span { display: block; }
+.fx-bar-race .fx-br-chart.is-instant :is(.fx-br-row, .fx-br-bar, .fx-br-num) { transition: none; }
+/* bar colours: one per item, they stay with the item while it moves */
+.fx-bar-race .fx-br-c1 { --seg: var(--color-accent); }
+.fx-bar-race .fx-br-c2 { --seg: var(--color-teal); }
+.fx-bar-race .fx-br-c3 { --seg: var(--color-rose); }
+.fx-bar-race .fx-br-c4 { --seg: var(--color-violet); }
+.fx-bar-race .fx-br-c5 { --seg: var(--color-text-muted); }
+.fx-bar-race .fx-br-c6 { --seg: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-bar-race :is(.fx-br-row, .fx-br-bar, .fx-br-num) { transition: none; } }
+
+/* ---- fx-waffle: a 10 x 10 grid where N of 100 squares fill with the accent colour ---- */
+.fx-waffle { display: grid; align-items: center; row-gap: 10px; }
+.fx-waffle:has(> .fx-waffle-grid) { grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 96px; justify-content: center; }
+.fx-waffle > .fx-waffle-grid { grid-column: 1; grid-row: 1 / span 4; }
+.fx-waffle:has(> .fx-waffle-grid) > :is(.fx-waffle-big, .fx-waffle-count) { grid-column: 2; grid-row: 2; }
+.fx-waffle:has(> .fx-waffle-grid) > .fx-waffle-label { grid-column: 2; grid-row: 3; }
+.fx-waffle .fx-waffle-start { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count { font-family: var(--font-display); font-weight: 700; font-size: 4rem; line-height: 1; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.fx-waffle .fx-waffle-big b, .fx-waffle .fx-waffle-count b { font-size: 3.4em; font-weight: 800; color: var(--color-accent); margin-right: .06em; }
+.fx-waffle .fx-waffle-label { margin: 0; font-size: 2.2rem; color: var(--color-text-muted); }
+.fx-waffle .fx-waffle-count { display: none; }
+.fx-waffle.fx-live .fx-waffle-big { display: none; }   /* (while playing, the counting copy replaces it) */
+.fx-waffle.fx-live .fx-waffle-count { display: block; }
+/* the grid (made by the script): the dots start bottom left and fill row by row */
+.fx-waffle .fx-waffle-grid { display: grid; grid-template-columns: repeat(10, 38px); gap: 8px; width: max-content; }
+.fx-waffle .fx-waffle-dot { width: 38px; height: 38px; border-radius: calc(10px * var(--radius-scale)); background: var(--color-line); }
+.fx-waffle .fx-waffle-dot.is-fill { background: var(--color-accent); }
+/* while playing: filled dots start empty, then pop to the accent colour one after another (--d is each one's delay) */
+.fx-waffle.fx-live .fx-waffle-dot.is-fill { background: var(--color-line); }
+.fx-waffle.fx-live .fx-waffle-dot { position: relative; }
+.fx-waffle.fx-live .fx-waffle-dot.is-fill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-accent); opacity: 0; }
+.fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill { animation: fx-waffle-pop .7s var(--ease-out) both; animation-delay: var(--d); }
+.fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill::after { animation: fx-waffle-fade .4s var(--ease-out) both; animation-delay: var(--d); }
+.fx-waffle.fx-live.is-done .fx-waffle-dot.is-fill { background: var(--color-accent); }
+@keyframes fx-waffle-pop { 0% { transform: scale(.75); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes fx-waffle-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-waffle.fx-live.is-filled .fx-waffle-dot.is-fill { animation: none; background: var(--color-accent); } }
+
+/* ---- fx-gauge: a half-circle speedometer with colour zones ---- */
+.fx-gauge { display: grid; justify-items: center; gap: 6px; }
+.fx-gauge .fx-gauge-start { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.fx-gauge .fx-gauge-dial { order: -2; width: 600px; }
+.fx-gauge .fx-gauge-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fx-gauge .fx-gauge-readout { order: -1; }
+.fx-gauge .fx-gauge-value { order: 0; }
+.fx-gauge .fx-gauge-label { order: 1; margin: 0; font-family: var(--font-mono); font-size: 1.6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-gauge .fx-gauge-value, .fx-gauge .fx-gauge-readout { font-family: var(--font-display); font-weight: 800; font-size: 6.5rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.fx-gauge .fx-gauge-value small, .fx-gauge .fx-gauge-readout small { margin-left: .1em; font-size: .4em; font-weight: 600; color: var(--color-text-muted); }
+.fx-gauge .fx-gauge-readout { display: none; }
+.fx-gauge.fx-live .fx-gauge-value { display: none; }   /* (while playing, the counting copy replaces it) */
+.fx-gauge.fx-live .fx-gauge-readout { display: block; }
+/* the dial (made by the script): a faint track and a bright arc in three zones */
+.fx-gauge .fx-gauge-zone, .fx-gauge .fx-gauge-fill { fill: none; stroke: var(--zone); stroke-width: 46; }
+.fx-gauge .fx-gauge-zone { opacity: .22; }
+.fx-gauge .fx-gauge-z1 { --zone: var(--color-rose); }
+.fx-gauge .fx-gauge-z2 { --zone: var(--color-accent); }
+.fx-gauge .fx-gauge-z3 { --zone: var(--color-teal); }
+.fx-gauge .fx-gauge-needle path { fill: var(--color-text); }
+.fx-gauge .fx-gauge-hub { fill: var(--color-text); }
+.fx-gauge .fx-gauge-pin { fill: var(--color-background); }
+.fx-gauge .fx-gauge-tick { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 22px; text-anchor: middle; }
+
+/* ---- fx-line-draw: a line chart that draws itself, with a glowing dot, a fading area and callout bubbles ---- */
+.fx-line-draw { --fx-line-dur: 3.2s; --fx-line-lead: .5s; position: relative; width: 1280px; display: grid; gap: 6px; }
+.fx-line-draw .fx-line-draw-plot { grid-row: 1; position: relative; width: 1280px; height: 360px; }
+.fx-line-draw ul { grid-row: 2; display: flex; list-style: none; margin: 0; padding: 0; }
+.fx-line-draw li { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; justify-items: center; text-align: center; }
+.fx-line-draw li span { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-line-draw li b { font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; }
+.fx-line-draw li[data-callout] b { color: var(--color-accent); }
+.fx-line-draw svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fx-line-draw .grid { stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 3 8; }
+.fx-line-draw .base { stroke: var(--color-line); stroke-width: 2; }
+.fx-line-draw .stop-a { stop-color: var(--color-accent); stop-opacity: .4; }
+.fx-line-draw .stop-b { stop-color: var(--color-accent); stop-opacity: 0; }
+.fx-line-draw .line { fill: none; stroke: var(--color-accent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.fx-line-draw .pt { fill: var(--color-background); stroke: var(--color-accent); stroke-width: 4; transform-box: fill-box; transform-origin: center; }
+.fx-line-draw .pt.is-marked { fill: var(--color-accent); }
+.fx-line-draw .dot { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: 0; border-radius: 50%; background: var(--color-accent);
+  offset-rotate: 0deg; offset-distance: 100%; box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 28%, transparent), 0 0 28px 8px color-mix(in srgb, var(--color-accent) 60%, transparent); pointer-events: none; }
+.fx-line-draw .callout { position: absolute; width: 0; height: 0; pointer-events: none; }
+.fx-line-draw .callout span { position: absolute; left: 0; bottom: 20px; transform: translateX(calc(-50% + var(--shift, 0px))); transform-origin: calc(50% - var(--shift, 0px)) 100%;
+  white-space: nowrap; padding: 8px 18px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.2; box-shadow: 0 10px 22px rgb(0 0 0 / .28); }
+.fx-line-draw .callout span::after { content: ""; position: absolute; top: 100%; left: calc(50% - var(--shift, 0px)); margin-left: -8px; border: 8px solid transparent; border-top-color: var(--color-accent); border-bottom: 0; }
+
+/* start state (the script is running): nothing drawn yet */
+.fx-line-draw.fx-live .line { stroke-dasharray: 1 1; stroke-dashoffset: 1.01; }
+.fx-line-draw.fx-live .area, .fx-line-draw.fx-live .pt, .fx-line-draw.fx-live .callout span { opacity: 0; }
+.fx-line-draw.fx-live .pt { transform: scale(0); }
+.fx-line-draw.fx-live .callout span { transform: translateX(calc(-50% + var(--shift, 0px))) scale(.3); }
+.fx-line-draw.fx-live .dot { offset-distance: 0%; opacity: 0; }
+
+/* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
+.fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) linear var(--fx-line-lead) forwards; }
+.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (round 26B: two beats, then still) */
+.fx-line-draw.fx-live.is-drawing .area { animation: fx-line-draw-fade 1.6s var(--ease-out) calc(var(--fx-line-lead) + var(--fx-line-dur) * .45) forwards; }
+.fx-line-draw.fx-live.is-drawing .pt { animation: fx-line-draw-pt .45s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur)) forwards; }
+.fx-line-draw.fx-live.is-drawing .callout span { animation: fx-line-draw-pop .6s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur) + .1s) forwards; }
+
+/* end state (Back, or less motion) */
+.fx-line-draw.fx-live.is-done .line { stroke-dashoffset: 0; }
+.fx-line-draw.fx-live.is-done .area, .fx-line-draw.fx-live.is-done .pt, .fx-line-draw.fx-live.is-done .callout span { opacity: 1; }
+.fx-line-draw.fx-live.is-done .pt { transform: none; }
+.fx-line-draw.fx-live.is-done .callout span { transform: translateX(calc(-50% + var(--shift, 0px))); }
+.fx-line-draw.fx-live.is-done .dot { offset-distance: 100%; opacity: 1; }
+
+@keyframes fx-line-draw-trace { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
+@keyframes fx-line-draw-ride { from { offset-distance: 0%; opacity: 1; } to { offset-distance: 100%; opacity: 1; } }
+@keyframes fx-line-draw-glow { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-accent) 14%, transparent), 0 0 40px 14px color-mix(in srgb, var(--color-accent) 70%, transparent); } }
+@keyframes fx-line-draw-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx-line-draw-pt { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
+@keyframes fx-line-draw-pop { from { opacity: 0; transform: translateX(calc(-50% + var(--shift, 0px))) scale(.3); } to { opacity: 1; transform: translateX(calc(-50% + var(--shift, 0px))) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-line-draw .dot { animation: none !important; }
+}
+
+/* ---- fx-funnel: conversion funnel, stages drop in one per click, conversion badges between them ---- */
+.fx-funnel { --fx-funnel-row: 78px; --fx-funnel-gap: 36px; position: relative; width: 1280px; }
+.fx-funnel ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: var(--fx-funnel-gap); }
+.fx-funnel li { box-sizing: border-box; min-width: max-content; height: var(--fx-funnel-row); display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 36px;
+  border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); box-shadow: 0 12px 26px rgb(0 0 0 / .25); }
+.fx-funnel li b { font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; }
+.fx-funnel li span { font-family: var(--font-mono); font-size: 1.9rem; font-weight: 700; }
+.fx-funnel li:nth-child(1) { width: 100%; background: color-mix(in srgb, var(--color-accent) 100%, var(--color-teal)); }
+.fx-funnel li:nth-child(2) { width: 84%; background: color-mix(in srgb, var(--color-accent) 75%, var(--color-teal)); }
+.fx-funnel li:nth-child(3) { width: 68%; background: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
+.fx-funnel li:nth-child(4) { width: 52%; background: color-mix(in srgb, var(--color-accent) 25%, var(--color-teal)); }
+.fx-funnel li:nth-child(5) { width: 38%; background: var(--color-teal); }
+.fx-funnel .badge { position: absolute; left: 50%; top: calc(var(--i) * (var(--fx-funnel-row) + var(--fx-funnel-gap)) + var(--fx-funnel-row) + var(--fx-funnel-gap) / 2);
+  translate: -50% -50%; padding: 4px 16px; border-radius: 999px; background: var(--color-surface); border: 2px solid var(--color-line); color: var(--color-text);
+  font-family: var(--font-mono); font-weight: 700; font-size: 1.3rem; white-space: nowrap; }
+.fx-funnel .badge::before { content: "↓ "; color: var(--color-teal); }
+
+/* start state (the script is running): stages wait for their click; badges wait for the stage below */
+.fx-funnel.fx-live li[data-reveal-step] { opacity: 0; transform: translateY(-70px) scale(.9); transition: opacity .3s var(--ease-out), transform .75s var(--ease-drop); }
+.fx-funnel.fx-live li[data-reveal-step].is-revealed { opacity: 1; transform: none; }
+.fx-funnel.fx-live .badge { opacity: 0; scale: .4; transition: opacity .25s var(--ease-out) .35s, scale .5s var(--ease-pop) .35s; }
+.fx-funnel.fx-live .badge.is-on { opacity: 1; scale: 1; }
+/* still copies and the editor: everything shown */
+.fx-funnel:not(.fx-live) li[data-reveal-step] { opacity: 1; transform: none; }
+/* Back, or less motion: no travelling */
+.fx-funnel.is-instant li, .fx-funnel.is-instant .badge { transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-funnel li, html:not(.force-motion) .fx-funnel .badge { transition: none !important; }
+}
+
+/* ---- fx-heatmap: GitHub-style calendar heatmap, the squares light up week by week ---- */
+.fx-heatmap, .fx-heatmap-legend { --l0: color-mix(in srgb, var(--color-text) 9%, var(--color-background)); --l1: color-mix(in srgb, var(--color-accent) 28%, var(--color-background));
+  --l2: color-mix(in srgb, var(--color-accent) 52%, var(--color-background)); --l3: color-mix(in srgb, var(--color-accent) 76%, var(--color-background)); --l4: var(--color-accent); }
+.fx-heatmap { --fx-heatmap-lead: .4s; width: 1280px; }
+.fx-heatmap .grid { --cell: min(48px, calc((1280px - (var(--weeks) - 1) * 10px) / var(--weeks))); display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
+  grid-auto-columns: var(--cell); gap: 10px; justify-content: center; }
+.fx-heatmap .cell { background: var(--c); border-radius: calc(8px * var(--radius-scale)); }
+.fx-heatmap .l0 { --c: var(--l0); }
+.fx-heatmap .l1 { --c: var(--l1); }
+.fx-heatmap .l2 { --c: var(--l2); }
+.fx-heatmap .l3 { --c: var(--l3); }
+.fx-heatmap .l4 { --c: var(--l4); }
+.fx-heatmap-legend { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 1.3rem; color: var(--color-text-muted); }
+.fx-heatmap-legend span { margin: 0 6px; }
+.fx-heatmap-legend i { width: 28px; height: 28px; border-radius: calc(7px * var(--radius-scale)); background: var(--l0); }
+.fx-heatmap-legend i:nth-of-type(2) { background: var(--l1); }
+.fx-heatmap-legend i:nth-of-type(3) { background: var(--l2); }
+.fx-heatmap-legend i:nth-of-type(4) { background: var(--l3); }
+.fx-heatmap-legend i:nth-of-type(5) { background: var(--l4); }
+
+/* start state (the script is running): every square empty */
+.fx-heatmap.fx-live .cell { background: var(--l0); position: relative; }
+/* each square lights up by fading its own colour in over the empty one (only opacity and scale move: nothing repaints) */
+.fx-heatmap.fx-live .cell::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c); opacity: 0; }
+/* sweeping: week by week (--w), a little down the week (--d); the empty squares (level 0) stay still */
+.fx-heatmap.fx-live.is-playing .cell:not(.l0) { animation: fx-heatmap-light .7s var(--ease-out) calc(var(--fx-heatmap-lead) + var(--w) * 80ms + var(--d) * 12ms) both; }
+.fx-heatmap.fx-live.is-playing .cell:not(.l0)::after { animation: fx-heatmap-fill .5s var(--ease-out) calc(var(--fx-heatmap-lead) + var(--w) * 80ms + var(--d) * 12ms) both; }
+.fx-heatmap.fx-live.is-done .cell { background: var(--c); }
+@keyframes fx-heatmap-light { 0% { transform: scale(.8); } 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes fx-heatmap-fill { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-heatmap .cell, html:not(.force-motion) .fx-heatmap .cell::after { animation: none !important; }
+}
+
+/* ---- fx-map-pins: simple world map, pins drop one per click with a ripple and a label ---- */
+.fx-map-pins { position: relative; width: 1100px; aspect-ratio: 5 / 2; margin: 0 auto; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+.fx-map-pins svg { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 round calc(18px * var(--radius-scale))); }
+.fx-map-pins .grid { fill: none; stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 2 7; }
+.fx-map-pins .land { fill: color-mix(in srgb, var(--color-text) 20%, var(--color-surface)); }
+.fx-map-pins .sea { fill: var(--color-surface); }
+.fx-map-pins ul { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.fx-map-pins ul li[data-reveal-step] { position: absolute; left: var(--x); top: var(--y); margin-left: 22px; translate: 0 -50%; padding: 5px 16px; white-space: nowrap;
+  border-radius: calc(12px * var(--radius-scale)); background: var(--color-background); border: 2px solid var(--color-line); color: var(--color-text);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.2; opacity: 1; transform: none; transition: opacity .15s var(--ease-out); --clip-from: inset(-100px 100% -100px -100px); }
+.fx-map-pins ul li::before, .fx-map-pins ul li::after { content: ""; position: absolute; left: -24px; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; pointer-events: none; }
+.fx-map-pins ul li::before { background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 30%, transparent); }
+.fx-map-pins ul li::after { border: 2px solid var(--color-accent); box-sizing: border-box; opacity: 0; }
+/* pins in the right fifth of the map: the label goes to the left of the pin */
+.fx-map-pins ul li[style*="--x:8"], .fx-map-pins ul li[style*="--x:9"], .fx-map-pins ul li[style*="--x: 8"], .fx-map-pins ul li[style*="--x: 9"] { margin-left: -22px; translate: -100% -50%; --clip-from: inset(-100px -100px -100px 100%); }
+.fx-map-pins ul li[style*="--x:8"]::before, .fx-map-pins ul li[style*="--x:9"]::before, .fx-map-pins ul li[style*="--x: 8"]::before, .fx-map-pins ul li[style*="--x: 9"]::before,
+.fx-map-pins ul li[style*="--x:8"]::after, .fx-map-pins ul li[style*="--x:9"]::after, .fx-map-pins ul li[style*="--x: 8"]::after, .fx-map-pins ul li[style*="--x: 9"]::after { left: auto; right: -24px; margin: -8px -8px 0 0; }
+
+/* start state (the script is running): a pin waits for its click */
+.fx-map-pins.fx-live ul li[data-reveal-step] { opacity: 0; }
+.fx-map-pins.fx-live ul li[data-reveal-step].is-revealed { opacity: 1; animation: fx-map-pins-label .55s var(--ease-out) .4s both; }
+.fx-map-pins.fx-live ul li.is-revealed::before { animation: fx-map-pins-drop .7s var(--ease-drop) both; }
+.fx-map-pins.fx-live ul li.is-revealed::after { animation: fx-map-pins-ripple 1.5s ease-out .55s 2 forwards; }
+.fx-map-pins.is-instant ul li, .fx-map-pins.is-instant ul li::before, .fx-map-pins.is-instant ul li::after { animation: none !important; transition: none !important; }
+
+@keyframes fx-map-pins-drop { from { translate: 0 -90px; opacity: 0; } 50% { opacity: 1; } to { translate: 0 0; opacity: 1; } }
+@keyframes fx-map-pins-ripple { from { transform: scale(1); opacity: .9; } to { transform: scale(5); opacity: 0; } }
+@keyframes fx-map-pins-label { from { clip-path: var(--clip-from); } to { clip-path: inset(-100px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-map-pins ul li, html:not(.force-motion) .fx-map-pins ul li::before, html:not(.force-motion) .fx-map-pins ul li::after { animation: none !important; }
+}
+

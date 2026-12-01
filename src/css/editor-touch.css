@@ -1,0 +1,324 @@
+/*@ Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== Tablets and phones (script section 20f, editorTouch) ====
+   .is-touch: a finger is the main pointer: tap targets of 44 px, big handles, nothing that only shows on hover.
+   .is-compact: a narrow window or a tablet: a compact top bar (the menus under ⋯ when there is no room), the slide list
+   and the properties as drawers; .is-sheet (upright): the properties come up from the bottom. .is-phone: dialogs fill
+   the screen; .is-narrow: two columns of layouts, the top bar in signs only. .has-keyboard: the editor above the keyboard. */
+.editor .editor-compact-button { display: none; }
+.editor-scrim { display: none; }
+.editor.is-touch { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }   /* (no page zoom with two fingers or a double-tap: the canvas zooms itself, js 20f) */
+.editor.is-touch :is(input, textarea, select, [contenteditable="true"]) { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.editor.is-touch :is(.editor-canvas, .editor-canvas-scroll) { touch-action: none; }   /* one finger selects, moves and draws a box; two fingers zoom and pan (js 20f) */
+.editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .anim-quick-group, .editor-text-styles, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move) button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; }
+.editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+.editor.is-touch .editor-menu .insert-tile { min-height: 64px; }
+.editor.is-touch .editor-statusbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 40px; box-sizing: border-box; }
+.editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
+.editor.is-touch :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; font-size: 16px; }   /* (16 px: iOS does not zoom the page into a field) */
+.editor.is-touch textarea { font-size: 16px; }
+.editor.is-touch input[type="range"] { min-height: 36px; }
+.editor.is-touch .editor-check { min-height: 44px; align-items: center; }
+.editor.is-touch .editor-check input { width: 22px; height: 22px; margin: 0; flex: none; }
+.editor.is-touch .editor-swatches button, .editor.is-touch .editor-textbar-colours button { width: 36px; height: 36px; }
+.editor.is-touch .editor-slide-list li { padding: 8px; }
+.editor.is-touch .editor-slide-list li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
+.editor.is-touch :is(.layer-toggle, .anim-row > .anim-move) { opacity: 1; }   /* (no hover to show them) */
+.editor.is-touch .layer-row { min-height: 44px; }
+.editor.is-touch .layer-row button { min-height: 40px; min-width: 40px; }
+.editor.is-touch .editor-path button { padding: 8px 4px; }
+.editor.is-touch { --tab-width: 40px; }
+/* big handles: twice the size, and an invisible ring around each that a finger can find */
+.editor.is-touch .editor-selection { --handle: calc(26px / var(--editor-scale, .5)); }
+.editor.is-touch .editor-handle::after { content: ""; position: absolute; inset: calc(var(--handle) * -.35); }
+.editor.is-touch .editor-selection .editor-handle:is([data-dir="n"], [data-dir="e"], [data-dir="s"], [data-dir="w"]) { display: none !important; }   /* (the corners only: a small element keeps its middle free to drag) */
+/* the chosen transition plays (no hover on a tablet); a layout held in + Slide plays (js 17 layoutPreview) */
+.editor.is-touch .transition-tile[aria-pressed="true"] :is(.tile-new, .tile-old) { animation-play-state: running; animation-delay: 0s; }
+
+/* the compact top bar: ▤ Slides · (menus) · Undo Redo · + Insert … ▶ Save ⋯ · ⚙ Properties */
+.editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 4px; padding: 4px 6px; }
+.editor.is-compact .editor-bar-group { gap: 4px; }
+.editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
+.editor.hides-menubar .editor-menubar { display: none; }
+.editor.is-compact .editor-bar [data-action="play"] { font-size: 0; padding-inline: 12px; }
+.editor.is-compact .editor-bar [data-action="play"]::before { content: "▶"; font-size: 1rem; }
+.editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+.editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (Redo is under ⋯) */
+.editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button) { font-size: 0; padding-inline: 10px; }
+.editor.is-narrow .editor-bar [data-action="undo"]::before { content: "↶"; font-size: 1.25rem; }
+.editor.is-narrow .editor-bar .editor-insert-button::before { content: "+"; font-size: 1.4rem; font-weight: 600; }
+.editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
+/* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
+.editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
+.editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .editor-view-toggle, [data-action^="guide-add"]) { display: none; }
+.editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor.is-compact .editor-statusbar .status-slide { flex: 1; }
+.editor.is-narrow .editor-statusbar .editor-status:not(.is-unsaved) { display: none; }   /* (a phone: only "not saved yet" is worth the room) */
+.editor.is-compact .editor-timeline { display: none !important; }   /* (the timeline needs a wide screen: Animations tab instead) */
+/* the panel's tabs on one row that scrolls sideways */
+.editor.is-compact .editor-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.editor.is-compact .editor-tabs button { flex: none; }
+/* the drawers: the slide list from the left, the properties from the right (lying) or the bottom (upright) */
+.editor.is-compact .editor-edge-tab { display: none !important; }
+.editor.is-compact.left-unpinned { --left-width: 0px; }
+.editor.is-compact.right-unpinned { --right-width: 0px; }
+.editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { position: absolute; top: var(--editor-bar-height, 52px); bottom: 0; grid-row: auto; grid-column: auto; z-index: 70; justify-self: stretch; align-self: stretch; }
+.editor.is-compact.left-unpinned .editor-slides { left: 0; width: min(340px, 86vw); }
+.editor.is-compact.right-unpinned .editor-panel { right: 0; left: auto; width: min(420px, 92vw); }
+.editor.is-sheet.right-unpinned .editor-panel { left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top: 1px solid var(--color-line); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
+.editor.is-sheet.right-unpinned .editor-panel.is-open { translate: 0 0; }
+.editor.is-sheet .editor-panel .editor-dock-head { position: relative; padding-top: 14px; touch-action: none; }
+.editor.is-sheet .editor-panel .editor-dock-head::before { content: ""; position: absolute; left: 50%; top: 6px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
+.editor.sheet-open .editor-canvas-scroll { bottom: var(--sheet-cover, 0px); }   /* the slide stays in view above the sheet */
+.editor.is-compact .editor-dock { padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
+.editor.has-drawer .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); }
+.editor.is-compact .editor-dialog { z-index: 80; }
+/* menus come up from the bottom as sheets, easy to reach with a thumb */
+.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+.editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
+.editor.is-compact .editor-more-menu button small { margin-left: auto; color: var(--color-text-muted); }
+/* the bar above the selection and the text bar: one row that scrolls sideways */
+.editor.is-compact :is(.editor-quickbar, .editor-textbar) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.editor.is-compact :is(.editor-quickbar, .editor-textbar) button { flex: none; }
+/* messages and the spelling bar: in the middle, never wider than the screen */
+.deck.is-editing:has(> .editor.is-compact:not([hidden])) .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 64px; box-sizing: border-box; }
+.editor.is-compact .editor-spellbar { left: 50%; max-width: calc(100vw - 16px); }
+/* dialogs on a phone: the whole screen; the layouts in two columns (three on a tablet upright) */
+.editor.is-phone .editor-dialog-card, .editor.is-phone .editor-dialog-card.is-fixed-size { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.editor.is-compact:not(.is-narrow) .editor-template-grid:not(.is-overview) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.editor.is-narrow .editor-template-grid, .editor.is-narrow .editor-template-grid.is-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.editor.is-narrow .editor-template-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: max-content; }   /* (a row that scrolls sideways keeps its height in the grid) */
+.editor.is-narrow .editor-template-tabs button { flex: none; }
+.editor.is-narrow .editor-version .editor-thumb { flex-basis: 100%; width: 100%; }
+.editor.is-narrow .editor-shortcuts { grid-template-columns: 1fr; }
+.editor.is-phone .icon-results { height: max(160px, calc(var(--vv-height, 100vh) - 190px)); }
+/* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
+.editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }
+.editor.is-touch.has-keyboard .editor-statusbar { display: none; }
+/* ==== Tablets and phones, round 6 (js 20f setUpExtras): typing, pan mode, Move to…, layout targets, cues ==== */
+/* typing on a tablet or phone (.is-typing): the browser's own gestures in the text (cursor, select, paste), a finger can
+   scroll the zoomed slide; the logo, the footer, the handles and the selection bar step aside; ✓ Done above the keyboard */
+.editor.is-touch.is-typing :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
+.editor.is-touch.is-typing :is(.editor-stage > .logo, .editor-stage .slide-footer, .editor-selection .editor-handle, .editor-selection .editor-move, .editor-selection .editor-rotate, .editor-quickbar) { visibility: hidden !important; }
+.editor .editor-typing-done { display: none; }
+.editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; font-weight: 700; background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+/* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */
+.editor .editor-pan-button { display: none; }
+.editor.is-touch .editor-pan-button { display: inline-flex; }
+.editor .editor-pan-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor.is-panning :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
+.editor.is-panning .editor-stage { pointer-events: none; }
+/* Move to…: the places, one per row with its number */
+.editor-move-menu { max-height: min(60vh, 520px); overflow: auto; }
+.editor-move-menu button b { display: inline-block; min-width: 2.2em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.editor-move-menu button[aria-current] { opacity: 1; outline: 2px solid var(--color-accent); outline-offset: -2px; }
+/* the selection bar on a small screen: ⋯ More stays at its right end while the rest scrolls under it */
+.editor .quickbar-more-word { display: none; }
+.editor.is-compact .editor-quickbar [data-action="bar-more"] { position: sticky; right: -4px; margin-right: -4px; gap: 4px; background: var(--color-presenter-background); box-shadow: -14px 0 12px -6px var(--color-presenter-background); }
+.editor.is-compact .editor-quickbar .quickbar-more-word { display: inline; }
+/* a row that scrolls sideways fades at the side where more is hidden */
+.editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+.editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+/* the panel's tabs wrap to a second row on a tablet or phone (never one cut off at the edge) */
+.editor.is-compact .editor-tabs { flex-wrap: wrap; overflow-x: visible; }
+/* + Slide with a finger: ▶ Preview on the picture, + Add under it (the whole tile adds) */
+.editor .layout-preview-pill, .editor .layout-add-pill { font-style: normal; }
+.editor .editor-template-grid .layout-preview-pill { right: 5px; bottom: 5px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
+  font-size: .78rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
+.editor .layout-preview-pill em { font-style: normal; }
+.editor .layout-preview-pill::before { content: "▶"; font-size: .8em; }
+.editor .is-previewing .layout-preview-pill::before { content: "■"; }
+.editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
+.editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
+.editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
+.editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-child { display: none; }
+.editor .is-previewing .layout-preview-pill em + em { display: inline; }
+.editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+/* + Slide on every screen (round 32A): one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
+   Nothing plays until ▶ Preview is pressed. A finger gets bigger buttons, a phone shows one layout a line so the words fit in the row */
+.editor .editor-template-grid .layout-tile > button { padding-bottom: 52px; }
+.editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
+.editor .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
+.editor .editor-template-grid .layout-tile-tools button { position: static; }
+.editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); border: 1px solid currentColor; }
+.editor .layout-add-pill { position: absolute; left: 8px; bottom: 8px; z-index: 1; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 34px; padding: 0 14px; }   /* (the left end of the row: the tools box holds the other two) */
+.editor.is-narrow .layout-add-pill { min-width: 0; padding: 0 10px; }
+.editor.is-touch .layout-add-pill { min-width: 76px; min-height: 40px; padding: 0 16px; font-size: .9rem; }
+.editor.is-touch .editor-template-grid .layout-preview-pill { padding: 0 12px; }
+.editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.editor.is-touch.is-narrow .layout-tile-tools { justify-content: flex-end; }
+.editor.is-touch.is-narrow .layout-preview-pill em { display: inline !important; }   /* (one column: room for "Preview") */
+.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-child { display: none !important; }
+.editor.is-touch.is-narrow .is-previewing .layout-preview-pill em + em { display: inline !important; }
+/* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
+.editor-bottom, .editor-strip-toggle { display: none !important; }
+.editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
+.editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
+.editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
+.editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
+.editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
+.editor-bottom-bar .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; padding: 0; opacity: 1 !important; }
+.editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
+.editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
+.editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; text-align: left; }
+.editor .film-item .film-caption { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.editor .film-item .film-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--color-text); }   /* (a short title under the picture; the whole one is in the button's name) */
+.editor .film-item .editor-thumb { display: block; }
+.editor .film-item .editor-thumb-stage { display: block; }
+.editor .film-item .film-number { flex: none; font-size: .85rem; color: var(--color-text-muted); }   /* (13.6 px: the touch audit wants 13 px or more) */
+.editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
+.editor .film-item.is-selected .film-number { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.editor .film-item.is-skipped .editor-thumb { opacity: .4; }
+/* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
+.editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
+.editor-stage .fx-waterfall-sum[data-editor-drawing] { display: none; }   /* (a total that differs: the canvas shows the written number, never the computed sum over it; the Element tab says it) */
+/* the ⋯ menu's head: the file being edited, and where its changes are */
+.editor .editor-more-file { display: grid; gap: 2px; padding: 8px 12px 10px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; }
+.editor .editor-more-file b { font-family: var(--font-mono); font-size: .9rem; overflow-wrap: anywhere; }
+.editor .editor-more-file span { font-size: .8rem; color: var(--color-text-muted); }
+/* ==== Tablets and phones, round 7 (js 20f): drawers that swipe shut, a field above the keyboard, small selections, touch sizes ==== */
+/* the drawers: a sideways swipe stays with the page (it closes the drawer, js 20f watchSwipe); up and down scroll */
+.editor.is-touch.is-compact .editor-dock { touch-action: pan-y; }
+/* the properties drawer of a phone lying down: the slide moves left of it and stays in view (js 20f docksChanged) */
+.editor.drawer-right-open .editor-canvas-scroll { right: var(--drawer-cover, 0px); }
+/* a field of the properties drawer typed in on a short screen (a phone lying down): the drawer fills the room above the
+   keyboard, its head and tabs step aside, the field and its name stay in view (js 20f showField) */
+.editor.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { top: 0; z-index: 85; }
+.editor.is-sheet.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { height: 100%; max-height: none; border-radius: 0; }
+.editor.right-unpinned.has-keyboard.is-field-focus .editor-panel :is(.editor-dock-head, .editor-tabs) { display: none; }
+/* the + Slide search with the keyboard up on a short screen: only the search box stays on top, so the results have room (js 20f onViewport) */
+.editor.has-keyboard.is-search-focus .layout-finder .editor-template-tabs { display: none; }
+/* a small element selected with a finger: only the bottom-right corner (outside it) and the move grip, so a drag on it moves it */
+.editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
+.editor.is-touch .editor-selection.is-small:not(.is-near-right):not(.is-near-bottom) .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
+.editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
+/* the slide list on a phone: a small picture with its title beside it */
+.editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
+.editor.is-touch.is-phone .editor-slide-list li { grid-template-columns: 22px 112px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 6px; }
+.editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-number, .editor-thumb) { grid-row: 1 / span 3; }
+.editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
+.editor.is-touch.is-phone .editor-slide-list .editor-slide-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; color: var(--color-text); }
+/* (and the slide buttons on one row that scrolls sideways, so the list keeps the room of a phone lying down) */
+.editor.is-touch.is-phone .editor-slide-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 8px; }
+.editor.is-touch.is-phone .editor-slide-actions button { flex: none; }
+.editor.is-touch.is-phone .editor-slide-actions.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.editor.is-touch.is-phone .editor-slide-actions.is-cut-left:not(.is-cut-right) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+/* the selection bar scrolls sideways: an arrow and a fade where more is hidden (js 20f updateCues) */
+.editor.is-compact .editor-quickbar.is-cut-right [data-action="bar-more"]::before { content: "›"; position: absolute; right: 100%; top: 0; bottom: 0; width: 28px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 700;
+  color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to right, transparent, var(--color-presenter-background) 65%); pointer-events: none; }
+.editor.is-compact .editor-quickbar.is-cut-left::before { content: "‹"; position: sticky; left: -4px; z-index: 1; flex: none; align-self: stretch; display: grid; place-items: center; width: 28px; margin: 0 -28px 0 -4px; font-size: 1.4rem; font-weight: 700;
+  color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to left, transparent, var(--color-presenter-background) 65%); pointer-events: none; }
+/* a finger: no keyboard shortcuts in the menus; targets of 44 px; no caption under 13 px; the Insert tiles in three columns on a phone */
+.editor.is-touch .editor-menu kbd { display: none; }
+.editor.is-touch :is(.editor-tour-foot, .editor-zoom) button { min-height: 44px; min-width: 44px; }
+.editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; vertical-align: middle; }
+.editor.is-touch :is(.editor-menu .insert-tile, .editor-badge, .editor-tips-toggle, .editor-check-heading, .tile-name, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
+.editor.is-touch .editor-menu .insert-tile { white-space: normal; }
+.editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
+.editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
+.editor.is-touch .editor-transition-compact > button { min-height: 44px; }
+.editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
+.editor.is-touch :is(.theme-name, .editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .anim-quick-group > span, .anim-quick button, .anim-record,
+  .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
+.editor.is-touch .anim-row > .anim-label { min-height: 44px; }
+.editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
+.editor.is-touch { --chip-min: 13px; }   /* (the style chips keep their own sizes, none under 13 px) */
+.editor.is-touch :is(.text-style-add, .text-style-remove) { font-size: 13px; }
+.editor.is-touch :is(.editor-intro, .anim-pace, .editor-more-text, .editor-code-html) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
+/* ==== Form view (js 20g editorForm): the slide as simple fields, a small live picture at the top; a phone opens in it.
+   Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
+.editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
+  container-type: size; background: var(--color-presenter-background); user-select: text; -webkit-user-select: text; }
+.editor .editor-form[hidden] { display: none; }
+.editor.is-form-view .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
+.editor.is-form-view :is(.editor-quickbar, .editor-textbar, .editor-timeline, .editor-typing-done) { display: none !important; }
+.editor-form-head { position: relative; z-index: 2; display: grid; grid-template-columns: 48px minmax(0, 300px) 48px; justify-content: center; align-items: center; gap: 6px 10px;
+  padding: 10px 16px 6px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); user-select: none; -webkit-user-select: none; }
+.editor-form-thumb { cursor: pointer; }
+/* the head scrolls away with the fields; then a slim bar (‹ slide › ) stays at the top: a tap on it shows the picture again.
+   It takes no room in the flow (height 0), so nothing jumps when it comes */
+.editor-form-mini { position: sticky; top: 0; z-index: 3; height: 0; }
+.editor-form-mini-bar { position: absolute; top: 0; left: 0; right: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px;
+  padding: 2px 12px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); visibility: hidden; opacity: 0; transition: opacity var(--duration-fast), visibility 0s var(--duration-fast); }
+.editor-form.is-scrolled .editor-form-mini-bar { visibility: visible; opacity: 1; transition: opacity var(--duration-fast); }
+.editor .editor-form-peek { min-width: 0; gap: 6px; padding: 0 6px; background: none; border: 0; color: var(--color-text-muted); font-size: .9rem; }
+.editor-form-peek-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-form-peek b { color: var(--color-text); font-weight: 600; }
+.editor-form-thumb:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.editor .editor-form-step { justify-content: center; font-size: 1.6rem; line-height: 1; padding: 0; }
+.editor-form-where { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0; font-size: .9rem; color: var(--color-text-muted); text-align: center; }
+.editor-form-where b { color: var(--color-text); font-weight: 600; }
+.editor-form-body { display: grid; gap: 14px; max-width: 720px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.editor-form-field { display: grid; gap: 4px; min-width: 0; }
+.editor-form-label, .editor-form-group > h4 { font-size: .85rem; color: var(--color-text-muted); }
+.editor-form-group { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
+.editor-form-group > h4 { margin: 0; font-weight: 600; }
+.editor .editor-form-input { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; font: inherit; font-size: max(16px, 1rem); line-height: 1.4; color: var(--color-text);
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 8px; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text;
+  user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.editor .editor-form-input:focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
+.editor .editor-form-input:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); font-style: italic; pointer-events: none; }
+.editor .editor-form-input[aria-invalid="true"] { border-color: var(--color-red, #d9534f); outline-color: var(--color-red, #d9534f); }
+.editor .editor-form-input.is-linked, .editor [data-fx-setting][readonly] { opacity: .75; cursor: default; background: color-mix(in srgb, var(--color-text) 5%, transparent); }   /* numbers a data table writes: shown, not typed (round 21) */
+.editor .editor-form-linked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.editor .editor-form-input.is-notes { min-height: 132px; resize: vertical; white-space: pre-wrap; }
+.editor .editor-form-input.is-head { font-weight: 700; }
+/* the text's own bold, accent or small words: shown by a line under them only. Their font and colour stay the field's,
+   so the browser has no style to keep when you type over them (it would add spans of its own) */
+.editor .editor-form-input * { font: inherit !important; color: inherit !important; background: none !important; text-decoration: none !important; vertical-align: baseline !important;
+  letter-spacing: inherit !important; text-transform: inherit !important; }
+.editor .editor-form-input :is(b, strong, i, em, u, s, mark, small, sup, sub, code, a, span[class], span[style]) { box-shadow: inset 0 -2px color-mix(in srgb, var(--color-accent) 50%, transparent); }
+.editor .editor-form :is(input, select, textarea) { font-size: max(16px, 1rem); }
+.editor .editor-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; }
+.editor .editor-form button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; font-size: 1rem; }
+.editor-form-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.editor-form-row-number { padding-top: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
+.editor-form-row-tools { display: flex; gap: 4px; }
+.editor .editor-form-add { justify-self: start; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.editor-form-table { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(6.5rem, 1fr)); gap: 4px; overflow-x: auto; touch-action: pan-x pan-y; padding-bottom: 4px; }
+.editor-form-table .editor-form-field { display: contents; }
+.editor-form-cell-empty { min-height: 44px; border: 1px dashed var(--color-line); border-radius: 8px; }
+.editor-form .editor-field { gap: 4px; }   /* (an effect's fields: Element tab › Effect) */
+/* the switch in the status bar: ☰ Form view / ▭ Slide view */
+.editor .editor-form-switch { font-weight: 600; }
+.editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor.is-touch .editor-statusbar .editor-form-switch { min-height: 44px; padding-inline: 12px; }
+.editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
+.editor.is-narrow .editor-form-switch .is-short { display: inline; }
+.editor.is-form-view .editor-statusbar :is(.editor-zoom, .editor-pan-button) { display: none; }   /* (zoom and pan are for the slide) */
+.editor .editor-form-input small { margin-inline-start: .35em; }
+/* a phone upright: the buttons of a point under its text, so the text keeps the width */
+@container (max-width: 480px) {
+  .editor-form-row { grid-template-columns: 22px minmax(0, 1fr); }
+  .editor-form-row-tools { grid-column: 2; justify-content: flex-end; }
+  .editor-form-body { padding-inline: 12px; }
+}
+/* little height (a phone lying down, or the keyboard up): the head scrolls away with the fields... */
+@container (max-height: 520px) {
+  .editor-form-head { position: static; grid-template-columns: 44px minmax(0, 200px) 44px; padding-top: 6px; }
+}
+/* ...and when wide too, it stays beside them */
+@container (max-height: 560px) and (min-width: 620px) {
+  .editor-form-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; }
+  .editor-form-mini { display: none; }
+  .editor-form-head { position: sticky; top: 0; height: 100cqh; box-sizing: border-box; align-content: start; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; padding: 8px 8px; border-bottom: 0; border-right: 1px solid var(--color-line); }
+  .editor-form-where { flex-direction: column; gap: 4px; }
+}
+/* ==== Accessibility (round 29B): targets of at least 24 px; the layer and order buttons readable at rest ==== */
+:where(.editor:not(.is-touch) :is(summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):not(.editor-stage *, .editor-thumb *)) { min-height: 24px; box-sizing: border-box; }   /* (a touch editor sizes its own: 44 px) */
+:where(.editor:not(.is-touch) summary:not(.editor-stage *, .editor-thumb *)) { min-width: 24px; }
+:where(.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 24px; box-sizing: border-box; align-items: center; }
+:where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
+.editor summary { display: list-item; }
+.editor .layer-toggle { opacity: .75; }
+.editor .layer-toggle.is-on, .layer-row:hover .layer-toggle { opacity: 1; }
+.editor .anim-row > .anim-move { opacity: .85; }
+/* EDITOR-ONLY-END */

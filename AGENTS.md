@@ -28,6 +28,10 @@ reads, changes and validates the file; `scripts/render_check.mjs` opens it in Ch
 
 ## Source layout
 
+**Start with `src/INDEX.md`.** It has one line per part: size, what it holds, the names it defines. Read it, then open only the part (usually
+one to three files of 300 to 900 lines) the change needs. Never open a part the index marks DATA (fonts, assets, icon library).
+`python build.py` rewrites the index; `python build.py --index --check` (part of `python test.py --quick`) fails when it is out of date.
+
 `src/manifest.txt` lists the parts in order, one path per line; `build.py` joins them as bytes into `Presentation.html`
 (the output must stay byte for byte what the parts say: `python build.py --check` tells). Every part starts at a banner of
 the map below.
@@ -35,17 +39,20 @@ the map below.
 | Folder | Parts |
 |---|---|
 | `src/shell/` | the start of the page (`head.html`), the stage start and end, the start of the main script, its end |
-| `src/css/` | the style sheet by area: `base`, `transitions`, `components`, `effects`, `slides`, `controls`, `presenter`, `reading`, `settings`, `print`, `editor` (the CSS sections 2 to 13) |
+| `src/css/` | the style sheet by area: `base`, `transitions`, `components`, `effects-*` (four parts), `slides`, `controls`, `presenter`, `reading`, `settings`, `print`, `editor-*` (four parts) (the CSS sections 2 to 13) |
 | `src/slides/` | one file per slide (its `<section>`); `order.txt` is the order. The numbered banner comment in front of each slide is made by the build |
 | `src/templates/`, `src/markup/` | the + Slide layouts; the controls bar and the settings panel |
 | `src/data/` | the data blocks: custom CSS and JS, starters, icon library, themes, interface texts, animations, text styles, tables and blocks, fonts, assets |
-| `src/js/` | the main script by section, in order (`07-effects.js` holds every effect; the file name starts with the script section) |
+| `src/js/` | the main script by section, in order (`07-fx-*.js` hold the effects, `17-editor-*.js` the editor's first half; the file name starts with the script section; a big object such as `editor` continues over several parts) |
 
 The EDITOR-ONLY and PRESENTER-ONLY marks are in the parts, where they are in the built file. A part that opens a mark
 holds it in its first line, one that closes it in its last. All JS parts are one script and one function scope (`(function () {` in
 `shell/script-open.html`, `})();` in `shell/end.html`): a function is visible to every part after the section that
-defines it, the way it was in one file. A new part: add the file and a line in `src/manifest.txt`; a new slide: add the file
-and a line in `src/slides/order.txt`. Extract finds a part by its first lines (a banner comment of its own), so start every part with a banner that no other part has.
+defines it, the way it was in one file. **Part headers:** every part starts with header lines for readers: `//@` (JS), `/*@ ... */` (CSS), `<!--@ ... -->` (HTML): line 1 what it holds,
+then `inside:` (only a part that continues an object), `uses:` (names from other parts), `where:` (shared, editor-only, presenter-only or mixed). The build
+drops them (Presentation.html does not grow), `--extract` keeps them, and `build.py --index --check` fails when `where:` differs from the marks.
+A new part: add the file (with a header) and a line in `src/manifest.txt`, then `python build.py`; a new slide: add the file
+and a line in `src/slides/order.txt`. Extract finds a part by its first lines after the header (or its own `====` banner), so start every part with lines no other part has.
 
 - **Commands:** `python build.py` (build), `python build.py --check` (exit 1 when the built file differs),
   `python test.py` (unit tests, build check, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser; `--full` adds `cue_parity --fast`).

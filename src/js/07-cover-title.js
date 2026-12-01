@@ -1,3 +1,6 @@
+//@ Section 7: the cover title (.hero h1) shrinks to fit its room.
+//@ uses: runSafely, runEffects, stage, effectInfo, MEDIA_PLAYED, state, init, scenes (from 03-helpers, 07-components-motion, 02-state, 07-components-media, 23-startup, 07-components-charts)
+//@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
      (heroTitleRoom: the slide's height less a margin and the height of what the cover holds besides the title, the

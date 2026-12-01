@@ -1,0 +1,448 @@
+//@ Section 17: thumbnail scaling, layoutPreview and layoutFinder (+ Slide).
+//@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles (from 17-editor-core, 02-state, 03-helpers, 07-components-motion, 01-config, 07-cover-title)
+//@ where: editor-only
+  /** What can have the keyboard in the panel (to find it again after a redraw: renderPanel). */
+  const PANEL_FOCUSABLE = 'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])';
+
+  /** Every small slide picture in `container` scaled to the width of its box. */
+  /** The categories of the layouts in + Slide, in their order (data-category on a template; none: mine). */
+  const TEMPLATE_CATEGORIES = ['basics', 'text', 'numbers', 'diagrams', 'compare', 'media', 'audience', 'special', 'mine'];
+
+  /* (the scale is set on the picture's stage itself: a fixed --thumb-scale in the CSS for that stage would win over one
+     inherited from its box, and the slide would be cut off on the right instead of shrunk, e.g. in two columns on a phone.
+     A list or grid that changes width, a drawer opening, a tab shown, a phone turned, scales its pictures again) */
+  const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => { if (entry.target.matches('.editor-slide-list')) scaleSlideList(entry.target, [], true); else scaleThumbnailsNow(entry.target); })) : null;
+  const watchedThumbnailLists = new WeakSet();
+  function scaleThumbnailsNow(container) {
+    const boxes = [];
+    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass, round 30A)
+      const stage = box.querySelector(':scope > .editor-thumb-stage');
+      if (stage) boxes.push([stage, box.clientWidth]);   // (every width first, then the writes: the page is laid out once, not once a picture)
+    }));
+    boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
+    boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
+  }
+  function scaleThumbnails(container) {
+    if (!container) return;
+    scaleThumbnailsNow(container);
+    if (thumbnailResize && !watchedThumbnailLists.has(container)) { watchedThumbnailLists.add(container); thumbnailResize.observe(container); }
+  }
+
+  /* ---- The pictures of the slide list (round 30A) ----
+     All boxes of the list have one width, so ONE box is measured (reading every box would make the browser lay out the lines it
+     skips while they are out of view: content-visibility in the editor CSS). Only the pictures built now are scaled; a changed
+     width scales all again. A cover title is fitted when its line is first shown (contentvisibilityautostatechange). */
+  const slideListWidths = new WeakMap();   // the list -> the box width its pictures were scaled for
+  const fittedPictures = new WeakSet();   // the pictures (their copy of the slide) whose cover title is fitted; the mark sits on the picture, so a line drawn again for it (insert, delete, move, Undo) keeps it
+  /** Scales the pictures in the slide list: `freshStages` are the ones built just now. The width is measured when it is not
+      known yet or when `measure` is set (the list was resized: all pictures are scaled again); else the known width is used. */
+  function scaleSlideList(list, freshStages, measure) {
+    if (!list) return;
+    let width = slideListWidths.get(list) || 0;
+    if (measure || !width) {
+      const box = list.querySelector('li.is-selected .editor-thumb') || list.querySelector('.editor-thumb');
+      const measured = box ? box.clientWidth : 0;   // (hidden: 0 wide; scaled once it shows)
+      if (measured > 0 && measured !== width) { width = measured; freshStages = list.querySelectorAll('.editor-thumb-stage'); slideListWidths.set(list, width); }
+    }
+    if (width > 0) freshStages.forEach(stage => stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width));
+    if (thumbnailResize && !watchedThumbnailLists.has(list)) { watchedThumbnailLists.add(list); thumbnailResize.observe(list); }
+  }
+  /** Fits the cover title of a slide-list line's picture, once, when the line is on screen. */
+  function fitListPicture(item) {
+    const stage = item.querySelector('.editor-thumb-stage'), picture = stage && stage.firstElementChild;
+    if (picture && !fittedPictures.has(picture) && item.querySelector('.editor-thumb').clientWidth > 0) {
+      fittedPictures.add(picture);
+      fitHeroTitles(stage);
+    }
+  }
+
+  /** Writes "SLIDE 03 · name" in the banner comment before every slide, so the numbers match the order. */
+  /** A short name for an undo step ("Undone: …"): only the name of what was clicked (not its explanation after " · "),
+      at most 48 characters, cut at a word. */
+  function historyLabel(text) {
+    let label = String(text || '').split(/ · | — |\n/)[0].replace(/\s+/g, ' ').trim();
+    if (label.length > 48) label = label.slice(0, 48).replace(/\s+\S*$/, '') + '…';
+    return label;
+  }
+
+  function renumberSlideBanners(documentNode) {
+    const stageElement = documentNode.getElementById('stage');
+    if (!stageElement) return;
+    let number = 0;
+    Array.from(stageElement.querySelectorAll(':scope > section.scene')).forEach(scene => {
+      number++;
+      let node = scene.previousSibling;
+      while (node && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) node = node.previousSibling;
+      if (!node || node.nodeType !== Node.COMMENT_NODE || !/SLIDE/.test(node.data)) return;
+      // keep any explanation lines after the first line of the banner
+      const lines = node.data.split('\n');
+      lines[0] = ' ==================== SLIDE ' + String(number).padStart(2, '0') + ' · ' + scene.getAttribute('data-name') + ' ====================' + (lines.length === 1 ? ' ' : '');
+      node.data = lines.join('\n');
+    });
+  }
+  /* ---- + Slide: a live preview of a layout ----
+     Only the layout's ▶ Preview button plays it (round 32A: moving over the tiles keeps them still): its thumbnail plays a live copy with the
+     entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
+     holds 2 s and starts again. ■ Stop (or leaving the tile with the keyboard) puts the still thumbnail back. One at a time. The copy is a clone of
+     the layout: the deck's own slides, the editor's model and the saved file are never touched. With reduced motion ▶ Preview shows the
+     end state (every click shown) and does not play. */
+  const layoutPreview = {
+    scenes: new WeakMap(),   // layout button -> its slide in the editor's model
+    button: null, box: null, holder: null, still: null, copy: null,
+    waiting: null, timer: 0, step: 0, total: 0,
+    assets: null,   // the presentation's pictures, read once when the window opens
+    /** Remembers the model slide of a layout button. */
+    remember(button, scene) { this.scenes.set(button, scene); },
+    /** Listens (once per grid) to the pointer and the keyboard on the layout buttons; `assets`: the pictures for the copies. */
+    watch(grid, assets) {
+      this.assets = assets || null;
+      if (grid.layoutPreviewWatched) return;
+      grid.layoutPreviewWatched = true;
+      const tileOf = node => node && node.closest && (node.closest('.layout-tile') || node.closest('button[data-action="add-template"]'));
+      const buttonOf = event => { const tile = tileOf(event.target), button = tile && (tile.matches('button') ? tile : tile.querySelector('button[data-action="add-template"]')); return button && grid.contains(button) ? button : null; };
+      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). Moving the pointer or the keyboard over the tiles plays nothing (round 32A)
+      grid.addEventListener('click', event => {
+        const pill = event.target.closest && event.target.closest('.layout-preview-pill');
+        const button = pill && buttonOf(event);
+        if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (this.button === button) { this.stop(); return; }
+        this.stop();
+        runSafely('layout preview', () => this.start(button));
+      }, true);
+      grid.addEventListener('focusout', event => { const button = buttonOf(event); if (button && !tileOf(button).contains(event.relatedTarget) && this.button === button) this.stop(); });
+    },
+    /** Starts the live copy in the button's thumbnail. */
+    start(button) {
+      const scene = this.scenes.get(button);
+      const box = button.querySelector('.editor-thumb'), holder = box && box.querySelector('.editor-thumb-stage');
+      if (!scene || !holder || !button.isConnected || button.hidden) return;
+      const grid = button.closest('.editor-template-grid');
+      if (grid && grid.mountPicture) grid.mountPicture(button);   // (+ Slide builds the pictures near the visible part only)
+      this.button = button; this.box = box; this.holder = holder; this.still = holder.firstElementChild;
+      (button.closest('.layout-tile') || button).classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
+      const pill = button.parentElement.querySelector('.layout-preview-pill');
+      if (pill) pill.setAttribute('aria-pressed', 'true');
+      this.play(scene);
+    },
+    /** One round: a fresh live copy, its entrance and effects, then the clicks on their own. */
+    play(scene) {
+      this.endCopy();
+      const copy = this.copy = this.liveCopyOf(scene);
+      this.holder.replaceChildren(copy);
+      this.box.classList.remove('still-slide');
+      runEffects(copy, 'build');
+      copy.querySelectorAll('[data-split]').forEach(element => runSafely('text by word', () => splitText(element)));
+      copy.classList.add('is-active');
+      forceReflow(copy);
+      copy.classList.add('is-visible');   // the entrance animations start, as on the real slide
+      copy.querySelectorAll('.shape[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
+      copy.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
+      animateCountUps(copy, false);
+      runEffects(copy, 'enter', copy, effectInfo(false));
+      this.step = 0;
+      this.total = stepsOf(copy);
+      if (motion.reduced) { this.show(this.total); return; }   // (reduced motion: the end state, all clicks shown, and nothing moves; ■ Stop puts the still back)
+      this.show(0);
+      this.timer = setTimeout(() => this.advance(), this.total ? 1800 : 3600);
+    },
+    /** A copy of the layout that plays: files in place, QR codes and charts drawn, no video playing, nothing to click. */
+    liveCopyOf(scene) {
+      const copy = document.importNode(scene, true);
+      copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+      resolveAssets(copy, this.assets || editor.modelAssets());
+      copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+      copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+      copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
+      copy.inert = true;
+      copy.setAttribute('aria-hidden', 'true');
+      return copy;
+    },
+    /** Shows click `step`: the cue state (applyCueState: click items, dimming, effects' step), then its numbers counting up. */
+    show(step) {
+      const copy = this.copy;
+      const { newlyShown } = applyCueState(copy, step, { live: true });   // (its effects had their enter in play())
+      newlyShown.forEach(element => {
+        if (!element.matches(SHOWN_BEFORE_CLICK) && (element.matches('.count-up') || element.querySelector('.count-up'))) runSafely('count-up', () => animateCountUps(element, false, true));
+      });
+    },
+    /** The next click every 1.4 s; after the last one a hold of 2 s, then from the start. */
+    advance() {
+      if (!this.box || !this.box.isConnected) { this.stop(); return; }
+      if (this.step >= this.total) { runSafely('layout preview', () => this.play(this.scenes.get(this.button))); return; }
+      this.step++;
+      runSafely('layout preview', () => this.show(this.step));
+      this.timer = setTimeout(() => this.advance(), this.step >= this.total ? 2000 : 1400);
+    },
+    /** The live copy ends: its effects leave (timers, animation frames and canvases stop), its count-ups stop. */
+    endCopy() {
+      clearTimeout(this.timer);
+      const copy = this.copy;
+      this.copy = null;
+      if (!copy) return;
+      runEffects(copy, 'leave', copy);
+      clearFocus(copy);
+      copy.classList.remove('is-visible');   // (a running count-up stops with it)
+    },
+    /** Back to the still thumbnail; nothing keeps running. */
+    stop() {
+      clearTimeout(this.timer);
+      this.waiting = null;
+      if (!this.button) return;
+      this.endCopy();
+      if (this.holder && this.still) this.holder.replaceChildren(this.still);
+      if (this.box) this.box.classList.add('still-slide');
+      (this.button.closest('.layout-tile') || this.button).classList.remove('is-previewing');
+      const pill = this.button.parentElement && this.button.parentElement.querySelector('.layout-preview-pill');
+      if (pill) pill.setAttribute('aria-pressed', 'false');
+      this.button = this.box = this.holder = this.still = null;
+    },
+  };
+  /* ---- + Slide: find a layout (round 8A) ----
+     A search box over the category tabs filters the layouts at once by their name, their category and the short task
+     words in data-keywords on each template ("show a trend", "compare three options", "quote"). ☆ on a layout (or F on
+     it) makes it a favourite; the last six layouts used are Recent. Both lists live in this browser (localStorage),
+     never in the file. ↓ from the box goes to the layouts, arrows move between them, Enter adds the first match. */
+  const layoutFinder = {
+    TABS: ['favourites', 'recent'],
+    RECENT_MAX: 6,
+    STOP_WORDS: new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'my', 'our', 'your', 'i', 'we', 'want', 'need', 'show', 'make', 'some', 'about', 'this', 'that', 'slide', 'slides', 'layout', 'layouts', 'is', 'are', 'it']),
+    favourites: [], recent: [],
+    query: '', tabBeforeSearch: null,
+    /** A list kept in this browser ('favourites' or 'recent'): layout names ('' = the empty slide). */
+    read(kind) {
+      try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
+    },
+    write(kind, names) {
+      try { localStorage.setItem('presentation-editor.layout-' + kind, JSON.stringify(names)); } catch (e) { /* not remembered */ }
+    },
+    /** Reads both lists when + Slide opens; the search starts empty. */
+    load() {
+      this.favourites = this.read('favourites');
+      this.recent = this.read('recent');
+      this.query = '';
+      this.tabBeforeSearch = null;
+    },
+    /** A layout was used (+ Slide or Change layout): first in Recent. */
+    used(name) {
+      const names = this.read('recent').filter(other => other !== name);
+      names.unshift(name);
+      this.recent = names.slice(0, this.RECENT_MAX);
+      this.write('recent', this.recent);
+    },
+    /** True when the layout button belongs in the tab (a category, Favourites or Recent). */
+    inTab(button, tab) {
+      if (tab === 'favourites') return this.favourites.includes(button.dataset.template);
+      if (tab === 'recent') return this.recent.includes(button.dataset.template);
+      return button.dataset.category === tab;
+    },
+    /** The search box, the ☆ on every layout and the keys (after addCategoryTabs built the tabs). */
+    setUp(grid) {
+      const tabs = grid.querySelector('.editor-template-tabs');
+      if (!tabs) return;
+      const head = document.createElement('div');
+      head.className = 'layout-finder';
+      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><p class="editor-note layout-find-none" hidden></p>';
+      const input = head.querySelector('input');
+      input.placeholder = ui('editor.layoutSearch');
+      input.setAttribute('aria-label', ui('editor.layoutSearchLabel'));
+      head.querySelector('.layout-find-none').textContent = ui('editor.layoutNoneFound');
+      tabs.before(head);
+      head.appendChild(tabs);
+      if (tabs.pick) head.appendChild(tabs.pick);
+      grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
+        const tools = button.parentElement.querySelector('.layout-tile-tools');
+        if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false"></button>');
+        this.drawStar(button);
+      });
+      this.rove(grid);   // (the Favourite buttons exist now)
+      input.addEventListener('input', () => this.search(grid, input.value));
+      input.addEventListener('keydown', event => this.onSearchKey(event, grid, input));
+      // a tab clicked: the search ends (before the tab shows its layouts)
+      tabs.addEventListener('click', () => { if (this.query) { input.value = ''; this.query = ''; this.tabBeforeSearch = null; } }, true);
+      if (grid.layoutFinderWatched) return;
+      grid.layoutFinderWatched = true;   // (the window's grid is reused by other windows: these listen once and check)
+      grid.addEventListener('click', event => {
+        const star = event.target.closest && event.target.closest('.layout-fav');
+        const button = star && star.closest('.layout-tile') && star.closest('.layout-tile').querySelector('button[data-action="add-template"]');
+        if (!button || !grid.contains(button)) return;
+        event.preventDefault();
+        event.stopPropagation();   // (the star never adds the layout)
+        this.toggle(grid, button);
+      }, true);
+      grid.addEventListener('keydown', event => this.onTileKey(event, grid));
+      grid.addEventListener('focusin', event => {   // a tile (or one of its buttons) took the focus: it is the current one
+        const tile = event.target.closest && event.target.closest('.layout-tile');
+        const button = tile && tile.querySelector(':scope > button[data-action="add-template"]');
+        if (button && grid.contains(button)) this.rove(grid, button);
+      });
+    },
+    /** The star of one layout: filled when it is a favourite. */
+    drawStar(button) {
+      const star = button.parentElement && button.parentElement.querySelector('.layout-fav');
+      if (!star) return;
+      const on = this.favourites.includes(button.dataset.template);
+      const name = (button.querySelector(':scope > span') || button).textContent;
+      star.textContent = on ? '★' : '☆';
+      star.classList.toggle('is-on', on);
+      star.setAttribute('aria-pressed', String(on));
+      star.setAttribute('aria-label', ui('editor.layoutFavouriteNamed', { name }));
+      star.title = ui('editor.layoutFavourite');
+    },
+    /** ☆ / F: the layout becomes a favourite, or no longer is; the tabs follow. */
+    toggle(grid, button) {
+      const name = button.dataset.template;
+      this.favourites = this.read('favourites');
+      if (this.favourites.includes(name)) this.favourites = this.favourites.filter(other => other !== name);
+      else this.favourites.push(name);
+      this.write('favourites', this.favourites);
+      this.drawStar(button);
+      this.countTabs(grid);
+      if (editor.templateCategory === 'favourites') this.reshow(grid, 'favourites');
+    },
+    /** Favourites and Recent: their counts, shown only when they have layouts. */
+    countTabs(grid) {
+      const buttons = Array.from(grid.querySelectorAll('button[data-action="add-template"]'));
+      this.TABS.forEach(kind => {
+        const tab = grid.querySelector('.editor-template-tabs [data-tab="' + kind + '"]');
+        if (!tab) return;
+        const count = buttons.filter(button => this.inTab(button, kind)).length;
+        tab.textContent = ui('editor.category.' + kind) + ' ' + count;
+        tab.hidden = !count;
+      });
+      const tabs = grid.querySelector('.editor-template-tabs');
+      if (tabs && tabs.drawPick) tabs.drawPick();
+    },
+    /** Shows a tab again through addCategoryTabs (its `show`). */
+    reshow(grid, tab) {
+      const tabs = grid.querySelector('.editor-template-tabs');
+      if (tabs && tabs.showTab) tabs.showTab(tab);
+    },
+    /** Typing in the box: all layouts are searched (the tab comes back when the box is emptied). */
+    search(grid, value) {
+      const query = value.trim();
+      if (query && this.tabBeforeSearch === null) this.tabBeforeSearch = editor.templateCategory || 'all';
+      this.query = query;
+      if (query) this.reshow(grid, 'all');
+      else { const back = this.tabBeforeSearch || 'all'; this.tabBeforeSearch = null; this.reshow(grid, back); }
+    },
+    /** The words of a text, simplified: small letters, no plural s ("charts" finds "chart"). */
+    wordsOf(text) {
+      return String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => (word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word));
+    },
+    /** True when a searched word fits a word of a layout: its start ("num" → "numbers"), or the same stem ("comparison" → "compare"). */
+    fits(word, other) {
+      if (other.startsWith(word)) return true;
+      if (word.length < 5 || other.length < 5) return false;
+      let same = 0;
+      while (same < word.length && word[same] === other[same]) same++;
+      return same >= 5 && same >= Math.min(word.length, other.length) - 2;
+    },
+    /** How well a layout fits the searched words: { matched: words found, points: name 3, task word 2, category 1 }. */
+    score(button, words) {
+      const scene = layoutPreview.scenes.get(button);
+      const label = button.querySelector(':scope > span');
+      const name = this.wordsOf((label ? label.textContent : '') + ' ' + (button.dataset.template || '').replace(/^template-/, ''));
+      const keywords = this.wordsOf(scene && scene.getAttribute('data-keywords'));
+      const category = this.wordsOf(button.dataset.category === 'mine' ? ui('editor.category.mine') : ui('editor.category.' + button.dataset.category) + ' ' + button.dataset.category);
+      let matched = 0, points = 0;
+      words.forEach(word => {
+        const value = name.some(other => this.fits(word, other)) ? 3 : keywords.some(other => this.fits(word, other)) ? 2 : category.some(other => this.fits(word, other)) ? 1 : 0;
+        if (value) { matched++; points += value; }
+      });
+      return { matched, points };
+    },
+    /** At the end of addCategoryTabs' show(tab): Recent in the order used; a search shows only the best matches, best first. */
+    filter(grid, buttons, tab) {
+      buttons.forEach(button => { button.rank = 0; });
+      if (tab === 'recent') this.recent.forEach((name, index) => { const button = buttons.find(other => other.dataset.template === name); if (button) button.rank = index + 1; });
+      const head = grid.querySelector('.layout-finder');
+      const count = head && head.querySelector('.layout-find-count'), none = head && head.querySelector('.layout-find-none');
+      const words = this.wordsOf(this.query).filter(word => !this.STOP_WORDS.has(word));
+      if (!this.query || !words.length) {
+        if (count) count.textContent = '';
+        if (none) none.hidden = true;
+        return;
+      }
+      const scores = buttons.map(button => this.score(button, words));
+      const best = Math.max(0, ...scores.map(score => score.matched));
+      let shown = 0;
+      buttons.forEach((button, index) => {
+        button.hidden = !best || scores[index].matched < best;   // (only the layouts that fit the most words)
+        if (!button.hidden) { shown++; button.rank = 100 - scores[index].points; }
+      });
+      if (count) count.textContent = ui('editor.layoutFound', { count: shown });
+      if (none) none.hidden = shown > 0;
+      scaleThumbnails(grid);
+    },
+    /** The layouts shown, in the order on screen (rows, then left to right): the tiles are in that order in the DOM (arrange). */
+    shownTiles(grid) {
+      return Array.from(grid.querySelectorAll('button[data-action="add-template"]:not([hidden])'));
+    },
+    /** Puts the tiles in the DOM in the order they are shown (Recent as used, a search best match first, else as listed), so Tab
+        and the arrows go the same way; only moves them when that order changed. */
+    arrange(grid, buttons) {
+      const tiles = buttons.map(button => button.parentElement).filter(tile => tile.matches('.layout-tile'));
+      const rankOf = tile => tile.querySelector(':scope > button[data-action="add-template"]').rank || 0;
+      const sorted = tiles.slice().sort((a, b) => rankOf(a) - rankOf(b) || a.seq - b.seq);
+      const now = Array.from(grid.children).filter(node => node.matches('.layout-tile'));
+      if (sorted.length !== now.length || sorted.some((tile, index) => tile !== now[index])) sorted.forEach(tile => grid.appendChild(tile));
+      grid.currentTile = null;   // (a new list: the way in is its first tile)
+      this.rove(grid);
+    },
+    /** One way into the tiles with Tab (roving tabindex): the current tile's Add, Preview and Favourite buttons are Tab stops, the
+        other tiles' are not (they are reached with the arrows, which move the current tile). */
+    rove(grid, preferred) {
+      const tiles = this.shownTiles(grid);
+      if (!tiles.length) return;
+      const current = tiles.includes(preferred) ? preferred : tiles.includes(grid.currentTile) ? grid.currentTile : tiles[0];
+      grid.currentTile = current;
+      grid.querySelectorAll('.layout-tile').forEach(tile => {
+        const on = tile.contains(current);
+        tile.querySelectorAll(':scope > button, :scope > .layout-tile-tools > button').forEach(button => { button.tabIndex = on ? 0 : -1; });
+      });
+    },
+    /** In the box: ↓ to the layouts, Enter adds the first one, Esc empties the box first. */
+    onSearchKey(event, grid, input) {
+      if (event.key === 'ArrowDown') {
+        const first = this.shownTiles(grid)[0];
+        if (first) { event.preventDefault(); first.focus(); }
+      } else if (event.key === 'Enter' && !event.isComposing) {
+        const first = this.shownTiles(grid)[0];
+        event.preventDefault();
+        if (first && input.value.trim()) first.click();
+      } else if (event.key === 'Escape' && input.value) {
+        event.preventDefault();
+        event.stopPropagation();   // (the window stays open)
+        input.value = '';
+        this.search(grid, '');
+      }
+    },
+    /** On a layout: arrows move (↑ from the top row: back to the box), Home/End, F makes it a favourite. */
+    onTileKey(event, grid) {
+      const tile = event.target.closest && event.target.closest('.layout-tile');
+      const button = tile && tile.querySelector(':scope > button[data-action="add-template"]');   // (also from its Preview or Favourite button)
+      if (!button || !grid.querySelector('.layout-finder') || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.toLowerCase() === 'f' && !event.shiftKey) { event.preventDefault(); this.toggle(grid, button); return; }
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      const tiles = this.shownTiles(grid), index = tiles.indexOf(button);
+      if (index < 0) return;
+      event.preventDefault();
+      let next = null;
+      if (event.key === 'Home') next = tiles[0];
+      else if (event.key === 'End') next = tiles[tiles.length - 1];
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') next = tiles[index + (event.key === 'ArrowRight' ? 1 : -1)];
+      else {
+        // ↑ ↓: the layout in the row above or below that is nearest across
+        const box = button.getBoundingClientRect(), middle = box.left + box.width / 2, down = event.key === 'ArrowDown';
+        const rows = tiles.map(tile => [tile, tile.getBoundingClientRect()]).filter(item => (down ? item[1].top > box.top + 4 : item[1].top < box.top - 4));
+        if (rows.length) {
+          const rowTop = down ? Math.min(...rows.map(item => item[1].top)) : Math.max(...rows.map(item => item[1].top));
+          next = rows.filter(item => Math.abs(item[1].top - rowTop) <= 4).sort((a, b) => Math.abs(a[1].left + a[1].width / 2 - middle) - Math.abs(b[1].left + b[1].width / 2 - middle))[0][0];
+        } else if (!down) next = grid.querySelector('.layout-find');
+      }
+      if (next) { next.focus(); if (next.scrollIntoView) next.scrollIntoView({ block: 'nearest' }); }
+    },
+  };
+

@@ -1,3 +1,6 @@
+//@ Section 23: init() and start-up.
+//@ uses: deck, CONFIG, editor, draftKey, sync, showToast, DECK_ID, runSafely (from 02-state, 01-config, 17-editor-core, 17-editor-storage, 05-sync, 03-helpers)
+//@ where: shared
   /* ===========================================================================
      23. START-UP
      =========================================================================== */

@@ -1,3 +1,6 @@
+//@ Section 9: controls bar, keyboard, clicker, touch and swipe, key gating by window kind.
+//@ uses: CONFIG, stage, state, byId, sync, presenter, clamp, deck (from 01-config, 02-state, 05-sync, 10-timer-rehearsals, 03-helpers, 13-settings)
+//@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT
      =========================================================================== */

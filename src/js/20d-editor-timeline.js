@@ -1,3 +1,6 @@
+//@ Section 20d: editorTimeline, the animation panel along the bottom.
+//@ uses: editor, editorCanvas, escapeHtml, editorMotion, showToast, clamp, editorTools, CONFIG (from 17-editor-core, 18-editor-canvas, 03-helpers, 20b-editor-motion, 19-tools-animations, 01-config)
+//@ where: editor-only
   /* ===========================================================================
      20d. EDITOR TIMELINE: the animation panel along the bottom (the object editorTimeline)
      WHAT IT SHOWS   one row per element that appears or moves on this slide, for one

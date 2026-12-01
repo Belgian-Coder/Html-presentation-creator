@@ -1,0 +1,633 @@
+//@ Section 17: editor methods for slides (select, insert, change layout, move), the screen and the slide list.
+//@ inside: const editor = { ... } (from 17-editor-save)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely (from 17-editor-core, 18-editor-canvas, 19-tools-animations, 03-helpers, 17-editor-languages, 05-sync)
+//@ where: editor-only
+    /* ---- Slides ---- */
+    select(scene, redrawLater) {
+      editorCanvas.finishTyping();
+      if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
+      this.selected = scene || null;
+      editorCanvas.selectElement(null);
+      if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
+    },
+    selectedIndex() { return this.modelScenes().indexOf(this.selected); },
+    insertSlide(source, after) {
+      const scene = this.model.importNode(source, true);
+      // (a layout's notes are only an example of what to say: a new slide starts with none)
+      if (/^template-/.test(source.getAttribute('data-name') || '')) scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });
+      const name = freeSlideName(source.getAttribute('data-name'), this.model);
+      scene.setAttribute('data-name', name);
+      const title = (scene.getAttribute('data-title') || '').replace(/^Template: /, '');
+      scene.setAttribute('data-title', title.charAt(0).toUpperCase() + title.slice(1));
+      scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
+      scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
+      scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
+      scene.classList.remove('is-active');
+      // templates sit 2 spaces deeper in the file: the copy gets the indentation of a slide
+      const walker = this.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\n    ')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\n {2}/g, '\n');
+      // agenda buttons of a template point to template slides: point them to the slides after this one instead
+      const following = after ? this.modelScenes().slice(this.modelScenes().indexOf(after) + 1) : [];
+      let next = 0;
+      scene.querySelectorAll('[data-goto^="template-"]').forEach(link => {
+        const target = following[next++];
+        if (target) link.setAttribute('data-goto', target.getAttribute('data-name')); else link.removeAttribute('data-goto');
+      });
+      scene.querySelectorAll('[data-until^="template-"]').forEach(link => link.removeAttribute('data-until'));
+      if (/^template-/.test(source.getAttribute('data-name') || '')) editorTools.markLayoutSamples(scene);   // (its example texts: until typed over)
+      const banner = this.model.createComment(' ==================== SLIDE ' + name + ' ==================== ');
+      const anchor = after ? after.nextSibling : this.endOfSlidesMarker();
+      const parent = after ? after.parentNode : this.modelStage();
+      parent.insertBefore(this.model.createTextNode('\n\n  '), anchor);
+      parent.insertBefore(banner, anchor);
+      parent.insertBefore(this.model.createTextNode('\n  '), anchor);
+      parent.insertBefore(scene, anchor);
+      return scene;
+    },
+    endOfSlidesMarker() {
+      return Array.from(this.modelStage().childNodes).find(node => node.nodeType === Node.COMMENT_NODE && /END OF THE SLIDES/.test(node.data)) || null;
+    },
+    /** Change layout… (Slide menu, Slide tab, Ctrl+K): the slide is made again from the chosen layout, as PowerPoint's
+        Layout does: its title, its small label and its texts (points, paragraphs, card texts, in order) go into the new
+        layout's places; texts with no place go into its list (extra points) or else into the speaker notes; places left
+        over in a list go. The slide keeps its name (links to it still work), its title, time, transition, background
+        and speaker notes. One undo step. */
+    changeLayout(source) {
+      const old = this.selected;
+      this.layoutChange = false;
+      if (!old) return;
+      const content = scene => scene.querySelector(':scope > .content') || scene;
+      const textual = 'li, p, h3, blockquote';
+      const pieces = scene => Array.from(content(scene).querySelectorAll(textual)).filter(node => !node.closest('.speaker-notes, .eyebrow') &&
+        !node.querySelector(textual) && node.textContent.trim());
+      const heading = scene => content(scene).querySelector('h1, h2');
+      let made = null;
+      const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
+      this.edit(() => {
+        made = this.insertSlide(source, old);
+        // the title, the small label, then the texts in order
+        const oldHeading = heading(old), newHeading = heading(made);
+        if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
+        else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
+        const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
+        if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
+        else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
+        else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
+        const sources = pieces(old), texts = sources.map(node => node.innerHTML.trim());
+        const places = pieces(made);
+        places.forEach((place, index) => { if (index < texts.length) { place.innerHTML = texts[index]; editorLanguages.carry(sources[index], place); editorTools.unmarkSample(place); } });
+        const list = content(made).querySelector('ul, ol');
+        const extra = texts.slice(places.length);
+        if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); point.removeAttribute('data-reveal-step'); list.appendChild(point); });
+        else unplaced.push(...sources.slice(places.length));
+        if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
+        // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
+        const name = old.getAttribute('data-name');
+        Array.from(old.attributes).forEach(attribute => { if (attribute.name !== 'class') made.setAttribute(attribute.name, attribute.value); });
+        old.classList.forEach(name => { if (!name.startsWith('is-')) made.classList.add(name); });   // (its own classes too, e.g. a look of its own)
+        const oldNotes = old.querySelector(':scope > .speaker-notes'), newNotes = made.querySelector(':scope > .speaker-notes');
+        if (oldNotes && newNotes) newNotes.replaceWith(oldNotes.cloneNode(true));
+        else if (oldNotes) made.appendChild(oldNotes.cloneNode(true));
+        else if (newNotes) newNotes.innerHTML = '';
+        if (unplaced.length) {
+          let notes = made.querySelector(':scope > .speaker-notes');
+          if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
+          editorLanguages.addToNotes(notes, unplaced);
+        }
+        // the old slide goes, with its banner comment
+        for (let node = old.previousSibling; node && (node.nodeType === Node.TEXT_NODE && !node.nodeValue.trim() || node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data));) {
+          const previous = node.previousSibling;
+          const banner = node.nodeType === Node.COMMENT_NODE;
+          node.remove();
+          node = previous;
+          if (banner) break;
+        }
+        old.remove();
+        made.setAttribute('data-name', name);
+      }, { render: false });
+      this.select(made);
+      this.closeDialog();
+      showToast(ui(unplaced.length ? 'editor.layoutChangedNotes' : 'editor.layoutChanged', { count: unplaced.length }));
+    },
+    addSlide(source) {
+      let added = null;
+      this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
+      this.select(added);
+      this.closeDialog();
+    },
+    /** glide: ⧉ Duplicate to glide: first every block of the slide (its freely placed elements and the blocks of its layout
+        column) gets a data-morph name of its own, so in the copy right after it they glide from where they were to where you
+        put them (move, resize, recolour them there). */
+    duplicateSlide(glide) {
+      if (!this.selected) return;
+      if (isScriptedSlide(this.selected)) { showToast(ui('editor.scriptedNoCopy')); return; }
+      let added = null, named = 0;
+      this.edit(() => {
+        if (glide) {
+          const used = new Set(Array.from(this.model.querySelectorAll('[data-morph]')).map(element => element.getAttribute('data-morph')));
+          let number = 0;
+          Array.from(this.selected.querySelectorAll(':scope > .is-free, :scope > .content > *')).filter(element => !element.matches('.speaker-notes, style, script, template')).forEach(element => {
+            if (element.getAttribute('data-morph')) return;   // (one it had keeps its name)
+            // not a click item or a block holding one (it would show before its click), nor one holding a glide name of its own
+            if (element.matches('[data-reveal-step]') || element.querySelector('[data-reveal-step], [data-morph]')) return;
+            let name;
+            do { name = 'glide-' + (++number); } while (used.has(name));
+            used.add(name);
+            element.setAttribute('data-morph', name);
+            named++;
+          });
+          this.changedNodes.add(this.selected);
+        }
+        added = this.insertSlide(this.selected, this.selected);
+      }, { render: false });
+      this.select(added);
+      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui('editor.slideDuplicated'));   // (the copy is the slide you see now)
+    },
+    deleteSlide() {
+      if (!this.selected || this.modelScenes().length <= 1) return;
+      if (!askToConfirm(ui('editor.confirmDelete', { title: this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name') }))) return;
+      const scenesBefore = this.modelScenes();
+      const index = scenesBefore.indexOf(this.selected);
+      const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
+      this.edit(() => { this.detachSlide(this.selected); editorRoutes.dropMissing(); }, { render: false });   // (its name leaves the talk versions in the same step)
+      this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
+      showToast(ui('editor.slideDeleted', { title }));   // (as an element's Delete: what went, and how it comes back)
+    },
+    /** The SLIDE banner comment right before a slide, if there is one. */
+    bannerOf(scene) {
+      let node = scene.previousSibling;
+      while (node && node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) node = node.previousSibling;
+      return node && node.nodeType === Node.COMMENT_NODE && /SLIDE/.test(node.data) ? node : null;
+    },
+    /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
+    detachSlide(scene) {
+      const banner = this.bannerOf(scene);
+      let first = banner || scene;
+      while (first.previousSibling && first.previousSibling.nodeType === Node.TEXT_NODE && !first.previousSibling.textContent.trim()) first.previousSibling.remove();
+      if (banner) {
+        while (banner.nextSibling && banner.nextSibling !== scene) banner.nextSibling.remove();   // the space between banner and slide
+        banner.remove();
+      }
+      scene.remove();
+      return banner;
+    },
+    /** Moves a slide to before `target` (or to the end). Its banner comment goes along. */
+    moveSlide(scene, target) {
+      if (!scene || scene === target) return;
+      const named = !this.nextLabel;   // (the undo step says what it takes back; a button names its own)
+      if (named) this.nextLabel = ui('editor.historyMoveSlide');
+      try {
+        this.edit(() => {
+          const banner = this.detachSlide(scene);
+          const parent = this.modelStage();
+          const anchorNode = target ? (this.bannerOf(target) || target) : this.endOfSlidesMarker();
+          // the new slide goes before the blank lines that lead to the anchor, so the layout stays tidy
+          let anchor = anchorNode;
+          while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
+          parent.insertBefore(this.model.createTextNode('\n\n  '), anchor);
+          if (banner) {
+            parent.insertBefore(banner, anchor);
+            parent.insertBefore(this.model.createTextNode('\n  '), anchor);
+          }
+          parent.insertBefore(scene, anchor);
+        }, { node: scene });
+      } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
+    },
+    moveSelectedBy(steps) {
+      const list = this.modelScenes();
+      const index = list.indexOf(this.selected);
+      const targetIndex = index + steps;
+      if (index < 0 || targetIndex < 0 || targetIndex >= list.length) return;
+      this.moveSlide(this.selected, steps < 0 ? list[targetIndex] : list[targetIndex + 1] || null);
+    },
+
+    /* ---- Screen ---- */
+    build() {
+      const element = this.element = document.createElement('div');
+      element.className = 'editor';
+      element.innerHTML =
+        '<header class="editor-bar">' +
+          '<button class="editor-compact-button editor-compact-slides" data-action="touch-slides" aria-pressed="false" data-ui-title="editor.touchSlidesTooltip"><span aria-hidden="true">▤</span><span class="editor-compact-label" data-ui="editor.touchSlides"></span></button>' +   // tablets and phones (20f)
+          '<b class="editor-title" data-ui="editor.title"></b>' +
+          '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
+          '<span class="editor-bar-group">' +
+            '<button data-action="undo" data-ui="editor.undo" data-ui-title="editor.undoTooltip"></button>' +
+            '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">▾</button>' +
+            '<button data-action="redo" data-ui="editor.redo" data-ui-title="editor.redoTooltip"></button>' +
+          '</span><span class="editor-bar-group">' +
+            '<button class="editor-insert-button" data-action="insert-menu" data-ui="editor.insertMenu" data-ui-title="editor.insertMenuTooltip"></button>' +
+            '<button class="editor-find-button" data-action="command-palette" data-ui="editor.findButton" data-ui-title="editor.findButtonTooltip"></button>' +
+          '</span><span class="editor-bar-group editor-lang-group"><select class="editor-lang-select" data-ui-title="editor.langSwitchTooltip" data-ui-aria-label="editor.langSwitchLabel"></select></span>' +   // the language of the slides (round 25A)
+          '<span class="editor-bar-spacer"></span>' +
+          '<span class="editor-bar-group">' +
+            '<button data-action="play" data-ui="editor.play" data-ui-title="editor.playTooltip"></button>' +
+            '<button class="is-primary" data-action="save" data-ui="editor.save" data-ui-title="editor.saveTooltip"></button>' +
+            '<button data-action="close" data-ui="editor.close"></button>' +
+            '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore">⋯</button>' +   // tablets and phones (20f)
+            '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">⚙&#xFE0E;</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
+          '</span>' +
+        '</header>' +
+        '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
+        '<button class="editor-edge-tab is-right" data-dock="right" data-ui-title="editor.dockPanelTooltip"><span data-ui="editor.dockPanel"></span></button>' +
+        '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
+          '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
+            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></div>' +
+          '<ol class="editor-slide-list" role="listbox" data-ui-aria-label="editor.slides"></ol>' +
+          '<div class="editor-slide-actions">' +
+            '<button data-action="add-slide" data-ui="editor.addSlide"></button>' +
+            '<button data-action="duplicate-slide" data-ui="editor.duplicateSlide"></button>' +
+            '<button data-action="duplicate-glide" data-ui="editor.duplicateGlide" data-ui-title="editor.duplicateGlideTooltip"></button>' +
+            '<button data-action="overview" data-ui="editor.overview" data-ui-title="editor.overviewTooltip"></button>' +
+            '<button data-action="delete-slide" data-ui="editor.deleteSlide"></button>' +
+            '<button data-action="slide-up" data-ui-title="editor.slideUp" data-ui-aria-label="editor.slideUp">↑</button>' +
+            '<button data-action="slide-down" data-ui-title="editor.slideDown" data-ui-aria-label="editor.slideDown">↓</button>' +
+          '</div>' +
+        '</nav>' +
+        '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
+        '<aside class="editor-panel editor-dock" data-dock="right">' +
+          '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
+            '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
+            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></span></div>' +
+          '<div class="editor-tabs" role="tablist">' +
+            '<button role="tab" data-tab="element" data-ui="editor.tabElement"></button>' +
+            '<button role="tab" data-tab="layers" data-ui="editor.tabLayers"></button>' +
+            '<button role="tab" data-tab="animations" data-ui="editor.tabAnimations"></button>' +
+            '<button role="tab" data-tab="slide" data-ui="editor.tabSlide"></button>' +
+            '<button role="tab" data-tab="deck" data-ui="editor.tabDeck" data-ui-title="editor.tabDeckTooltip"></button>' +
+            '<button role="tab" data-tab="code" data-ui="editor.tabCode" data-ui-title="editor.tabCodeTooltip"></button>' +
+          '</div>' +
+          '<div class="editor-panel-body" role="tabpanel"></div>' +
+        '</aside>' +
+        '<section class="editor-timeline" tabindex="-1" data-ui-aria-label="editor.tlTitle">' +   // the animation panel (section 20d)
+          '<div class="timeline-resize" data-ui-title="editor.tlResize"></div>' +
+          '<header class="timeline-head"><b data-ui="editor.tlTitle"></b><span class="timeline-sections"></span>' +
+            '<button data-tl="play" data-ui="editor.playSlide"></button>' +
+            '<button data-tl="key-here" data-ui="editor.tlKeyHere" data-ui-title="editor.tlKeyHereTooltip"></button>' +
+            '<button data-tl="graph" aria-pressed="false" data-ui="editor.tlGraph" data-ui-title="editor.tlGraphTooltip"></button>' +
+            '<button data-tl="ease" data-ui="editor.tlEase" data-ui-title="editor.tlEaseTooltip"></button>' +
+            '<span class="editor-bar-spacer"></span>' +
+            '<button data-tl="zoom-out" data-ui-title="editor.tlZoomOut" data-ui-aria-label="editor.tlZoomOut">−</button>' +
+            '<button data-tl="zoom-fit" data-ui="editor.tlFit" data-ui-title="editor.tlFitTooltip"></button>' +
+            '<button data-tl="zoom-in" data-ui-title="editor.tlZoomIn" data-ui-aria-label="editor.tlZoomIn">+</button>' +
+            '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">×</button></header>' +
+          '<div class="timeline-body"></div><div class="tl-readout" hidden></div>' +
+        '</section>' +
+        '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
+          '<ul class="editor-filmstrip" role="list" data-ui-aria-label="editor.filmstrip"></ul></div>' +
+        '<footer class="editor-statusbar">' +   // save state · slide n / m · the selection · zoom, grid, snap
+          '<span class="editor-status" aria-live="polite"></span><span class="editor-file"></span>' +
+          '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
+          '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui="editor.stripToggle" data-ui-title="editor.stripToggleTooltip"></button>' +   // (an upright tablet only)
+          '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
+          '<span class="editor-zoom"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">−</button>' +
+          '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
+          '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">+</button>' +
+          '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui="editor.grid" data-ui-title="editor.gridTooltip"></button>' +
+          '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui="editor.snap" data-ui-title="editor.snapTooltip"></button>' +
+          '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideAddX">+ ┃ ' + escapeHtml(ui('editor.guideWord')) + '</button><button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">+ ━ ' + escapeHtml(ui('editor.guideWord')) + '</button>' +
+          '<button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui="editor.tlTitle" data-ui-title="editor.tlToggleTooltip"></button></span>' +
+        '</footer>' +
+        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
+          '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      modalWindow.wire(element.querySelector('.editor-dialog'));
+      element.addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
+        if (button && element.contains(button)) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
+        const tab = event.target.closest('.editor-tabs button[data-tab]');
+        if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
+      });
+      // the panel's tabs: ← → go to the next tab and open it (as tabs do everywhere)
+      element.querySelector('.editor-tabs').addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+        const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]')).filter(tab => !tab.disabled);
+        const index = tabs.indexOf(document.activeElement);
+        if (index < 0) return;
+        event.preventDefault();
+        event.stopPropagation();   // (the arrows must not also move the selected element)
+        const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+        next.focus();
+        this.panelTab = next.dataset.tab;
+        this.renderPanel();
+      });
+      this.setUpSlideList();
+      editorCanvas.setUp(element);
+      editorTools.setUp();
+      editorLayers.setUp();
+      editorTouch.setUp();   // tablets and phones: gestures, drawers, the keyboard (section 20f; before the docks' layout)
+      editorForm.setUp();   // the form view (section 20g)
+      editorCommands.setUp();   // the menu bar, the docks, the status bar (section 20c)
+      editorMotion.setUp();   // Draw a path (section 20b)
+      editorTimeline.setUp();   // the animation panel (section 20d)
+      editorCode.setUp();   // the Code tab (section 20e)
+      // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
+      // Esc, or leaving it empty, closes it
+      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]')) event.preventDefault(); });
+      element.addEventListener('focusout', event => {
+        if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
+        setTimeout(() => {
+          if (!editorLayers.namingStyle) return;
+          editorLayers.namingStyle = false;
+          if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
+        }, 0);
+      });
+      element.addEventListener('pointerdown', () => { this.escapeAt = 0; this.byKeyboard = false; }, true);   // (a click ends "press Esc again")
+      // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
+      element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
+      ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
+      element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
+      // Image sliders (Brightness, Contrast, Colour): the picture follows while you drag (the change on letting go is kept)
+      element.querySelector('.editor-panel-body').addEventListener('input', event => { if (event.target.matches('input[type="range"][data-tool-field^="adjust-"]')) runSafely('adjust', () => editorTools.previewAdjust(event.target)); });
+      // a section's heading folds or opens it (a click, or Enter / Space on it)
+      element.querySelector('.editor-panel-body').addEventListener('click', event => { const head = event.target.closest('.editor-section-head'); if (head) this.toggleSection(head); });
+      element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
+        const head = event.target.closest('.editor-section-head');
+        if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }
+      });
+      // a tile of the transition picker (Slide tab): chooses that transition through the list, so it is one change
+      // with the same undo step and preview
+      // a theme of the gallery (All slides tab): used for the whole presentation at once
+      element.querySelector('.editor-panel-body').addEventListener('click', event => {
+        const theme = event.target.closest('[data-pick-theme]');
+        if (!theme || !themeLibrary.colorsOf(theme.dataset.pickTheme)) return;
+        const before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
+        // (an undo step of its own: Ctrl+Z gives the theme before again)
+        this.nextLabel = ui('editor.historyTheme', { name: theme.dataset.pickTheme });
+        this.nextThemeChange = true;
+        this.record();
+        this.nextLabel = null;
+        this.nextThemeChange = false;
+        colorSettings.useTheme(theme.dataset.pickTheme);
+        this.changed();   // (the file gets it when it is saved)
+        this.renderPanel();
+        const again = element.querySelector('.editor-panel-body [data-pick-theme="' + CSS.escape(theme.dataset.pickTheme) + '"]');
+        if (again) again.focus({ preventScroll: true });
+        showToast(ui('editor.themeUsed', { name: theme.dataset.pickTheme }) + (before && before !== theme.dataset.pickTheme ? ' ' + ui('editor.themeBack', { name: before }) : ''));
+      });
+      element.querySelector('.editor-panel-body').addEventListener('click', event => {
+        const tile = event.target.closest('[data-pick-transition]');
+        const list = tile && element.querySelector('.editor-panel-body [data-slide-field="transition"]');
+        if (!list) return;
+        const value = tile.dataset.pickTransition, focused = document.activeElement === tile;
+        if (list.value === value) { editorLayers.previewTransition(); return; }   // (already chosen: no change, no undo step)
+        list.value = value;
+        list.dispatchEvent(new Event('change', { bubbles: true }));
+        if (focused) {   // the panel is drawn again: the keyboard stays on the tiles
+          const again = element.querySelector('.editor-panel-body [data-pick-transition="' + CSS.escape(value) + '"]');
+          if (again) again.focus({ preventScroll: true });
+        }
+      });
+      // leaving or reloading the page: a draft not written yet starts now; while it is still being written (the page
+      // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
+      // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.
+      window.addEventListener('beforeunload', event => {
+        runSafely('typing', () => editorCanvas.finishTyping());   // (words typed in the last 400 ms are written back first, so the draft and the question see them)
+        if (this.draftPending) this.flushDraft();
+        const writing = this.draftWrites > 0;
+        if (writing || (this.dirty && (this.isOpen() || this.draftFailed))) { event.preventDefault(); event.returnValue = ''; }
+      });
+      // the page is hidden or left (another tab, the window closed): the latest change goes into the draft at once
+      const draftNow = () => { if (this.draftPending) this.flushDraft(); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { runSafely('typing', () => { if (editorCanvas.typingRecorded) editorCanvas.writeBack(); }); draftNow(); } });   // (hidden: the typed words are written, typing goes on)
+      window.addEventListener('pagehide', () => { runSafely('typing', () => editorCanvas.finishTyping()); draftNow(); });
+    },
+    runAction(action, button) {
+      // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
+      if (editorTools.playStep >= 0 && !/^(play-|zoom-|view-|motion-|bar-animate$|bar-more$|bar-styles$|bar-align$|bar-appear$|slide-pace$|view-timeline$|code-run$|code-stop$|motion-mine-save$|motion-mine-export$|motion-mine-import$|motion-mine-remove$|morph-pair$|motion-orient$|select-path$|shortcuts$|close-dialog$|command-palette$|pin-)/.test(action)) editorTools.stopPlaying();
+      // the name of the undo step this button makes (History list): its text, or its title when the text is only a sign (↑, +)
+      const caption = button && (button.querySelector(':scope > span') || button);
+      const text = caption ? caption.textContent.replace(/[▶■↑↓]/g, '').replace(/\s+/g, ' ').trim() : '';
+      this.nextLabel = button ? (historyLabel(text.length >= 3 ? text : String(button.getAttribute('title') || text).replace(/\s*\(.*?\)\s*$/, '')) || null) : null;
+      // (no button: a key or a command: its name in the menus, e.g. "Delete", "Duplicate", never just "Change")
+      if (!this.nextLabel) { const command = editorCommands.commandById(action); if (command) this.nextLabel = historyLabel(ui(command[1]).replace(/…$/, '')); }
+      try { this.runActionNamed(action, button); } finally { this.nextLabel = null; }
+    },
+    runActionNamed(action, button) {
+      const actions = {
+        undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true),
+        settings: () => settingsPanel.open(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => { this.closeDialog(); this.newPresentation(button.dataset.starter); },
+        close: () => this.close(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
+        'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
+        'close-dialog': () => this.closeDialog(),
+        'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),   // round 19B
+        'command-palette': () => editorCommands.openPalette(),
+        'export-clean': () => this.exportWithoutEditor(),
+        'export-no-presenter': () => this.exportWithout({ presenter: true }),
+        'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first (round 16B)
+        'add-template': () => {
+          const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
+          if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
+          if (source && this.layoutChange) this.changeLayout(source);   // Change layout…: this slide in that layout
+          else if (source) this.addSlide(source);
+        },
+        'change-layout': () => this.openTemplateDialog(true),
+        'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
+        'replace-logo': () => editorCanvas.pickFile('image/*', file => editorCanvas.replaceLogo(file)),
+        'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
+      };
+      if (actions[action]) runSafely('editor: ' + action, actions[action]);
+      else if (!editorTools.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
+    },
+    renderAll() {
+      if (!this.element || !this.model) return;
+      // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
+      ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
+      this.renderStatus();
+      runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
+      this.renderSlideList();
+      editorCanvas.render(this.selected);
+      this.renderPanel();
+      editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
+      editorCommands.showHint();   // an empty slide says how to start (section 20c)
+      if (this.overviewOpen()) editorLayers.openOverview({ redraw: true });   // after a move, undo or redo: the overview shows the new order
+      if (editorRoutes.isOpen()) editorRoutes.render();   // the Talk versions window too
+      if (mediaInventory.isShown()) mediaInventory.render();   // and the Pictures and media window (after an undo or redo it shows the files as they are now)
+      if (editorTables.isOpen()) editorTables.render();   // the Data tables window and the Reusable blocks window (round 19B)
+      if (editorBlocks.isOpen()) editorBlocks.render();
+    },
+    renderStatus() {
+      if (!this.element) return;
+      this.element.querySelector('.editor-file').textContent = currentFileName();
+      this.element.querySelector('.editor-status').textContent = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      this.element.querySelector('.editor-status').classList.toggle('is-unsaved', this.dirty);
+      if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
+      this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
+      this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;
+      this.element.dataset.undoSteps = this.history.length;   // (how many undo steps there are: lets a test see whether an action changed the work)
+    },
+
+    /* ---- The slide list (left) ---- */
+    setUpSlideList() {
+      const list = this.element.querySelector('.editor-slide-list');
+      let dragged = null;
+      // a click on a slide gives the keyboard back to the editor's keys (as before); only F6 puts it in the list
+      list.addEventListener('click', event => { if (event.detail && list.contains(document.activeElement)) document.activeElement.blur(); }, true);
+      // with the keyboard in the list (F6): ↑ ↓ Home End choose a slide, Enter goes to that slide
+      list.addEventListener('keydown', event => {
+        if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
+        const scenes = this.modelScenes(), index = scenes.indexOf(this.selected);
+        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
+        if (next !== undefined) {
+          event.preventDefault();
+          event.stopPropagation();   // (not also: move the selected element)
+          if (scenes[next] && next !== index) this.select(scenes[next]);
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          event.stopPropagation();
+          this.focusRegion(0);
+        }
+      });
+      list.addEventListener('click', event => {
+        const item = event.target.closest('li[data-index]');
+        if (!item) return;
+        const scene = this.modelScenes()[Number(item.dataset.index)];
+        // Ctrl+click or Shift+click: several slides picked (with the open one), for "Use on the selected slides"
+        if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
+          this.slidePicks = this.slidePicks || new Set();
+          if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
+          const name = scene.getAttribute('data-name');
+          if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
+          this.renderSlideList();
+          this.renderPanel();
+          showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));
+          return;
+        }
+        this.slidePicks = null;
+        this.select(scene);
+      });
+      list.addEventListener('dragstart', event => {
+        const item = event.target.closest('li[data-index]');
+        if (!item) return;
+        dragged = this.modelScenes()[Number(item.dataset.index)];
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', item.dataset.index);
+      });
+      list.addEventListener('dragover', event => {
+        const item = event.target.closest('li[data-index]');
+        if (!dragged || !item) return;
+        event.preventDefault();
+        list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
+        item.classList.add('is-drop-before');
+      });
+      list.addEventListener('dragover', event => { if (dragged && !event.target.closest('li[data-index]')) event.preventDefault(); });   // below the last slide: to the end
+      list.addEventListener('drop', event => {
+        const item = event.target.closest('li[data-index]');
+        list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
+        if (!dragged) return;
+        event.preventDefault();
+        const all = this.modelScenes();
+        const target = item ? all[Number(item.dataset.index)] : null;
+        const staysPut = target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged);
+        if (!staysPut) this.moveSlide(dragged, target);
+        dragged = null;
+      });
+      list.addEventListener('dragend', () => { dragged = null; });
+    },
+    renderSlideList() {
+      const list = this.element.querySelector('.editor-slide-list');
+      const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
+      const assets = this.modelAssets();
+      // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
+      const assetsBlock = this.model.getElementById('deckAssets'), assetsText = assetsBlock ? assetsBlock.textContent : '';
+      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; }
+      if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
+        list.hasFitWatch = true;
+        list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) fitListPicture(event.target); }, true);
+      }
+      const livePictures = new Set(), items = [], freshStages = [];
+      this.modelScenes().forEach((scene, index) => {
+        const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
+        const markup = scene.outerHTML;
+        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
+        const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
+        let picture = repeated ? null : this.listPictures.get(pictureKey);
+        livePictures.add(pictureKey);
+        // nothing changed in this slide's line (its slide, its number, selected or picked): the same line stays in the list
+        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked) {
+          picture.item.classList.remove('is-drop-before', 'is-lifted');   // (marks of a drag that is over)
+          items.push(picture.item);
+          return;
+        }
+        const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
+        if (newCopy) { picture = { markup, copy: editorCanvas.stillCopyOf(scene, assets) }; if (!repeated) this.listPictures.set(pictureKey, picture); }
+        const item = document.createElement('li');
+        item.dataset.index = index;
+        item.draggable = true;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
+        item.classList.toggle('is-selected', selected);
+        item.classList.toggle('is-picked', picked);
+        item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+        const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
+          (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
+          (scene.querySelector('[data-editor-note]') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '') +
+          (isScriptedSlide(scene) ? '<span class="editor-badge" data-ui="editor.badgeScripted"></span>' : '');
+        item.innerHTML = '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
+          '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
+        const pictureStage = item.querySelector('.editor-thumb-stage');
+        pictureStage.appendChild(picture.copy);
+        freshStages.push(pictureStage);
+        Object.assign(picture, { item, index, selected, picked });
+        items.push(item);
+      });
+      // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
+      items.forEach((item, position) => { if (list.children[position] !== item) list.insertBefore(item, list.children[position] || null); });
+      while (list.children.length > items.length) list.lastElementChild.remove();
+      this.listPictures.forEach((picture, pictureKey) => { if (!livePictures.has(pictureKey)) this.listPictures.delete(pictureKey); });
+      applyInterfaceTexts(list);
+      scaleSlideList(list, freshStages);
+      const selectedItem = list.querySelector('.is-selected');
+      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest' });
+      if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
+    },
+    /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
+        2 the panel. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
+    cycleRegion(back) {
+      const active = document.activeElement;
+      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : 0;
+      for (let step = 1; step <= 3; step++) {
+        const region = (now + (back ? -step : step) + 3) % 3;
+        if (this.focusRegion(region)) return;
+      }
+    },
+    focusRegion(region) {
+      const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
+        : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')
+        : this.element.querySelector('.editor-canvas');
+      if (!target || !target.getClientRects().length) return false;
+      const dock = target.closest('.editor-dock');
+      const sliding = !!dock && !editorCommands.layout[dock.dataset.dock] && !dock.classList.contains('is-open');
+      if (sliding) editorCommands.openDock(dock.dataset.dock);   // a dock that only shows on hover: shown now
+      // the slide area takes the keyboard only for F6 (always focusable, a click on the slide would take it: other code expects the page to keep it)
+      if (region === 0) { target.tabIndex = -1; target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true }); }
+      target.focus({ preventScroll: region !== 1 });
+      if (document.activeElement !== target) {
+        if (!sliding) return false;
+        setTimeout(() => target.focus({ preventScroll: region !== 1 }), 160);   // (it becomes visible as it slides in: .14 s, css/13)
+      }
+      showToast(ui('editor.regionNow', { region: ui(['editor.regionSlide', 'editor.slides', 'editor.dockPanel'][region]) }));
+      return true;
+    },
+    /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn
+        again: its kind, its data-* attributes, which of the alike it is, and where it is in the panel. */
+    focusSignature(body) {
+      const active = document.activeElement;
+      if (!active || active === body || !body.contains(active)) return null;
+      const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
+      const attributes = Array.from(active.attributes).filter(attribute => attribute.name.startsWith('data-') && !attribute.name.startsWith('data-ui')).map(attribute => [attribute.name, attribute.value]);
+      const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
+      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0 };
+    },
+    /** After the redraw (the same tab, the last thing done was a key): the same control gets the keyboard back. */
+    restoreFocus(body, signature) {
+      // (only for keyboard work: after a click the keyboard goes back to the slide's keys, as it always did)
+      if (!signature || !this.byKeyboard || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
+      const matches = signature.hasAttributes ? Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(signature.alike) : [];
+      const target = matches[signature.occurrence] || matches[0];
+      if (target && !target.disabled) target.focus({ preventScroll: true });   // (gone: the keyboard goes back to the slide's keys, as before)
+    },
+

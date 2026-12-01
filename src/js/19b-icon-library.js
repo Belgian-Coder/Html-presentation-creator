@@ -1,3 +1,6 @@
+//@ Section 19b: icon library window (Insert > Icon from the library).
+//@ uses: editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras)
+//@ where: editor-only
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)
        A window with a search box and a grid of line icons: the built-in Lucide

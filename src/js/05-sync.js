@@ -1,3 +1,6 @@
+//@ Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds.
+//@ uses: state, CONFIG, presenter, root, deck, currentScene, breakTimers, prompter (from 02-state, 01-config, 10-timer-rehearsals, 03-helpers, 07-components-media, 12c-confidence-prompter)
+//@ where: shared
   /* ===========================================================================
      5. ANIMATIONS AND WINDOW SYNC
      =========================================================================== */

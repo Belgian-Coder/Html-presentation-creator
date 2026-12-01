@@ -1,0 +1,503 @@
+//@ Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar.
+//@ inside: const editorCommands = { ... } (from 20c-editor-commands)
+//@ uses: editor, editorCanvas, escapeHtml, state, scenes, editorTouch, editorTools, showToast (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20f-editor-touch, 19-tools-animations)
+//@ where: editor-only
+  const editorCommands = {
+    palette: null,     // the open "find an action" window: { box, input, list, rows, index }
+    menu: null,        // the open menu of the menu bar: { id, box, button }
+    // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
+    // the settings from 1100 px wide, the slide list too from 1500 px; 📌 shows or hides one (remembered)
+    layout: { left: window.innerWidth >= 1500, right: window.innerWidth >= 1100 },
+
+    /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
+    setUp() {
+      const element = editor.element;
+      editorA11y.watch(element);   // (names for the fields the panels and windows draw, round 29B)
+      this.setUpDropping(element.querySelector('.editor-canvas'));
+      // ⚠ Content runs off the slide: a click selects the block that does it
+      element.querySelector('.status-overflow').addEventListener('click', () => this.selectOverflowing());
+      element.querySelector('.status-overflow').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.selectOverflowing(); } });
+      element.querySelector('.editor-menubar').innerHTML = MENUS.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
+      const bar = element.querySelector('.editor-menubar');
+      bar.addEventListener('click', event => { const button = event.target.closest('[data-menu-id]'); if (button) { if (this.menu && this.menu.id === button.dataset.menuId) this.closeMenu(); else this.openMenu(button.dataset.menuId); } });
+      bar.addEventListener('pointerover', event => { const button = event.target.closest('[data-menu-id]'); if (button && event.pointerType !== 'touch' && this.menu && this.menu.id !== button.dataset.menuId) this.openMenu(button.dataset.menuId); });   // one open: the pointer moves between them
+      bar.addEventListener('keydown', event => this.onMenubarKey(event));
+      // Alt alone (pressed and let go, nothing else in between) or F10: the keyboard on the menu bar
+      window.addEventListener('keydown', event => { this.altAlone = event.key === 'Alt' && !event.repeat; }, true);
+      window.addEventListener('pointermove', () => { this.altAlone = false; }, true);
+      window.addEventListener('keyup', event => {
+        if (event.key === 'Alt' && this.altAlone && editor.isOpen() && !this.palette) { event.preventDefault(); this.focusMenubar(); }
+        this.altAlone = false;
+      }, true);
+      // a layout chosen before keeps its meaning (a side not in it is hidden); nothing chosen yet (a new user): both shown
+      try { const stored = localStorage.getItem(LAYOUT_KEY); if (stored !== null) Object.assign(this.layout, { left: false, right: false }, JSON.parse(stored || '{}')); } catch (e) { /* no storage: both shown */ }
+      element.querySelectorAll('.editor-edge-tab').forEach(tab => {
+        const side = tab.dataset.dock;
+        tab.addEventListener('pointerenter', event => { if (event.pointerType === 'touch') return; clearTimeout(this.dockClose && this.dockClose[side]); this.dockOpenTimer = setTimeout(() => this.openDock(side), CONFIG.editor.dockOpenMs); });
+        tab.addEventListener('pointerleave', event => { clearTimeout(this.dockOpenTimer); if (event.pointerType !== 'touch') this.closeDockSoon(side); });   // (a finger leaves at every tap)
+        tab.addEventListener('click', () => { clearTimeout(this.dockOpenTimer); this.openDock(side); });
+      });
+      element.querySelectorAll('.editor-dock').forEach(dock => {
+        const side = dock.dataset.dock;
+        dock.addEventListener('pointerenter', () => clearTimeout(this.dockClose && this.dockClose[side]));
+        dock.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') this.closeDockSoon(side); });
+      });
+      element.querySelector('.editor-canvas').addEventListener('pointerdown', () => ['left', 'right'].forEach(side => {   // a click on the slide closes an open dock
+        if (editorTouch.keepsOpen(side)) return;   // (the sheet under an upright slide stays: tap, and its properties show)
+        const dock = this.dockOf(side);
+        if (dock && !this.layout[side] && dock.contains(document.activeElement)) document.activeElement.blur();   // its field gives up the keyboard (its change is kept)
+        this.closeDock(side);
+      }), true);
+      // the browser's own right-click menu only in text fields (this is a program, not a page)
+      element.addEventListener('contextmenu', event => { if (!event.target.closest('input, textarea, [contenteditable="true"]') && !event.defaultPrevented) event.preventDefault(); });
+      window.addEventListener('pointermove', event => { this.pointerAt = { x: event.clientX, y: event.clientY }; this.fadeBar(); }, { passive: true });
+      document.addEventListener('selectionchange', () => this.onSelectionChange());   // the text bar above selected words
+      document.addEventListener('scroll', event => { if (event.target.matches && event.target.matches('.editor-canvas-scroll')) this.placeTextBar(); }, true);
+      this.applyLayout();
+      this.showTips(this.tipsShown());
+      let resizeFrame = 0;
+      window.addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => { if (editor.isOpen()) this.applyLayout(); }); });
+    },
+
+    /* ======== TEXT BAR ======== */
+
+    /** Words selected in a text on the slide: the bar above them (it never takes the selection away). */
+    onSelectionChange() {
+      if (!editor.isOpen()) return;
+      const bar = editor.element.querySelector('.editor-textbar');
+      if (bar && bar.contains(document.activeElement)) return;   // typing an address in it
+      const selection = window.getSelection();
+      const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+      const node = range && (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
+      const host = node && node.closest('[contenteditable="true"]');
+      if (!range || selection.isCollapsed || !host || !editorCanvas.scene || !editorCanvas.scene.contains(host) || editorTools.playStep >= 0) { this.hideTextBar(); return; }
+      this.showTextBar(range);
+    },
+    showTextBar(range) {
+      let bar = editor.element.querySelector('.editor-textbar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'editor-textbar';
+        bar.setAttribute('role', 'toolbar');
+        bar.setAttribute('aria-label', ui('cmd.textBarLabel'));
+        const button = (action, label, title, cls) => '<button data-action="' + action + '"' + (cls ? ' class="' + cls + '"' : '') + ' title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '">' + escapeHtml(ui(label)) + '</button>';
+        const swatch = (colour, title) => '<button data-action="text-colour" data-colour="' + colour + '" title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '" style="--swatch: ' + (colour || 'var(--color-text)') + '">' + (colour ? '' : '×') + '</button>';
+        bar.innerHTML = button('bold', 'cmd.textB', 'cmd.textBTooltip', 'is-bold') + button('text-italic', 'cmd.textI', 'cmd.textITooltip', 'is-italic') + button('text-strike', 'cmd.textS', 'cmd.textSTooltip', 'is-strike') + button('text-underline', 'cmd.textU', 'cmd.textUTooltip', 'is-underline') +
+          button('text-sup', 'cmd.textSup', 'cmd.textSupTooltip') + button('text-sub', 'cmd.textSub', 'cmd.textSubTooltip') +
+          button('text-smaller', 'cmd.textSmaller', 'cmd.textSmallerTooltip') + button('text-bigger', 'cmd.textBigger', 'cmd.textBiggerTooltip') + button('text-colours', 'cmd.textColour', 'cmd.textColourTooltip') +
+          button('text-marker', 'cmd.textMarker', 'cmd.textMarkerTooltip') + button('accent', 'cmd.barAccent', 'cmd.accent') + button('plain', 'cmd.barPlain', 'cmd.plain') +
+          button('text-link', 'cmd.textLink', 'cmd.textLinkTooltip') +
+          '<span class="editor-textbar-colours" hidden>' + TEXT_COLOURS.map(([colour, title]) => swatch(colour, title)).join('') + '</span>' + '<input class="editor-textbar-link" type="text" hidden placeholder="' + escapeHtml(ui('cmd.textLinkPlaceholder')) + '" aria-label="' + escapeHtml(ui('cmd.textLinkTooltip')) + '">' +
+          '<select class="editor-textbar-slide" hidden aria-label="' + escapeHtml(ui('cmd.textLinkSlide')) + '"></select>';   // (or a slide of this presentation, from a list)
+        bar.addEventListener('mousedown', event => { if (!event.target.matches('input, select, option')) event.preventDefault(); });   // the words stay selected
+        // a slide chosen from the list with the mouse: the link is made; with the keyboard (↓ changes the choice at once):
+        // only Enter makes it, Esc goes back to the words
+        const slides = bar.querySelector('.editor-textbar-slide');
+        slides.addEventListener('pointerdown', () => { slides.dataset.keys = ''; });
+        slides.addEventListener('keydown', event => {
+          event.stopPropagation();   // (the slide never gets these keys)
+          slides.dataset.keys = '1';
+          if (event.key === 'Enter' && slides.value) { event.preventDefault(); this.addLink(slides.value); }
+          else if (event.key === 'Escape') { event.preventDefault(); this.closeLinkField(true); }
+        });
+        slides.addEventListener('change', () => { if (slides.value && !slides.dataset.keys) this.addLink(slides.value); });
+        bar.querySelector('input').addEventListener('keydown', event => {
+          event.stopPropagation();   // (the slide never gets these keys)
+          if (event.key === 'Enter') { event.preventDefault(); this.addLink(event.target.value); }
+          else if (event.key === 'Escape') { event.preventDefault(); this.closeLinkField(true); }
+        });
+        editor.element.appendChild(bar);
+      }
+      const box = range.getBoundingClientRect();
+      const area = editor.element.querySelector('.editor-canvas-scroll');
+      const view = area && area.getBoundingClientRect();
+      if (view && (box.bottom < view.top || box.top > view.bottom || box.right < view.left || box.left > view.right)) { bar.hidden = true; return; }   // the words scrolled out of sight
+      bar.hidden = false;
+      bar.style.maxWidth = view ? Math.max(200, view.width - 16) + 'px' : '';   // (a narrow slide area: two rows, never over the slide list)
+      const top = box.top - bar.offsetHeight - 10 >= 8 ? box.top - bar.offsetHeight - 10 : box.bottom + 10;   // above the words (no room: under them)
+      // within the slide's area (not over the slide list or the panel), unless that area is narrower than the bar
+      const low = view && view.width > bar.offsetWidth + 16 ? view.left + 8 : 8, high = view && view.width > bar.offsetWidth + 16 ? view.right - bar.offsetWidth - 8 : window.innerWidth - bar.offsetWidth - 8;
+      bar.style.left = clamp(box.left + box.width / 2 - bar.offsetWidth / 2, low, high) + 'px';
+      bar.style.top = top + 'px';
+      editorTouch.updateCues(bar);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
+    },
+    /** The canvas scrolled or zoomed: the bar goes with its words (or hides while they are out of sight). */
+    placeTextBar() {
+      const bar = editor.element && editor.element.querySelector('.editor-textbar');
+      if (!bar) return;
+      if (bar.contains(document.activeElement) && this.linkRange) this.showTextBar(this.linkRange);   // typing an address
+      else this.onSelectionChange();
+    },
+    hideTextBar() {
+      const bar = editor.element && editor.element.querySelector('.editor-textbar');
+      if (bar && !bar.hidden) { this.closeLinkField(false); bar.hidden = true; bar.querySelector('.editor-textbar-colours').hidden = true; }
+    },
+    /** 🔗: the address field in the bar (the selected words are kept to put the link on). */
+    openLinkField() {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || selection.isCollapsed) { showToast(ui('editor.selectWordsFirst')); return; }
+      this.linkRange = selection.getRangeAt(0).cloneRange();
+      const field = editor.element.querySelector('.editor-textbar-link');
+      const existing = selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement).closest('a');
+      field.value = existing ? existing.getAttribute('href') || '' : '';
+      field.hidden = false;
+      // a slide of this presentation from a list (no #name to remember)
+      const slides = editor.element.querySelector('.editor-textbar-slide');
+      slides.innerHTML = '<option value="">' + escapeHtml(ui('cmd.textLinkSlide')) + '</option>' + editor.modelScenes().map((scene, index) =>
+        '<option value="#' + escapeHtml(scene.getAttribute('data-name')) + '">' + escapeHtml((index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name'))) + '</option>').join('');
+      slides.hidden = false;
+      field.focus();
+    },
+    closeLinkField(backToText) {
+      const field = editor.element && editor.element.querySelector('.editor-textbar-link');
+      if (!field || field.hidden) return;
+      field.hidden = true;
+      editor.element.querySelector('.editor-textbar-slide').hidden = true;
+      if (backToText && this.linkRange) {   // the words selected again
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(this.linkRange);
+      }
+      this.linkRange = null;
+    },
+    addLink(text) {
+      let address = String(text || '').trim();
+      if (!address) { this.closeLinkField(true); return; }
+      if (address.startsWith('#') && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === address.slice(1))) { showToast(ui('editor.linkNoSlide', { name: address.slice(1) })); return; }   // a slide of this file that exists
+      if (!/^(https?:|mailto:|#)/i.test(address)) {
+        if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(address)) { showToast(ui('editor.linkRefused')); return; }   // javascript:, data: … never
+        address = 'https://' + address;   // "example.com"
+      }
+      const range = this.linkRange;
+      this.closeLinkField(false);
+      if (!range) return;
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      editorCanvas.formatSelection('link', address);
+      this.hideTextBar();
+    },
+
+    /* ======== TIPS ======== */
+    /** The panel's explanations (notes marked is-tip, the hint under a field) show only with Tips on: the options stay,
+        the reading goes (a field's hint is also its tooltip). Off at first; remembered in this browser. */
+    tipsShown() {
+      try { return localStorage.getItem('presentation-editor.tips') === 'on'; } catch (e) { return false; }
+    },
+    showTips(on) {
+      try { localStorage.setItem('presentation-editor.tips', on ? 'on' : 'off'); } catch (e) { /* not remembered */ }
+      editor.element.classList.toggle('show-tips', !!on);
+      editor.element.querySelector('.editor-tips-toggle').setAttribute('aria-pressed', String(!!on));
+    },
+
+    /* ======== MENU BAR ======== */
+
+    commandById(id) {
+      const extra = {
+        find: ['find', 'cmd.find', 'Ctrl+K', () => this.openPalette()],
+        'pin-left': ['pin-left', 'cmd.pinLeft', '', () => this.pin('left')],
+        'pin-right': ['pin-right', 'cmd.pinRight', '', () => this.pin('right')],
+        timeline: ['timeline', 'cmd.timeline', 'T', () => editorTimeline.toggle()],
+        fullscreen: ['fullscreen', 'cmd.fullscreen', 'F11', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})],
+      };
+      return extra[id] || COMMANDS.find(command => command[0] === id) || MENU_ONLY.find(command => command[0] === id);
+    },
+    /** A switch's state (✓ in the menu), or undefined for an action. */
+    checked(id) {
+      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on }[id];
+    },
+    openMenu(id) {
+      this.closeMenu();
+      const entry = MENUS.find(menu => menu[0] === id);
+      const button = editor.element.querySelector('.editor-menubar [data-menu-id="' + id + '"]');
+      if (!entry || !button) return;
+      const box = document.createElement('div');
+      box.className = 'editor-menu editor-menubar-menu';
+      box.setAttribute('role', 'menu');
+      box.innerHTML = entry[2].map(commandId => {
+        if (commandId === '-') return '<hr>';
+        const command = this.commandById(commandId);
+        if (!command || this.isLeftOut(commandId)) return '';
+        const [, label, keys, , needs] = command;
+        const reason = this.blockedReason(needs);
+        const state = this.checked(commandId);
+        return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + commandId + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
+          '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keys || '') + '</kbd></button>';
+      }).join('');
+      editor.element.appendChild(box);
+      const place = button.getBoundingClientRect();
+      // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
+      if (box.scrollHeight > window.innerHeight - place.bottom - 16 && window.innerWidth >= 560) box.classList.add('is-columns');
+      box.style.left = Math.min(place.left, window.innerWidth - box.offsetWidth - 8) + 'px';
+      box.style.top = place.bottom + 2 + 'px';
+      fitMenuOnScreen(box, true);   // (a long menu scrolls, under its button)
+      editorTouch.makeWayFor(box);   // (the slide drawer closes only when the menu lies over it)
+      button.setAttribute('aria-expanded', 'true');
+      button.classList.add('is-open');
+      box.addEventListener('click', event => { const item = event.target.closest('[data-command]'); if (item) this.runFromMenu(item); });
+      box.addEventListener('keydown', event => this.onMenuKey(event));
+      this.menuOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-menubar')) this.closeMenu(); };
+      document.addEventListener('pointerdown', this.menuOutside, true);
+      this.menu = { id, box, button };
+      return box;
+    },
+    closeMenu(focusButton) {
+      if (!this.menu) return false;
+      const { box, button } = this.menu;
+      box.remove();
+      button.setAttribute('aria-expanded', 'false');
+      button.classList.remove('is-open');
+      document.removeEventListener('pointerdown', this.menuOutside, true);
+      this.menu = null;
+      if (focusButton) button.focus();
+      return true;
+    },
+    runFromMenu(item) {
+      if (item.getAttribute('aria-disabled') === 'true') { showToast(item.title); return; }
+      const id = item.dataset.command;
+      focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button, round 29B)
+      this.closeMenu();
+      this.runCommand(id);
+      setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
+    },
+    /** Runs a command by its id (the menus and "find an action" share this). */
+    runCommand(id) {
+      const command = this.commandById(id);
+      if (!command) return;
+      const run = command[3];
+      // like the buttons: a change first brings the still slide back (the playing copy is never written); looking does not
+      if (editorTools.playStep >= 0 && !/^(zoom-|grid$|snap$|play-slide$|record$|tab-|history$|shortcuts$|go-|find$|pin-|fullscreen$|timeline$|animate-quick$|morph-pair$)/.test(id)) editorTools.stopPlaying();
+      const reason = this.blockedReason(command[4]);   // (a key for a command that needs a selection: says what it needs, as the greyed menu row does)
+      if (reason) { showToast(reason); return; }
+      runSafely('editor command: ' + id, () => {
+        if (typeof run === 'function') run();
+        else if (run.insert) editorCanvas.insertBlock(run.insert);
+        else if (run.menu) editorTools.runMenu(run.menu);
+        else editor.runAction(run.action, editor.element.querySelector('[data-action="' + run.action + '"]'));
+      });
+      if (/^tab-|^record$/.test(id)) this.openDock('right');   // a tab of the panel: show the panel
+    },
+    focusMenubar() {
+      const first = editor.element.querySelector('.editor-menubar [data-menu-id]');
+      if (first) first.focus();
+    },
+    onMenubarKey(event) {
+      const buttons = Array.from(editor.element.querySelectorAll('.editor-menubar [data-menu-id]'));
+      const index = buttons.indexOf(document.activeElement);
+      if (index < 0) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); buttons[(index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length].focus(); }
+      else if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        const box = this.openMenu(buttons[index].dataset.menuId);
+        const first = box && box.querySelector('[data-command]');
+        if (first) first.focus();
+      } else if (event.key === 'Escape') { event.preventDefault(); if (this.menu) this.closeMenu(true); else buttons[index].blur(); }   // first the open menu, then leave the bar
+    },
+    onMenuKey(event) {
+      const items = Array.from(this.menu.box.querySelectorAll('[data-command]'));
+      const index = items.indexOf(document.activeElement);
+      event.stopPropagation();   // the slide never gets these keys
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
+      else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1].focus(); }   // the first / last row
+      else if (event.key === 'Escape') { event.preventDefault(); this.closeMenu(true); }
+      else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const ids = MENUS.map(menu => menu[0]);
+        const next = ids[(ids.indexOf(this.menu.id) + (event.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
+        const box = this.openMenu(next);
+        const first = box && box.querySelector('[data-command]');
+        if (first) first.focus();
+      } else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (items[index]) this.runFromMenu(items[index]); }
+    },
+    /** Keys of a desktop program (called by the editor's keys). True when handled. */
+    onAppKey(event, typing) {
+      const ctrl = event.ctrlKey || event.metaKey;
+      if (event.defaultPrevented && event.target.closest && event.target.closest('.editor-menubar')) return true;   // the menu bar took the key (Esc there never closes the editor)
+      if (event.key === 'F10' && !ctrl && !event.shiftKey) { event.preventDefault(); this.focusMenubar(); return true; }   // (Shift+F10: the right-click menu)
+      if (event.key === 'F7' && !ctrl && !event.altKey) { event.preventDefault(); if (this.spell) this.spellStep(event.shiftKey ? -1 : 1); else this.startSpelling(); return true; }   // spelling, as in Word and PowerPoint (again: the next text)
+      if (event.key === 'Escape' && this.spell) { event.preventDefault(); this.stopSpelling(); return true; }
+      if (event.key === 'F5' && !ctrl) { event.preventDefault(); editor.runAction('play', editor.element.querySelector('[data-action="play"]')); return true; }
+      // Ctrl+Shift+L / E / R: the text left, centred, right (as in Google Slides). Always taken: in a field of the panel
+      // they do nothing (Ctrl+Shift+R would reload the page in the browser)
+      const align = { l: 'align-left', e: 'align-centre', r: 'align-right' }[event.key.toLowerCase()];
+      if (ctrl && event.shiftKey && !event.altKey && align) {
+        event.preventDefault();
+        const active = document.activeElement;
+        if (!typing || (active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active))) this.runCommand(align);
+        return true;
+      }
+      if (typing) return false;
+      const menuOpen = (editorTools.menu && !editorTools.menu.hidden) || !!editorLayers.historyList;   // (those take every key themselves)
+      if (!ctrl && !event.altKey && !event.shiftKey && !menuOpen && event.key.toLowerCase() === 't') { event.preventDefault(); editorTimeline.toggle(); return true; }   // the animation panel
+      if (ctrl && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'm') { event.preventDefault(); this.runCommand('add-slide'); return true; }
+      if (ctrl && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd') { event.preventDefault(); this.runCommand('duplicate-slide'); return true; }
+      const canGroup = event.shiftKey ? !!(editorCanvas.selected && editorCanvas.selected.closest('[data-group]')) : editorTools.group.length > 1;
+      if (ctrl && !event.altKey && event.key.toLowerCase() === 'g' && canGroup) { event.preventDefault(); this.runCommand(event.shiftKey ? 'ungroup' : 'group'); return true; }   // group, ungroup (nothing to do: the browser's own key)
+      return false;
+    },
+
+    /** Insert › Link…: on the selected words, the link box of the text bar; else the selected element's Link (on a click
+        while presenting) in the Element tab; nothing selected: how. */
+    insertLink() {
+      const selection = window.getSelection();
+      const anchor = selection && selection.anchorNode && (selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement);
+      if (selection && !selection.isCollapsed && anchor && anchor.closest('[contenteditable="true"]') && editorCanvas.scene && editorCanvas.scene.contains(anchor)) { this.openLinkField(); return; }
+      if (editorCanvas.selected) { this.revealSetting('element', { attribute: 'data-element-field', value: 'linkUrl', nth: 0 }); return; }
+      showToast(ui('cmd.linkHow'));
+    },
+
+    /* ======== SPELLING (F7, Edit › Check spelling) ========
+       Offline there is no dictionary this page can read; the browser's own checker underlines the words of the text that
+       has the keyboard. So Check spelling walks through every text of every slide, one at a time, with the keyboard in it:
+       a misspelled word shows its red line, and a right-click on it offers the browser's corrections. */
+    startSpelling() {
+      const scenes = editor.modelScenes();
+      if (!scenes.length) return;
+      editor.closeDialog();
+      this.spell = { slide: 0, text: -1 };
+      editor.select(scenes[0]);
+      this.spellBar(true);
+      this.spellStep(1);
+    },
+    /** The texts of the slide on the canvas that have words (a text inside another text counts once). */
+    spellTexts() {
+      if (!editorCanvas.scene) return [];
+      return Array.from(editorCanvas.scene.querySelectorAll('[contenteditable="true"]')).filter(host => host.textContent.trim() && !host.parentElement.closest('[contenteditable="true"]'));
+    },
+    /** The next (1) or previous (-1) text; past the last one of a slide: the next slide; past the last slide: done. */
+    spellStep(direction) {
+      const state = this.spell;
+      if (!state) return;
+      const scenes = editor.modelScenes();
+      if (editor.selectedIndex() !== state.slide) { state.slide = Math.max(0, editor.selectedIndex()); state.text = direction > 0 ? -1 : this.spellTexts().length; }   // (another slide chosen meanwhile: go on from there)
+      editorCanvas.finishTyping();
+      let texts = this.spellTexts();
+      let next = state.text + direction;
+      while (next < 0 || next >= texts.length) {
+        const slide = state.slide + direction;
+        if (slide < 0 || slide >= scenes.length) { this.stopSpelling(ui(direction > 0 ? 'editor.spellEnd' : 'editor.spellFirst')); return; }
+        state.slide = slide;
+        editor.select(scenes[slide]);
+        texts = this.spellTexts();
+        next = direction > 0 ? 0 : texts.length - 1;
+      }
+      state.text = next;
+      const host = texts[next];
+      editorCanvas.selectElement(editorCanvas.blockOf(host) || host);
+      const live = this.spellTexts()[next] || host;   // (selecting can draw the slide again)
+      live.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.selectNodeContents(live);
+      range.collapse(true);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      live.scrollIntoView({ block: 'nearest' });
+      const where = editor.element.querySelector('.editor-spellbar .spell-where');
+      if (where) where.textContent = ui('editor.spellWhere', { slide: state.slide + 1, slides: scenes.length, text: next + 1, texts: texts.length });
+    },
+    stopSpelling(message) {
+      if (!this.spell) return;
+      this.spell = null;
+      this.spellBar(false);
+      editorCanvas.finishTyping();
+      if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+      showToast(message || ui('editor.spellDone'));
+    },
+    /** The bar while checking: where you are, ◂ ▸, Done, and how the red lines work. */
+    spellBar(show) {
+      let bar = editor.element.querySelector('.editor-spellbar');
+      if (!show) { if (bar) bar.hidden = true; return; }
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'editor-spellbar';
+        bar.setAttribute('role', 'toolbar');
+        bar.innerHTML = '<b data-ui="editor.spellTitle"></b><span class="spell-where"></span><button data-spell="-1" data-ui="editor.spellPrevious"></button><button data-spell="1" data-ui="editor.spellNext"></button><button data-spell="done" data-ui="editor.spellStop"></button><small data-ui="editor.spellHow"></small>';
+        applyInterfaceTexts(bar);
+        bar.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });   // (the text keeps the keyboard)
+        bar.addEventListener('click', event => {
+          const button = event.target.closest('[data-spell]');
+          if (!button) return;
+          if (button.dataset.spell === 'done') this.stopSpelling(); else this.spellStep(Number(button.dataset.spell));
+        });
+        editor.element.appendChild(bar);
+      }
+      bar.hidden = false;
+    },
+
+    /* ======== DOCKS ======== */
+
+    applyLayout() {
+      const element = editor.element;
+      // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice; v215)
+      const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
+      element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
+      element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
+      element.querySelectorAll('.editor-pin').forEach(pin => {
+        const on = !!this.layout[pin.dataset.action === 'pin-left' ? 'left' : 'right'];
+        pin.setAttribute('aria-pressed', String(on));
+        pin.classList.toggle('is-pinned', on);
+      });
+      editorTouch.docksChanged();
+      if (editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room
+    },
+    pin(side) {
+      this.layout[side] = !this.layout[side];
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layout)); } catch (e) { /* not remembered */ }
+      this.closeDock(side);
+      this.applyLayout();
+      if (this.layout[side] && window.innerWidth < (side === 'left' ? 1100 : 760)) showToast(ui('editor.pinNoRoom'));   // (folded for now: say why)
+    },
+    dockOf(side) { return editor.element.querySelector('.editor-dock[data-dock="' + side + '"]'); },
+    openDock(side) {
+      if (!editor.element.classList.contains(side + '-unpinned')) return;   // shown beside the slide (pinned, and there is room)
+      const dock = this.dockOf(side);
+      if (dock) dock.classList.add('is-open');
+      const actions = side === 'left' && dock && dock.querySelector('.editor-slide-actions');
+      if (actions && actions.scrollLeft) { actions.scrollLeft = 0; editorTouch.updateCues(actions); }   // (the buttons under the slide list start at + Slide again, not where they were scrolled to)
+      editorTouch.docksChanged();
+    },
+    closeDock(side) {
+      const dock = this.dockOf(side);
+      if (!dock || !editor.element.classList.contains(side + '-unpinned')) return;
+      if (dock.contains(document.activeElement) && document.activeElement.matches('input, textarea, select, [contenteditable="true"]')) return;   // you type in it
+      dock.classList.remove('is-open');
+      editorTouch.docksChanged();
+    },
+    closeDockSoon(side) {
+      this.dockClose = this.dockClose || {};
+      clearTimeout(this.dockClose[side]);
+      this.dockClose[side] = setTimeout(() => {
+        const dock = this.dockOf(side);
+        if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu)'))) return;   // back over it, or a menu of it is open
+        this.closeDock(side);
+      }, CONFIG.editor.dockCloseMs);
+    },
+
+    /* ======== STATUS BAR ======== */
+
+    updateStatus() {
+      const element = editor.element;
+      if (!element) return;
+      runSafely('overflow', () => this.checkOverflow());
+      const scenes = editor.modelScenes();
+      const index = scenes.indexOf(editor.selected);
+      const slide = element.querySelector('.status-slide');
+      if (slide) {
+        slide.textContent = index >= 0 ? ui('editor.statusSlide', { number: index + 1, count: scenes.length }) + ' · ' + ui('editor.statusWords', { count: wordCount(editor.selected) }) : '';
+        if (!slide.dataset.wordsReady) {   // the words on all slides: counted when the pointer comes over it (its tooltip), not at every change
+          slide.dataset.wordsReady = '1';
+          slide.addEventListener('pointerenter', () => { slide.title = ui('editor.statusWordsAll', { count: editor.modelScenes().reduce((sum, scene) => sum + wordCount(scene), 0) }); });
+        }
+      }
+      const status = element.querySelector('.status-selection');
+      const selected = editorCanvas.selected;
+      if (!status) return;
+      if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { status.textContent = ''; return; }
+      const name = editorTools.labelOf(selected);
+      if (editorCanvas.isFree(selected)) {
+        const value = key => Math.round(editorCanvas.freeValue(selected, key));
+        const angle = Math.round(parseFloat(selected.style.rotate) || 0);
+        status.textContent = name + ' · X ' + value('--x') + '  Y ' + value('--y') + '  ' + (value('--w') || Math.round(selected.offsetWidth)) + ' × ' + (value('--h') || Math.round(selected.offsetHeight)) + (angle ? '  ' + angle + '°' : '');
+      } else status.textContent = name;
+    },
+

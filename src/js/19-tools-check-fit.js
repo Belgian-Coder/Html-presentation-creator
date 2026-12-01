@@ -1,0 +1,285 @@
+//@ Section 19: editorTools methods for Check my slides, part 1: measuring, text that does not fit, Shrink to fit, Split slide.
+//@ inside: const editorTools = { ... } (from 19-tools-style)
+//@ uses: editor, editorCanvas, showToast, stage, runSafely, escapeHtml, scenes, CONFIG (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 01-config, 07-cover-title)
+//@ where: editor-only
+    /* ---- ✓ Check my slides: loose ends, texts that do not fit or are hard to read, too many words, the talk length ----
+       Each finding is [slide or null, element or null, text, fixes, kind]. The list shows one row per slide and kind
+       (CHECK_KINDS, real problems first, example texts last) with a count; Go to selects its first element, a Fix
+       button repairs all of that kind on the slide (one undo step). Fixes: shrink (Shrink to fit), split (Split slide),
+       colour (the theme's text colour), alt (the Alt text field), remove (example texts). */
+    /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
+        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
+    measureScenes(scenes) {
+      const result = new Map(), todo = [];
+      // the cache: per model slide, its HTML when measured and what was found; all of it goes when the theme, the
+      // custom CSS or the deck's settings change (a redraw of the panel then measures only the slides that changed)
+      const environment = this.measureEnvironment();
+      if (!this.measureCache || this.measureCache.environment !== environment) this.measureCache = { environment, slides: new WeakMap() };
+      const cache = this.measureCache.slides;
+      scenes.forEach(scene => {
+        const html = scene.outerHTML, kept = cache.get(scene);
+        if (kept && kept.html === html && kept.found.every(([model]) => !model || scene.contains(model))) { if (kept.found.length) result.set(scene, kept.found); }
+        else todo.push([scene, html]);
+      });
+      if (!todo.length) return result;
+      const assets = editor.modelAssets();
+      const box = document.createElement('div');
+      box.className = 'editor-thumb still-slide';
+      box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden;';
+      box.innerHTML = '<div class="editor-thumb-stage"></div>';
+      editor.element.appendChild(box);
+      try {
+        todo.forEach(([scene, html]) => runSafely('slide check', () => {
+          const copy = editorCanvas.stillCopyOf(scene, assets), found = [];
+          box.firstChild.replaceChildren(copy);
+          fitHeroTitles(copy);   // (a cover title as it shows when presenting)
+          const twin = element => this.modelTwinOf(element, copy, scene);
+          const content = copy.querySelector(':scope > .content');
+          // texts that do not fit their box or run off the slide (a freely placed one, or a block of the layout)
+          Array.from(copy.querySelectorAll(':scope > .is-free, :scope > .content > *')).forEach(block => {
+            const misfit = this.misfitOf(block);
+            if (!misfit) return;
+            const model = twin(block);
+            const fixes = [this.shrinkAtMinimum(block) ? 'minimum' : 'shrink'].concat(this.splitListOf(model) ? ['split'] : []);   // ('minimum': nothing left to shrink, said in the row instead of a button)
+            found.push([model, ui(misfit === 'box' ? 'editor.checkTextBox' : 'editor.checkTextOff'), model ? fixes : [], 'fit']);
+          });
+          // a cover title that stays too big at its smallest size (a very long title): it does not fit the room the slide leaves it
+          copy.querySelectorAll('.hero h1').forEach(title => {
+            const model = twin(title);
+            if (heroTitleTooBig(title) && !found.some(([other]) => other && other === model)) found.push([model, ui('editor.checkCoverTitle'), [], 'fit']);
+          });
+          // anything else of the layout past an edge of the slide (a picture, a chart): as before, without a Fix
+          if (content && !found.length) {
+            const off = this.blockOffSlide(copy);
+            if (off) found.push([twin(off), ui('editor.checkOverflow'), [], 'fit']);
+          }
+          const overImagery = [];
+          this.contrastProblems(copy, overImagery).forEach(({ element, ratio, need }, target) => {
+            const words = this.textOf(element), model = twin(target);
+            found.push([model, ui('editor.checkContrast', { text: words.length > 30 ? words.slice(0, 28) + '…' : words, ratio: ratio.toFixed(1), need }), model ? ['colour'] : [], 'contrast']);
+          });
+          // texts over a picture or a video: their contrast cannot be measured, so a quiet row asks you to look
+          overImagery.forEach(element => {
+            const words = this.textOf(element);
+            found.push([twin(element), ui('editor.checkByEye', { text: words.length > 30 ? words.slice(0, 28) + '…' : words }), [], 'eye']);
+          });
+          if (found.length) result.set(scene, found);
+          if (Array.from(copy.querySelectorAll('img')).every(image => image.complete)) cache.set(scene, { html, found });   // (a picture still loading: measured again next time)
+        }));
+      } finally { box.remove(); }
+      return result;
+    },
+    /** What every slide's measurement depends on besides its own HTML: the theme's colours and fonts, the custom CSS,
+        the deck's settings and the interface language. */
+    measureEnvironment() {
+      const deckElement = editor.model.getElementById('deck'), custom = editor.model.getElementById('deckCustomCss');
+      return [document.documentElement.getAttribute('style'), document.documentElement.className, custom ? custom.textContent : '',
+        deckElement ? Array.from(deckElement.attributes).map(attribute => attribute.name + '=' + attribute.value).join(' ') : '', ui('editor.checkTextBox')].join('\n');
+    },
+    /** The model's element at the same place as an element of a slide's copy (null when the copy differs there). */
+    modelTwinOf(element, copy, modelScene) {
+      const path = [];
+      for (let node = element; node && node !== copy; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
+      let twin = modelScene;
+      for (const index of path) twin = twin && twin.children[index];
+      return twin && twin !== modelScene && twin.tagName === element.tagName ? twin : null;
+    },
+    /** The first block of a slide's layout column that reaches past one of its four edges (a picture, a chart, a table), or null. */
+    blockOffSlide(scene) {
+      const content = scene && scene.querySelector(':scope > .content');
+      if (!content) return null;
+      const slide = scene.getBoundingClientRect(), slack = 2 * slide.width / CONFIG.stage.width;
+      const off = rect => rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack;
+      return Array.from(content.children).find(block => !block.matches('.speaker-notes') && block.getClientRects().length && off(block.getBoundingClientRect())) || null;
+    },
+    /** Whether a block's text does not fit: 'box' (more text than its own height holds), 'off' (it runs off the slide) or ''. */
+    misfitOf(block) {
+      const scene = block && block.closest('section.scene');
+      if (!scene || block.matches('.speaker-notes, img, video, svg, .image-frame, .video-frame, .shape, .icon-badge, .qr-code, .chart, [data-no-edit]')) return '';
+      if (!block.getClientRects().length || !this.textOf(block)) return '';
+      const ownHeight = editorCanvas.isFree(block) && editorCanvas.freeValue(block, '--h') > 0;
+      if (ownHeight && block.clientHeight && (block.scrollHeight > block.clientHeight + 2 || block.scrollWidth > block.clientWidth + 2)) return 'box';
+      const slide = scene.getBoundingClientRect(), rect = block.getBoundingClientRect(), slack = 2 * slide.width / CONFIG.stage.width;
+      // (all four edges: a text moved up or to the left runs off the slide too)
+      return rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack ? 'off' : '';
+    },
+    /** The block whose text size Shrink to fit changes: the freely placed element, or the block of the layout that holds it. */
+    fitBlockOf(element) {
+      const scene = element && element.closest('section.scene');
+      if (!scene || element === scene) return null;
+      const free = element.closest('.is-free');
+      if (free && scene.contains(free)) return free;
+      for (let node = element; node && node !== scene; node = node.parentElement) if (node.parentElement && node.parentElement.matches('.content') && node.parentElement.parentElement === scene) return node;
+      return element;
+    },
+    /** True when the selected element's text does not fit (the Element tab shows Text does not fit then). */
+    selectionMisfits(element) {
+      const block = this.fitBlockOf(element);
+      return !!block && !!this.misfitOf(block);
+    },
+    /** Text does not fit (Element tab, under Text): Shrink to fit, and Split slide when the text is a list. */
+    fitWarningHtml(element, disabled) {
+      if (!runSafely('text fit', () => this.selectionMisfits(element))) return '';
+      const atHalf = runSafely('text fit', () => this.shrinkAtMinimum(this.fitBlockOf(element)));   // (at half size already: the note instead of the Shrink button)
+      return '<div class="editor-fit-warning"><p><b>' + escapeHtml(ui('editor.fitWarning')) + '.</b> ' + escapeHtml(ui('editor.fitWarningNote')) + '</p>' +
+        (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') + '<div class="editor-buttons">' +
+        (atHalf ? '' : '<button data-action="shrink-to-fit"' + disabled + ' data-ui="editor.shrinkToFit" data-ui-title="editor.shrinkToFitTooltip"></button>') +
+        (this.splitListOf(element) ? '<button data-action="split-slide"' + disabled + ' data-ui="editor.splitSlide" data-ui-title="editor.splitSlideTooltip"></button>' : '') + '</div></div>';
+    },
+    /** The list that Split slide divides: the block's only list (or the one the element is in), with two or more points. */
+    splitListOf(element) {
+      const block = this.fitBlockOf(element) || element;
+      if (!block) return null;
+      const lists = block.matches('ul, ol') ? [block] : Array.from(block.querySelectorAll('ul, ol'));
+      const around = element.closest('ul, ol');
+      const list = lists.length === 1 ? lists[0] : around && block.contains(around) ? around : null;
+      if (!list || list.closest('[class*="fx-"], [data-no-edit], .speaker-notes') || list.hidden) return null;
+      const items = Array.from(list.children);
+      return items.length >= 2 && items.every(item => item.matches('li')) ? list : null;
+    },
+    /** The elements whose text size Shrink to fit writes: the block itself, or its parts when their size does not follow
+        the block's (a big list's points have a size of their own, 2.9rem). */
+    sizeTargetsOf(block) {
+      const holder = editorCanvas.sizeHolderOf(block);
+      const probe = Array.from(holder.querySelectorAll('*')).find(node => Array.from(node.childNodes).some(child => child.nodeType === Node.TEXT_NODE && child.nodeValue.trim()));
+      if (!probe) return [holder];
+      const style = holder.getAttribute('style'), px = parseFloat(getComputedStyle(probe).fontSize);
+      holder.style.fontSize = (parseFloat(getComputedStyle(holder).fontSize) * 2) + 'px';   // (only to see whether its text follows)
+      const follows = parseFloat(getComputedStyle(probe).fontSize) !== px;
+      if (style === null) holder.removeAttribute('style'); else holder.setAttribute('style', style);
+      const parts = Array.from(holder.children).filter(child => this.textOf(child) && !child.matches('.speaker-notes'));
+      const chosen = parts.some(part => part.hasAttribute('data-text-size'));   // (a point with a size chosen of its own stays the target, also once its text follows the list)
+      return (follows && !chosen) || !parts.length ? [holder] : parts;
+    },
+    /** The sizes the block's texts are shown at (their computed font sizes in px, joined), to see whether a change did anything. */
+    shownSizesOf(block) {
+      return [block, ...block.querySelectorAll('*')].filter(node => Array.from(node.childNodes).some(child => child.nodeType === Node.TEXT_NODE && child.nodeValue.trim()))
+        .map(node => getComputedStyle(node).fontSize).join(' ');
+    },
+    /** The text size as Shrink to fit writes it: in % of each one's designed size, through the Text size field's
+        writeTextSize (100 = no size of its own); Keep fitting's data-fit-text stays as it was (writeTextSize would take
+        it as the chosen size). */
+    writeFitSize(elements, percent) {
+      elements.forEach(element => {
+        const fitting = element.getAttribute('data-fit-text');
+        writeTextSize(element, percent === 100 ? '' : percent + '%');
+        if (fitting !== null) element.setAttribute('data-fit-text', fitting);
+        if (!element.getAttribute('style')) element.removeAttribute('style');
+      });
+    },
+    /** The largest size (in % of their designed size) between half of `designed` (or `floor`) and `designed` at which
+        fits() is true: { size, fits }; when even that smallest size does not fit, it with fits false. Leaves that size written. */
+    largestFitting(elements, designed, fits, floor) {
+      const tryAt = percent => { this.writeFitSize(elements, percent); return fits(); };
+      if (tryAt(designed)) return { size: designed, fits: true };
+      let low = Math.max(1, floor || Math.ceil(designed / 2)), high = designed;
+      if (!tryAt(low)) return { size: low, fits: false };
+      while (high - low > 1) { const middle = Math.floor((low + high) / 2); if (tryAt(middle)) low = middle; else high = middle; }
+      this.writeFitSize(elements, low);
+      return { size: low, fits: true };
+    },
+    /** The size Shrink to fit starts from, in % of the designed size: the largest of the texts' sizes (100 when none has its own). */
+    shrinkSizeOf(targets) {
+      return Math.max(...targets.map(element => parseFloat(textSizeOf(element)) || 100));
+    },
+    /** The smallest size Shrink to fit goes to: half the designed size (half of a larger size the person chose). */
+    shrinkFloorOf(current) {
+      return Math.ceil(Math.max(current, 100) / 2);
+    },
+    /** Remembers the size attributes of the elements; the function it returns puts them back (a size is only tried). */
+    sizeAttributesOf(elements) {
+      const before = elements.map(element => ['style', 'data-text-size', 'data-fit-text'].map(name => [name, element.getAttribute(name)]));
+      return () => elements.forEach((element, index) => before[index].forEach(([name, value]) => { if (value === null) element.removeAttribute(name); else element.setAttribute(name, value); }));
+    },
+    /** True when Shrink to fit can do no more for a block: its text is at half size already, or a smaller size would not
+        show (the texts have sizes that do not follow): Check my slides then offers no Shrink button. */
+    shrinkAtMinimum(block) {
+      const targets = this.sizeTargetsOf(block);
+      const current = this.shrinkSizeOf(targets), floor = this.shrinkFloorOf(current);
+      if (current <= floor) return true;
+      const restore = this.sizeAttributesOf(targets), shown = this.shownSizesOf(block);
+      this.writeFitSize(targets, floor);
+      const unchanged = this.shownSizesOf(block) === shown;
+      restore();
+      return unchanged;
+    },
+    /** Shrink to fit (Element tab, Check my slides, Ctrl+K): the selected text smaller until it fits its box and the
+        slide, down to half its size; one undo step. Returns 'fits' (it did already), 'done', 'short' (even half does not
+        fit), 'minimum' (it was at half size already) or null (nothing to do); `quiet`: no message (Shrink all says it once for all). */
+    shrinkToFit(quiet) {
+      const block = this.fitBlockOf(editorCanvas.selected);
+      if (!block || !this.textOf(block)) return null;
+      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return null; }
+      if (editorLayers.refuses([block])) return null;
+      const scene = block.closest('section.scene');
+      const fits = () => !this.misfitOf(block) && (editorCanvas.isFree(block) || !this.blockOffSlide(scene));
+      if (fits()) { if (!quiet) showToast(ui('editor.shrinkFits')); return 'fits'; }
+      const targets = this.sizeTargetsOf(block);
+      const current = this.shrinkSizeOf(targets), floor = this.shrinkFloorOf(current);
+      if (current <= floor) { if (!quiet) showToast(ui('editor.checkAtHalf')); return 'minimum'; }   // (half size already: nothing smaller to try)
+      const restore = this.sizeAttributesOf(targets), shownBefore = this.shownSizesOf(block);
+      const best = this.largestFitting(targets, current, fits, floor);
+      const smaller = this.shownSizesOf(block) !== shownBefore;   // (a step that shows no difference is not recorded)
+      restore();   // (only measured so far)
+      if (!smaller) { if (!quiet) showToast(ui('editor.checkAtHalf')); return 'minimum'; }
+      editor.nextLabel = ui('editor.shrinkToFit');
+      try {
+        editorCanvas.change(() => this.writeFitSize(targets, best.size));
+      } finally { editor.nextLabel = null; }
+      if (!quiet) showToast(best.fits ? ui('editor.shrinkDone', { size: best.size + '%' }) : ui('editor.shrinkNotEnough'));
+      return best.fits ? 'done' : 'short';
+    },
+    /** Keep fitting that only shrinks (data-fit-text="shrink", new text boxes): the size chosen for it ("shrink 150%",
+        else 100%), smaller when its text does not fit its box, down to half. True when its size changed. */
+    refitShrinking(element) {
+      if (!element.getClientRects().length || !element.clientHeight) return false;
+      const cap = parseFloat((element.getAttribute('data-fit-text') || '').split(' ')[1]) || 100;
+      const sizeBefore = element.style.fontSize;
+      this.largestFitting([element], cap, () => element.scrollHeight <= element.clientHeight + 1 && element.scrollWidth <= element.clientWidth + 1);
+      return element.style.fontSize !== sizeBefore;
+    },
+    /** Split slide: the second half of the list's points go to a copy of the slide right after it; both titles get
+        "(1/2)" and "(2/2)", the planned time is shared. One undo step. */
+    splitSlide() {
+      const list = this.splitListOf(editorCanvas.selected);
+      if (!list) { showToast(ui('editor.splitNoList')); return; }
+      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNoCopy')); return; }
+      editorCanvas.finishTyping();
+      editor.nextLabel = ui('editor.splitSlide');
+      try {
+        editor.edit(() => {
+          list.setAttribute('data-split-list', '');   // (found again in the model and in the copy, then taken away)
+          editorCanvas.writeBack();
+          list.removeAttribute('data-split-list');
+          const first = editor.selected, second = editor.insertSlide(first, first);
+          const seconds = parseInt(first.getAttribute('data-estimate'), 10) || 0;
+          [first, second].forEach((scene, part) => {
+            const target = scene.querySelector('[data-split-list]');
+            if (!target) return;
+            target.removeAttribute('data-split-list');
+            const items = Array.from(target.children), half = Math.ceil(items.length / 2);
+            items.forEach((item, index) => {
+              if (part === 0 ? index < half : index >= half) return;
+              const gap = item.previousSibling;
+              if (gap && gap.nodeType === Node.TEXT_NODE && !gap.nodeValue.trim()) gap.remove();
+              item.remove();
+            });
+            const mark = ' (' + (part + 1) + '/2)', strip = text => text.replace(/\s*\(\d+\/\d+\)\s*$/, '');
+            const title = strip((scene.getAttribute('data-title') || '').trim());
+            if (title) scene.setAttribute('data-title', title + mark);
+            const heading = scene.querySelector('h1, h2');
+            if (heading) {
+              const texts = [], walker = editor.model.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+              while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) texts.push(walker.currentNode);
+              const last = texts[texts.length - 1];
+              if (last) last.nodeValue = strip(last.nodeValue.replace(/\s+$/, '')) + mark;
+            }
+            if (seconds) scene.setAttribute('data-estimate', String(part === 0 ? Math.ceil(seconds / 2) : Math.floor(seconds / 2)));
+            this.closeClickGaps(scene);   // (points that came in on clicks 4 to 6 come in on clicks 1 to 3 there)
+            editor.changed(scene);
+          });
+        }, { render: false });
+      } finally { editor.nextLabel = null; }
+      editor.renderAll();
+      showToast(ui('editor.splitDone'));
+    },

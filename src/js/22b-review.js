@@ -1,3 +1,6 @@
+//@ Section 22b: reviewMode, the comment bar of a review copy.
+//@ uses: escapeHtml, deck, showToast, stage, currentScene, storage, DECK_ID, DEFAULT_TITLE (from 03-helpers, 02-state, 05-sync, 13-settings)
+//@ where: shared
   /* ===========================================================================
      22b. REVIEW COPY (round 23B)
      File › Save a copy for review makes a copy that presents as usual (no editor, no presenter view, no speaker notes,

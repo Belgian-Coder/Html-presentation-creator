@@ -1,3 +1,6 @@
+//@ Section 7: effectSettings(), the fields of an effect in the editor Element tab.
+//@ uses: chartText, root, chartNumber, whatIfParts, effects, clamp, parseWrittenNumber, whatIfDecimals (from 07-fx-analysis, 02-state, 07-components-charts, 07-fx-what-if, 07-components-motion, 03-helpers)
+//@ where: editor-only
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
   /* ==== EFFECT SETTINGS: the fields of an effect in the editor's Element tab (section Effect) ====
      effectSettings(name, [setting, …], hint) puts `settings` (and `hint`, a ui key shown above them) on that effect's

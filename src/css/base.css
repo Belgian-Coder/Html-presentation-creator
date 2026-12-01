@@ -1,3 +1,6 @@
+/*@ Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles. */
+/*@ uses: nothing (it defines the tokens) */
+/*@ where: shared */
 /* ===========================================================================
    2. DESIGN TOKENS
    Colours, fonts and motion in one place. Everything else uses these names.

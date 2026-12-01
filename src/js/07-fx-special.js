@@ -1,0 +1,562 @@
+//@ Effects: particles, parallax, cube, zoom detail, fireworks.
+//@ uses: effects, clamp (from 07-components-motion, 03-helpers)
+//@ where: shared
+  /* ---- fx-particles: a headline of about 2000 particles that fly in, burst apart on a click and re-form as a second line ---- */
+  const PARTICLE_COUNT = 2200;
+  const PARTICLE_PAD = 240;   // (the canvas reaches this far past the box, so a burst can fly out)
+  const PARTICLE_PUSH_RADIUS = 110;
+
+  /** Splits a text into lines that fit `maxWidth` (the font is already set on the context). */
+  function particlesWrap(context, text, maxWidth) {
+    const lines = [];
+    let line = '';
+    text.split(/\s+/).filter(Boolean).forEach(word => {
+      const longer = line ? line + ' ' + word : word;
+      if (line && context.measureText(longer).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = longer;
+      }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  /** Draws a text on a hidden canvas and returns PARTICLE_COUNT resting places inside its letters (canvas pixels). */
+  function particlesTargets(lineElement, width, height) {
+    const style = getComputedStyle(lineElement);
+    const text = style.textTransform === 'uppercase' ? lineElement.textContent.toUpperCase() : lineElement.textContent;
+    const mask = document.createElement('canvas');
+    mask.width = width;
+    mask.height = height;
+    const context = mask.getContext('2d', { willReadFrequently: true });
+    let size = parseFloat(style.fontSize) || 140;
+    let lines = [];
+    for (let tries = 0; tries < 12; tries++) {   // smaller until the text fits the box
+      context.font = style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
+      if ('letterSpacing' in context && style.letterSpacing !== 'normal') context.letterSpacing = style.letterSpacing;
+      lines = particlesWrap(context, text, width * 0.94);
+      if (lines.length * size * 1.05 <= height * 0.92) break;
+      size *= 0.9;
+    }
+    context.fillStyle = '#000';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    const lineHeight = size * 1.05;
+    const firstY = height / 2 - lineHeight * (lines.length - 1) / 2;
+    lines.forEach((line, index) => context.fillText(line, width / 2, firstY + index * lineHeight));
+    const pixels = context.getImageData(0, 0, width, height).data;
+    const inside = [];
+    for (let y = 0; y < height; y += 2) {
+      for (let x = 0; x < width; x += 2) {
+        if (pixels[(y * width + x) * 4 + 3] > 128) inside.push([x, y]);
+      }
+    }
+    if (!inside.length) inside.push([width / 2, height / 2]);
+    const targets = [];
+    for (let index = 0; index < PARTICLE_COUNT; index++) {   // spread evenly over the letters
+      const point = inside[Math.floor((index + Math.random()) * inside.length / PARTICLE_COUNT) % inside.length];
+      targets.push([point[0] + PARTICLE_PAD + Math.random() * 2 - 1, point[1] + PARTICLE_PAD + Math.random() * 2 - 1]);
+    }
+    for (let index = targets.length - 1; index > 0; index--) {   // shuffle, so the particles cross each other's paths
+      const other = Math.floor(Math.random() * (index + 1));
+      const kept = targets[index];
+      targets[index] = targets[other];
+      targets[other] = kept;
+    }
+    return targets;
+  }
+
+  /** Sizes the canvas, reads the colours, makes both sets of resting places and the particles, and starts the loop. */
+  function particlesStart(el, jump) {
+    const fx = el._fx;
+    const lines = el.querySelectorAll('.fx-particles-line');
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    if (!lines.length || !width || !height) return;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    fx.cssWidth = width + PARTICLE_PAD * 2;
+    fx.cssHeight = height + PARTICLE_PAD * 2;
+    fx.canvas.width = Math.round(fx.cssWidth * ratio);
+    fx.canvas.height = Math.round(fx.cssHeight * ratio);
+    fx.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const style = getComputedStyle(el);
+    fx.colors = [style.getPropertyValue('--color-accent').trim() || '#e8a33d', style.getPropertyValue('--color-text').trim() || '#ffffff'];
+    fx.sets = [particlesTargets(lines[0], width, height), particlesTargets(lines[1] || lines[0], width, height)];
+    fx.which = fx.wanted;
+    const rest = fx.sets[fx.which];
+    const now = performance.now();
+    fx.particles = [];
+    for (let index = 0; index < PARTICLE_COUNT; index++) {
+      fx.particles.push({
+        x: jump ? rest[index][0] : Math.random() * fx.cssWidth,
+        y: jump ? rest[index][1] : Math.random() * fx.cssHeight,
+        vx: 0,
+        vy: 0,
+        k: 0.035 + Math.random() * 0.04,
+        wake: jump ? 0 : now + Math.random() * 600,
+        tone: Math.random() < 0.18 ? 1 : 0,
+        size: 2.6 + Math.random() * 1.4,
+      });
+    }
+    fx.onMove = event => {   // the pointer in canvas pixels (the stage is scaled, so use the ratio)
+      const box = fx.canvas.getBoundingClientRect();
+      if (!box.width) return;
+      fx.pointer = { x: (event.clientX - box.left) * fx.cssWidth / box.width, y: (event.clientY - box.top) * fx.cssHeight / box.height };
+    };
+    fx.onLeave = () => { fx.pointer = null; };
+    el.addEventListener('pointermove', fx.onMove);
+    el.addEventListener('pointerleave', fx.onLeave);
+    fx.ready = true;
+    fx.running = true;
+    fx.last = now;
+    fx.frame = requestAnimationFrame(time => particlesFrame(el, time));
+  }
+
+  /** One frame: every particle springs to its resting place, is pushed by the pointer, then all are drawn. */
+  function particlesFrame(el, now) {
+    const fx = el._fx;
+    if (!fx || !fx.running) return;
+    fx.frame = requestAnimationFrame(time => particlesFrame(el, time));
+    const speed = Math.min(2.5, (now - fx.last) / 16.67 || 1);
+    fx.last = now;
+    const settle = Math.pow(0.87, speed);
+    const glide = Math.pow(0.975, speed);
+    const rest = fx.sets[fx.which];
+    const pointer = fx.pointer;
+    const context = fx.context;
+    for (let index = 0; index < fx.particles.length; index++) {
+      const particle = fx.particles[index];
+      if (now >= particle.wake) {
+        particle.vx += (rest[index][0] - particle.x) * particle.k * speed;
+        particle.vy += (rest[index][1] - particle.y) * particle.k * speed;
+        particle.vx *= settle;
+        particle.vy *= settle;
+      } else {
+        particle.vx *= glide;
+        particle.vy *= glide;
+      }
+      if (pointer) {
+        const dx = particle.x - pointer.x;
+        const dy = particle.y - pointer.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < PARTICLE_PUSH_RADIUS && distance > 0.1) {
+          const push = (1 - distance / PARTICLE_PUSH_RADIUS) * 3 * speed;
+          particle.vx += dx / distance * push;
+          particle.vy += dy / distance * push;
+        }
+      }
+      particle.x += particle.vx * speed;
+      particle.y += particle.vy * speed;
+    }
+    context.clearRect(0, 0, fx.cssWidth, fx.cssHeight);
+    for (let tone = 0; tone < 2; tone++) {
+      context.fillStyle = fx.colors[tone];
+      fx.particles.forEach(particle => {
+        if (particle.tone === tone) context.fillRect(particle.x - particle.size / 2, particle.y - particle.size / 2, particle.size, particle.size);
+      });
+    }
+  }
+
+  /** Sends the particles to the first (0) or second (1) text: a burst outward, then they gather again. */
+  function particlesShow(el, which, jump) {
+    const fx = el._fx;
+    if (!fx || !fx.ready || fx.which === which) return;
+    fx.which = which;
+    const rest = fx.sets[which];
+    const now = performance.now();
+    const centerX = fx.cssWidth / 2;
+    const centerY = fx.cssHeight / 2;
+    fx.particles.forEach((particle, index) => {
+      if (jump) {
+        particle.x = rest[index][0];
+        particle.y = rest[index][1];
+        particle.vx = 0;
+        particle.vy = 0;
+        particle.wake = 0;
+        return;
+      }
+      const angle = Math.atan2(particle.y - centerY, particle.x - centerX) + (Math.random() - 0.5) * 1.2;
+      const force = 8 + Math.random() * 16;
+      particle.vx = Math.cos(angle) * force;
+      particle.vy = Math.sin(angle) * force;
+      particle.wake = now + 380 + Math.random() * 420;
+    });
+  }
+
+  /** Stops the loop and the pointer listeners, clears the canvas and the less-motion classes. */
+  function particlesStop(el) {
+    const fx = el._fx;
+    if (!fx) return;
+    fx.running = false;
+    fx.ready = false;
+    fx.token++;
+    cancelAnimationFrame(fx.frame);
+    if (fx.onMove) {
+      el.removeEventListener('pointermove', fx.onMove);
+      el.removeEventListener('pointerleave', fx.onLeave);
+      fx.onMove = null;
+    }
+    fx.pointer = null;
+    fx.particles = [];
+    if (fx.context) fx.context.clearRect(0, 0, fx.cssWidth || 0, fx.cssHeight || 0);
+    el.classList.remove('fx-static', 'is-second');
+  }
+
+  effects.push({
+    name: 'particles',
+    selector: '.fx-particles',
+    /** Adds the canvas (a run-time part) and the state kept on the element. */
+    build(el) {
+      particlesStop(el);
+      const canvas = document.createElement('canvas');
+      canvas.className = 'fx-particles-canvas';
+      canvas.setAttribute('data-fx-runtime', '');
+      canvas.setAttribute('aria-hidden', 'true');
+      el.appendChild(canvas);
+      el._fx = { canvas, context: canvas.getContext('2d'), token: 0, wanted: 0, which: 0, ready: false, running: false, frame: 0, particles: [], sets: [], pointer: null };
+    },
+    /** The slide comes on: the particles fly in once the fonts are ready (less motion: the plain text). */
+    enter(el, scene, info) {
+      const fx = el._fx;
+      if (!fx) return;
+      particlesStop(el);
+      fx.wanted = 0;
+      if (info.reduced) {
+        el.classList.add('fx-static');
+        return;
+      }
+      const token = fx.token;
+      const begin = () => {
+        if (el._fx === fx && fx.token === token) particlesStart(el, info.showEndState);
+      };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(begin);
+      else begin();
+    },
+    /** Step 0 shows the headline, step 1 (the click) the second line. */
+    step(el, step, scene, info) {
+      const fx = el._fx;
+      if (!fx) return;
+      const which = step >= 1 ? 1 : 0;
+      fx.wanted = which;
+      if (info.reduced) {
+        el.classList.toggle('is-second', which === 1);
+        return;
+      }
+      particlesShow(el, which, info.showEndState);
+    },
+    /** The slide goes: stop everything. */
+    leave(el) {
+      particlesStop(el);
+    },
+    /** Settled once every particle has woken and rests on its place (the loop goes on for the pointer: render_check). */
+    settled(el) {
+      const fx = el._fx;
+      if (!fx || !fx.running) return true;
+      if (fx.which !== fx.wanted) return false;
+      const rest = fx.sets[fx.which], now = performance.now();
+      return !!rest && fx.particles.every((particle, index) => now >= particle.wake && Math.abs(particle.x - rest[index][0]) < 1 && Math.abs(particle.y - rest[index][1]) < 1);
+    },
+  });
+
+  /* ---- fx-parallax: the layers follow the mouse at different depths; click 1 is the dolly move ---- */
+
+  /** Eases the position the layers use toward the pointer, and stops when it has arrived. */
+  function parallaxFrame(el) {
+    const fx = el._fx;
+    if (!fx) return;
+    fx.x += (fx.targetX - fx.x) * 0.08;
+    fx.y += (fx.targetY - fx.y) * 0.08;
+    el.style.setProperty('--mx', fx.x.toFixed(3));
+    el.style.setProperty('--my', fx.y.toFixed(3));
+    const moving = Math.abs(fx.targetX - fx.x) > 0.002 || Math.abs(fx.targetY - fx.y) > 0.002;
+    fx.frame = moving ? requestAnimationFrame(() => parallaxFrame(el)) : 0;
+  }
+
+  /** Stops following the pointer and gives the layers back their resting position. */
+  function parallaxStop(el) {
+    const fx = el._fx;
+    if (fx) {
+      cancelAnimationFrame(fx.frame);
+      el.removeEventListener('pointermove', fx.onMove);
+      el.removeEventListener('pointerleave', fx.onLeave);
+    }
+    el._fx = null;
+    el.style.removeProperty('--mx');
+    el.style.removeProperty('--my');
+    if (!el.getAttribute('style')) el.removeAttribute('style');
+  }
+
+  effects.push({
+    name: 'parallax',
+    selector: '.fx-parallax',
+    /** The slide comes on: start following the pointer (not with less motion). */
+    enter(el, scene, info) {
+      parallaxStop(el);
+      el.classList.remove('is-dolly');
+      if (info.reduced) return;
+      const fx = { x: 0, y: 0, targetX: 0, targetY: 0, frame: 0 };
+      const follow = () => { if (!fx.frame) fx.frame = requestAnimationFrame(() => parallaxFrame(el)); };
+      fx.onMove = event => {   // the pointer from -1 to 1 over the box (the stage is scaled, so use the ratio)
+        const box = el.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+        fx.targetX = clamp((event.clientX - box.left) / box.width * 2 - 1, -1, 1);
+        fx.targetY = clamp((event.clientY - box.top) / box.height * 2 - 1, -1, 1);
+        follow();
+      };
+      fx.onLeave = () => {
+        fx.targetX = 0;
+        fx.targetY = 0;
+        follow();
+      };
+      el.addEventListener('pointermove', fx.onMove);
+      el.addEventListener('pointerleave', fx.onLeave);
+      el._fx = fx;
+    },
+    /** Click 1 is the dolly move (Back undoes it); showing the end at once skips the movement. */
+    step(el, step, scene, info) {
+      const instant = info.showEndState || info.reduced;
+      if (instant) el.classList.add('is-instant');
+      el.classList.toggle('is-dolly', step >= 1);
+      if (instant) {
+        void el.offsetWidth;   // apply the new pose now, then allow the movement again
+        el.classList.remove('is-instant');
+      }
+    },
+    /** A still copy: nothing of the pointer following stays. */
+    still(el) {
+      parallaxStop(el);
+      el.classList.remove('is-dolly', 'is-instant');
+    },
+    /** The slide goes: stop and go back to the start pose. */
+    leave(el) {
+      parallaxStop(el);
+      el.classList.remove('is-dolly', 'is-instant');
+    },
+  });
+
+  /* ---- fx-cube: registers the cube so it gets fx-live; the turning itself is CSS (the clicked markers set --face) ---- */
+  effects.push({ name: 'cube', selector: '.fx-cube' });
+
+  /* ---- fx-zoom-detail: the zoom is the slide's own (data-zoom-in); the script only stops the pulsing rings when the slide goes ---- */
+  effects.push({
+    name: 'zoom-detail',
+    selector: '.fx-zoom-detail',
+    /** The slide comes on: the rings may pulse. */
+    enter(el) {
+      el.classList.remove('fx-paused');
+    },
+    /** The slide goes: the rings stop. */
+    leave(el) {
+      el.classList.add('fx-paused');
+    },
+  });
+
+  /* ---- fx-fireworks: rockets launch from the bottom on enter and on every click and burst into sparks ---- */
+  const ROCKET_GRAVITY = 0.12;
+  const SPARK_GRAVITY = 0.06;
+  const MAX_SPARKS = 1400;
+
+  /** True when a burst at this point would reach the eyebrow, the headline or the title (plus a margin). */
+  function fireworksOnText(fx, x, y) {
+    return fx.avoid.some(box => x > box.left - 120 && x < box.right + 120 && y > box.top - 120 && y < box.bottom + 120);
+  }
+
+  /** One rocket: starts at the bottom and flies so that it slows down at a height of its own. */
+  function fireworksLaunch(fx) {
+    const width = fx.cssWidth;
+    const height = fx.cssHeight;
+    let aimX = width * 0.1;
+    let aimY = height * 0.12;
+    for (let tries = 0; tries < 60; tries++) {   // a burst centre stays clear of the texts
+      const left = Math.random() < 0.5;
+      aimX = width * (left ? 0.04 + Math.random() * 0.24 : 0.72 + Math.random() * 0.24);
+      aimY = height * (0.1 + Math.random() * 0.55);
+      if (!fireworksOnText(fx, aimX, aimY)) break;
+    }
+    const startX = aimX + (Math.random() - 0.5) * 120;
+    const climb = Math.sqrt(2 * ROCKET_GRAVITY * (height - aimY));
+    const frames = climb / ROCKET_GRAVITY;
+    fx.rockets.push({ x: startX, y: height + 8, px: startX, py: height + 8, vx: (aimX - startX) / frames, vy: -climb, aimY });
+  }
+
+  /** A burst of sparks at a point, in one colour of the theme (sometimes a ring, sometimes a ball). */
+  function fireworksBurst(el, x, y) {
+    const fx = el._fx;
+    const bright = fx.colors.slice(0, 4);   // the theme's colours (the last one, the text colour, is for the rocket)
+    const main = bright[Math.floor(Math.random() * bright.length)];
+    const second = bright[Math.floor(Math.random() * bright.length)];
+    fx.flashes.push({ x, y, color: main, born: performance.now() });   // a short bright flash at the centre
+    const ring = false;
+    const count = 160 + Math.floor(Math.random() * 90);
+    for (let index = 0; index < count && fx.sparks.length < MAX_SPARKS; index++) {
+      const angle = Math.random() * Math.PI * 2;
+      const force = ring ? 7 : 1.5 + Math.random() * 6.5;
+      const life = 70 + Math.random() * 45;
+      fx.sparks.push({ x, y, px: x, py: y, vx: Math.cos(angle) * force, vy: Math.sin(angle) * force, life, maxLife: life, color: Math.random() < 0.3 ? second : main });
+    }
+    const title = el.querySelector('.fx-fireworks-title');   // a short flash of the title with every burst
+    if (title && title.animate) {
+      if (fx.flash) fx.flash.cancel();
+      fx.flash = title.animate([{ filter: 'brightness(1)', transform: 'scale(1)' }, { filter: 'brightness(1.6)', transform: 'scale(1.025)' }, { filter: 'brightness(1)', transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' });
+    }
+  }
+
+  /** One frame: launch the rockets that are due, fade the old trails, move and draw rockets and sparks. */
+  function fireworksFrame(el, now) {
+    const fx = el._fx;
+    if (!fx || !fx.running) return;
+    fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
+    const speed = Math.min(2.5, (now - fx.last) / 16.67 || 1);
+    fx.last = now;
+    while (fx.queue.length && fx.queue[0] <= now) {
+      fx.queue.shift();
+      fireworksLaunch(fx);
+    }
+    const context = fx.context;
+    context.globalCompositeOperation = 'destination-out';   // fade what is there, so the paths leave trails
+    context.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    context.fillRect(0, 0, fx.cssWidth, fx.cssHeight);
+    context.globalCompositeOperation = 'lighter';   // overlapping light adds up, so bursts glow
+    context.lineCap = 'round';
+    for (let index = fx.flashes.length - 1; index >= 0; index--) {   // flashes: a radial gradient fading in 150 ms
+      const flash = fx.flashes[index];
+      const age = (now - flash.born) / 150;
+      if (age >= 1) {
+        fx.flashes.splice(index, 1);
+        continue;
+      }
+      const radius = 70 + 110 * age;
+      const gradient = context.createRadialGradient(flash.x, flash.y, 0, flash.x, flash.y, radius);
+      gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      gradient.addColorStop(0.3, flash.color);
+      gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      context.globalAlpha = 1 - age;
+      context.fillStyle = gradient;
+      context.fillRect(flash.x - radius, flash.y - radius, radius * 2, radius * 2);
+    }
+    context.globalAlpha = 1;
+    for (let index = fx.rockets.length - 1; index >= 0; index--) {
+      const rocket = fx.rockets[index];
+      rocket.px = rocket.x;
+      rocket.py = rocket.y;
+      rocket.vy += ROCKET_GRAVITY * speed;
+      rocket.x += rocket.vx * speed;
+      rocket.y += rocket.vy * speed;
+      context.globalAlpha = 1;
+      context.strokeStyle = fx.colors[fx.colors.length - 1];
+      context.lineWidth = 4;
+      context.beginPath();
+      context.moveTo(rocket.px, rocket.py);
+      context.lineTo(rocket.x, rocket.y);
+      context.stroke();
+      if (rocket.vy >= -0.3 || rocket.y <= rocket.aimY) {
+        fireworksBurst(el, rocket.x, rocket.y);
+        fx.rockets.splice(index, 1);
+      }
+    }
+    const drag = Math.pow(0.985, speed);
+    for (let index = fx.sparks.length - 1; index >= 0; index--) {
+      const spark = fx.sparks[index];
+      spark.px = spark.x;
+      spark.py = spark.y;
+      spark.vx *= drag;
+      spark.vy = spark.vy * drag + SPARK_GRAVITY * speed;
+      spark.x += spark.vx * speed;
+      spark.y += spark.vy * speed;
+      spark.life -= speed;
+      if (spark.life <= 0) {
+        fx.sparks.splice(index, 1);
+        continue;
+      }
+      const fade = Math.min(1, spark.life / 30);
+      const thick = 2 + 2 * (spark.life / spark.maxLife);
+      context.strokeStyle = spark.color;
+      context.beginPath();
+      context.moveTo(spark.px, spark.py);
+      context.lineTo(spark.x, spark.y);
+      context.globalAlpha = fade * 0.18;   // a wider faint stroke is the glow
+      context.lineWidth = thick * 2;
+      context.stroke();
+      context.globalAlpha = fade;   // a thin bright core
+      context.lineWidth = thick;
+      context.stroke();
+    }
+    context.globalAlpha = 1;
+    context.globalCompositeOperation = 'source-over';
+    if (!fx.rockets.length && !fx.sparks.length && !fx.queue.length && !fx.flashes.length) {   // all done: clear the last faint trails and rest
+      context.clearRect(0, 0, fx.cssWidth, fx.cssHeight);
+      fx.running = false;
+      cancelAnimationFrame(fx.frame);
+    }
+  }
+
+  /** Stops the loop, drops every rocket and spark and clears the canvas. */
+  function fireworksStop(el) {
+    const fx = el._fx;
+    if (!fx) return;
+    fx.running = false;
+    cancelAnimationFrame(fx.frame);
+    fx.rockets = [];
+    fx.sparks = [];
+    fx.queue = [];
+    fx.flashes = [];
+    if (fx.flash) fx.flash.cancel();
+    fx.flash = null;
+    if (fx.context) fx.context.clearRect(0, 0, fx.cssWidth || 0, fx.cssHeight || 0);
+  }
+
+  effects.push({
+    name: 'fireworks',
+    cue: 'cue.fx.fireworks',
+    selector: '.fx-fireworks',
+    /** Adds the canvas (a run-time part) and the state kept on the element. */
+    build(el) {
+      fireworksStop(el);
+      const canvas = document.createElement('canvas');
+      canvas.className = 'fx-fireworks-canvas';
+      canvas.setAttribute('data-fx-runtime', '');
+      canvas.setAttribute('aria-hidden', 'true');
+      el.appendChild(canvas);
+      el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900 };
+    },
+    /** The slide comes on: size the canvas to the slide and read the theme's colours. */
+    enter(el) {
+      const fx = el._fx;
+      if (!fx) return;
+      fireworksStop(el);
+      fx.cssWidth = fx.canvas.offsetWidth || 1600;
+      fx.cssHeight = fx.canvas.offsetHeight || 900;
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      fx.canvas.width = Math.round(fx.cssWidth * ratio);
+      fx.canvas.height = Math.round(fx.cssHeight * ratio);
+      fx.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
+      const canvasBox = fx.canvas.getBoundingClientRect();
+      const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
+      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h2, .fx-fireworks-title')).map(item => {
+        const box = item.getBoundingClientRect();
+        return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
+      }) : [];
+      const style = getComputedStyle(el);
+      const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+      fx.colors = [read('--color-accent', '#e8a33d'), read('--color-teal', '#2fb8a6'), read('--color-rose', '#e0527a'), read('--color-violet', '#8a6be0'), read('--color-text', '#ffffff')];
+    },
+    /** Every step (the first right after enter, then each click) launches a volley of three rockets. */
+    step(el, step, scene, info) {
+      const fx = el._fx;
+      if (!fx || info.showEndState || info.reduced) return;
+      const now = performance.now();
+      fx.queue.push(now + 100, now + 450, now + 850);
+      if (!fx.running) {
+        fx.running = true;
+        fx.last = now;
+        fx.frame = requestAnimationFrame(time => fireworksFrame(el, time));
+      }
+    },
+    /** The slide goes: stop the loop. */
+    leave(el) {
+      fireworksStop(el);
+    },
+  });

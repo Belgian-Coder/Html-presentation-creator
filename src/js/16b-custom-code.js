@@ -1,3 +1,6 @@
+//@ Section 16b: customCode (your own JavaScript through hooks).
+//@ uses: root, presenter, showToast, byId, editor, sync, deck (from 02-state, 10-timer-rehearsals, 03-helpers, 17-editor-core, 05-sync)
+//@ where: shared
   /* ===========================================================================
      16b. CUSTOM CODE: your own JavaScript, through hooks (the object customCode)
      WHERE IT IS     the whole presentation: <script type="text/plain" id="deckCustomJs">;

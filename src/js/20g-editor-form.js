@@ -1,3 +1,6 @@
+//@ Section 20g: editorForm, the form view of a slide. Closes the EDITOR-ONLY block.
+//@ uses: editor, editorCanvas, escapeHtml, scenes, editorTables, editorTouch, editorEffects, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 19c-tables-blocks, 20f-editor-touch)
+//@ where: editor-only
   /* ===========================================================================
      20g. FORM VIEW (editorForm; css/13 "Form view")
      The chosen slide as a simple form, for a phone (the view the editor opens in there) and handy on a desktop (View ›

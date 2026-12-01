@@ -1,3 +1,6 @@
+//@ Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk.
+//@ uses: state, stage, runSafely, currentScene, mainSlideCount, scenes, stepsOf, rehearsals (from 02-state, 03-helpers, 10-timer-rehearsals, 06-behaviours, 07-cover-title, 10-timer-routes-stills)
+//@ where: shared
   /* ===========================================================================
      8. NAVIGATION
      =========================================================================== */

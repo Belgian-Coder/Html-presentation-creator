@@ -1,3 +1,6 @@
+/*@ Sections 6-7z: shared animations, per-slide styles, design pass. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
 /* ===========================================================================
    6. SHARED ANIMATIONS
    =========================================================================== */

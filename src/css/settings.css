@@ -1,3 +1,6 @@
+/*@ Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
    A still copy of a slide in its end state: the presenter's next-slide

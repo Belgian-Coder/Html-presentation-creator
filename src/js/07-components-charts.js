@@ -1,0 +1,451 @@
+//@ Section 7: QR code encoder and the chart component (bars, lines, labels).
+//@ uses: escapeHtml, root, parseWrittenNumber (from 03-helpers, 02-state, 05-sync)
+//@ where: shared
+  /* ===========================================================================
+     7. SLIDE COMPONENTS
+     Building blocks that work on any slide, without a behaviour of their own.
+     Put the HTML on a slide (see the slide templates) and they work:
+       .break-timer   a countdown to the end of a break ("Back at 14:30")
+       .qr-code       a QR code drawn from data-qr (a link), offline
+       video.slide-video  plays when the slide comes on (or on click data-play-step="1"); audio.slide-audio (a sound) too
+       .chart         a bar or line chart drawn from the <table> inside it
+       .agenda        buttons that jump to a chapter and come back afterwards
+       data-animation an animation with keyframes from the ANIMATIONS block
+       data-morph     an element with the same data-morph name on the slide you
+                      leave and the slide you go to glides from its old place to
+                      the new one (like Keynote's Magic Move / PowerPoint's Morph)
+     The navigation (section 8) calls slideComponents.enter / step / leave,
+     the Texts drawer calls textChanged and the still copies call
+     prepareStill; every call runs through runSafely().
+     =========================================================================== */
+
+  /* ---- QR code: a small QR encoder (byte mode, error correction level M, versions 1 to 10).
+     Up to 213 characters. It follows the QR standard (ISO/IEC 18004); a junior never needs to
+     change it: put <div class="qr-code" data-qr="https://..."> on a slide. */
+  const qrEncoder = (() => {
+    // per version: [total codewords, error-correction codewords per block, blocks]
+    const LEVEL_M = [null, [26, 10, 1], [44, 16, 1], [70, 26, 1], [100, 18, 2], [134, 24, 2], [172, 16, 4], [196, 18, 4], [242, 22, 4], [292, 22, 5], [346, 26, 5]];
+    const ALIGNMENT = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+
+    function gfMultiply(x, y) {
+      let z = 0;
+      for (let i = 7; i >= 0; i--) {
+        z = (z << 1) ^ ((z >>> 7) * 0x11D);
+        z ^= ((y >>> i) & 1) * x;
+      }
+      return z & 0xFF;
+    }
+    function reedSolomonDivisor(degree) {
+      const result = new Array(degree).fill(0);
+      result[degree - 1] = 1;
+      let root = 1;
+      for (let i = 0; i < degree; i++) {
+        for (let j = 0; j < degree; j++) {
+          result[j] = gfMultiply(result[j], root);
+          if (j + 1 < degree) result[j] ^= result[j + 1];
+        }
+        root = gfMultiply(root, 0x02);
+      }
+      return result;
+    }
+    function reedSolomonRemainder(data, divisor) {
+      const result = divisor.map(() => 0);
+      data.forEach(byte => {
+        const factor = byte ^ result.shift();
+        result.push(0);
+        divisor.forEach((coefficient, i) => { result[i] ^= gfMultiply(coefficient, factor); });
+      });
+      return result;
+    }
+
+    /** The data codewords and error correction, interleaved as the standard says. */
+    function codewordsFor(bytes, version) {
+      const [total, eccPerBlock, blockCount] = LEVEL_M[version];
+      const dataCapacity = total - eccPerBlock * blockCount;
+      const bits = [];
+      const push = (value, length) => { for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
+      push(0b0100, 4);                                  // byte mode
+      push(bytes.length, version < 10 ? 8 : 16);        // character count
+      bytes.forEach(byte => push(byte, 8));
+      push(0, Math.min(4, dataCapacity * 8 - bits.length));   // terminator
+      while (bits.length % 8) bits.push(0);
+      const data = [];
+      for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+      for (let pad = 0xEC; data.length < dataCapacity; pad ^= 0xEC ^ 0x11) data.push(pad);
+      // split into blocks: the first blocks are one codeword shorter when it does not divide evenly
+      const shortLength = Math.floor(dataCapacity / blockCount);
+      const longBlocks = dataCapacity % blockCount;
+      const divisor = reedSolomonDivisor(eccPerBlock);
+      const blocks = [];
+      let offset = 0;
+      for (let b = 0; b < blockCount; b++) {
+        const length = shortLength + (b >= blockCount - longBlocks ? 1 : 0);
+        const blockData = data.slice(offset, offset + length);
+        offset += length;
+        blocks.push({ data: blockData, ecc: reedSolomonRemainder(blockData, divisor) });
+      }
+      const result = [];
+      for (let i = 0; i <= shortLength; i++) blocks.forEach(block => { if (i < block.data.length) result.push(block.data[i]); });
+      for (let i = 0; i < eccPerBlock; i++) blocks.forEach(block => result.push(block.ecc[i]));
+      return result;
+    }
+
+    function maskBit(mask, x, y) {
+      switch (mask) {
+        case 0: return (x + y) % 2 === 0;
+        case 1: return y % 2 === 0;
+        case 2: return x % 3 === 0;
+        case 3: return (x + y) % 3 === 0;
+        case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+        case 5: return (x * y) % 2 + (x * y) % 3 === 0;
+        case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0;
+        default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
+      }
+    }
+
+    /** Builds the module grid for one mask: true = dark. */
+    function buildMatrix(codewords, version, mask) {
+      const size = version * 4 + 17;
+      const modules = Array.from({ length: size }, () => new Array(size).fill(false));
+      const isFunction = Array.from({ length: size }, () => new Array(size).fill(false));
+      const set = (x, y, dark) => { modules[y][x] = dark; isFunction[y][x] = true; };
+      // finder patterns with their separators
+      [[3, 3], [size - 4, 3], [3, size - 4]].forEach(([cx, cy]) => {
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+          const x = cx + dx, y = cy + dy;
+          if (x < 0 || y < 0 || x >= size || y >= size) continue;
+          const distance = Math.max(Math.abs(dx), Math.abs(dy));
+          set(x, y, distance !== 2 && distance !== 4);
+        }
+      });
+      // timing patterns
+      for (let i = 0; i < size; i++) {
+        if (!isFunction[6][i]) set(i, 6, i % 2 === 0);
+        if (!isFunction[i][6]) set(6, i, i % 2 === 0);
+      }
+      // alignment patterns
+      const positions = ALIGNMENT[version];
+      positions.forEach((cy, i) => positions.forEach((cx, j) => {
+        const last = positions.length - 1;
+        if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }));
+      // format information (level M = 00) with its error correction
+      const formatData = (0b00 << 3) | mask;
+      let remainder = formatData;
+      for (let i = 0; i < 10; i++) remainder = (remainder << 1) ^ ((remainder >>> 9) * 0x537);
+      const format = ((formatData << 10) | remainder) ^ 0x5412;
+      const formatBit = i => ((format >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, formatBit(i));
+      set(8, 7, formatBit(6));
+      set(8, 8, formatBit(7));
+      set(7, 8, formatBit(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, formatBit(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, formatBit(i));
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, formatBit(i));
+      set(8, size - 8, true);   // always dark
+      // version information (versions 7 and up)
+      if (version >= 7) {
+        let versionRemainder = version;
+        for (let i = 0; i < 12; i++) versionRemainder = (versionRemainder << 1) ^ ((versionRemainder >>> 11) * 0x1F25);
+        const versionBits = (version << 12) | versionRemainder;
+        for (let i = 0; i < 18; i++) {
+          const dark = ((versionBits >>> i) & 1) === 1;
+          const a = size - 11 + (i % 3), b = Math.floor(i / 3);
+          set(a, b, dark);
+          set(b, a, dark);
+        }
+      }
+      // the data, in the zigzag order of the standard, with the mask
+      let bitIndex = 0;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vertical = 0; vertical < size; vertical++) {
+          for (let j = 0; j < 2; j++) {
+            const x = right - j;
+            const upward = ((right + 1) & 2) === 0;
+            const y = upward ? size - 1 - vertical : vertical;
+            if (isFunction[y][x]) continue;
+            let dark = false;
+            if (bitIndex < codewords.length * 8) dark = ((codewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1) === 1;
+            bitIndex++;
+            modules[y][x] = dark !== maskBit(mask, x, y);
+          }
+        }
+      }
+      return modules;
+    }
+
+    /** How hard a mask makes the code to read (rules 1, 2 and 4 of the standard; lower is better). */
+    function penalty(modules) {
+      const size = modules.length;
+      let score = 0, dark = 0;
+      for (let y = 0; y < size; y++) {
+        let runRow = 1, runColumn = 1;
+        for (let x = 0; x < size; x++) {
+          if (modules[y][x]) dark++;
+          if (x > 0) {
+            if (modules[y][x] === modules[y][x - 1]) { runRow++; if (runRow === 5) score += 3; else if (runRow > 5) score++; } else runRow = 1;
+            if (modules[x][y] === modules[x - 1][y]) { runColumn++; if (runColumn === 5) score += 3; else if (runColumn > 5) score++; } else runColumn = 1;
+          }
+          if (x > 0 && y > 0) {
+            const colour = modules[y][x];
+            if (colour === modules[y][x - 1] && colour === modules[y - 1][x] && colour === modules[y - 1][x - 1]) score += 3;
+          }
+        }
+      }
+      score += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      return score;
+    }
+
+    return {
+      /** The module grid for `text` (true = dark), or null when it is too long. */
+      encode(text) {
+        const bytes = Array.from(new TextEncoder().encode(String(text)));
+        let version = 1;
+        for (; version <= 10; version++) {
+          const [total, eccPerBlock, blockCount] = LEVEL_M[version];
+          const capacityBits = (total - eccPerBlock * blockCount) * 8;
+          if (4 + (version < 10 ? 8 : 16) + bytes.length * 8 <= capacityBits) break;
+        }
+        if (version > 10) return null;
+        const codewords = codewordsFor(bytes, version);
+        let best = null, bestScore = Infinity;
+        for (let mask = 0; mask < 8; mask++) {
+          const modules = buildMatrix(codewords, version, mask);
+          const score = penalty(modules);
+          if (score < bestScore) { best = modules; bestScore = score; }
+        }
+        return best;
+      },
+    };
+  })();
+
+  /** A short, typeable form of a QR address: no scheme, no www., no query or trailing slash ("https://www.example.com/feedback/?x=1" gives "example.com/feedback"). */
+  function qrShortLink(link) {
+    return String(link || '').trim().replace(/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)/i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  }
+
+  /** The link written beside a QR code follows a new address (the editor's field and the Texts drawer): only while it still shows what the old address gave, so words typed on purpose stay. */
+  function followQrLink(element, oldAddress, newAddress) {
+    const group = element.closest('.thanks-qr, .qr-block'), written = group && group.querySelector('.qr-link');
+    if (!written) return;
+    const shown = written.textContent.trim(), old = String(oldAddress || '');
+    if (shown !== '' && shown !== qrShortLink(old) && shown !== old.trim()) return;
+    const node = written.firstChild;
+    if (node && node.nodeType === Node.TEXT_NODE && written.childNodes.length === 1) node.nodeValue = qrShortLink(newAddress);   // (the same text node: the Texts drawer's item keeps it)
+    else written.textContent = qrShortLink(newAddress);
+  }
+
+  /** Draws the QR code of data-qr into the element, as an SVG (dark modules on a white square). */
+  function drawQrCode(element) {
+    const link = (element.getAttribute('data-qr') || '').trim();
+    if (!link) {
+      element.innerHTML = '<p class="qr-too-long">' + escapeHtml(ui('components.qrEmpty')) + '</p>';
+      return;
+    }
+    const modules = qrEncoder.encode(link);
+    if (!modules) {
+      element.innerHTML = '<p class="qr-too-long">' + escapeHtml(ui('components.qrTooLong')) + '</p>';
+      return;
+    }
+    const quiet = 4, size = modules.length + quiet * 2;
+    let path = '';
+    modules.forEach((row, y) => row.forEach((dark, x) => { if (dark) path += 'M' + (x + quiet) + ' ' + (y + quiet) + 'h1v1h-1z'; }));
+    element.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + escapeHtml(ui('components.qrLabel', { link })) +
+      '" shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
+  }
+
+  /* ---- Chart: a bar or line chart from the table inside .chart ----
+     <figure class="chart" data-chart="bar" data-unit="%"> with <table><tr><th>Label</th><td>42</td></tr>...</table>.
+     A row with class "is-highlight" is drawn in amber. The table stays in the page for screen
+     readers and for the Texts drawer: change a number there and the chart is drawn again. */
+  const CHART_SIZE = { width: 1100, height: 400, labelSpace: 46, valueSpace: 40 };
+
+  function chartRowsOf(figure) {
+    return Array.from(figure.querySelectorAll('table tr')).map(row => {
+      const cells = row.querySelectorAll('th, td');
+      const valueText = cells[1] ? cells[1].textContent.trim() : '0';
+      return { label: cells[0] ? cells[0].textContent.trim() : '', valueText, value: chartNumber(valueText), highlight: row.classList.contains('is-highlight') };
+    }).filter(row => row.label || row.valueText);
+  }
+
+  /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
+      A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
+  function chartNumber(text) {
+    let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
+    const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
+    clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
+    return parseFloat(clean) || 0;
+  }
+
+  /** A number written in an effect's text, the way the live effects read it (first number, never below 0); the reading version reads it the same way. */
+  function effectNumber(text) { return Math.max(0, parseWrittenNumber(text).value); }
+  /** The vote count written in a poll row (a whole number, never below 0). */
+  function pollVotes(text) { return Math.max(0, Math.round(parseWrittenNumber(text).value)); }
+  /** The figures of a poll from its vote counts: share of all votes (0 to 1, bar and label alike), whole percent, and which rows win. */
+  function pollFigures(counts) {
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const best = Math.max(0, ...counts);
+    return { total, best, shares: counts.map(count => (total ? count / total : 0)), percents: counts.map(count => (total ? Math.round(count / total * 100) : 0)), winners: counts.map(count => best > 0 && count === best) };
+  }
+
+  /* ---- Chart labels (round 22B) ----
+     A label is measured against its column (canvas text measuring, in chart units), wrapped onto at most 2 lines, and all
+     labels shrink together from 24 down to a floor of 18 when that is not enough; at the floor what still does not fit ends
+     with an ellipsis (the table keeps the whole word, a tooltip shows it). Horizontal bars (data-chart="hbar") give labels a column of
+     their own and are the answer for many or long categories. */
+  const CHART_LABEL = { size: 24, floor: 18, lines: 2, gap: 14, lineHeight: 1.18, margin: 1.05 };
+  let chartMeasureContext = null;
+  /** The width of a text in chart units at a font size (the figure's body font; 5% wider than measured, as a font that loads later can differ). */
+  function chartTextWidth(text, size, figure) {
+    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
+    const family = (figure && getComputedStyle(figure).getPropertyValue('--font-body').trim()) || 'sans-serif';
+    chartMeasureContext.font = size + 'px ' + family;
+    return chartMeasureContext.measureText(text).width * CHART_LABEL.margin;
+  }
+  /** The most of `text` (with an ellipsis) that fits `room` at this size. */
+  function chartEllipsis(text, size, room, figure) {
+    let cut = text;
+    while (cut.length > 1 && chartTextWidth(cut + '…', size, figure) > room) cut = cut.slice(0, -1);
+    return cut.trim() + '…';
+  }
+  /** How the labels are set within `room` each: { size, lines (one list per label), maxLines, tight (shortened, or at the smallest size) }. */
+  function chartLabelLayout(figure, labels, room, maxLines = CHART_LABEL.lines) {
+    const fit = (text, size) => {   // the label on 1 to maxLines lines at this size (by words), or null
+      if (chartTextWidth(text, size, figure) <= room) return [text];
+      const lines = [];
+      let line = '';
+      text.split(/\s+/).filter(Boolean).forEach(word => {
+        const next = line ? line + ' ' + word : word;
+        if (!line || chartTextWidth(next, size, figure) <= room) line = next; else { lines.push(line); line = word; }
+      });
+      lines.push(line);
+      return lines.length <= maxLines && lines.every(item => chartTextWidth(item, size, figure) <= room) ? lines : null;
+    };
+    const lineSets = size => labels.map(label => fit(label, size));
+    for (let size = CHART_LABEL.size; size >= CHART_LABEL.floor; size -= 2) {
+      const sets = lineSets(size);
+      if (sets.every(Boolean)) return { size, lines: sets, maxLines: Math.max(1, ...sets.map(set => set.length)), tight: size <= CHART_LABEL.floor + 2 && size < CHART_LABEL.size };
+    }
+    const size = CHART_LABEL.floor;   // not even there: each label as far as it goes, then …
+    const lines = lineSets(size).map((set, index) => {
+      if (set) return set;
+      const words = labels[index].split(/\s+/).filter(Boolean);
+      let first = '';
+      while (words.length && chartTextWidth(first ? first + ' ' + words[0] : words[0], size, figure) <= room) first = first ? first + ' ' + words.shift() : words.shift();
+      if (maxLines < 2 || !first && !words.length) return [chartEllipsis(first ? first + ' ' + words.join(' ') : words.join(' '), size, room, figure)];
+      return first ? [first, chartEllipsis(words.join(' '), size, room, figure)] : [chartEllipsis(words.join(' '), size, room, figure)];
+    });
+    return { size, lines, maxLines: Math.max(1, ...lines.map(set => set.length)), tight: true };
+  }
+  /** The labels of a column chart, laid out for its width (the editor asks whether they are tight). */
+  function chartColumnLabels(figure, rows) {
+    const columnWidth = CHART_SIZE.width / Math.max(1, rows.length);
+    return chartLabelLayout(figure, rows.map(row => row.label), Math.max(40, columnWidth - CHART_LABEL.gap));
+  }
+  /** Text as SVG: one <tspan> a line, the first at y, the next ones a line height lower; the whole label as a tooltip when it was cut. */
+  function chartLabelSvg(className, x, y, size, lines, full) {
+    const lineHeight = Math.round(size * CHART_LABEL.lineHeight);
+    const cut = lines.some(line => line.endsWith('…')) && lines.join(' ') !== full;
+    return '<text class="' + className + '"' + (size !== CHART_LABEL.size ? ' style="font-size:' + size + 'px"' : '') + ' x="' + x + '" y="' + y + '">' + (cut ? '<title>' + escapeHtml(full) + '</title>' : '') +
+      lines.map((line, index) => '<tspan x="' + x + '"' + (index ? ' dy="' + lineHeight + '"' : '') + '>' + escapeHtml(line) + '</tspan>').join('') + '</text>';
+  }
+  /** Horizontal bars (data-chart="hbar"): a label column, bars from the zero line (negative ones go left), values at the bar ends. */
+  function drawHorizontalBars(figure, rows, unit) {
+    const { width } = CHART_SIZE;
+    const shown = rows.map(row => unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit);
+    const valueSize = 30;
+    const valueRoom = Math.min(280, Math.max(60, ...shown.map(text => chartTextWidth(text, valueSize, figure))) + 22);
+    const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
+    const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
+    const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
+    const values = rows.map(row => row.value);
+    const low = Math.min(0, ...values), high = Math.max(1, ...values);
+    const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
+    const scale = (right - left) / (high - low), zero = left - low * scale;
+    const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
+    const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
+    const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
+    svg += '<line class="chart-axis" x1="' + zero.toFixed(1) + '" x2="' + zero.toFixed(1) + '" y1="' + top + '" y2="' + (height - top) + '"/>';
+    rows.forEach((row, i) => {
+      const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
+      const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
+      const lines = labels.lines[i];
+      svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
+      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
+      svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
+    });
+    svg += '</svg>';
+    const old = figure.querySelector('.chart-drawing');
+    if (old) old.remove();
+    figure.insertAdjacentHTML('beforeend', svg);
+  }
+
+  function drawChart(figure) {
+    const rows = chartRowsOf(figure);
+    const unit = figure.getAttribute('data-unit') || '';
+    if (figure.getAttribute('data-chart') === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars: their own layout)
+    const isLine = figure.getAttribute('data-chart') === 'line';
+    const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
+    const labelSet = figure.getAttribute('data-chart') === 'pie' ? null : chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
+    const height = baseHeight + (labelSet ? (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight) : 0);
+    const plotHeight = baseHeight - labelSpace - valueSpace;
+    // bars and lines: a signed domain, the zero line drawn where 0 is (the bottom when nothing is negative)
+    const values = rows.map(row => row.value);
+    const low = Math.min(0, ...values), high = low < 0 ? Math.max(0, ...values) : Math.max(1, ...values);
+    const columnWidth = width / Math.max(1, rows.length);
+    const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
+    const zeroY = yOf(0);
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
+    if (figure.getAttribute('data-chart') === 'pie') {   // a ring of parts, each a share of the whole, its label and value beside it
+      const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
+      const centre = { x: height / 2, y: height / 2 }, outer = height / 2 - 14, inner = outer * .56;
+      const colours = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-text-muted)', 'var(--color-line)'];
+      const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
+      let angle = 0;
+      rows.forEach((row, i) => {
+        const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
+        const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
+        const fill = row.highlight ? 'var(--color-accent)' : colours[i % colours.length];
+        if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '" d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
+        const y = 40 + i * Math.min(64, (height - 60) / Math.max(1, rows.length));
+        const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;
+        svg += '<rect class="chart-key" x="' + (height + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
+          '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (height + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : ' (' + Math.round(share * 100) + ' %)') + '</text>';
+        angle = end;
+      });
+      svg += '</svg>';
+      const previous = figure.querySelector('.chart-drawing');
+      if (previous) previous.remove();
+      figure.insertAdjacentHTML('beforeend', svg);
+      return;
+    }
+    svg += '<line class="chart-axis" x1="0" x2="' + width + '" y1="' + zeroY + '" y2="' + zeroY + '"/>';
+    if (low < 0) svg += '<text class="chart-label chart-zero" x="4" y="' + (zeroY - 8) + '">0</text>';
+    if (isLine) {
+      const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value)).join(' ');
+      svg += '<polyline class="chart-line" pathLength="1" points="' + points + '"/>';
+    }
+    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit, 30, figure))))));   // (the values shrink to their column too)
+    rows.forEach((row, i) => {
+      const centerX = columnWidth * (i + .5);
+      const top = yOf(row.value);
+      const highlight = row.highlight ? ' is-highlight' : '';
+      if (isLine) {
+        svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '" cx="' + centerX + '" cy="' + top + '" r="9"/>';
+      } else {
+        const barWidth = Math.min(140, columnWidth * .6);
+        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
+      }
+      const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;   // "42%" with data-unit="%" stays "42%"
+      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(shown) + '</text>';
+      svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
+    });
+    svg += '</svg>';
+    const old = figure.querySelector('.chart-drawing');
+    if (old) old.remove();
+    figure.insertAdjacentHTML('beforeend', svg);
+  }
+

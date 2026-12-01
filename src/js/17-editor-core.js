@@ -1,0 +1,415 @@
+//@ Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts.
+//@ uses: CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03-helpers, 15-images)
+//@ where: editor-only
+  /** The editor's Rehearsals… (Slide menu): the Rehearsals view (section 10 rehearsals) in the editor's window, where
+      "Use my average times as the plan" writes each slide's planned time (one undo step). */
+  function openRehearsalsInEditor() {
+    const dialog = editor.openDialog(ui('rehearse.title'), { done: true });
+    const grid = dialog.querySelector('.editor-template-grid');
+    grid.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'rehearsal-view';
+    grid.appendChild(box);
+    rehearsals.renderView(box, true);
+  }
+
+  /** This file's place in its line of saves (Earlier versions): the stamp of the editor's save that wrote it, else its fingerprint. */
+  function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
+  /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
+  function fileFingerprint() {
+    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(ORIGINAL_HTML);
+    return fileFingerprint.value;
+  }
+  /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value). */
+  function textFingerprint(text) {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 0x01000193) >>> 0; }
+    return text.length + ':' + hash.toString(36);
+  }
+
+  /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
+  function pageText(html) {
+    return html.replace(/\s+(<\/body>\s*<\/html>\s*)$/, '$1');
+  }
+
+  /** The name of this HTML file, e.g. "my-talk.html". */
+  function currentFileName() {
+    const name = decodeURIComponent(location.pathname.split('/').pop() || '');
+    return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
+  }
+
+  /** "Animation slide": a slide with its own script; its layout is locked in the editor. */
+  /** A menu or pop-up list placed on the screen: when it would reach below the window it moves up, and when it is
+      taller than the window it gets the window's height and scrolls (the mouse wheel, or the arrow keys), so every
+      item can be reached. Called by every menu after it is placed (menu bar, right-click, + Insert, History, easing).
+      anchored: a menu that hangs from a button (menu bar, + Insert, History) keeps its place under it and only gets
+      shorter, so it never covers the bar it belongs to. */
+  function fitMenuOnScreen(menu, anchored) {
+    if (!menu || menu.hidden) return;
+    menu.style.maxHeight = '';
+    if (anchored) {
+      const below = window.innerHeight - Math.max(0, menu.getBoundingClientRect().top) - 8;
+      if (menu.getBoundingClientRect().height > below) { menu.style.boxSizing = 'border-box'; menu.style.maxHeight = Math.max(120, below) + 'px'; }
+      return;
+    }
+    const room = window.innerHeight - 16;
+    if (menu.getBoundingClientRect().height > room) { menu.style.boxSizing = 'border-box'; menu.style.maxHeight = room + 'px'; }   // (its padding and edge counted in)
+    const box = menu.getBoundingClientRect();
+    if (box.bottom > window.innerHeight - 8) menu.style.top = Math.max(8, window.innerHeight - 8 - box.height) + 'px';
+    if (box.top < 8) menu.style.top = '8px';
+  }
+  /** All slides › Fonts: the choices for every title (data-font-headings) and all running text (data-font-text) on the
+      deck; css/05 gives the slides that font ('' = as the theme has it). */
+  const DECK_FONTS = [['', 'editor.fontAsDesigned'], ['display', 'editor.fontDisplay'], ['body', 'editor.fontBody'], ['mono', 'editor.fontMono'], ['serif', 'editor.fontSerif'], ['system', 'editor.fontSystem']];
+  function isScriptedSlide(scene) { return !!scene && hasOwn(slideBehaviours, scene.getAttribute('data-name')); }
+
+  /** A slide name from words: the letters and digits of any alphabet in small letters, accents dropped ("Überblick" gives
+      "uberblick"), one dash between words; '' when nothing is left. */
+  function slugOf(text) {
+    return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+  }
+
+  /** A slide name that is not used yet, from `base` ("results", "results-2", ...). */
+  function freeSlideName(base, model) {
+    const clean = slugOf(String(base || '').replace(/^template-/, '')) || 'slide';
+    const used = new Set(Array.from(model.querySelectorAll('#stage section.scene')).map(scene => scene.getAttribute('data-name')));
+    let name = clean;
+    for (let n = 2; used.has(name); n++) name = clean + '-' + n;
+    return name;
+  }
+
+  /** "1:30" for the time fields. */
+  function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
+
+  /** What an undo step takes back besides the slides: the attributes of #deck (talk versions, languages, recordings kept in the file, speakers' roles, footer, guides, fonts, text size, talk length …) ... */
+  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters'];
+  /** ... and the data blocks: [id, the text of a block that did not exist then, how its text goes back]. */
+  const UNDO_BLOCKS = [
+    ['deckAnimations', '', text => { editor.model.getElementById('deckAnimations').textContent = text; }],
+    ['deckTextStyles', '\n{}\n', text => editor.saveTextStyles(parseJsonOr(text, {}))],
+    ['deckTables', '\n{}\n', text => writeDataBlock('deckTables', text)],
+    ['deckBlocks', '\n{}\n', text => writeDataBlock('deckBlocks', text)],
+    ['deckCustomCss', '', text => editorCode.saveDeckCss(text)],
+    ['deckCustomJs', '', text => editorCode.saveDeckJs(text)],
+    ['deckAssets', '', text => { editor.model.getElementById('deckAssets').textContent = text; }],
+  ];
+  const editor = {
+    element: null,
+    model: null,              // the document being edited
+    selected: null,           // the model <section> on the canvas
+    dirty: false,             // changes that are not in the file yet
+    history: [],              // snapshots for undo
+    future: [],               // snapshots for redo
+    htmlCache: new WeakMap(), // node -> its HTML, so a snapshot only serialises what changed
+    changedNodes: new WeakSet(),
+    draftTimer: null,
+    draftWrites: 0,           // draft writes still running (see flushDraft)
+    fileHandle: null,         // the file Save writes into (Chrome / Edge)
+    panelTab: 'slide',
+
+    isOpen() { return !!this.element && !this.element.hidden; },
+    modelStage() { return this.model.getElementById('stage'); },
+    modelScenes() { return Array.from(this.modelStage().querySelectorAll(':scope > section.scene')); },
+    templateScenes() {
+      const block = this.model.getElementById('slideTemplates');
+      return block ? Array.from(block.content.querySelectorAll('section.scene')) : [];
+    },
+    modelAssets() { return readAssetsOf(this.model); },
+    animations() {
+      const block = this.model.getElementById('deckAnimations');
+      const data = parseJsonOr(block && block.textContent, {});
+      return data && typeof data === 'object' ? data : {};
+    },
+    /** Your own text styles (the TEXT STYLES block): { key: { name, values } }. */
+    textStyles() {
+      const block = this.model.getElementById('deckTextStyles');
+      const data = parseJsonOr(block && block.textContent, {});
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    },
+    saveTextStyles(styles) {
+      let block = this.model.getElementById('deckTextStyles');
+      const animations = this.model.getElementById('deckAnimations');
+      if (!block && animations) {   // a file from before v55: the block goes right after the ANIMATIONS block
+        block = this.model.createElement('script');
+        block.setAttribute('type', 'application/json');
+        block.id = 'deckTextStyles';
+        animations.after(this.model.createTextNode('\n'), block);
+      }
+      if (block) block.textContent = '\n' + JSON.stringify(styles, null, 2) + '\n';
+    },
+    saveAnimations(definitions) {
+      let block = this.model.getElementById('deckAnimations');
+      if (!block) return;
+      block.textContent = '\n' + JSON.stringify(definitions, null, 2) + '\n';
+    },
+
+    /* ---- Opening and closing ---- */
+    async open(sceneName) {
+      if (sync.isAudience) return;
+      if (deck.hasAttribute('data-preview-copy')) { showToast(ui('editor.previewCopy')); return; }   // "Play from here" tab
+      if (peerWindow() || boothMode.on || narratedPlay.on) { showToast(ui('editor.notWhilePresenting')); return; }
+      if (window.top !== window) showToast(ui('editor.embeddedNote'));
+      closePresenterView();
+      settingsPanel.close();
+      if (!this.isOpen()) this.titleBefore = document.title;
+      if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
+      boothMode.stop();
+      if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
+      this.takeBrowserSettings();
+      // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
+      if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
+      if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
+      if (!this.element) this.build();
+      this.element.hidden = false;
+      deck.classList.add('is-editing');
+      runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
+      const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
+      this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
+      editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
+      this.renderAll();
+      runSafely('tour', () => editorTour.start());   // the first time in this browser: a short guided tour (section 20c)
+    },
+    close() {
+      if (!this.element) return;
+      editorTour.end(false);   // (a tour left half-way starts again next time)
+      this.escapeAt = 0;
+      this.closeDialog();
+      if (editorCommands.spell) editorCommands.stopSpelling();
+      editorCommands.closeMenu();
+      editorMotion.setDrawing(false);
+      editorCode.onClose();
+      editorCanvas.finishTyping();
+      this.flushDraft();
+      this.element.hidden = true;
+      deck.classList.remove('is-editing');
+      focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
+      this.returnFocus = null;
+      if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
+      if (this.dirty) showToast(ui(this.draftFailed ? 'editor.draftFailed' : 'editor.closedWithDraft'));
+    },
+    /** The file as it was opened, or a draft kept from before (only a draft of this same file version). One question about
+        the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
+        for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
+    async loadModel() {
+      this.model = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
+      // (a draft of another version of the file is not offered: it stays under its own key for that version)
+      const drafts = await readDrafts();
+      this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
+      if (!drafts.length) return;
+      const { key, draft } = drafts[0];
+      const choice = await askAboutDraft(formatClockTime(new Date(draft.at)), drafts.length - 1);
+      if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
+      if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
+      this.model = new DOMParser().parseFromString(draft.html, 'text/html');
+      this.dirty = true;
+      // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
+      if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
+      // this draft is this page's own now (under its key: it goes when the work is back to the file or saved)
+      if (key !== draftKey() && await editorDrafts.set(draftKey(), Object.assign({}, draft, { rev: 0 })) !== undefined) await editorDrafts.remove(key);
+      this.wroteDraft = true;
+      livePages.start();
+      this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
+    },
+    /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
+        model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
+    takeBrowserSettings() {
+      runSafely('editor: browser settings', () => {
+        const applied = this.applied || (this.applied = { estimates: {}, texts: {}, swaps: {} });
+        // each change is taken once: a later edit in the editor is never overwritten by an older browser value
+        const times = storage.read(CONFIG.storageKeys.estimates) || {};
+        Object.keys(times).forEach(name => {
+          if (applied.estimates[name] === times[name]) return;
+          applied.estimates[name] = times[name];
+          const scene = this.modelScenes().find(candidate => candidate.getAttribute('data-name') === name);
+          if (scene && Number.isFinite(times[name])) scene.setAttribute('data-estimate', times[name]);
+        });
+        const texts = slideTexts.saved();
+        const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));
+        if (newTexts.length) slideTexts.writeInto(this.model, newTexts);
+        newTexts.forEach(key => { applied.texts[key] = JSON.stringify(texts[key]); });
+        const newSwaps = Array.from(imageSwaps.swapped.keys()).filter(key => applied.swaps[key] !== imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName);
+        if (newSwaps.length) imageSwaps.writeInto(this.model, newSwaps);
+        newSwaps.forEach(key => { applied.swaps[key] = imageSwaps.swapped.get(key).dataUrl.length + '|' + imageSwaps.swapped.get(key).fileName; });
+      });
+      this.htmlCache = new WeakMap();   // the logo and slides may have changed: the next snapshot reads them again
+    },
+
+    /* ---- Changes, undo and redo ---- */
+    htmlOf(node) {
+      if (node.nodeType === Node.COMMENT_NODE) return '<!--' + node.data + '-->';
+      if (node.nodeType !== Node.ELEMENT_NODE) return node.textContent;
+      if (!this.changedNodes.has(node) && this.htmlCache.has(node)) return this.htmlCache.get(node);
+      const html = node.outerHTML;
+      this.htmlCache.set(node, html);
+      this.changedNodes.delete(node);
+      return html;
+    },
+    snapshot() {
+      const deckElement = this.model.getElementById('deck');
+      return {
+        children: Array.from(this.modelStage().childNodes).map(node => this.htmlOf(node)),
+        title: this.model.title,
+        deckAttributes: UNDO_DECK_ATTRIBUTES.map(name => deckElement.getAttribute(name)),
+        blocks: UNDO_BLOCKS.map(([id]) => this.model.getElementById(id) ? this.model.getElementById(id).textContent : null),
+        selectedName: this.selected ? this.selected.getAttribute('data-name') : null,
+        selectedPath: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null,   // the element selected at that moment
+        // the theme of this browser (theme gallery): taken back by Undo only for a step that changed it (themeChange)
+        themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
+      };
+    },
+    restore(snapshot) {
+      this.modelStage().innerHTML = snapshot.children.join('');
+      this.model.title = snapshot.title;
+      const deckElement = this.model.getElementById('deck');
+      UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
+      if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
+        const [theme, colors] = JSON.parse(snapshot.themeState);
+        storage.write(CONFIG.storageKeys.theme, theme);
+        storage.write(CONFIG.storageKeys.colors, colors);
+        colorSettings.apply();
+      }
+      UNDO_BLOCKS.forEach(([id, empty, put], at) => {   // (a block made after that step goes back to empty)
+        if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
+      });
+      editorCode.afterRestore();
+      const scenesNow = this.modelScenes();
+      const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
+      const tabBefore = this.panelTab;
+      this.select(scenesNow.find(scene => scene.getAttribute('data-name') === snapshot.selectedName) || scenesNow[0], true);   // (drawn once at the end of restore, with the element and tab it keeps)
+      // undo keeps the element you were working on, and the Animations, Layers, Code or All slides tab when it was open
+      // (e.g. after dragging a timeline bar, or changing the talk length in Check my slides)
+      if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; }
+      else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
+      if (['animations', 'layers', 'code', 'deck'].includes(tabBefore)) this.panelTab = tabBefore;
+      this.changed();
+      this.renderAll();
+    },
+    /** Remembers the state before a change (for undo). */
+    record() {
+      if (this.oneStep) { if (this.oneStep.recorded) return; this.oneStep.recorded = true; }   // (asOneStep: only the first change records)
+      const snapshot = this.snapshot();
+      snapshot.label = this.nextLabel || ui('editor.historyChange');   // what this undo step takes back (the History list, section 20)
+      snapshot.themeChange = !!this.nextThemeChange;
+      snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
+      snapshot.time = Date.now();
+      editorLayers.closeHistory();   // its step numbers would be old now
+      this.history.push(snapshot);
+      if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
+      this.future = [];
+    },
+    /** Runs `work` as ONE undo step named `label`, however many changes it makes (Check my slides: one Fix for a slide). */
+    asOneStep(label, work) {
+      this.oneStep = { recorded: false };
+      try {
+        work();
+      } finally {
+        const recorded = this.oneStep.recorded;
+        this.oneStep = null;
+        if (recorded && this.history.length) this.history[this.history.length - 1].label = label;
+      }
+    },
+    undo() {
+      if (!this.history.length) return;
+      editorCanvas.finishTyping();
+      editorLayers.closeHistory();
+      const step = this.history.pop();
+      editorCanvas.lastDuplicate = null;   // (smart duplicate: the next Ctrl+D starts fresh)
+      const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange });
+      this.future.push(now);
+      this.restore(step);
+      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }));   // (what went back, and where)
+    },
+    redo() {
+      if (!this.future.length) return;
+      editorLayers.closeHistory();
+      const step = this.future.pop();
+      editorCanvas.lastDuplicate = null;
+      this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange }));
+      this.restore(step);
+      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }));
+    },
+    /** A change: undo step first, then the change, then the screen and the draft. */
+    edit(change, options) {
+      this.record();
+      change();
+      this.changed(options && options.node);
+      if (!options || options.render !== false) this.renderAll();
+    },
+    /** A slide got another name: everything that points to it (slideRefs) follows. */
+    renameLinks(oldName, name) {
+      if (!oldName || oldName === name) return;
+      remapSlideRefs([this.model.documentElement], target => target === oldName ? name : target).forEach(ref => this.changedNodes.add(ref.node.closest('section.scene') || ref.node));
+      editorRoutes.renameSlide(oldName, name);   // and the talk versions
+    },
+    /** Marks a node (and its slide) as changed, keeps a draft, shows "not saved". */
+    changed(node) {
+      if (node) {
+        this.changedNodes.add(node);
+        const scene = node.closest && node.closest('section.scene');
+        if (scene) this.changedNodes.add(scene);
+      }
+      this.dirty = true;
+      this.revision = (this.revision || 0) + 1;   // (which work a draft holds: a save clears only the drafts it covers)
+      this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)
+      this.renderStatus();
+      clearTimeout(this.draftTimer);
+      this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), Math.min(CONFIG.editor.draftMaxMs, Math.max(CONFIG.editor.draftAfterMs, 4 * (this.draftCostMs || 0))));
+    },
+    /** The draft is written in a free moment of the page (typing, dragging and the redraw come first); a hidden or closing page writes it at once (flushDraft). */
+    flushDraftWhenIdle() {
+      if (typeof requestIdleCallback !== 'function') { this.flushDraft(); return; }
+      cancelIdleCallback(this.draftIdle);
+      this.draftIdle = requestIdleCallback(() => { this.draftIdle = 0; this.flushDraft(); }, { timeout: CONFIG.editor.draftIdleMs });
+    },
+
+    /** Writes the draft now (instead of after the short wait). */
+    flushDraft() {
+      if (!this.dirty || !this.model) return Promise.resolve();
+      clearTimeout(this.draftTimer);
+      if (this.draftIdle) { cancelIdleCallback(this.draftIdle); this.draftIdle = 0; }
+      this.draftPending = false;
+      const started = performance.now();
+      const html = this.serialize();
+      // the file as it was opened: kept whole, or (after a restored draft) only its fingerprint
+      if (this.cleanHtml !== undefined && !this.cleanPrint) this.cleanPrint = textFingerprint(this.cleanHtml);
+      const backToClean = this.cleanHtml !== undefined ? html === this.cleanHtml : !!this.cleanPrint && textFingerprint(html) === this.cleanPrint;
+      if (backToClean) {   // nothing really changed (an automatic tidy-up, or undone again): no draft, nothing unsaved
+        this.dirty = false;
+        this.renderStatus();
+        if (!this.wroteDraft) return Promise.resolve();   // (a draft of another version of the file is not this page's to remove)
+        this.wroteDraft = false;
+        return editorDrafts.remove(draftKey());
+      }
+      this.wroteDraft = true;
+      livePages.start();   // (from the first draft on, other pages see that this one is open)
+      this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
+      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
+    },
+    /** Every few seconds: when this page has unsaved work and its draft is gone from the browser's storage, it is written again. */
+    async keepOwnDraft() {
+      if (!this.dirty || !this.model || !this.wroteDraft || this.draftFailed || this.draftPending || this.draftWrites > 0 || editorStorage.stalledAt) return;
+      const kept = await editorDrafts.get(draftKey());
+      if (kept === undefined && this.dirty && !this.draftPending && !(this.draftWrites > 0) && !editorStorage.stalledAt) this.flushDraft();
+    },
+    /** The older drafts that were only counted when this page took the newest one are older than the work it keeps now: removed,
+        except one whose tab is open or has written it again since (its own time differs from the one seen). */
+    async dropDeclinedDrafts() {
+      const list = this.declinedDrafts;
+      this.declinedDrafts = null;
+      if (!list) return;
+      for (const { key, at } of list) {
+        if (key === draftKey()) continue;
+        const draft = await editorDrafts.get(key);
+        if (draft && draft.at === at && !livePages.ownerOpen(key, draft)) await editorDrafts.remove(key);
+      }
+    },
+    /** After a draft write: a failure (blocked or full browser storage) shows in the status line and once as a message. */
+    draftWritten(ok) {
+      const failedBefore = this.draftFailed;
+      this.draftFailed = !ok;
+      if (ok) this.draftsOff = false;
+      if (!ok && !failedBefore) showToast(ui('editor.draftFailed'));
+      this.renderStatus();
+      if (ok && !this.draftsPruned) { this.draftsPruned = true; pruneDrafts(); }
+    },
+

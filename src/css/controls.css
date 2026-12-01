@@ -1,3 +1,6 @@
+/*@ Section 8: controls bar, keyboard, review copy bar, narrated play and lesson styles. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
 /* ===========================================================================
    8. CONTROLS BAR (outside the stage, at the bottom of the window)
    Previous / Next buttons, one clickable segment per slide (chapter title on
