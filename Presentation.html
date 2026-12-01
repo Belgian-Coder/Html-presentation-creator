@@ -3707,6 +3707,24 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .conf-next-thumb { position: relative; flex: none; width: min(32vw, calc(24vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.2vmin; border: .35vmin solid var(--conf-line); background: var(--color-background); }
 .conf-next-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .conf-next-end { position: absolute; inset: 0; display: grid; place-items: center; padding: 1vmin; text-align: center; color: var(--color-text-muted); font-size: clamp(1rem, 2.6vmin, 2rem); }
+/* ==== The teleprompter (js 12c prompter; round 32B): only the passage to say now, very large, white on black ==== */
+.prompter { --pt-scale: 1; --pt-margin: 6vw; position: absolute; inset: 0; z-index: 40; box-sizing: border-box; background: #000; color: #fff; font-family: var(--font-body); overflow: hidden; user-select: none; cursor: default; }
+.prompter [hidden] { display: none !important; }
+.pt-view { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
+.pt-view.is-mirrored { transform: scaleX(-1); }
+.pt-body { box-sizing: border-box; padding: 38vh var(--pt-margin) 62vh; font-size: calc(var(--pt-scale) * 9vmin); line-height: 1.3; font-weight: 600; will-change: transform; }
+.pt-body p, .pt-body li { margin: 0 0 .6em; overflow-wrap: anywhere; }
+.pt-body ul, .pt-body ol { margin: 0 0 .6em; padding-left: 1.2em; }
+.pt-body .pt-empty { color: #9a9a9a; font-weight: 400; }
+.pt-line { position: absolute; left: 0; top: 38vh; width: 2.4vmin; height: 0; border-top: 1.4vmin solid transparent; border-bottom: 1.4vmin solid transparent; border-left: 2.2vmin solid #ffd84a; transform: translateY(-1.4vmin); pointer-events: none; }
+.prompter.is-mirrored .pt-line { left: auto; right: 0; border-left: 0; border-right: 2.2vmin solid #ffd84a; }
+.pt-top { position: absolute; left: 3vmin; right: 3vmin; top: 1.6vmin; display: flex; flex-wrap: wrap; align-items: center; gap: 1vmin 2vmin; font: 700 clamp(.8rem, 2vmin, 1.3rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: #bdbdbd; pointer-events: none; }
+.pt-pace { margin-left: auto; }
+.pt-flag { padding: .3vmin 1.4vmin; border: .3vmin solid #ffd84a; border-radius: 99px; color: #ffd84a; }
+.pt-flag-lost { border-color: #ff7b7b; color: #ff7b7b; }
+.prompter.is-paused .pt-body { opacity: .55; }
+.pt-help { position: absolute; left: 3vmin; right: 3vmin; bottom: 1.4vmin; font: clamp(.7rem, 1.6vmin, 1rem) var(--font-body); color: #8a8a8a; text-align: center; pointer-events: none; }
+.presenter-prompter-label { flex: 1 1 auto; font-size: .82rem; color: var(--color-text-muted); }
 .presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-stage-row[hidden] { display: none; }
 .presenter-stage-message { flex: 1 1 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
@@ -8326,6 +8344,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "prompter.button": "Teleprompter…",
+  "prompter.tooltip": "Open a window with only what you say now, in very large type. It follows your slide and click.",
+  "prompter.windowTitle": "Teleprompter",
+  "prompter.rowLabel": "Teleprompter",
+  "prompter.pauseButton": "Pause scrolling",
+  "prompter.resumeButton": "Resume scrolling",
+  "prompter.close": "Close teleprompter",
+  "prompter.paused": "Paused",
+  "prompter.lost": "Connection lost",
+  "prompter.where": "Slide {number} of {total}",
+  "prompter.whereClick": "Slide {number} of {total} · click {step}",
+  "prompter.paceRehearsed": "Rehearsed pace · {time}",
+  "prompter.pacePlanned": "Planned time · {time}",
+  "prompter.paceReading": "Reading pace · {time}",
+  "prompter.paceManual": "Manual speed {level}",
+  "prompter.mirrored": "Mirrored",
+  "prompter.noNotes": "No notes for this slide.",
+  "prompter.nothingHere": "Nothing to say at this click.",
+  "prompter.help": "Space, Enter or PageDown: pause or resume · Up, Down: move · + and −: size · [ and ]: side margins · M: mirror · A: auto or manual speed · , and .: speed · Home: start over",
   "presenter.sheetClose": "Close",
   "presenter.phoneNavLabel": "Slide navigation",
   "sr.slide": "{title}. Slide {number} of {total}.",
@@ -12465,8 +12502,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      presenter tells them from the audience window. They only follow: they send nothing about their own slide.
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
-  // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame' or 'confidence'
-  const EXTRA_VIEW = (/^(second|split|frame|confidence)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
+  // the kind of extra window this page is (round 28A): '' (the audience window or the presenter), 'second', 'split', 'frame', 'confidence' or 'prompter' (round 32B)
+  const EXTRA_VIEW = (/^(second|split|frame|confidence|prompter)$/.exec(new URLSearchParams(location.search).get('view') || '') || [''])[0];
   // the language this extra window was opened for: the second window's own, the side-by-side window's pair ('' for the others); its hello carries it so a presenter that was reloaded finds the entry's name again
   const EXTRA_CODE = EXTRA_VIEW === 'second' ? (new URLSearchParams(location.search).get('lang') || '') : EXTRA_VIEW === 'split' ? (new URLSearchParams(location.search).get('pair') || '') : '';
   const sync = {
@@ -12542,7 +12579,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (message.type === 'ping') {   // the audience window answers where it is
       if (sync.isAudience) {
         pingFrames();   // (a side-by-side window asks its translation too, and tells what it answered)
-        sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer() });
+        sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer(), prompter: prompterAnswer() });
       }
       return;
     }
@@ -12598,7 +12635,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (sync.isAudience) applyAudienceHold(payload);
           break;
         case 'confidence':   // the timer, the speaker and the message for the confidence monitor (round 28A)
-          if (sync.view === 'confidence') receiveConfidence(payload);
+          if (sync.view === 'confidence' || sync.view === 'prompter') receiveConfidence(payload);
+          break;
+        case 'prompter':   // the presenter view's button: pause, resume or restart the teleprompter's scrolling (round 32B)
+          if (sync.view === 'prompter') receivePrompterCommand(payload);
           break;
         case 'snapshot':
           if (sync.isAudience) applySnapshot(payload);
@@ -21463,6 +21503,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
+    if (sync.view === 'prompter' && prompterKey(event)) return;   // (the teleprompter keeps its own keys: pause, size, mirror; none moves a slide, round 32B)
     if (sync.view && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (an extra window only follows the presenter: no keys but full screen, round 28A)
     if (hasPresenterView()) showLastKey(event);   // (the presenter view shows the last key)
     // Typing in the Texts drawer: keys belong to the text field. Esc leaves the field; a remote's
@@ -22530,7 +22571,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
   /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
   function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
-  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && sync.view !== 'confidence') audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
+  function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && sync.view !== 'confidence' && sync.view !== 'prompter') audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
   /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
   function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
   function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
@@ -22555,7 +22596,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A side-by-side window asks the translation inside it "are you there?" and reports its last answer (round 31B); null elsewhere. */
   function pingFrames() { if (hasPresenterView() && sync.view === 'split') splitHost.pingFrames(); }
   function frameAnswer() { return hasPresenterView() && sync.view === 'split' ? splitHost.answerOfFrame() : null; }
-  function receiveConfidence(payload) { if (hasPresenterView()) confidenceMonitor.receive(payload); }
+  function receiveConfidence(payload) { if (hasPresenterView()) (sync.view === 'prompter' ? prompter : confidenceMonitor).receive(payload); }
+  /** The teleprompter (round 32B): the presenter's command, this window's pause for the answer to a ping, and its keys (true when one was used). */
+  function receivePrompterCommand(payload) { if (hasPresenterView()) prompter.command(payload); }
+  function prompterAnswer() { return hasPresenterView() && sync.view === 'prompter' ? prompter.answer() : null; }
+  function prompterKey(event) { return hasPresenterView() && prompter.onKey(event); }
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
@@ -23011,6 +23056,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
             '<button class="presenter-second" data-ui="second.button" data-ui-title="second.tooltip"></button>' +   // a second audience window in another language (round 28A, section 12c)
             '<button class="presenter-confidence" data-ui="conf.button" data-ui-title="conf.tooltip"></button>' +   // the confidence monitor for the stage (round 28A)
+            '<button class="presenter-prompter" data-ui="prompter.button" data-ui-title="prompter.tooltip"></button>' +   // the teleprompter (round 32B)
             (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
             '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
@@ -23021,6 +23067,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
           '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
           '<button class="presenter-stage-clear" data-ui="conf.clear"></button><button class="presenter-stage-close" data-ui="conf.close"></button></div>' +   // the message to the speaker (confidence monitor, round 28A)
+        '<div class="presenter-stage-row presenter-prompter-row" hidden><span class="presenter-prompter-label" data-ui="prompter.rowLabel"></span><button class="presenter-prompter-pause"></button><button class="presenter-prompter-close" data-ui="prompter.close"></button></div>' +   // the teleprompter's pause button (round 32B)
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
             '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
@@ -23128,6 +23175,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     extraWindows.setUpPanel(panel);   // the message to the speaker (round 28A)
     onToolClick('.presenter-second', () => extraWindows.openDialog());   // the second audience window (round 28A)
     onToolClick('.presenter-confidence', () => extraWindows.openConfidence());   // the confidence monitor (round 28A)
+    onToolClick('.presenter-prompter', () => extraWindows.openPrompter());   // the teleprompter (round 32B)
     presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
@@ -24828,6 +24876,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The name of an open extra window, for the checks and the list. */
     describe(item) {
       if (item.view === 'confidence') return ui('conf.windowTitle');
+      if (item.view === 'prompter') return ui('prompter.windowTitle');
       if (item.view === 'split') return ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) });
       return ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
     },
@@ -24883,10 +24932,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       url.searchParams.set('view', view);
       url.searchParams.set('lang', view === 'second' ? code : mine);
       if (view === 'split') url.searchParams.set('pair', code);
-      const win = window.open(url.href, 'presentation-' + view + (view === 'confidence' ? '' : '-' + code), 'popup,width=1280,height=720');
+      const single = view === 'confidence' || view === 'prompter';   // (one window of each of these)
+      const win = window.open(url.href, 'presentation-' + view + (single ? '' : '-' + code), 'popup,width=1280,height=720');
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
-      this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (view === 'confidence' ? '' : code)));   // (the same name, or the same window, is one entry)
-      const item = { win, view, code: view === 'confidence' ? '' : code, layout: view, openedAt: performance.now(), answeredAt: 0, out: 0 };
+      this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (single ? '' : code)));   // (the same name, or the same window, is one entry)
+      const item = { win, view, code: single ? '' : code, layout: view, openedAt: performance.now(), answeredAt: 0, out: 0 };
       this.list.push(item);
       this.startTimer();
       this.renderRow();
@@ -24897,6 +24947,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const open = this.alive().find(item => item.view === 'confidence');
       if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
       this.open('confidence', '');
+    },
+    /** More › Teleprompter…: opens it, or brings the open one forward (round 32B). */
+    openPrompter() {
+      const open = this.alive().find(item => item.view === 'prompter');
+      if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
+      this.open('prompter', '');
+    },
+    /** Presenter window: tells the teleprompter to pause or resume (answer: its pause comes back with the next ping; it shows at once here). */
+    pausePrompter() {
+      const item = this.alive().find(other => other.view === 'prompter');
+      if (!item) return;
+      const paused = !!(item.answer && item.answer.prompter && item.answer.prompter.paused);
+      item.answer = Object.assign({}, item.answer, { prompter: { paused: !paused } });
+      postToWindow(item.win, 'prompter', { command: paused ? 'resume' : 'pause' });
+      this.renderPrompterRow();
+    },
+    /** Presenter window: the teleprompter row (its pause button) and the mark on the More item. */
+    renderPrompterRow() {
+      const panel = presenter.panel;
+      if (!panel) return;
+      const item = this.alive().find(other => other.view === 'prompter');
+      const row = panel.querySelector('.presenter-prompter-row'), button = panel.querySelector('.presenter-prompter');
+      if (!row || !button) return;
+      row.hidden = !item;
+      if (button.classList.contains('is-on') !== !!item) { button.classList.toggle('is-on', !!item); presenterMore.markBusy(); }
+      if (!item) return;
+      const label = ui(item.answer && item.answer.prompter && item.answer.prompter.paused ? 'prompter.resumeButton' : 'prompter.pauseButton');
+      const pause = panel.querySelector('.presenter-prompter-pause');
+      if (pause.textContent !== label) pause.textContent = label;
     },
     closeWindow(item) {
       try { item.win.close(); } catch (e) { /* already gone */ }
@@ -24917,13 +24996,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.currentTarget.blur();
         this.alive().filter(item => item.view === 'confidence').forEach(item => this.closeWindow(item));
       });
+      panel.querySelector('.presenter-prompter-pause').addEventListener('click', event => { event.currentTarget.blur(); this.pausePrompter(); });   // the teleprompter's row (round 32B)
+      panel.querySelector('.presenter-prompter-close').addEventListener('click', event => {
+        event.currentTarget.blur();
+        this.alive().filter(item => item.view === 'prompter').forEach(item => this.closeWindow(item));
+      });
       this.rowKey = '';
       this.renderRow();
     },
     renderRow() {
       const panel = presenter.panel;
       if (!panel) return;
-      const confidence = this.alive().some(item => item.view === 'confidence'), second = this.alive().some(item => item.view !== 'confidence');
+      this.renderPrompterRow();
+      const confidence = this.alive().some(item => item.view === 'confidence'), second = this.alive().some(item => item.view !== 'confidence' && item.view !== 'prompter');
       const key = (confidence ? 'c' : '') + (second ? 's' : '');
       if (key === this.rowKey) return;
       this.rowKey = key;
@@ -25004,7 +25089,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.querySelectorAll('input[name="secondLayout"]').forEach(radio => { radio.checked = radio.value === this.chosenLayout; });
       element.querySelector('[name="secondLayout"][value="split"] + span').textContent = ui('second.split', { original: this.languageName(mine) });
       const listing = element.querySelector('.second-open-list');
-      const open = this.alive().filter(item => item.view !== 'confidence');
+      const open = this.alive().filter(item => item.view !== 'confidence' && item.view !== 'prompter');
       element.querySelector('.second-listing').hidden = !open.length;
       listing.replaceChildren(...open.map(item => {
         const row = document.createElement('li');
@@ -25025,6 +25110,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp() {
       deck.classList.add('is-extra', 'is-extra-' + sync.view);
       if (sync.view === 'confidence') { document.title = DEFAULT_TITLE + ' · ' + ui('conf.windowTitle'); confidenceMonitor.setUp(); }
+      else if (sync.view === 'prompter') { document.title = DEFAULT_TITLE + ' · ' + ui('prompter.windowTitle'); prompter.setUp(); }
       else if (sync.view === 'split') { document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle'); splitHost.setUp(); }
       else document.title = DEFAULT_TITLE + ' · ' + ui('second.windowTitle');
     },
@@ -25268,6 +25354,210 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (part.dataset.step === String(step)) return;
       part.dataset.step = step;
       part.querySelectorAll('[data-note-step]').forEach(line => line.classList.toggle('is-current-step', parseInt(line.dataset.noteStep, 10) === step));
+    },
+  };
+
+  /* ---- The teleprompter (view 'prompter'; round 32B) ----
+     More › Teleprompter… (or ?view=prompter): a window for the speaker with ONLY the passage to say now, in very large type
+     (white on black), on top of the slide that the presenter shows. The passage is the speaker notes of the slide; a notes line
+     with data-note-step="2" is said at click 2, a line without it goes with the click before it (click 0 at the start), and a
+     slide with no tied lines shows all its notes at every click. The text scrolls by itself, so the last line is read when the
+     time for the passage is nearly used: that time is the rehearsed average of the slide (Settings › Rehearsals), else its planned
+     time, else the words at a reading pace; it is shared over the clicks by their words. Manual speed, mirror (for beam-splitter
+     glass), size and side margins are kept in this browser. Space, Enter and PageDown pause or resume the scrolling in THIS window
+     only (no key here moves a slide), so does a button in the presenter view; it answers the presenter's ping with its pause. */
+  const prompter = {
+    box: null,
+    view: null,          // the clipped window of the text (mirrored as a whole)
+    body: null,          // the lines of the passage; moved up by translateY
+    data: null,          // the presenter's last confidence message (only to know that the presenter is there)
+    receivedAt: 0,
+    shown: {},           // what is on screen: the parts only change when their words do
+    paused: false,
+    position: 0,         // pixels the text has moved up
+    range: 0,            // pixels it can move: the height of the passage less one line
+    lineHeight: 100,
+    budget: 0,           // seconds planned for this passage
+    paceKey: '',         // 'prompter.paceRehearsed', 'prompter.pacePlanned' or 'prompter.paceReading'
+    lastFrame: 0,
+    settings: { scale: 1, margin: 6, mirror: false, auto: true, level: 5 },
+    STALE_MS: 3500,
+    KEY: DECK_ID + '-deck.prompter',
+
+    /** The settings kept in this browser, each one checked. */
+    load() {
+      const saved = storage.read(this.KEY) || {};
+      const number = (value, low, high, fallback) => (Number.isFinite(value) ? clamp(value, low, high) : fallback);
+      this.settings = { scale: number(saved.scale, .5, 3, 1), margin: number(saved.margin, 0, 30, 6), mirror: saved.mirror === true, auto: saved.auto !== false, level: Math.round(number(saved.level, 1, 10, 5)) };
+    },
+    save() { storage.write(this.KEY, this.settings); },
+
+    /** Builds the screen and keeps it going. */
+    setUp() {
+      this.load();
+      const box = this.box = document.createElement('div');
+      box.className = 'prompter';
+      box.innerHTML =
+        '<div class="pt-view"><div class="pt-body"></div></div><div class="pt-line" aria-hidden="true"></div>' +
+        '<div class="pt-top"><span class="pt-where"></span><span class="pt-flag pt-flag-paused" role="status" hidden data-ui="prompter.paused"></span>' +
+          '<span class="pt-flag pt-flag-lost" role="status" hidden data-ui="prompter.lost"></span><span class="pt-pace"></span></div>' +
+        '<div class="pt-help" data-ui="prompter.help"></div>';
+      deck.appendChild(box);
+      applyInterfaceTexts(box);
+      this.view = box.querySelector('.pt-view');
+      this.body = box.querySelector('.pt-body');
+      box.addEventListener('click', () => this.toggle());   // (a click or a tap in the window pauses too)
+      window.addEventListener('resize', () => { this.shown.layout = null; this.refresh(); });
+      setInterval(() => this.refresh(), 250);
+      requestAnimationFrame(now => this.frame(now));
+      this.applySettings();
+      this.refresh();
+    },
+    /** The presenter's message (every second): the prompter only needs to know the presenter is there. */
+    receive(payload) {
+      this.data = payload;
+      this.receivedAt = performance.now();
+    },
+    stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
+    /** What the presenter's ping gets back: whether the scrolling is paused. */
+    answer() { return { paused: this.paused }; },
+    /** A command of the presenter view's button: 'toggle', 'pause', 'resume' or 'restart'. */
+    command(payload) {
+      const what = payload && payload.command;
+      if (what === 'toggle') this.toggle();
+      else if (what === 'pause' || what === 'resume') this.setPaused(what === 'pause');
+      else if (what === 'restart') this.restart();
+    },
+    toggle() { this.setPaused(!this.paused); },
+    setPaused(paused) {
+      this.paused = !!paused;
+      this.box.querySelector('.pt-flag-paused').hidden = !this.paused;
+      this.box.classList.toggle('is-paused', this.paused);
+    },
+    /** The passage starts again from its first line. */
+    restart() { this.position = 0; this.paint(); },
+
+    /** The keys of this window; true when the key was used. No key moves a slide: this window follows the presenter. */
+    onKey(event) {
+      if (!this.box || event.ctrlKey || event.metaKey || event.altKey) return false;
+      const key = event.key, settings = this.settings;
+      let used = true;
+      if (key === ' ' || key === 'Enter' || key === 'PageDown') this.toggle();
+      else if (key === 'PageUp' || key === 'Home') this.restart();
+      else if (key === 'ArrowUp' || key === 'ArrowDown') { this.position = clamp(this.position + (key === 'ArrowDown' ? 1 : -1) * this.lineHeight, 0, this.range); this.paint(); }
+      else if (key === '+' || key === '=') settings.scale = Math.round(Math.min(3, settings.scale + .1) * 10) / 10;
+      else if (key === '-' || key === '_') settings.scale = Math.round(Math.max(.5, settings.scale - .1) * 10) / 10;
+      else if (key === ']') settings.margin = Math.min(30, settings.margin + 2);
+      else if (key === '[') settings.margin = Math.max(0, settings.margin - 2);
+      else if (key === 'm' || key === 'M') settings.mirror = !settings.mirror;
+      else if (key === 'a' || key === 'A') settings.auto = !settings.auto;
+      else if (key === '.' || key === ',') { settings.auto = false; settings.level = clamp(settings.level + (key === '.' ? 1 : -1), 1, 10); }
+      else used = false;
+      if (!used) return false;
+      event.preventDefault();
+      this.save();
+      this.applySettings();
+      return true;
+    },
+    /** Size, margins and mirror on the screen, and the passage laid out again (it keeps its place by proportion). */
+    applySettings() {
+      const settings = this.settings;
+      this.box.style.setProperty('--pt-scale', settings.scale);
+      this.box.style.setProperty('--pt-margin', settings.margin + 'vw');
+      this.view.classList.toggle('is-mirrored', settings.mirror);
+      this.box.classList.toggle('is-mirrored', settings.mirror);   // (the reading mark goes to the other side)
+      this.shown.layout = null;
+      this.refresh();
+    },
+
+    /** The words of a passage and of the whole notes: the lines said at click `step`. */
+    passageOf(scene, step) {
+      const notes = scene.querySelector('.speaker-notes');
+      let parts = notes ? Array.from(notes.children) : [];
+      if (notes && !parts.length && notes.textContent.trim()) { const line = document.createElement('p'); line.textContent = notes.textContent.trim(); parts = [line]; }
+      let current = 0, tied = false;
+      const lines = parts.map(part => {
+        if (part.hasAttribute('data-note-step')) { current = parseInt(part.getAttribute('data-note-step'), 10) || 0; tied = true; }
+        return { part, step: current, words: (part.textContent.match(/\S+/g) || []).length };
+      });
+      const chosen = tied ? lines.filter(line => line.step === step) : lines;
+      return { parts: chosen.map(line => line.part), words: chosen.reduce((sum, line) => sum + line.words, 0), totalWords: lines.reduce((sum, line) => sum + line.words, 0), hasNotes: !!lines.length };
+    },
+    /** Seconds for a passage: the slide's rehearsed average, else its planned time, shared by words; else the words at 150 a minute. */
+    budgetOf(scene, index, passage) {
+      const measured = runSafely('prompter pace', () => rehearsals.measured(rehearsals.saved())[scene.dataset.name], null);
+      let slideSeconds = 0, key = 'prompter.paceReading';
+      if (measured && measured.planCount) { slideSeconds = measured.planMs / 1000; key = 'prompter.paceRehearsed'; }
+      else if (timePlan.seconds[index] > 0) { slideSeconds = timePlan.seconds[index]; key = 'prompter.pacePlanned'; }
+      const share = passage.totalWords ? passage.words / passage.totalWords : 1;
+      let seconds = slideSeconds ? slideSeconds * share : 0;
+      if (!seconds) { seconds = passage.words / 2.5; key = 'prompter.paceReading'; }
+      return { seconds: Math.max(4, seconds), key };
+    },
+    /** Pixels a second: the rest of the text over the time for the passage (auto), or the chosen lines a minute (manual). */
+    speed() {
+      if (this.settings.auto) return this.range / Math.max(3, this.budget * .85);
+      return this.settings.level * .1 * this.lineHeight;
+    },
+    /** One animation frame: the text moves on unless paused. */
+    frame(now) {
+      requestAnimationFrame(next => this.frame(next));
+      const seconds = this.lastFrame ? Math.min(.25, (now - this.lastFrame) / 1000) : 0;
+      this.lastFrame = now;
+      if (this.paused || this.range <= 0 || !seconds) return;
+      this.position = Math.min(this.range, this.position + this.speed() * seconds);
+      this.paint();
+    },
+    paint() { this.body.style.transform = 'translateY(' + -Math.round(this.position) + 'px)'; },
+    /** Sets a part only when its value changed; true when it did. */
+    put(name, value, apply) {
+      if (this.shown[name] === value) return false;
+      this.shown[name] = value;
+      apply(value);
+      return true;
+    },
+    /** Looks at the slide and click the window is on: a new passage when they changed, the words of the corner. */
+    refresh() {
+      const scene = currentScene(), box = this.box;
+      if (!scene || !box) return;
+      const index = state.currentIndex, step = state.step;
+      const passageKey = index + '|' + step + '|' + notesOf(scene).length;
+      const changed = this.put('passage', passageKey, () => this.showPassage(scene, index, step));
+      const resized = this.put('layout', box.clientWidth + 'x' + box.clientHeight + '|' + this.settings.scale + '|' + this.settings.margin + '|' + this.body.offsetHeight, () => {});
+      if (changed || resized) this.measure();
+      this.put('where', index + '|' + step, () => {
+        const total = stepsOf(scene);
+        box.querySelector('.pt-where').textContent = ui(total ? 'prompter.whereClick' : 'prompter.where', { number: slideNumberText(index), total: mainSlideCount, step });
+      });
+      const pace = this.settings.auto ? ui(this.paceKey, { time: formatMinutesSeconds(Math.round(this.budget)) }) : ui('prompter.paceManual', { level: this.settings.level });
+      this.put('pace', pace + '|' + this.settings.mirror, () => { box.querySelector('.pt-pace').textContent = pace + (this.settings.mirror ? ' · ' + ui('prompter.mirrored') : ''); });
+      this.put('lost', this.stale(), lost => { box.querySelector('.pt-flag-lost').hidden = !lost; });
+    },
+    /** Puts the passage of this slide and click on the screen. */
+    showPassage(scene, index, step) {
+      const passage = this.passageOf(scene, step);
+      const lines = passage.parts.map(part => { const copy = part.cloneNode(true); copy.removeAttribute('data-note-step'); copy.classList.remove('is-current-step'); return copy; });
+      if (!lines.length) {
+        const empty = document.createElement('p');
+        empty.className = 'pt-empty';
+        empty.textContent = ui(passage.hasNotes ? 'prompter.nothingHere' : 'prompter.noNotes');
+        lines.push(empty);
+      }
+      this.body.replaceChildren(...lines);
+      this.position = 0;
+      this.range = 0;
+      const budget = this.budgetOf(scene, index, passage);
+      this.budget = passage.words ? budget.seconds : 0;
+      this.paceKey = budget.key;
+      this.shown.pace = null;
+    },
+    /** How far the text can move (its height less one line); the place is kept by proportion when the type or the window changed. */
+    measure() {
+      const before = this.range > 0 ? this.position / this.range : 0;
+      this.lineHeight = parseFloat(getComputedStyle(this.body).lineHeight) || 100;
+      this.range = Math.max(0, this.body.offsetHeight - this.lineHeight);
+      this.position = clamp(before * this.range, 0, this.range);
+      this.paint();
     },
   };
 /* PRESENTER-ONLY-END */
@@ -51329,7 +51619,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpErrorReporting();
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
-    if (deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first)
+    if (deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) {   // (the editor's cue sheet, round 17B; the address is read now: the first slide changes it)
       const cueAddress = location.hash;
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(cueAddress)), 600));
