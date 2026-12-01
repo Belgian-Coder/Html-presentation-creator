@@ -310,7 +310,9 @@
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
       layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" aria-labelledby="editorTourTitle">' +
-        '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-count"></span>' +
+        '<svg class="editor-tour-art" viewBox="0 0 104 78" aria-hidden="true"><rect class="t" x="30" y="4" width="68" height="44" rx="8"/><rect class="v" x="18" y="14" width="68" height="44" rx="8"/><rect class="a" x="6" y="24" width="68" height="46" rx="8"/>' +
+        '<path d="M18 40h28M18 50h42M18 59h20"/><path class="spark" d="M90 8l2.4 6 6 2.4-6 2.4L90 25l-2.4-6.2-6-2.4 6-2.4z"/></svg>' +
+        '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-dots" role="img"></span>' +
         '<button type="button" class="editor-tour-skip"></button><button type="button" class="editor-tour-back"></button>' +
         '<button type="button" class="editor-tour-next"></button></div></section>';
       layer.querySelector('.editor-tour-skip').textContent = ui('cmd.tourSkip');
@@ -336,7 +338,11 @@
       const card = this.layer.querySelector('.editor-tour-card');
       card.querySelector('h3').textContent = ui(title);
       card.querySelector('p').textContent = ui(body);
-      card.querySelector('.editor-tour-count').textContent = ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length });
+      const dots = card.querySelector('.editor-tour-dots');
+      dots.setAttribute('aria-label', ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length }));
+      dots.innerHTML = this.steps.map((step, i) => '<i' + (i === this.index ? ' class="is-on"' : i < this.index ? ' class="is-done"' : '') + '></i>').join('');
+      card.classList.toggle('is-welcome', this.index === 0);
+      playAgain(card, 'is-stepping');
       card.querySelector('.editor-tour-back').hidden = this.index === 0;
       card.querySelector('.editor-tour-skip').hidden = this.index === this.steps.length - 1;   // (the last step ends it anyway)
       card.querySelector('.editor-tour-next').textContent = ui(this.index === this.steps.length - 1 ? 'cmd.tourDone' : 'cmd.tourNext');

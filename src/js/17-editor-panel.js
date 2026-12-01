@@ -332,6 +332,7 @@
       else body.innerHTML = this.slidePanelHtml();
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
       applyInterfaceTexts(body);
+      editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       // nothing selected: the first thing the panel says is how to start (not the slide's technical fields)
       // More text options (Style): opened or folded, it stays so for the next element (this visit)
@@ -411,7 +412,7 @@
       const current = this.selected.getAttribute('data-transition') || '';
       return editorGallery.group(ui('editor.slideTransition'), TRANSITION_KINDS.map(value => editorGallery.tile({
         attrs: 'data-action="pick-transition" data-value="' + value + '" data-kind="' + (value || 'slide') + '"',
-        demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old">A</i><i class="tile-new">B</i></span>',
+        demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old"><b>A</b><u></u><s></s><s></s></i><i class="tile-new"><b>B</b><u></u><s></s><s></s></i></span>',
         name: this.transitionLabel(value).replace(/\s*\(.*$/, ''), current: value === current, preview: 't:' + value })).join(''));
     },
     /** The slide's transition (one undo step); the one it has already: it plays again. */
