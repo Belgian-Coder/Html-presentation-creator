@@ -27415,7 +27415,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
       this.renderSlideList();
-      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row of slides under the slide)
       editorCanvas.render(this.selected);
       this.renderPanel();
       editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
@@ -27552,6 +27551,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const selectedItem = list.querySelector('.is-selected');
       if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest' });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
     },
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
         2 the panel. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
@@ -45371,14 +45371,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const item = document.createElement('button');
           item.type = 'button';
           item.className = 'film-item';
-          item.dataset.index = index;
-          const title = scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
-          item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
-          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true">' + (index + 1) + '</span><span class="film-title" aria-hidden="true"></span></span>';
-          item.querySelector('.film-title').textContent = title;
+          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
           cell.appendChild(item);
-          line = { markup, index, item, cell };
-          this.kept.set(scene, line);
+          line = { markup, index: -1, item, cell, title: null };
+          this.kept.set(name, line);
+        }
+        if (line.index !== index || line.title !== title) {
+          line.index = index;
+          line.title = title;
+          line.item.dataset.index = index;
+          line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+          line.item.querySelector('.film-number').textContent = index + 1;
+          line.item.querySelector('.film-title').textContent = title;
+        }
+        if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
+          line.markup = markup;
+          line.item.querySelector('.editor-thumb-stage').replaceChildren();
         }
         cells.push(line.cell);
         line.item.classList.toggle('is-selected', scene === editor.selected);
