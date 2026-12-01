@@ -202,18 +202,18 @@
           '<b class="editor-title" data-ui="editor.title"></b>' +
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
           '<span class="editor-bar-group">' +
-            '<button data-action="undo" data-ui="editor.undo" data-ui-title="editor.undoTooltip"></button>' +
+            '<button data-action="undo" data-ui-title="editor.undoTooltip">' + uiIcon('undo') + '<span class="bar-label" data-ui="editor.undo"></span></button>' +
             '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">▾</button>' +
-            '<button data-action="redo" data-ui="editor.redo" data-ui-title="editor.redoTooltip"></button>' +
+            '<button data-action="redo" data-ui-title="editor.redoTooltip">' + uiIcon('redo') + '<span class="bar-label" data-ui="editor.redo"></span></button>' +
           '</span><span class="editor-bar-group">' +
-            '<button class="editor-insert-button" data-action="insert-menu" data-ui="editor.insertMenu" data-ui-title="editor.insertMenuTooltip"></button>' +
-            '<button class="editor-find-button" data-action="command-palette" data-ui="editor.findButton" data-ui-title="editor.findButtonTooltip"></button>' +
+            '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
+            '<button class="editor-find-button" data-action="command-palette" data-ui-title="editor.findButtonTooltip">' + uiIcon('search') + '<span class="bar-label" data-ui="editor.findButton"></span></button>' +
           '</span><span class="editor-bar-group editor-lang-group"><select class="editor-lang-select" data-ui-title="editor.langSwitchTooltip" data-ui-aria-label="editor.langSwitchLabel"></select></span>' +   // the language of the slides (round 25A)
           '<span class="editor-bar-spacer"></span>' +
           '<span class="editor-bar-group">' +
-            '<button data-action="play" data-ui="editor.play" data-ui-title="editor.playTooltip"></button>' +
-            '<button class="is-primary" data-action="save" data-ui="editor.save" data-ui-title="editor.saveTooltip"></button>' +
-            '<button data-action="close" data-ui="editor.close"></button>' +
+            '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
+            '<button class="is-primary" data-action="save" data-ui-title="editor.saveTooltip">' + uiIcon('save') + '<span class="bar-label" data-ui="editor.save"></span></button>' +
+            '<button data-action="close">' + uiIcon('close') + '<span class="bar-label" data-ui="editor.close"></span></button>' +
             '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">⋯</span><span class="editor-more-menu-icon" aria-hidden="true">☰</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
             '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">⚙&#xFE0E;</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
@@ -240,12 +240,12 @@
             '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></span></div>' +
           '<div class="editor-tabs" role="tablist">' +
-            '<button role="tab" data-tab="element" data-ui="editor.tabElement"></button>' +
-            '<button role="tab" data-tab="layers" data-ui="editor.tabLayers"></button>' +
-            '<button role="tab" data-tab="animations" data-ui="editor.tabAnimations"></button>' +
-            '<button role="tab" data-tab="slide" data-ui="editor.tabSlide"></button>' +
-            '<button role="tab" data-tab="deck" data-ui="editor.tabDeck" data-ui-title="editor.tabDeckTooltip"></button>' +
-            '<button role="tab" data-tab="code" data-ui="editor.tabCode" data-ui-title="editor.tabCodeTooltip"></button>' +
+            '<button role="tab" data-tab="element" data-ui-title="editor.tabElement">' + uiIcon('element') + '<span class="tab-label" data-ui="editor.tabElement"></span></button>' +
+            '<button role="tab" data-tab="layers" data-ui-title="editor.tabLayers">' + uiIcon('layers') + '<span class="tab-label" data-ui="editor.tabLayers"></span></button>' +
+            '<button role="tab" data-tab="animations" data-ui-title="editor.tabAnimations">' + uiIcon('animations') + '<span class="tab-label" data-ui="editor.tabAnimations"></span></button>' +
+            '<button role="tab" data-tab="slide" data-ui-title="editor.tabSlide">' + uiIcon('slide') + '<span class="tab-label" data-ui="editor.tabSlide"></span></button>' +
+            '<button role="tab" data-tab="deck" data-ui-title="editor.tabDeckTooltip">' + uiIcon('deck') + '<span class="tab-label" data-ui="editor.tabDeck"></span></button>' +
+            '<button role="tab" data-tab="code" data-ui-title="editor.tabCodeTooltip">' + uiIcon('code') + '<span class="tab-label" data-ui="editor.tabCode"></span></button>' +
           '</div>' +
           '<div class="editor-panel-body" role="tabpanel"></div>' +
         '</aside>' +

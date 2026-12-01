@@ -24,7 +24,7 @@
 .controls .chapter-bar button:hover { border: 0; }
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
 .controls .chapter-bar button.is-off-route { display: none; }
-:is(.slide-jump button, .estimate-list label).is-off-route { opacity: .55; }
+:is(.slide-jump button, .estimate-table tr).is-off-route { opacity: .55; }
 .chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: var(--color-line); transition: background var(--duration-fast) ease, height var(--duration-fast) ease; }
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }
 .chapter-bar button.is-current::before { background: var(--color-accent); }

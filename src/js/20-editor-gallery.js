@@ -1,5 +1,5 @@
-//@ Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes): tiles with a small demo, the current one marked, a preview while the pointer is on a tile.
-//@ uses: editorLayers, editorCanvas, ANIMATION_PRESETS, webAnimation, escapeHtml, ui, CONFIG, runSafely (from 20-extras-canvas-slides, 18-editor-canvas, 03-helpers, 04-texts, 01-config)
+//@ Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3).
+//@ uses: editorLayers, editorCanvas, ANIMATION_PRESETS, webAnimation, escapeHtml, ui, CONFIG, galleryTileHtml, watchGalleryPreview (from 20-extras-canvas-slides, 18-editor-canvas, 03-helpers, 04-texts, 01-config)
 //@ where: editor-only
   /* ===========================================================================
      GALLERY: a picker with many choices shows its current value and one button; the button opens this pane under it.
@@ -8,14 +8,10 @@
      =========================================================================== */
 
   const editorGallery = {
-    hovered: null,       // the tile being previewed
-    endPreview: null,    // what puts the preview back
+    endHover: null,   // ends the preview of the open pane (watchGalleryPreview, js 3)
 
-    /** One tile. attrs: its own attributes (data-action, data-…, already escaped); preview: what a hover shows (the caller decides). */
-    tile({ attrs, demo, name, current, disabled, preview }) {
-      return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '" aria-pressed="' + !!current + '"' +
-        (preview ? ' data-preview="' + escapeHtml(preview) + '"' : '') + (disabled ? ' disabled' : '') + '>' + demo + '<span class="gallery-name">' + escapeHtml(name) + '</span></button>';
-    },
+    /** One tile (galleryTileHtml, js 3). */
+    tile: galleryTileHtml,
     /** A headed group of tiles. */
     group(heading, tilesHtml) { return '<div class="gallery-group"><span>' + escapeHtml(heading) + '</span>' + tilesHtml + '</div>'; },
     /** The panel's line for a picker: its current value and the button that opens the pane (action: the one that calls open). */
@@ -31,25 +27,10 @@
       this.playDemos(list);
       if (!start) return;
       // (after openList: the first tile has the focus without a preview; the keyboard moving on does preview)
-      const over = event => {
-        const tile = event.target.closest && event.target.closest('[data-preview]');
-        if (tile === this.hovered) return;   // (still on the same one: it keeps going)
-        this.stopHover();
-        if (!tile || tile.disabled) return;
-        this.hovered = tile;
-        runSafely('gallery preview', () => { this.endPreview = start(tile) || null; });
-      };
-      list.addEventListener('pointerover', over);
-      list.addEventListener('focusin', over);
-      list.addEventListener('pointerleave', () => this.stopHover());
+      this.endHover = watchGalleryPreview(list, start);
     },
     /** The preview ends and what it changed is as it was. */
-    stopHover() {
-      this.hovered = null;
-      const end = this.endPreview;
-      this.endPreview = null;
-      if (end) runSafely('gallery preview end', end);
-    },
+    stopHover() { if (this.endHover) this.endHover(); },
 
     /** The animation tiles play their own animation on a small sample, again and again (not with reduced motion). */
     playDemos(list) {

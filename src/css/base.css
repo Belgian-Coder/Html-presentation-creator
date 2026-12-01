@@ -67,6 +67,8 @@
 @keyframes ui-fade { from { opacity: 0; } }
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
+/* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
+.ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ===========================================================================
    3. BASE AND STAGE

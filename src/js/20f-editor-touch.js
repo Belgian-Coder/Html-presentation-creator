@@ -743,7 +743,7 @@
       const button = editor.element && editor.element.querySelector('.editor-bar [data-action="save"]');
       if (!button) return;
       const download = this.downloads();
-      button.dataset.ui = download ? 'editor.touchDownload' : 'editor.save';
+      button.querySelector('.bar-label').dataset.ui = download ? 'editor.touchDownload' : 'editor.save';
       button.dataset.uiTitle = download ? 'editor.touchDownloadRow' : 'editor.saveTooltip';
       applyInterfaceTexts(button.parentElement);
       if (download) button.title = ui('editor.touchDownloadTooltip', { file: currentFileName() });

@@ -196,7 +196,7 @@ The first time, a short **guided tour** shows the main parts. Click **Next**, or
 |---|---|
 | Left: slides list | Click a slide to edit it. Drag to reorder. **+ Slide**, **Duplicate**, **Glide**, **Overview** (**O**), **Delete**, ↑ ↓, **Move to…** |
 | Middle: the slide | Click a text and type. Click anything else to select it |
-| Right: panel | Six tabs: Element, Layers, Animations, Slide, All slides, Code |
+| Right: panel | Six tabs in one row of icons (the open one shows its name): Element, Layers, Animations, Slide, All slides, Code |
 | Top bar | Menus (File, Edit, Insert, Format, Slide, Animate, Arrange, View, Help), Undo and Redo, **+ Insert**, **Find**, the language switcher, **Present from this slide**, **Save**, **Close (Esc)** |
 
 The slides list and the panel hide at the edge. Point at their tab to open them. The pin button keeps one open.
@@ -464,7 +464,7 @@ Tip: *File › Save a reading version…* lists the presets of a what-if and eve
 
 **Cue sheet.** *Settings › Print a cue sheet…* or *File › Print a cue sheet…*. A compact printout without slide pictures, several slides a page. Per slide: its number and title, what each click does, the notes, the planned time and when it should be done (the clock time when you fill in a *Start time*, else time since the start). *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
 
-**The File menu** holds saving, every copy and export, printing and the extra windows.
+**The File menu** holds saving, every copy and export, printing and the extra windows. A row with an arrow (**Save a copy**, **Print and export**, **Import**, **Windows**) opens its choices under it; the long Insert, Slide and Arrange menus work the same way.
 
 ![File menu](editor-file-menu.png)
 
@@ -601,6 +601,8 @@ In the narrated copy and the transcript: **Space** pauses, **T** opens the trans
 ## 15. Settings
 
 Press **S**, click the gear, or click **Settings** in the presenter view. Settings are saved **in this browser, on this computer**.
+
+The sections are cards. The list on the left (a row above the cards on a narrow screen) jumps to a group and follows your scrolling. Themes are small previews: point at one to see it on the slides, click to keep it.
 
 ![Settings panel](settings-panel.png)
 

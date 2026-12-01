@@ -468,27 +468,17 @@
       const picked = this.pickedSlides();
       return picked ? ui('editor.useOnPicked', { count: picked.length }) : ui(everyKey || 'editor.useOnEverySlide');
     },
-    /** The names of the themes that can be shown (a broken saved theme has none). */
-    themeNames() { return themeLibrary.names().filter(name => name && themeLibrary.colorsOf(name) && !Array.isArray(themeLibrary.colorsOf(name))); },
     /** The Theme line of the All slides tab: the theme in use and the button of the pane with all of them. */
     themeGalleryHtml() {
-      if (!this.themeNames().length) return '';
+      if (!themeLibrary.usableNames().length) return '';
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>';
     },
-    /** The pane of the themes: each a small slide in its colours and fonts (its background, "Aa" in its heading font, its accent and four other colours). */
+    /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
-      return editorGallery.group(ui('editor.sectionTheme'), this.themeNames().map(name => {
-        const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name) || {});
-        const colour = token => (isHexColor(colors[token]) ? colors[token] : colorSettings.cssDefaults[token]) || 'transparent';
-        const font = typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '';
-        const line = '<s style="background: ' + colour('--color-text') + '"></s>';
-        return editorGallery.tile({ attrs: 'data-action="pick-theme" data-name="' + escapeHtml(name) + '"', name, current: name === active, preview: name,
-          demo: '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
-            '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>' });
-      }).join(''));
+      return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     pickTheme(name) {

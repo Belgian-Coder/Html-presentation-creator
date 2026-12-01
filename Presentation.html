@@ -77,6 +77,8 @@
 @keyframes ui-fade { from { opacity: 0; } }
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
+/* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
+.ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ===========================================================================
    3. BASE AND STAGE
@@ -3178,7 +3180,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .controls .chapter-bar button:hover { border: 0; }
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
 .controls .chapter-bar button.is-off-route { display: none; }
-:is(.slide-jump button, .estimate-list label).is-off-route { opacity: .55; }
+:is(.slide-jump button, .estimate-table tr).is-off-route { opacity: .55; }
 .chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: var(--color-line); transition: background var(--duration-fast) ease, height var(--duration-fast) ease; }
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }
 .chapter-bar button.is-current::before { background: var(--color-accent); }
@@ -4097,34 +4099,83 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
    =========================================================================== */
 .settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); user-select: text; -webkit-user-select: text; }
 .settings-panel[hidden] { display: none; }
-.settings-card { width: min(900px, calc(100% - 32px)); max-height: calc(100% - 48px); box-sizing: border-box; overflow: auto; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 14px; padding: 20px 24px; display: grid; gap: 22px; font-size: 1rem; }
+.settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
+.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
+:where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); }
 .settings-header { display: flex; justify-content: space-between; align-items: center; }
 .settings-header h2 { font-size: 1.8rem; }
-.settings-card h3 { margin: 0 0 6px; font-family: var(--font-mono); font-size: .9rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
+/* the body: the list of groups on the left, the cards in a list that scrolls (a narrow window: the list becomes a row above the cards) */
+.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
+.settings-nav { display: flex; flex-direction: column; gap: 4px; align-content: start; }
+.settings-card .settings-nav button { display: flex; align-items: center; gap: 10px; border-color: transparent; background: none; color: var(--color-text-muted); transition: var(--state-transition); }
+.settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
+.settings-card .settings-nav button.is-current { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; padding-right: 6px; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
+.settings-sections > section { padding: 18px 20px; border: 1px solid var(--color-line); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
+.settings-card h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
+.settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
+.settings-card button:active:not(:disabled) { scale: .97; }
 .settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
-.color-grid label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.color-grid input { width: 42px; height: 28px; padding: 0; border: 1px solid var(--color-line); border-radius: 6px; background: none; cursor: pointer; }
+@media (max-width: 760px) {
+  .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; }
+  .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .settings-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .settings-card .settings-nav button { flex: none; }
+}
+/* the theme tiles, the colour swatches and the time table */
+.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-current { flex: 1; color: var(--color-text-muted); }
+.color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); cursor: pointer; transition: var(--state-transition); }
+.swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
+.swatch > input { grid-row: 1 / 3; appearance: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; box-shadow: 0 0 0 1px var(--color-line), 0 2px 8px rgb(0 0 0 / .3); }
+.swatch > input::-webkit-color-swatch-wrapper { padding: 0; }
+.swatch > input::-webkit-color-swatch { border: 0; border-radius: 10px; }
+.swatch > input::-moz-color-swatch { border: 0; border-radius: 10px; }
+.swatch > span { font-size: .9rem; line-height: 1.2; }
+.swatch > output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
 /* spotlight settings: two sliders with their value, and a checkbox */
 .range-field { display: flex; align-items: center; gap: 10px; }
-.range-field input { width: 180px; accent-color: var(--color-accent); }
+.range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
 .range-field output { min-width: 3.5em; font-family: var(--font-mono); }
 .check-field { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; cursor: pointer; }
 .check-field input { margin-top: 3px; accent-color: var(--color-accent); }
-.estimate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 18px; }
-.estimate-list label { display: flex; align-items: center; gap: 8px; }
-.estimate-list label > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.estimate-list b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 6px; }
-.estimate-list input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
-.estimate-list input.is-invalid { border-color: var(--color-rose); }
-.estimate-list .realized-time { min-width: 6.5em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
-.estimate-list .realized-time.is-over-time { color: var(--color-rose); }
+.estimate-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); }
+.estimate-table { width: 100%; min-width: 340px; border-collapse: collapse; }
+.estimate-table th { position: sticky; top: 0; z-index: 1; padding: 7px 12px; text-align: left; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.estimate-table td { padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent); }
+.estimate-table tbody tr:hover { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.estimate-table td:first-child { width: 2.5em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.estimate-table td:nth-child(2) { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estimate-table th:nth-child(3), .estimate-table td:nth-child(3) { width: 6em; }
+.estimate-table input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
+.estimate-table input.is-invalid { border-color: var(--color-rose); }
+.estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
+.estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 .settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+/* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
+   Shared by the editor's gallery panes and the theme tiles of the settings. */
+:is(.editor-gallery-menu, .settings-card) .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 26%, transparent); }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
+.gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: .4; }
+.gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
+.gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.gallery-demo.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; aspect-ratio: 16 / 9; }   /* a theme: a small slide in its colours and fonts */
+.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
+.gallery-theme > u { width: 38%; height: 4px; border-radius: 2px; }
+.gallery-theme > s { width: 80%; height: 3px; border-radius: 2px; opacity: .4; text-decoration: none; }
+.gallery-theme > s + s { width: 55%; }
+.gallery-theme > span { position: absolute; right: 8px; bottom: 7px; display: flex; gap: 3px; }
+.gallery-theme > span > i { width: 8px; height: 8px; border-radius: 50%; }
 /* ==== Clicker set-up (Settings › Set up a clicker, js 9 clicker; round 17B) ==== */
 .clicker-keys { display: grid; gap: 4px; margin: 0 0 8px; }
 .clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; }
@@ -4323,11 +4374,18 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; }
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: none; }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: calc(100vw - 16px); }   /* as wide as its longest row with its key */
+.editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
 .editor-menubar-menu [aria-disabled="true"] { opacity: .45; }
+/* a submenu: its row folds its rows open under it (with a line at the left); the arrow turns down */
+.editor .menu-sub :is(.menu-sub-head, .menu-sub-rows button) { width: 100%; box-sizing: border-box; }
+.menu-sub-head .ic { color: var(--color-text-muted); transition: rotate var(--motion-quick) var(--ease-out); }
+.menu-sub-head[aria-expanded="true"] .ic { rotate: 90deg; }
+.menu-sub-head[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.menu-sub-rows { margin: 2px 0 4px 18px; padding-left: 6px; border-left: 1px solid var(--color-line); }
+:where(.menu-sub-rows:not([hidden])) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 /* the docks: the slide list (left) and the panel (right); not pinned, they hide to a tab at the edge */
 .editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
 .editor .editor-pin { border: 0; background: none; padding: 2px 6px; filter: grayscale(1); opacity: .55; rotate: 45deg; transition: rotate .15s; }
@@ -4356,6 +4414,10 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-title { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .editor-file { font-family: var(--font-mono); color: var(--color-text-muted); }
 .editor-bar-group { display: flex; gap: 6px; }
+/* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
+.editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
+.editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
+@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"]) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
 
@@ -4491,14 +4553,6 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-more-text { display: grid; gap: 8px; }
 .editor-more-text > summary { cursor: pointer; color: var(--color-teal); font-size: .82rem; padding: 4px 0; }
 .editor-more-text[open] > summary { margin-bottom: 2px; }
-/* All slides › Theme: a gallery of small slides in each theme's colours */
-.theme-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.theme-tile { display: grid; gap: 4px; padding: 4px; border-radius: 8px; border: 1px solid var(--color-line); background: none; text-align: center; cursor: pointer; min-width: 0; }
-.theme-tile[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
-.theme-swatch { display: flex; align-items: flex-end; gap: 3px; aspect-ratio: 16 / 9; padding: 5px; border-radius: 5px; font: 700 1rem var(--font-display, inherit); }
-.theme-swatch b { margin-right: auto; align-self: flex-start; }
-.theme-swatch i { width: 9px; height: 9px; border-radius: 50%; }
-.theme-name { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ✂ Crop… (19 openCrop): the whole picture, the part that shows in a frame (the rest darkened), four corners */
 .crop-tool { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: center; }
 .crop-area { position: relative; overflow: hidden; touch-action: none; user-select: none; line-height: 0; }
@@ -4952,25 +5006,10 @@ audio.capedit-player { background: none; max-height: none; }
 .gallery-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 6px; }
 .gallery-group > span:first-child { grid-column: 1 / -1; margin-top: 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .gallery-group > em { grid-column: 1 / -1; }
-.editor-gallery-menu .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }
-.editor-gallery-menu .gallery-tile:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 26%, transparent); }
-.editor-gallery-menu .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
-.gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
-.editor-gallery-menu .gallery-tile:disabled { opacity: .4; }
-.gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
-.gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .gallery-demo b { position: absolute; left: 50%; top: 50%; width: 120px; height: 80px; margin: -40px 0 0 -60px; transform: scale(.5); }   /* (an animation sample: the slide's px, made small) */
 .gallery-demo b > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 14px; background: var(--color-accent); color: var(--color-background, #000); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
 .gallery-text { display: grid; place-items: center; background: var(--color-background); color: var(--color-text); font-size: 1.5rem; }   /* a text style: its own look on a slide's background */
 .gallery-text > span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: clip; }
-.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; }   /* a theme: a small slide in its colours and fonts */
-.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
-.gallery-theme > u { width: 38%; height: 4px; border-radius: 2px; }
-.gallery-theme > s { width: 80%; height: 3px; border-radius: 2px; opacity: .4; text-decoration: none; }
-.gallery-theme > s + s { width: 55%; }
-.gallery-theme > span { position: absolute; right: 8px; bottom: 7px; display: flex; gap: 3px; }
-.gallery-theme > span > i { width: 8px; height: 8px; border-radius: 50%; }
 .gallery-own { position: relative; display: grid; }
 .editor-gallery-menu .gallery-own > .gallery-remove { position: absolute; left: 10px; top: 10px; z-index: 1; width: 22px; height: 22px; padding: 0; text-align: center; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-presenter-background); font-size: .8rem; opacity: 0; transition: opacity .15s; }
 .gallery-own:is(:hover, :focus-within) > .gallery-remove { opacity: 1; }
@@ -4979,7 +5018,7 @@ audio.capedit-player { background: none; max-height: none; }
 .gallery-choose .gallery-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-line); }
 /* a transition tile: an old slide A and a new slide B; B comes in from --from-* (tile-in), A goes to --to-* (tile-out); each kind only sets these variables */
 .gallery-transition { perspective: 160px; background: #0b0f14; }
-.gallery-transition, .gallery-theme { aspect-ratio: 16 / 9; }
+.gallery-transition { aspect-ratio: 16 / 9; }
 .gallery-transition i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .95rem; backface-visibility: hidden; }
 .tile-old { background: #3a4452; color: #d7dde5; }
 .tile-new { background: var(--color-accent); color: #1a1205; }
@@ -5096,13 +5135,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-motion-path polyline { fill: none; stroke: var(--color-teal); }
 .editor-motion-path .motion-dot { fill: #fff; stroke: var(--color-teal); stroke-width: 2; pointer-events: auto; cursor: move; vector-effect: non-scaling-stroke; }
 /* Layers tab (section 20): the slide's elements as a tree; hide while editing, lock */
-.editor-tabs { flex-wrap: wrap; flex-shrink: 0; gap: 4px; padding-inline: 10px; }   /* (never squeezed by the panel under it) */
-.editor-tabs button { padding-inline: 8px; white-space: nowrap; }
+.editor-tabs { flex-shrink: 0; gap: 4px; padding-inline: 10px; }   /* (never squeezed by the panel under it) */
 /* a small laptop screen (v185): the settings panel narrower, the tabs on one row (they scroll sideways if they must),
    so the slide gets more room */
 @media (max-width: 1440px) {
   .editor:not(.right-unpinned) { --right-width: clamp(300px, 26vw, 420px); }
-  .editor-tabs button { padding-inline: 6px; }   /* (the tabs wrap to a second row when the panel is narrow: every name stays readable) */
   .editor-title { display: none; }   /* the top bar keeps room for its buttons */
   .editor .editor-menubar button { padding-inline: 7px; }
   .editor-bar { gap: 8px; }
@@ -5339,7 +5376,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* ---- v216: a calmer panel ---- */
 /* the tabs: one row of words, the open one underlined */
 .editor .editor-tabs { gap: 0; padding: 0 8px; }
-.editor .editor-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 7px 7px; font-size: .84rem; color: var(--color-text-muted); }
+.editor .editor-tabs button { display: inline-flex; align-items: center; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 10px 7px; font-size: .84rem; white-space: nowrap; color: var(--color-text-muted); }
+/* the tabs are one row of icons: the open tab shows its name (the others have it as a tooltip and for a screen reader) */
+.tab-label { max-width: 0; overflow: hidden; opacity: 0; }
+.editor-tabs button.is-selected .tab-label { max-width: 9em; margin-left: 6px; opacity: 1; }
 .editor .editor-tabs button:hover:not(:disabled) { color: var(--color-text); border-bottom-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .editor .editor-tabs button.is-selected { color: var(--color-accent-text, var(--color-accent)); border-bottom-color: var(--color-accent); }
 /* Tips (the panel's head): the explanations show only when it is on */
@@ -5373,7 +5413,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 @media (max-width: 1099px) {
   .editor .anim-row > .anim-action { display: none; }
   .editor .anim-row > .anim-label { grid-column: 1 / 3; }
-  .editor .editor-tabs button { padding-inline: 5px; font-size: .8rem; }
 }
 /* Icon library window (Insert > Icon from the library, script section 19b) */
 .icon-picker { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
@@ -5441,6 +5480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move) button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; }
 .editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+.editor.is-touch .menu-sub button { min-height: 44px; box-sizing: border-box; }
 .editor.is-touch .editor-menu .insert-tile { min-height: 64px; }
 .editor.is-touch .editor-statusbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 40px; box-sizing: border-box; }
 .editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
@@ -5470,13 +5510,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.hides-menubar .editor-menubar { display: none; }
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
 .editor.hides-menubar .editor-more-menu-icon { display: inline; }
-.editor.is-compact .editor-bar [data-action="play"] { font-size: 0; padding-inline: 12px; }
-.editor.is-compact .editor-bar [data-action="play"]::before { content: "▶"; font-size: 1rem; }
+.editor.is-compact .editor-bar [data-action="play"] { padding-inline: 12px; }
 .editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
 .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (Redo is under ⋯) */
-.editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button) { font-size: 0; padding-inline: 10px; }
-.editor.is-narrow .editor-bar [data-action="undo"]::before { content: "↶"; font-size: 1.25rem; }
-.editor.is-narrow .editor-bar .editor-insert-button::before { content: "+"; font-size: 1.4rem; font-weight: 600; }
+.editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
+.editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
@@ -5485,9 +5523,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-statusbar .status-slide { flex: 1; }
 .editor.is-narrow .editor-statusbar .editor-status:not(.is-unsaved) { display: none; }   /* (a phone: only "not saved yet" is worth the room) */
 .editor.is-compact .editor-timeline { display: none !important; }   /* (the timeline needs a wide screen: Animations tab instead) */
-/* the panel's tabs on one row that scrolls sideways */
-.editor.is-compact .editor-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.editor.is-compact .editor-tabs button { flex: none; }
 /* the drawers: the slide list from the left, the properties from the right (lying) or the bottom (upright) */
 .editor.is-compact .editor-edge-tab { display: none !important; }
 .editor.is-compact.left-unpinned { --left-width: 0px; }
@@ -5551,8 +5586,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
-/* the panel's tabs wrap to a second row on a tablet or phone (never one cut off at the edge) */
-.editor.is-compact .editor-tabs { flex-wrap: wrap; overflow-x: visible; }
 /* + Slide with a finger: ▶ Preview on the picture, + Add under it (the whole tile adds) */
 .editor .layout-preview-pill, .editor .layout-add-pill { font-style: normal; }
 .editor .editor-template-grid .layout-preview-pill { right: 5px; bottom: 5px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
@@ -5651,7 +5684,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
 .editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
-.editor.is-touch :is(.theme-name, .editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
+.editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
@@ -8017,14 +8050,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <div class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="settings.close"></button></div>
-      <section>
-        <p class="settings-note settings-source" id="settingsSource"></p>
+      <p class="settings-note settings-source" id="settingsSource"></p>
+      <div class="settings-body">
+        <nav class="settings-nav" id="settingsNav" data-ui-aria-label="settings.navLabel"></nav>
+        <div class="settings-sections" id="settingsSections">
+      <section data-group="look">
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" data-ui="settings.themeNote"></p>
+        <div class="theme-pane" id="themePane" role="group" data-ui-aria-label="settings.themeHeading"></div>
         <div class="settings-actions">
-          <label class="theme-choice"><span data-ui="settings.themeLabel"></span> <select id="themeSelect"></select></label>
+          <span class="theme-current" id="themeCurrent"></span>
           <button id="btnDeleteTheme" data-ui="settings.deleteTheme"></button>
         </div>
+        <h4 data-ui="settings.coloursHeading"></h4>
         <div class="color-grid" id="colorPickers"></div>
         <div class="settings-actions">
           <input class="text-field" id="themeName" maxlength="40" data-ui-placeholder="settings.themeNamePlaceholder" data-ui-aria-label="settings.themeNamePlaceholder">
@@ -8032,17 +8070,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <button id="btnResetColors" data-ui="settings.resetColours"></button>
         </div>
       </section>
-      <section id="routeSection" hidden>
+      <section id="routeSection" data-group="time" hidden>
         <h3 data-ui="route.heading"></h3>
         <p class="settings-note" data-ui="route.note"></p>
         <div class="settings-actions">
           <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
         </div>
       </section>
-      <section>
+      <section data-group="time">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
-        <div class="estimate-list" id="estimateInputs"></div>
+        <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
         <div class="settings-actions">
           <button id="btnResetEstimates" data-ui="settings.resetTimes"></button>
           <button id="btnUseRealizedTimes" data-ui="settings.useRealizedTimes"></button>
@@ -8050,33 +8088,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       <!-- PRESENTER-ONLY-START -->
-      <section>
+      <section data-group="time">
         <h3 data-ui="rehearse.heading"></h3>
         <div class="rehearsal-view" id="rehearsalView"></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section>
-        <h3 data-ui="settings.exportHeading"></h3>
-        <p class="settings-note" id="realizedNote"></p>
-        <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
-          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
-          <button id="btnImport" data-ui="settings.import"></button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
-        <p class="settings-note" data-ui="settings.importNote"></p>
-      </section>
-      <section>
-        <h3 data-ui="settings.textsHeading"></h3>
-        <p class="settings-note" data-ui="settings.textsNote"></p>
-        <div class="settings-actions">
-          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
-          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
-        </div>
-      </section>
-      <section>
+      <section data-group="present">
         <h3 data-ui="settings.spotlightHeading"></h3>
         <p class="settings-note" data-ui="settings.spotlightNote"></p>
         <div class="settings-actions">
@@ -8086,7 +8103,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="spotlightFollow"><span data-ui="settings.spotlightFollow"></span></label>
         <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
       </section>
-      <section>
+      <section data-group="present">
         <h3 data-ui="settings.boothHeading"></h3>
         <p class="settings-note" data-ui="settings.boothNote"></p>
         <div class="settings-actions">
@@ -8094,48 +8111,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <button id="btnStartBooth" data-ui="settings.startBooth"></button>
         </div>
       </section>
-      <section id="narratedSection" hidden>
+      <section id="narratedSection" data-group="present" hidden>
         <h3 data-ui="narrated.heading"></h3>
         <p class="settings-note" data-ui="narrated.note"></p>
         <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
       </section>
-      <section id="readingSection">
-        <h3 data-ui="readview.settingsHeading"></h3>
-        <p class="settings-note" data-ui="readview.settingsNote"></p>
-        <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
-      </section>
-      <section id="languageSection" hidden>
-        <h3 data-ui="lang.heading"></h3>
-        <p class="settings-note" data-ui="lang.note"></p>
-        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
-      </section>
-      <section>
-        <h3 data-ui="settings.calmHeading"></h3>
-        <p class="settings-note" data-ui="settings.calmNote"></p>
-        <label class="check-field"><input type="checkbox" id="calmMotion"><span data-ui="settings.calmOn"></span></label>
-      </section>
-      <section>
-        <h3 data-ui="settings.captionsHeading"></h3>
-        <p class="settings-note" data-ui="settings.captionsNote"></p>
-        <div class="settings-actions">
-          <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span data-ui="settings.captionsOn"></span></label>
-          <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
-        </div>
-        <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
-      </section>
-      <section>
-        <h3 data-ui="settings.projectorHeading"></h3>
-        <p class="settings-note" data-ui="settings.projectorNote"></p>
-        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section>
-        <h3 data-ui="tech.heading"></h3>
-        <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      <section>
+      <section data-group="present">
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
         <div class="clicker-keys" id="clickerKeys"></div>
@@ -8150,7 +8131,64 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
-      <section>
+      <section id="readingSection" data-group="access">
+        <h3 data-ui="readview.settingsHeading"></h3>
+        <p class="settings-note" data-ui="readview.settingsNote"></p>
+        <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
+      </section>
+      <section id="languageSection" data-group="access" hidden>
+        <h3 data-ui="lang.heading"></h3>
+        <p class="settings-note" data-ui="lang.note"></p>
+        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
+      </section>
+      <section data-group="access">
+        <h3 data-ui="settings.calmHeading"></h3>
+        <p class="settings-note" data-ui="settings.calmNote"></p>
+        <label class="check-field"><input type="checkbox" id="calmMotion"><span data-ui="settings.calmOn"></span></label>
+      </section>
+      <section data-group="access">
+        <h3 data-ui="settings.captionsHeading"></h3>
+        <p class="settings-note" data-ui="settings.captionsNote"></p>
+        <div class="settings-actions">
+          <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span data-ui="settings.captionsOn"></span></label>
+          <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
+        </div>
+        <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
+      </section>
+      <section data-group="checks">
+        <h3 data-ui="settings.projectorHeading"></h3>
+        <p class="settings-note" data-ui="settings.projectorNote"></p>
+        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-group="checks">
+        <h3 data-ui="tech.heading"></h3>
+        <p class="settings-note" data-ui="tech.settingsNote"></p>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <section data-group="files">
+        <h3 data-ui="settings.exportHeading"></h3>
+        <p class="settings-note" id="realizedNote"></p>
+        <div class="settings-actions">
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
+          <button id="btnExportTheme" data-ui="settings.exportTheme"></button>
+          <button id="btnImport" data-ui="settings.import"></button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="settings-note" data-ui="settings.importNote"></p>
+      </section>
+      <section data-group="files">
+        <h3 data-ui="settings.textsHeading"></h3>
+        <p class="settings-note" data-ui="settings.textsNote"></p>
+        <div class="settings-actions">
+          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
+          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
+        </div>
+      </section>
+      <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
@@ -8165,7 +8203,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <!-- PRESENTER-ONLY-END -->
       </section>
-      <section>
+      <section data-group="files">
         <h3 data-ui="settings.fileHeading"></h3>
         <p class="settings-note" data-ui="settings.fileNote"></p>
         <div class="settings-actions">
@@ -8174,6 +8212,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -8580,6 +8620,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.themeHeading": "Theme and colours",
   "settings.themeNote": "Pick a theme, or change single colours. Changes apply at once and are saved in this browser (also for the audience window).",
   "settings.themeLabel": "Theme",
+  "settings.coloursHeading": "Single colours",
+  "settings.navLabel": "Settings sections",
+  "settings.navLook": "Look",
+  "settings.navTime": "Time",
+  "settings.navPresent": "Presenting",
+  "settings.navAccess": "Reading and access",
+  "settings.navChecks": "Checks",
+  "settings.navFiles": "Files and print",
+  "settings.colSlide": "Slide",
+  "settings.colPlan": "Planned",
+  "settings.colTook": "Took",
   "settings.deleteTheme": "Delete theme",
   "settings.themeNamePlaceholder": "Name for a new theme",
   "settings.saveTheme": "Save as theme",
@@ -8664,7 +8715,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.undoTooltip": "Undo the last change (Ctrl+Z)",
   "editor.redo": "Redo",
   "editor.redoTooltip": "Redo (Ctrl+Y)",
-  "editor.play": "▶ Present from this slide",
+  "editor.play": "Present from this slide",
   "editor.playTooltip": "Opens the edited presentation in a new tab, on this slide",
   "editor.save": "Save",
   "editor.saveTooltip": "Save into this HTML file (Ctrl+S)",
@@ -9660,6 +9711,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pinTooltip": "Keep it open (pin) / let it hide at the edge",
   "editor.statusSlide": "Slide {number} / {count}",
   "menu.file": "File",
+  "menu.subCopy": "Save a copy",
+  "menu.subPrint": "Print and export",
+  "menu.subImport": "Import",
+  "menu.subWindows": "Windows",
+  "menu.secText": "Text",
+  "menu.subMoreText": "More text",
+  "menu.secMedia": "Pictures and media",
+  "menu.subMoreMedia": "More media",
+  "menu.subBlocks": "Blocks",
+  "menu.subShapes": "Shapes",
+  "menu.subAddMore": "More ways to add",
+  "menu.subOrder": "Move and overview",
+  "menu.subTalk": "Talk and timing",
+  "menu.subLanguages": "Languages and data",
+  "menu.subReusable": "Reusable block",
+  "menu.subLayer": "Layer",
+  "menu.subAlign": "Align",
+  "menu.subSpread": "Spread and size",
   "menu.edit": "Edit",
   "menu.insert": "Insert",
   "menu.slide": "Slide",
@@ -9676,7 +9745,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.lineUpRight": "Line up: right",
   "cmd.lineUpTop": "Line up: top",
   "cmd.lineUpBottom": "Line up: bottom",
-  "editor.findButton": "⌕ Find",
+  "editor.findButton": "Find",
   "editor.findButtonTooltip": "Find any action or setting (Ctrl+K)",
   "editor.key_ctrlK": "Ctrl+K (or /)",
   "editor.key_ctrlKText": "Find any action by typing a few letters; also Go to a slide",
@@ -10390,7 +10459,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.historyRecord": "Record",
   "editor.historyEase": "Easing",
   "editor.historyPath": "Motion path",
-  "editor.insertMenu": "+ Insert",
+  "editor.insertMenu": "Insert",
   "editor.insertMenuTooltip": "Add a text box, shape, image, list … to this slide",
   "editor.insertAfter": "After the selected element",
   "editor.insertAtEnd": "At the end of the slide",
@@ -12745,6 +12814,62 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function hasPresenterView() { return typeof presenterView !== 'undefined'; }
   /** True while the editor is open. */
   function editorIsOpen() { return hasEditor() && editor.isOpen(); }
+
+  /** The one set of small line icons of the interface (Lucide, ISC licence, 24 x 24 box; stroke style in css/base.css `.ic`). */
+  const UI_ICONS = {
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+    play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
+    save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
+    close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    element: '<path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M21 11V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/>',
+    layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+    animations: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+    slide: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+    deck: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    code: '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
+    palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    present: '<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
+    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+    check: '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
+    file: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    chevron: '<path d="m9 18 6-6-6-6"/>',
+  };
+  /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
+  function uiIcon(name) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
+
+  /** A tile of a gallery pane (the editor's panes, Settings › Theme): a demo over its name, the current choice marked. attrs:
+      the tile's own attributes (already escaped); preview: what the pointer on it shows (the caller decides). */
+  function galleryTileHtml({ attrs, demo, name, current, disabled, preview }) {
+    return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '" aria-pressed="' + !!current + '"' +
+      (preview ? ' data-preview="' + escapeHtml(preview) + '"' : '') + (disabled ? ' disabled' : '') + '>' + demo + '<span class="gallery-name">' + escapeHtml(name) + '</span></button>';
+  }
+  /** A gallery previews for real: the pointer (or the keyboard) on a tile with data-preview calls start(tile); what start
+      returns puts things back when the pointer leaves or another tile is reached. Gives the function that ends a preview now. */
+  function watchGalleryPreview(list, start) {
+    let hovered = null, putBack = null;
+    const stop = () => {
+      hovered = null;
+      const end = putBack;
+      putBack = null;
+      if (end) runSafely('gallery preview end', end);
+    };
+    const over = event => {
+      const tile = event.target.closest && event.target.closest('[data-preview]');
+      if (tile === hovered) return;   // (still on the same one: it keeps going)
+      stop();
+      if (!tile || tile.disabled) return;
+      hovered = tile;
+      runSafely('gallery preview', () => { putBack = start(tile) || null; });
+    };
+    list.addEventListener('pointerover', over);
+    list.addEventListener('focusin', over);
+    list.addEventListener('pointerleave', stop);
+    return stop;
+  }
 
   /** Shows a short message at the top of the window. */
   /** The language the interface texts are written in: the text "ui.language" of the INTERFACE TEXTS (English unless the table is translated). */
@@ -27711,6 +27836,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     all() { return Object.assign({}, this.browserThemes(), this.builtIn.themes); },
     names() { return Object.keys(this.all()); },
+    /** The names of the themes that can be shown (a broken saved theme has none). */
+    usableNames() { return this.names().filter(name => name && this.colorsOf(name) && !Array.isArray(this.colorsOf(name))); },
+    /** A theme as a gallery tile (Settings and the editor's themes pane): a small slide in its colours and fonts (its background,
+        "Aa" in its heading font, its accent and four other colours) over its name. attrs: the tile's own attributes, already escaped. */
+    tileHtml(name, current, attrs) {
+      const colors = Object.assign({}, colorSettings.cssDefaults, this.colorsOf(name) || {});
+      const colour = token => (isHexColor(colors[token]) ? colors[token] : colorSettings.cssDefaults[token]) || 'transparent';
+      const font = typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '';
+      const line = '<s style="background: ' + colour('--color-text') + '"></s>';
+      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name,
+        demo: '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
+          '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>' });
+    },
     isBuiltIn(name) { return hasOwn(this.builtIn.themes, name); },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
     colorsOf(name) {
@@ -28226,9 +28364,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- The settings panel ---- */
+  /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
+  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'],
+    ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks'], ['files', 'file', 'settings.navFiles']];
   const settingsPanel = {
     element: byId('settingsPanel'),
-    colorInputs: [],      // { token, input }
+    colorInputs: [],      // { token, input, hex }
+    stopThemePreview: null,   // ends the preview of the theme under the pointer (watchGalleryPreview)
     estimateInputs: [],   // one per slide
     realizedLabels: [],   // "took 1:06" next to each time field
     estimateTitles: [],   // the slide title next to each time field
@@ -28238,6 +28380,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
       this.render();
       this.element.hidden = false;
+      byId('settingsSections').scrollTop = 0;
+      this.renderNav();   // (after the panel is shown: the cards have a place)
       byId('btnCloseSettings').focus();
     },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
@@ -28245,6 +28389,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     close(toSlides) {
       if (this.element.hidden) return;
       this.element.hidden = true;
+      this.stopThemePreview();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus;
       this.returnFocus = null;
@@ -28253,6 +28398,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** Creates the pickers, the time fields and the button actions once. */
     build() {
+      this.buildNav();
+      this.buildThemePane();
       this.buildColorPickers();
       this.buildEstimateFields();
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
@@ -28284,17 +28431,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
 
-      // theme and colours
-      byId('themeSelect').addEventListener('change', event => {
-        const name = event.target.value;
-        const losesCustomColors = colorSettings.hasOverrides() && name;
-        if (losesCustomColors && !askToConfirm(ui('confirm.switchThemeLosesColours', { name }))) {
-          this.render();   // back to "Custom (not saved)"
-          return;
-        }
-        if (name) colorSettings.useTheme(name);
-        this.render();
-      });
+      // theme and colours (the tiles: buildThemePane)
       onClick('btnDeleteTheme', () => {
         const name = colorSettings.activeThemeName();
         if (!themeLibrary.isInBrowser(name)) return;
@@ -28391,37 +28528,73 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** The section list on the left: one button per group of cards (SETTINGS_GROUPS); it scrolls to the group and follows the scrolling. */
+    buildNav() {
+      const nav = byId('settingsNav'), list = byId('settingsSections');
+      nav.innerHTML = SETTINGS_GROUPS.map(([group, icon, key]) => '<button data-group="' + group + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span></button>').join('');
+      nav.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (button) list.scrollTo({ top: this.firstCard(button.dataset.group).offsetTop - 8 });   // (smooth: css scroll-behavior)
+      });
+      list.addEventListener('scroll', () => this.renderNav());
+    },
+    /** The first card of a group that is shown now (a group of cards that are all hidden has none). */
+    firstCard(group) { return this.element.querySelector('#settingsSections > section[data-group="' + group + '"]:not([hidden])'); },
+    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. */
+    renderNav() {
+      const list = byId('settingsSections');
+      const buttons = Array.from(byId('settingsNav').children).filter(button => { button.hidden = !this.firstCard(button.dataset.group); return !button.hidden; });
+      const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
+      const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
+      buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
+    },
+
+    /** The theme tiles (a small slide in each theme's colours; the pointer or keyboard on one shows it for real until it leaves). */
+    buildThemePane() {
+      const pane = byId('themePane');
+      this.stopThemePreview = watchGalleryPreview(pane, tile => colorSettings.preview(tile.dataset.preview));
+      pane.addEventListener('click', event => {
+        const tile = event.target.closest('[data-name]');
+        if (!tile) return;
+        const name = tile.dataset.name;
+        this.stopThemePreview();   // (the theme shown by the pointer goes back first: the choice starts from the real one)
+        if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name }))) return;
+        colorSettings.useTheme(name);
+        this.render();
+        pane.querySelector('.is-current')?.focus();
+      });
+    },
+
     buildColorPickers() {
       const pickers = byId('colorPickers');
       COLOR_SETTINGS.forEach(({ token, labelKey }) => {
         const row = document.createElement('label');
+        row.className = 'swatch';
         const label = document.createElement('span');
         label.dataset.ui = labelKey;   // applyInterfaceTexts refills it after a text change
         label.textContent = ui(labelKey);
+        const hex = document.createElement('output');
         const input = document.createElement('input');
         input.type = 'color';
         input.addEventListener('input', () => {   // live preview
           colorSettings.set(token, input.value);
+          hex.textContent = input.value;
           this.renderThemeChoice();
         });
-        row.append(input, label);
+        row.append(input, label, hex);
         pickers.appendChild(row);
-        this.colorInputs.push({ token, input });
+        this.colorInputs.push({ token, input, hex });
       });
     },
 
     buildEstimateFields() {
       const list = byId('estimateInputs');
       scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides are not in the time plan
-        const row = document.createElement('label');
-        const name = document.createElement('span');
-        const number = document.createElement('b');
+        const row = document.createElement('tr');
+        const [number, title, field, realized] = [1, 2, 3, 4].map(() => row.appendChild(document.createElement('td')));
         const input = document.createElement('input');
-        const realized = document.createElement('small');
         number.textContent = index + 1;
-        const title = document.createElement('span');
-        title.className = 'estimate-title';
-        name.append(number, title);
+        field.appendChild(input);
         this.estimateTitles.push(title);
         realized.className = 'realized-time';
         input.addEventListener('input', () => {
@@ -28443,25 +28616,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.render();
           updatePresenterView();
         });
-        row.append(name, input, realized);
         list.appendChild(row);
         this.estimateInputs.push(input);
         this.realizedLabels.push(realized);
       });
     },
 
-    /** The theme list; "Custom (not saved)" while single colours were changed. */
+    /** The theme tiles with the one in use marked ("Custom (not saved)" while single colours were changed). */
     renderThemeChoice() {
-      const select = byId('themeSelect');
       const active = colorSettings.activeThemeName();
-      const showCustom = colorSettings.hasOverrides() || !active;
-      select.innerHTML = '';
-      if (showCustom) select.append(new Option(ui('theme.customNotSaved'), ''));
-      themeLibrary.names().forEach(name => {
-        select.append(new Option(name + (themeLibrary.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), name));
-      });
-      select.value = showCustom ? '' : active;
-      byId('btnDeleteTheme').disabled = showCustom || !themeLibrary.isInBrowser(active);
+      const custom = colorSettings.hasOverrides() || !active;
+      byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
+      byId('themeCurrent').textContent = ui('settings.themeLabel') + ': ' + (custom ? ui('theme.customNotSaved') : active);
+      byId('btnDeleteTheme').disabled = custom || !themeLibrary.isInBrowser(active);
     },
 
     /** The realized times: refreshed every presenter tick while the panel is open. */
@@ -28501,9 +28668,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyInterfaceTexts(this.element);
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
-      this.estimateInputs.forEach((input, index) => input.closest('label').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
+      this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderThemeChoice();
-      this.colorInputs.forEach(({ token, input }) => { input.value = colorSettings.valueOf(token); });
+      this.colorInputs.forEach(({ token, input, hex }) => { input.value = hex.textContent = colorSettings.valueOf(token); });
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
@@ -28512,6 +28679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('estimateTotal').textContent = ui('settings.total', { time: formatMinutesSeconds(timePlan.totalMs() / 1000) });
       this.renderRealized();
       this.renderSource();
+      this.renderNav();
       this.renderSpotlight();
       this.renderBoothAndCaptions();
       clicker.render();
@@ -34012,18 +34180,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<b class="editor-title" data-ui="editor.title"></b>' +
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
           '<span class="editor-bar-group">' +
-            '<button data-action="undo" data-ui="editor.undo" data-ui-title="editor.undoTooltip"></button>' +
+            '<button data-action="undo" data-ui-title="editor.undoTooltip">' + uiIcon('undo') + '<span class="bar-label" data-ui="editor.undo"></span></button>' +
             '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">▾</button>' +
-            '<button data-action="redo" data-ui="editor.redo" data-ui-title="editor.redoTooltip"></button>' +
+            '<button data-action="redo" data-ui-title="editor.redoTooltip">' + uiIcon('redo') + '<span class="bar-label" data-ui="editor.redo"></span></button>' +
           '</span><span class="editor-bar-group">' +
-            '<button class="editor-insert-button" data-action="insert-menu" data-ui="editor.insertMenu" data-ui-title="editor.insertMenuTooltip"></button>' +
-            '<button class="editor-find-button" data-action="command-palette" data-ui="editor.findButton" data-ui-title="editor.findButtonTooltip"></button>' +
+            '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
+            '<button class="editor-find-button" data-action="command-palette" data-ui-title="editor.findButtonTooltip">' + uiIcon('search') + '<span class="bar-label" data-ui="editor.findButton"></span></button>' +
           '</span><span class="editor-bar-group editor-lang-group"><select class="editor-lang-select" data-ui-title="editor.langSwitchTooltip" data-ui-aria-label="editor.langSwitchLabel"></select></span>' +   // the language of the slides (round 25A)
           '<span class="editor-bar-spacer"></span>' +
           '<span class="editor-bar-group">' +
-            '<button data-action="play" data-ui="editor.play" data-ui-title="editor.playTooltip"></button>' +
-            '<button class="is-primary" data-action="save" data-ui="editor.save" data-ui-title="editor.saveTooltip"></button>' +
-            '<button data-action="close" data-ui="editor.close"></button>' +
+            '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
+            '<button class="is-primary" data-action="save" data-ui-title="editor.saveTooltip">' + uiIcon('save') + '<span class="bar-label" data-ui="editor.save"></span></button>' +
+            '<button data-action="close">' + uiIcon('close') + '<span class="bar-label" data-ui="editor.close"></span></button>' +
             '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">⋯</span><span class="editor-more-menu-icon" aria-hidden="true">☰</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
             '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">⚙&#xFE0E;</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
@@ -34050,12 +34218,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></span></div>' +
           '<div class="editor-tabs" role="tablist">' +
-            '<button role="tab" data-tab="element" data-ui="editor.tabElement"></button>' +
-            '<button role="tab" data-tab="layers" data-ui="editor.tabLayers"></button>' +
-            '<button role="tab" data-tab="animations" data-ui="editor.tabAnimations"></button>' +
-            '<button role="tab" data-tab="slide" data-ui="editor.tabSlide"></button>' +
-            '<button role="tab" data-tab="deck" data-ui="editor.tabDeck" data-ui-title="editor.tabDeckTooltip"></button>' +
-            '<button role="tab" data-tab="code" data-ui="editor.tabCode" data-ui-title="editor.tabCodeTooltip"></button>' +
+            '<button role="tab" data-tab="element" data-ui-title="editor.tabElement">' + uiIcon('element') + '<span class="tab-label" data-ui="editor.tabElement"></span></button>' +
+            '<button role="tab" data-tab="layers" data-ui-title="editor.tabLayers">' + uiIcon('layers') + '<span class="tab-label" data-ui="editor.tabLayers"></span></button>' +
+            '<button role="tab" data-tab="animations" data-ui-title="editor.tabAnimations">' + uiIcon('animations') + '<span class="tab-label" data-ui="editor.tabAnimations"></span></button>' +
+            '<button role="tab" data-tab="slide" data-ui-title="editor.tabSlide">' + uiIcon('slide') + '<span class="tab-label" data-ui="editor.tabSlide"></span></button>' +
+            '<button role="tab" data-tab="deck" data-ui-title="editor.tabDeckTooltip">' + uiIcon('deck') + '<span class="tab-label" data-ui="editor.tabDeck"></span></button>' +
+            '<button role="tab" data-tab="code" data-ui-title="editor.tabCodeTooltip">' + uiIcon('code') + '<span class="tab-label" data-ui="editor.tabCode"></span></button>' +
           '</div>' +
           '<div class="editor-panel-body" role="tabpanel"></div>' +
         '</aside>' +
@@ -34865,27 +35033,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const picked = this.pickedSlides();
       return picked ? ui('editor.useOnPicked', { count: picked.length }) : ui(everyKey || 'editor.useOnEverySlide');
     },
-    /** The names of the themes that can be shown (a broken saved theme has none). */
-    themeNames() { return themeLibrary.names().filter(name => name && themeLibrary.colorsOf(name) && !Array.isArray(themeLibrary.colorsOf(name))); },
     /** The Theme line of the All slides tab: the theme in use and the button of the pane with all of them. */
     themeGalleryHtml() {
-      if (!this.themeNames().length) return '';
+      if (!themeLibrary.usableNames().length) return '';
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>';
     },
-    /** The pane of the themes: each a small slide in its colours and fonts (its background, "Aa" in its heading font, its accent and four other colours). */
+    /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
-      return editorGallery.group(ui('editor.sectionTheme'), this.themeNames().map(name => {
-        const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name) || {});
-        const colour = token => (isHexColor(colors[token]) ? colors[token] : colorSettings.cssDefaults[token]) || 'transparent';
-        const font = typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '';
-        const line = '<s style="background: ' + colour('--color-text') + '"></s>';
-        return editorGallery.tile({ attrs: 'data-action="pick-theme" data-name="' + escapeHtml(name) + '"', name, current: name === active, preview: name,
-          demo: '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
-            '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>' });
-      }).join(''));
+      return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     pickTheme(name) {
@@ -48012,14 +48170,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      =========================================================================== */
 
   const editorGallery = {
-    hovered: null,       // the tile being previewed
-    endPreview: null,    // what puts the preview back
+    endHover: null,   // ends the preview of the open pane (watchGalleryPreview, js 3)
 
-    /** One tile. attrs: its own attributes (data-action, data-…, already escaped); preview: what a hover shows (the caller decides). */
-    tile({ attrs, demo, name, current, disabled, preview }) {
-      return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '" aria-pressed="' + !!current + '"' +
-        (preview ? ' data-preview="' + escapeHtml(preview) + '"' : '') + (disabled ? ' disabled' : '') + '>' + demo + '<span class="gallery-name">' + escapeHtml(name) + '</span></button>';
-    },
+    /** One tile (galleryTileHtml, js 3). */
+    tile: galleryTileHtml,
     /** A headed group of tiles. */
     group(heading, tilesHtml) { return '<div class="gallery-group"><span>' + escapeHtml(heading) + '</span>' + tilesHtml + '</div>'; },
     /** The panel's line for a picker: its current value and the button that opens the pane (action: the one that calls open). */
@@ -48035,25 +48189,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.playDemos(list);
       if (!start) return;
       // (after openList: the first tile has the focus without a preview; the keyboard moving on does preview)
-      const over = event => {
-        const tile = event.target.closest && event.target.closest('[data-preview]');
-        if (tile === this.hovered) return;   // (still on the same one: it keeps going)
-        this.stopHover();
-        if (!tile || tile.disabled) return;
-        this.hovered = tile;
-        runSafely('gallery preview', () => { this.endPreview = start(tile) || null; });
-      };
-      list.addEventListener('pointerover', over);
-      list.addEventListener('focusin', over);
-      list.addEventListener('pointerleave', () => this.stopHover());
+      this.endHover = watchGalleryPreview(list, start);
     },
     /** The preview ends and what it changed is as it was. */
-    stopHover() {
-      this.hovered = null;
-      const end = this.endPreview;
-      this.endPreview = null;
-      if (end) runSafely('gallery preview end', end);
-    },
+    stopHover() { if (this.endHover) this.endHover(); },
 
     /** The animation tiles play their own animation on a small sample, again and again (not with reduced motion). */
     playDemos(list) {
@@ -49589,13 +49728,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['save', 'save-as', 'review-copy', 'review-import', 'versions', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language', 'export-pdf', 'print-handout', 'print-cues', 'reading-version', 'media-inventory', 'save-pictures', 'new', 'import-slides', 'open-shared-copy', '-', 'play', 'play-narrated', '-', 'settings', 'tech-check', 'operator-window', 'overlay-window', '-', 'close']],
+    ['file', 'menu.file', ['save', 'save-as', 'new', 'versions', '-',
+      ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
+      ['menu.subPrint', ['export-pdf', 'print-handout', 'print-cues', 'reading-version', 'save-pictures']],
+      ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
+      'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'select-all', 'select-like', 'parent', 'find', 'find-replace', 'check-spelling', 'check-deck', 'shrink-to-fit', 'split-slide', '-', 'comment']],
-    ['insert', 'menu.insert', ['insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox', 'insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link', '-', 'insert-image', 'insert-video', 'insert-sound', 'captions', 'captions-edit', 'insert-icon', 'insert-icon-library', 'insert-qr', '-', 'insert-chart', 'insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-table', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break', '-', 'insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']],
+    ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
+      ['menu.subMoreText', ['insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link']],
+      { heading: 'menu.secMedia' }, 'insert-image', 'insert-video', 'insert-sound', 'insert-icon', ['menu.subMoreMedia', ['captions', 'captions-edit', 'insert-icon-library', 'insert-qr']], '-',
+      ['menu.subBlocks', ['insert-chart', 'insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-table', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break']],
+      ['menu.subShapes', ['insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']]]],
     ['format', 'menu.format', ['style-title', 'style-heading', 'style-body', 'style-caption', 'style-label', 'style-quote', 'style-plain', '-', 'bold', 'accent', '-', 'align-left', 'align-centre', 'align-right', '-', 'list-bullets', 'list-numbers', 'insert-link', '-', 'box-border', '-', 'copy-style', 'paste-style']],
-    ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'duplicate-glide', 'import-slides', 'outline-slides', 'delete-slide', '-', 'change-layout', 'reset-layout', 'slide-background', 'slide-notes', 'slide-time', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions', 'translations', 'language-add', 'link-map', 'data-tables', 'reusable-blocks', '-', 'slide-up', 'slide-down', 'slide-move-to', 'overview', '-', 'slide-transition', 'preview-transition', '-', 'tab-slide']],
+    ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'delete-slide', ['menu.subAddMore', ['duplicate-glide', 'import-slides', 'outline-slides']], '-',
+      'change-layout', 'reset-layout', 'slide-background', 'slide-notes', 'slide-transition', 'preview-transition', '-',
+      ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
+      ['menu.subTalk', ['slide-time', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions']],
+      ['menu.subLanguages', ['translations', 'language-add', 'link-map', 'data-tables', 'reusable-blocks']], '-', 'tab-slide']],
     ['animate', 'menu.animate', ['animate-quick', 'draw-path', 'morph-pair', '-', 'copy-appear', 'paste-appear', '-', 'play-slide', 'record', '-', 'tab-animations']],
-    ['arrange', 'menu.arrange', ['to-front', 'layer-forward', 'layer-back', 'to-back', '-', 'flip-x', 'flip-y', '-', 'group', 'ungroup', 'make-reusable', 'update-reusable', 'detach-reusable', '-', 'line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom', '-', 'spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid', '-', 'free', 'lock']],
+    ['arrange', 'menu.arrange', ['group', 'ungroup', ['menu.subReusable', ['make-reusable', 'update-reusable', 'detach-reusable']], '-',
+      ['menu.subLayer', ['to-front', 'layer-forward', 'layer-back', 'to-back']],
+      ['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']],
+      ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'lock']],
     ['view', 'menu.view', ['zoom-in', 'zoom-out', 'zoom-selection', 'zoom-fit', 'view-form', 'language-next', '-', 'grid', 'snap', 'guide-x', 'guide-y', '-', 'timeline', 'pin-left', 'pin-right', 'tips', '-', 'tab-layers', 'tab-deck', 'tab-code', '-', 'fullscreen']],
     ['help', 'menu.help', ['welcome', 'tips-again', 'shortcuts', 'pen-help', 'find']],
   ];
@@ -50066,6 +50220,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     checked(id) {
       return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on }[id];
     },
+    /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
+    menuRowHtml(row) {
+      if (row === '-') return '<hr>';
+      if (row.heading) return '<p class="editor-menu-heading">' + escapeHtml(ui(row.heading)) + '</p>';
+      if (Array.isArray(row)) {
+        const rows = row[1].map(inner => this.menuRowHtml(inner)).join('');
+        return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false"><span class="menu-check"></span><span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
+          '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
+      }
+      const command = this.commandById(row);
+      if (!command || this.isLeftOut(row)) return '';
+      const [, label, keys, , needs] = command;
+      const reason = this.blockedReason(needs);
+      const state = this.checked(row);
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
+        '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keys || '') + '</kbd></button>';
+    },
+    /** A submenu row opens or folds its rows (the other submenus fold). */
+    toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
+      head.closest('.editor-menu').querySelectorAll('.menu-sub-head').forEach(each => {
+        const show = each === head && open;
+        each.setAttribute('aria-expanded', String(show));
+        each.nextElementSibling.hidden = !show;
+      });
+    },
+    /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
+    menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },
     openMenu(id) {
       this.closeMenu();
       const entry = MENUS.find(menu => menu[0] === id);
@@ -50074,16 +50255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = document.createElement('div');
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
-      box.innerHTML = entry[2].map(commandId => {
-        if (commandId === '-') return '<hr>';
-        const command = this.commandById(commandId);
-        if (!command || this.isLeftOut(commandId)) return '';
-        const [, label, keys, , needs] = command;
-        const reason = this.blockedReason(needs);
-        const state = this.checked(commandId);
-        return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + commandId + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
-          '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keys || '') + '</kbd></button>';
-      }).join('');
+      box.innerHTML = entry[2].map(row => this.menuRowHtml(row)).join('');
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -50094,7 +50266,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorTouch.makeWayFor(box);   // (the slide drawer closes only when the menu lies over it)
       button.setAttribute('aria-expanded', 'true');
       button.classList.add('is-open');
-      box.addEventListener('click', event => { const item = event.target.closest('[data-command]'); if (item) this.runFromMenu(item); });
+      box.addEventListener('click', event => {
+        const head = event.target.closest('.menu-sub-head'), item = event.target.closest('[data-command]');
+        if (head) this.toggleSubmenu(head); else if (item) this.runFromMenu(item);
+      });
       box.addEventListener('keydown', event => this.onMenuKey(event));
       this.menuOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-menubar')) this.closeMenu(); };
       document.addEventListener('pointerdown', this.menuOutside, true);
@@ -50149,25 +50324,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         const box = this.openMenu(buttons[index].dataset.menuId);
-        const first = box && box.querySelector('[data-command]');
+        const first = box && box.querySelector('[data-command], .menu-sub-head');
         if (first) first.focus();
       } else if (event.key === 'Escape') { event.preventDefault(); if (this.menu) this.closeMenu(true); else buttons[index].blur(); }   // first the open menu, then leave the bar
     },
     onMenuKey(event) {
-      const items = Array.from(this.menu.box.querySelectorAll('[data-command]'));
+      const items = this.menuRows();
       const index = items.indexOf(document.activeElement);
+      const head = items[index] && items[index].classList.contains('menu-sub-head') ? items[index] : null;   // (a submenu row)
+      const inside = items[index] && items[index].closest('.menu-sub-rows');   // (a row inside an open submenu)
       event.stopPropagation();   // the slide never gets these keys
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
       else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1].focus(); }   // the first / last row
       else if (event.key === 'Escape') { event.preventDefault(); this.closeMenu(true); }
+      else if (event.key === 'ArrowRight' && head) { event.preventDefault(); this.toggleSubmenu(head, true); head.nextElementSibling.querySelector('[data-command]').focus(); }   // (→ opens a submenu)
+      else if (event.key === 'ArrowLeft' && inside) { event.preventDefault(); this.toggleSubmenu(inside.previousElementSibling, false); inside.previousElementSibling.focus(); }   // (← folds it)
       else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
         const ids = MENUS.map(menu => menu[0]);
         const next = ids[(ids.indexOf(this.menu.id) + (event.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length];
         const box = this.openMenu(next);
-        const first = box && box.querySelector('[data-command]');
+        const first = box && box.querySelector('[data-command], .menu-sub-head');
         if (first) first.focus();
-      } else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (items[index]) this.runFromMenu(items[index]); }
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (head) this.toggleSubmenu(head); else if (items[index]) this.runFromMenu(items[index]);
+      }
     },
     /** Keys of a desktop program (called by the editor's keys). True when handled. */
     onAppKey(event, typing) {
@@ -53266,7 +53448,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const button = editor.element && editor.element.querySelector('.editor-bar [data-action="save"]');
       if (!button) return;
       const download = this.downloads();
-      button.dataset.ui = download ? 'editor.touchDownload' : 'editor.save';
+      button.querySelector('.bar-label').dataset.ui = download ? 'editor.touchDownload' : 'editor.save';
       button.dataset.uiTitle = download ? 'editor.touchDownloadRow' : 'editor.saveTooltip';
       applyInterfaceTexts(button.parentElement);
       if (download) button.title = ui('editor.touchDownloadTooltip', { file: currentFileName() });

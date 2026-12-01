@@ -33,34 +33,83 @@
    =========================================================================== */
 .settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); user-select: text; -webkit-user-select: text; }
 .settings-panel[hidden] { display: none; }
-.settings-card { width: min(900px, calc(100% - 32px)); max-height: calc(100% - 48px); box-sizing: border-box; overflow: auto; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 14px; padding: 20px 24px; display: grid; gap: 22px; font-size: 1rem; }
+.settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
+.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
+:where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); }
 .settings-header { display: flex; justify-content: space-between; align-items: center; }
 .settings-header h2 { font-size: 1.8rem; }
-.settings-card h3 { margin: 0 0 6px; font-family: var(--font-mono); font-size: .9rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
+/* the body: the list of groups on the left, the cards in a list that scrolls (a narrow window: the list becomes a row above the cards) */
+.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
+.settings-nav { display: flex; flex-direction: column; gap: 4px; align-content: start; }
+.settings-card .settings-nav button { display: flex; align-items: center; gap: 10px; border-color: transparent; background: none; color: var(--color-text-muted); transition: var(--state-transition); }
+.settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
+.settings-card .settings-nav button.is-current { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; padding-right: 6px; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
+.settings-sections > section { padding: 18px 20px; border: 1px solid var(--color-line); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
+.settings-card h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
+.settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
+.settings-card button:active:not(:disabled) { scale: .97; }
 .settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
-.color-grid label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.color-grid input { width: 42px; height: 28px; padding: 0; border: 1px solid var(--color-line); border-radius: 6px; background: none; cursor: pointer; }
+@media (max-width: 760px) {
+  .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; }
+  .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .settings-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .settings-card .settings-nav button { flex: none; }
+}
+/* the theme tiles, the colour swatches and the time table */
+.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-current { flex: 1; color: var(--color-text-muted); }
+.color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); cursor: pointer; transition: var(--state-transition); }
+.swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
+.swatch > input { grid-row: 1 / 3; appearance: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; box-shadow: 0 0 0 1px var(--color-line), 0 2px 8px rgb(0 0 0 / .3); }
+.swatch > input::-webkit-color-swatch-wrapper { padding: 0; }
+.swatch > input::-webkit-color-swatch { border: 0; border-radius: 10px; }
+.swatch > input::-moz-color-swatch { border: 0; border-radius: 10px; }
+.swatch > span { font-size: .9rem; line-height: 1.2; }
+.swatch > output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
 /* spotlight settings: two sliders with their value, and a checkbox */
 .range-field { display: flex; align-items: center; gap: 10px; }
-.range-field input { width: 180px; accent-color: var(--color-accent); }
+.range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
 .range-field output { min-width: 3.5em; font-family: var(--font-mono); }
 .check-field { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; cursor: pointer; }
 .check-field input { margin-top: 3px; accent-color: var(--color-accent); }
-.estimate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 18px; }
-.estimate-list label { display: flex; align-items: center; gap: 8px; }
-.estimate-list label > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.estimate-list b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 6px; }
-.estimate-list input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
-.estimate-list input.is-invalid { border-color: var(--color-rose); }
-.estimate-list .realized-time { min-width: 6.5em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
-.estimate-list .realized-time.is-over-time { color: var(--color-rose); }
+.estimate-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); }
+.estimate-table { width: 100%; min-width: 340px; border-collapse: collapse; }
+.estimate-table th { position: sticky; top: 0; z-index: 1; padding: 7px 12px; text-align: left; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.estimate-table td { padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent); }
+.estimate-table tbody tr:hover { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.estimate-table td:first-child { width: 2.5em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.estimate-table td:nth-child(2) { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estimate-table th:nth-child(3), .estimate-table td:nth-child(3) { width: 6em; }
+.estimate-table input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
+.estimate-table input.is-invalid { border-color: var(--color-rose); }
+.estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
+.estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 .settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+/* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
+   Shared by the editor's gallery panes and the theme tiles of the settings. */
+:is(.editor-gallery-menu, .settings-card) .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 26%, transparent); }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
+.gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: .4; }
+.gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
+.gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.gallery-demo.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; aspect-ratio: 16 / 9; }   /* a theme: a small slide in its colours and fonts */
+.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
+.gallery-theme > u { width: 38%; height: 4px; border-radius: 2px; }
+.gallery-theme > s { width: 80%; height: 3px; border-radius: 2px; opacity: .4; text-decoration: none; }
+.gallery-theme > s + s { width: 55%; }
+.gallery-theme > span { position: absolute; right: 8px; bottom: 7px; display: flex; gap: 3px; }
+.gallery-theme > span > i { width: 8px; height: 8px; border-radius: 50%; }
 /* ==== Clicker set-up (Settings › Set up a clicker, js 9 clicker; round 17B) ==== */
 .clicker-keys { display: grid; gap: 4px; margin: 0 0 8px; }
 .clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; }

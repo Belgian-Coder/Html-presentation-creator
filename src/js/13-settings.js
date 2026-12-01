@@ -52,6 +52,19 @@
     },
     all() { return Object.assign({}, this.browserThemes(), this.builtIn.themes); },
     names() { return Object.keys(this.all()); },
+    /** The names of the themes that can be shown (a broken saved theme has none). */
+    usableNames() { return this.names().filter(name => name && this.colorsOf(name) && !Array.isArray(this.colorsOf(name))); },
+    /** A theme as a gallery tile (Settings and the editor's themes pane): a small slide in its colours and fonts (its background,
+        "Aa" in its heading font, its accent and four other colours) over its name. attrs: the tile's own attributes, already escaped. */
+    tileHtml(name, current, attrs) {
+      const colors = Object.assign({}, colorSettings.cssDefaults, this.colorsOf(name) || {});
+      const colour = token => (isHexColor(colors[token]) ? colors[token] : colorSettings.cssDefaults[token]) || 'transparent';
+      const font = typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '';
+      const line = '<s style="background: ' + colour('--color-text') + '"></s>';
+      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name,
+        demo: '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
+          '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>' });
+    },
     isBuiltIn(name) { return hasOwn(this.builtIn.themes, name); },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
     colorsOf(name) {
@@ -567,5 +580,8 @@
   }
 
   /* ---- The settings panel ---- */
+  /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
+  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'],
+    ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks'], ['files', 'file', 'settings.navFiles']];
   const settingsPanel = {
     element: byId('settingsPanel'),
