@@ -3314,7 +3314,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .cue-table th { padding: 0 2mm 1mm; border-bottom: .4mm solid #111; text-align: left; font-family: var(--font-mono); font-size: 7.5pt; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #555; }
 .cue-table td { padding: 1.6mm 2mm; border-bottom: .2mm solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
 .cue-table tr { break-inside: avoid; }
-.cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
+.cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-speaker-col { width: 18mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
+.cue-speaker { font-weight: 600; font-size: 9pt; }   /* (round 27B: who presents the chapter) */
 .cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; }
 .cue-title { font-weight: 700; }
 .cue-clicks ol { margin: 0; padding: 0; list-style: none; }
@@ -3351,6 +3352,61 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
 .presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
+.presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
+.presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
+.presenter-speaker.is-soon { border-color: var(--color-accent); }
+.presenter-speaker-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.presenter-speaker-label { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-teal); }
+.presenter-speaker-now b { color: var(--color-accent-text, var(--color-accent)); }
+.presenter-speaker-time { margin-left: auto; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
+.presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
+.presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
+.presenter-recover { border-color: var(--color-accent); }
+.presenter-recover.is-done { border-color: var(--color-teal); }
+.presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
+.presenter-recover-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.presenter-recover button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 9px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); justify-self: start; }
+.presenter-recover button[data-recover="skip"] { border-color: var(--color-accent); font-weight: 600; }
+.presenter-recover button:hover { border-color: var(--color-accent); }
+.presenter-recover button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.presenter-next-row .presenter-cue { transition: background-color .4s ease; border-radius: 6px; }
+.presenter-next-row.is-flash .presenter-cue { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.presenter-chapters button.is-run-skipped { opacity: .45; text-decoration: line-through; }
+.tech-check { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .6); color: var(--color-text); }
+.tech-check[hidden] { display: none; }
+.tech-check-card { width: min(680px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 10px; padding: 16px 20px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-presenter-background, var(--color-background)); box-shadow: 0 16px 48px rgb(0 0 0 / .5); outline: none; }
+.tech-check-bar { display: flex; align-items: center; gap: 10px; }
+.tech-check-bar h2 { flex: 1; margin: 0; font-size: 1.4rem; }
+.tech-check-note { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.tech-check button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.tech-check button:hover { border-color: var(--color-accent); }
+.tech-check button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
+.tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tech-check-list li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: 2px 10px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.tech-check-list li i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-text-muted); opacity: .5; align-self: center; }
+.tech-check-list li small { grid-column: 2 / -1; font-size: .85rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.tech-check-state { justify-self: end; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
+.tech-check-list li[data-status="pass"] i { background: var(--color-teal); opacity: 1; }
+.tech-check-list li[data-status="pass"] .tech-check-state { color: var(--color-teal); }
+.tech-check-list li[data-status="fail"] { border-color: var(--color-rose); }
+.tech-check-list li[data-status="fail"] i { background: var(--color-rose); opacity: 1; }
+.tech-check-list li[data-status="fail"] .tech-check-state, .tech-check-list li[data-status="fail"] small { color: var(--color-rose); }
+.tech-check-list li[data-status="run"] { border-color: var(--color-accent); }
+.tech-check-list li[data-status="run"] i { background: var(--color-accent); opacity: 1; }
+.tech-check-ask { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-surface); }
+.tech-check-ask[hidden] { display: none; }
+.tech-check-ask p { margin: 0; font-weight: 600; }
+.tech-check-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.tech-check-summary { margin: 0; min-height: 1.3em; font-weight: 600; }
+.tech-check-summary[data-verdict="pass"] { color: var(--color-teal); }
+.tech-check-summary[data-verdict="fail"] { color: var(--color-rose); }
+.tech-check-actions { display: flex; gap: 8px; }
+.tech-caption-frame { position: relative; width: 360px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
+.tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
+.tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* PRESENTER-ONLY-END */
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -3449,6 +3505,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .rehearsal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rehearsal-numbers { padding: 8px 12px; border-radius: 8px; background: var(--color-background); font-size: .85rem; }
 .rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: .8rem; }
+/* the report per speaker and the speaker on a slide's card (round 27B) */
+.rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .8rem; }
+.rehearsal-speakers li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .6em; border-radius: 50%; background: var(--color-teal); }
+.rehearsal-speaker { font-style: normal; font-size: .75rem; color: var(--color-teal); white-space: nowrap; }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
 .settings-card button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
@@ -7198,6 +7258,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="settings.projectorNote"></p>
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section>
+        <h3 data-ui="tech.heading"></h3>
+        <p class="settings-note" data-ui="tech.settingsNote"></p>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
       <section>
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
@@ -7746,6 +7813,100 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "editor.slideSpeaker": "Speaker of this chapter",
+  "editor.slideSpeakerNote": "The chapter is the slides in a row with the same title. A chapter without a name stays with the speaker before it. The presenter view, the cue sheet and the rehearsal report use it.",
+  "editor.slideSpeakerContinues": "continues: {name}",
+  "editor.slideSpeakerNone": "Type a name",
+  "speaker.historyAssign": "Speaker of a chapter",
+  "cmd.slideSpeaker": "Speaker of this chapter…",
+  "cmd.techCheck": "Tech check…",
+  "speaker.label": "Speaker",
+  "speaker.timeUsed": "{used} of {planned}",
+  "speaker.timeUsedOnly": "{used} so far",
+  "speaker.totalTip": "{name}: {used} of {planned} in total",
+  "speaker.handoffNext": "Handoff to {name} on the next slide",
+  "speaker.handoffIn": "Handoff to {name} in {count} slides",
+  "speaker.handoffPlan": "{time} planned",
+  "speaker.opens": "Opens with: “{line}”",
+  "speaker.opensNone": "No notes on their first slide.",
+  "cuesheet.speaker": "Speaker",
+  "cuesheet.speakers": "speakers {list}",
+  "rehearse.speakerLine": "{name}: plan {plan} · last run {last} · average {average} ({runs} runs)",
+  "rehearse.speakerLineOne": "{name}: plan {plan} · last run {last} (1 run)",
+  "rehearse.speakerPlan": "{name}: plan {plan}",
+  "recover.late": "{amount} behind.",
+  "recover.suggest": "Skip {what} to get back {time}.",
+  "recover.suggestPartial": "Skip {what} to get back {time}. That is all that can be left out; you stay {short} behind.",
+  "recover.skip": "Skip for this run",
+  "recover.notNow": "Not now",
+  "recover.skipped": "Left out for this run: {what}. {time} back.",
+  "recover.putBack": "Put back",
+  "recover.toast": "Left out {count} for this run ({time} back). Next: {cue}",
+  "recover.logSkip": "Left out for this run: {what}",
+  "recover.logPutBack": "Left-out slides put back",
+  "tech.button": "Tech check",
+  "tech.tooltip": "Test the clicker, the audience window, sound, captions and the projector size",
+  "tech.heading": "Tech check",
+  "tech.settingsNote": "A short test before the talk: your clicker, the audience window, a cue to it and back, sound, caption place and the projector window. It shows what passed and where it failed.",
+  "tech.open": "Open the tech check…",
+  "tech.title": "Tech check",
+  "tech.close": "Close",
+  "tech.note": "Press Run the check. Some steps ask you to do something. Open the audience window first (P) to test it too.",
+  "tech.start": "Run the check",
+  "tech.again": "Run again",
+  "tech.skip": "Skip",
+  "tech.step.clicker": "Clicker",
+  "tech.step.audience": "Audience window",
+  "tech.step.cue": "Cue to the audience",
+  "tech.step.sound": "Sound",
+  "tech.step.captions": "Caption place",
+  "tech.step.projector": "Projector size",
+  "tech.status.wait": "waiting",
+  "tech.status.run": "now",
+  "tech.status.pass": "pass",
+  "tech.status.fail": "fail",
+  "tech.status.skip": "not tested",
+  "tech.summary": "{passed} of {total} passed.",
+  "tech.failedAt": "Failed at: {list}.",
+  "tech.allGood": "All good.",
+  "tech.logLine": "Tech check: {passed} of {total} passed",
+  "tech.clickerAsk": "Press your clicker's Next (or Back) button now.",
+  "tech.clickerSkipped": "Skipped.",
+  "tech.clickerNone": "No key came in {seconds} s. Is the clicker's receiver plugged in and the clicker on?",
+  "tech.clickerPass": "{key} arrived and does: {action}.",
+  "tech.clickerOther": "{key} arrived, but it does not move the slides (it does: {actions}). Settings › Set up a clicker teaches the keys.",
+  "tech.clickerNothing": "nothing",
+  "tech.audienceOk": "The audience window is open and answers.",
+  "tech.audience.closed": "No audience window is open. Press P to open it, then run the check again.",
+  "tech.audience.connecting": "The audience window did not finish connecting in time.",
+  "tech.audience.not-responding": "The audience window is open but does not answer. Reload it from the Audience note under the next cue.",
+  "tech.audience.other-slide": "The audience window shows another slide. Use Resync under the next cue.",
+  "tech.needsAudience": "Not tested: this step needs a working audience window.",
+  "tech.cueShown": "Tech check: the cue arrived",
+  "tech.cuePass": "The cue arrived and came back in {ms} ms.",
+  "tech.cueFail": "The cue got no answer in {seconds} s. Is the audience window held (Hold) or frozen?",
+  "tech.soundAsk": "A short tone is playing. Did you hear it?",
+  "tech.soundYes": "Yes, I heard it",
+  "tech.soundNo": "No",
+  "tech.soundAgain": "Play again",
+  "tech.soundInAudience": "Play in the audience window",
+  "tech.soundPass": "You heard the tone.",
+  "tech.soundFail": "You did not hear the tone. Check the volume, the output device and the cable to the projector.",
+  "tech.soundNone": "This browser cannot play sound.",
+  "tech.captionsAsk": "Captions would sit {where} on this slide. Is that right?",
+  "tech.captionsYes": "Looks right",
+  "tech.captionsNo": "Not right",
+  "tech.captionsPass": "Captions sit {where}.",
+  "tech.captionsFail": "The caption place is not right. Pick the video or sound and set its Captions place (Element tab).",
+  "tech.captionSample": "A caption looks like this: short lines, readable from the back.",
+  "tech.where.top": "at the top",
+  "tech.where.bottom": "at the bottom",
+  "tech.where.below": "under the picture",
+  "tech.projectorSmall": "The audience window is {size} px: too small (at least {min} px wide). Make it larger or press F in it.",
+  "tech.projectorRatio": "The audience window is {size} px (ratio {ratio}, not 16:9): the slide will have bars. Move it to the projector and press F.",
+  "tech.projectorPass": "The audience window is {size} px (screen {screen}), {full}.",
+  "tech.projectorFull": "full screen",
+  "tech.projectorNotFull": "not full screen yet",
   "review.pick": "Pick an element",
   "review.pickHint": "Tab or the arrow keys move between the parts of the slide. Enter pins the comment to the one in focus. Esc stops.",
   "review.pickEmpty": "This slide has no part to pin to. The comment is for the whole slide.",
@@ -11029,6 +11190,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slideMarginMs: 10000,                           // a slide may take this much longer than its estimate and still be "on time"
       minimumRealizedSeconds: 5,                      // shorter visits (skipping through) never become the plan
     },
+    speakers: { warnSlides: 3, openingLetters: 140 },   // (round 27B) the presenter view names the next speaker this many slides before a handoff; their opening line is cut at this many letters
+    recovery: { askAgainMs: 60000 },                    // (round 27B) after "Not now" the time-recovery suggestion comes back when the talk is this much later
+    techCheck: { clickerWaitMs: 15000, answerWaitMs: 3000, minWidth: 1024, ratioTolerance: 0.06 },   // (round 27B) how long the Tech check waits for a clicker press and for the audience window; the smallest projector window and how far from 16:9 it may be
     audience: { helloDelayMs: 300, fullscreenHintMs: 20000, snapshotWaitMs: 4000, helloAgainMs: 2000, presenceEveryMs: 2000, presenceCheckMs: 1000 },
     pointer: {                                        // spotlight (L) and zoom (Z); the mouse wheel or + and − change the size
       spotlightSizePercent: 20,                       // start radius of the circle, % of the slide height (Settings can change it)
@@ -11623,6 +11787,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
        hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone (round 23A)
        lang                   { code }  the language of the slides was chosen in the other window: this one shows it too (section 4b; round 25A)
+       techcheck              { token, phase }  presenter -> audience: the Tech check's cue (phase cue: show a note and answer) or tone (play it) (round 27B)
+       techcheck-ack          { token, width, height, screenWidth, screenHeight, fullscreen }  audience -> presenter: the cue arrived (round 27B)
      A window that applies a message does not send it back (applyingRemoteMessage). */
   const MESSAGE_SOURCE = 'presentation-deck';
   const sync = {
@@ -11652,7 +11818,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
-    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong') return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'techcheck-ack') return;   // (the hold screen is up: this window says nothing about its own slide)
     const other = peerWindow();
     if (!other) return;
     try { other.postMessage({ source: MESSAGE_SOURCE, type, payload }, '*'); } catch (e) { /* window just closed */ }
@@ -11686,6 +11852,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (message.type === 'pong') {
       if (!sync.isAudience && hasPresenterView()) audienceConnection.onAnswer(message.payload || {});
+      return;
+    }
+    if (message.type === 'techcheck') {   // the Tech check's cue (round 27B): the audience window shows a note and confirms, or plays the tone
+      if (sync.isAudience) answerTechCheck(message.payload || {});
+      return;
+    }
+    if (message.type === 'techcheck-ack') {   // its confirmation, with the audience window's size
+      if (!sync.isAudience) receiveTechCheckAck(message.payload || {});
       return;
     }
     // an audience window that waits for its snapshot takes nothing else: the snapshot has all of it (a message that came before
@@ -19697,6 +19871,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   function handleKeyDown(event) {
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
+    if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
@@ -19879,6 +20054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
       logPresenterEvent('timer', 'reset');   // (the presenter view's log, round 23A)
+      putBackRunSkips();   // a new run: what was left out to win time comes back (round 27B)
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
     },
     onSlideChange(index) {
@@ -19925,7 +20101,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Planned time from the start of the deck until slide `index` begins. */
     startMs(index) {
       if (talkRoutes.sequence) return talkRoutes.sequence.slice(0, Math.max(0, Math.ceil(talkPosition(index)))).reduce((sum, at) => sum + this.seconds[at], 0) * 1000;   // a route: its slides before this one
-      return this.seconds.slice(0, index).reduce((sum, value, at) => sum + (scenes[at].hasAttribute('data-skip') ? 0 : value), 0) * 1000;   // (a skipped slide is not part of the plan)
+      return this.seconds.slice(0, index).reduce((sum, value, at) => sum + (isSkipped(scenes[at]) ? 0 : value), 0) * 1000;   // (a skipped slide is not part of the plan)
     },
     totalMs() { return this.startMs(mainSlideCount); },   // backup slides are not part of the plan
   };
@@ -20156,11 +20332,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The slides of the plan: the editor's (inEditor, while it is open) or the shown deck's, without backup slides. */
     slideList(inEditor) {
       if (inEditor && editorIsOpen()) {
-        return editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')).map((scene, index) => ({
-          name: scene.getAttribute('data-name') || '', number: index + 1,
+        const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')), names = speakers.namesOf(talk);
+        return talk.map((scene, index) => ({
+          name: scene.getAttribute('data-name') || '', number: index + 1, speaker: names[index],
           title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: parseInt(scene.getAttribute('data-estimate'), 10) || 0 }));
       }
-      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },
     /** Per slide name what the runs measured: { count, meanMs } over every kept run, and { planCount, planMs } over the runs in
         which the slide had a real visit: a visit shorter than passMs was passing through and is left out BEFORE a run's visits
@@ -20217,6 +20394,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       checkbox.checked = this.recordAlways() === 'yes';
       checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
       add(always, 'span', '', ui('rehearse.always'));
+      this.renderSpeakers(box, slides, runs, add);   // (round 27B: the time per speaker)
       if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); return; }
       const runList = add(box, 'ol', 'rehearsal-runs');
       runs.forEach(run => add(runList, 'li', '', ui('rehearse.runLine', { when: this.whenText(run.at), kind: ui(run.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'),
@@ -20231,6 +20409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const head = add(card, 'div', 'rehearsal-head');
         add(head, 'b', '', String(slide.number));
         add(head, 'span', '', slide.title).title = slide.title;
+        if (slide.speaker) add(head, 'i', 'rehearsal-speaker', slide.speaker);   // (round 27B)
         const plan = formatMinutesSeconds(slide.planSeconds);
         add(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
         if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
@@ -20279,6 +20458,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.renderView(box, inEditor);
       });
       add(box, 'div', 'rehearsal-numbers').hidden = true;
+    },
+    /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
+        average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
+    renderSpeakers(box, slides, runs, add) {
+      const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];
+      if (!names.length) return;
+      const list = add(box, 'ul', 'rehearsal-speakers');
+      names.forEach(name => {
+        const own = slides.filter(slide => slide.speaker === name);
+        const times = runs.map(run => { const hit = own.filter(slide => hasOwn(run.slides, slide.name)); return hit.length ? hit.reduce((sum, slide) => sum + (Number(run.slides[slide.name].ms) || 0), 0) : null; }).filter(ms => ms !== null);
+        const plan = formatMinutesSeconds(own.reduce((sum, slide) => sum + slide.planSeconds, 0));
+        const line = add(list, 'li', '', times.length
+          ? ui(times.length === 1 ? 'rehearse.speakerLineOne' : 'rehearse.speakerLine', { name, plan, last: formatMinutesSeconds(times[times.length - 1] / 1000), average: formatMinutesSeconds(times.reduce((sum, ms) => sum + ms, 0) / times.length / 1000), runs: times.length })
+          : ui('rehearse.speakerPlan', { name, plan }));
+        line.dataset.speaker = name;
+      });
     },
     /** "Use my average times as the plan": in the editor data-estimate of each slide (ONE undo step); elsewhere the
         numbers, with a button that uses them in this browser (the time plan of Settings). */
@@ -20408,7 +20603,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The indexes in `scenes` of a route's slides in the order presented (slides of the talk only, each once). */
     sequenceOf(route) {
-      const byName = new Map(scenes.slice(0, mainSlideCount).map((scene, index) => [scene.dataset.name, index]).filter(([name, index]) => !scenes[index].hasAttribute('data-skip')));   // (a slide marked Skip is not played in a route either)
+      const byName = new Map(scenes.slice(0, mainSlideCount).map((scene, index) => [scene.dataset.name, index]).filter(([name, index]) => !isSkipped(scenes[index])));   // (a slide marked Skip is not played in a route either)
       const indexes = [];
       route.slides.forEach(name => { if (byName.has(name) && !indexes.includes(byName.get(name))) indexes.push(byName.get(name)); });
       return route.order ? indexes : indexes.sort((a, b) => a - b);
@@ -20485,7 +20680,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Planned seconds of a route (all of the talk's slides when null) and how many slides it has. */
     summary(route) {
-      const indexes = route ? this.sequenceOf(route) : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !scenes[index].hasAttribute('data-skip'));
+      const indexes = route ? this.sequenceOf(route) : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !isSkipped(scenes[index]));
       return { slides: route ? indexes.length : mainSlideCount, seconds: indexes.reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) };   // (the full talk counts the slides as the counter does: a skipped one too)
     },
     /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers. */
@@ -20519,6 +20714,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** How many slides the talk being presented has (backup slides not counted). */
   function talkLength() { return talkRoutes.sequence ? talkRoutes.sequence.length : mainSlideCount; }
 
+  /* ---- Left out for this run (round 27B, timeRecovery): slides the presenter view skipped while presenting because the talk ran late.
+     Never saved and never written anywhere: a reload, Reset or Put back brings them back. Everything that passes over a slide marked
+     Skip passes over these too (isSkipped). */
+  const runSkips = new Set();   // slide elements
+  /** True for a slide marked Skip (data-skip) or left out for this run. */
+  function isSkipped(scene) { return scene.hasAttribute('data-skip') || runSkips.has(scene); }
+  /** Brings back every slide left out for this run (the timer was reset, or Put back); a talk version is worked out again. */
+  function putBackRunSkips() {
+    if (!runSkips.size) return;
+    runSkips.clear();
+    talkRoutes.use(talkRoutes.active);
+  }
   /** The slide Next goes to after slide `index`, or -1 at the end of the talk or of the backup slides.
       A slide of the talk with data-skip (Skip this slide, editor) is passed over; it can still be opened (Slides drawer, chapter list). */
   function nextSlideIndex(index) {
@@ -20528,7 +20735,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (index === mainSlideCount - 1 || index >= scenes.length - 1) return -1;
     if (index >= mainSlideCount) return index + 1;   // the backup slides: one after another
-    for (let next = index + 1; next < mainSlideCount; next++) if (!scenes[next].hasAttribute('data-skip')) return next;
+    for (let next = index + 1; next < mainSlideCount; next++) if (!isSkipped(scenes[next])) return next;
     return -1;   // (only skipped slides after it: this is the end)
   }
   /** The first and the last slide of the talk that is not skipped (Home, End, a start again; 0 / the last when all are). */
@@ -20541,9 +20748,74 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const at = Number.isInteger(position) ? position - 1 : Math.floor(position);
       return at >= 0 ? sequence[at] : -1;
     }
-    for (let previous = Math.min(index, mainSlideCount) - 1; previous >= 0; previous--) if (!scenes[previous].hasAttribute('data-skip')) return previous;
+    for (let previous = Math.min(index, mainSlideCount) - 1; previous >= 0; previous--) if (!isSkipped(scenes[previous])) return previous;
     return -1;
   }
+
+  /* ---- Speakers (round 27B): who presents which chapter ----
+     A chapter is the slides in a row with the same data-title. It goes to a speaker with data-speaker="Anna" on its FIRST slide
+     (the editor's Slide tab › Speaker writes it there). A chapter without one stays with the speaker before it, so one name
+     covers everything up to the next name; chapters before the first name have no speaker. (A name on a later slide of a chapter
+     also starts a new speaker there: the way to hand over inside a chapter by hand.) Backup slides have none.
+     The presenter view shows who speaks and who is next (speakerPanel), the cue sheet and the rehearsal report list them. */
+  const speakers = {
+    cached: null,   // the speaker of each slide of the talk, by index in `scenes` (the slides do not change while the page runs)
+
+    /** A speaker name as kept: spaces tidied, at most 60 letters. */
+    clean(text) { return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
+    /** The speaker of each slide in `list` (slide elements of the talk in file order, as an array): an array of names ('' none). */
+    namesOf(list) {
+      let current = '';
+      return list.map(scene => {
+        const own = this.clean(scene.getAttribute('data-speaker'));
+        if (own) current = own;
+        return current;
+      });
+    },
+    /** The speaker of slide `index` ('' none, and for every backup slide). */
+    of(index) {
+      if (!this.cached) this.cached = this.namesOf(scenes.slice(0, mainSlideCount));
+      return index >= 0 && index < this.cached.length ? this.cached[index] : '';
+    },
+    /** True when the file gives any chapter to a speaker. */
+    any() { return scenes.slice(0, mainSlideCount).some(scene => this.clean(scene.getAttribute('data-speaker'))); },
+    /** The slides of the speaker's turn that slide `index` belongs to, in the talk being presented: the slides around it with the same speaker. */
+    turnOf(index) {
+      const name = this.of(index), indexes = [index];
+      for (let at = previousSlideIndex(index), guard = 0; at >= 0 && guard < scenes.length && this.of(at) === name; at = previousSlideIndex(at), guard++) indexes.unshift(at);
+      for (let at = nextSlideIndex(index), guard = 0; at >= 0 && guard < scenes.length && this.of(at) === name; at = nextSlideIndex(at), guard++) indexes.push(at);
+      return indexes;
+    },
+    /** The next handoff after slide `index`: { name, index (its first slide), away (slides from here, 1 = the next slide) }, or null. */
+    handoffAfter(index) {
+      const name = this.of(index);
+      for (let at = nextSlideIndex(index), away = 1; at >= 0 && away <= scenes.length; at = nextSlideIndex(at), away++) {
+        if (this.of(at) !== name && this.of(at)) return { name: this.of(at), index: at, away };
+      }
+      return null;
+    },
+    /** The planned seconds of these slides. */
+    planSeconds(indexes) { return indexes.reduce((sum, at) => sum + (timePlan.seconds[at] || 0), 0); },
+    /** The milliseconds spent on these slides in this run (the presenter's timer). */
+    usedMs(indexes) { return indexes.reduce((sum, at) => sum + paceTracker.spentOn(at), 0); },
+    /** A speaker's first line of notes on slide `index` ('' none): the first paragraph of its speaker notes as plain text, cut short. */
+    openingLine(index) {
+      const holder = document.createElement('div');
+      holder.innerHTML = notesOf(scenes[index]);
+      const first = Array.from(holder.querySelectorAll('p, li')).map(line => line.textContent.replace(/\s+/g, ' ').trim()).find(Boolean) || holder.textContent.replace(/\s+/g, ' ').trim();
+      return first.length > CONFIG.speakers.openingLetters ? first.slice(0, CONFIG.speakers.openingLetters - 1).trimEnd() + '…' : first;
+    },
+    /** Per speaker, in the order they first speak: [{ name, seconds }] of the planned time of the slides given (slide elements of the talk in file order; a skipped one has no time).
+        `secondsOf(scene)`: the seconds of a slide (default: its data-estimate). */
+    planOf(list, secondsOf) {
+      const names = this.namesOf(list), totals = new Map();
+      list.forEach((scene, at) => {
+        if (!names[at] || scene.hasAttribute('data-skip')) return;
+        totals.set(names[at], (totals.get(names[at]) || 0) + (secondsOf ? secondsOf(scene) : parseInt(scene.getAttribute('data-estimate'), 10) || 0));
+      });
+      return Array.from(totals, ([name, seconds]) => ({ name, seconds }));
+    },
+  };
 
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
@@ -20660,7 +20932,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
   /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
-  /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view). */
+  /** The Tech check (round 27B, Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
+  function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }
+  function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }
+  /** While the Tech check is open it takes the keys: true when the key was handled. */
+  function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
+  function answerTechCheck(payload) { if (hasPresenterView()) presenterView.techCheckCue(payload); }
+  function receiveTechCheckAck(payload) { if (hasPresenterView()) presenterView.techCheckAck(payload); }
+  /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
@@ -20793,14 +21072,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         its click cues, notes (HTML), planned seconds and the seconds from the start until it is done. */
     rows() {
       let done = 0;
-      return talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !scenes[index].hasAttribute('data-skip')).map(index => {
+      return talkRoutes.printOrder().filter(index => !isBackupSlide(index) && !isSkipped(scenes[index])).map(index => {
         const scene = scenes[index], seconds = timePlan.seconds[index] || 0;
         done += seconds;
         const clicks = [];
         const own = behaviourOf(scene).nextCue;   // (a slide that moves by itself: its own cues, one per click, as the presenter view says them)
         if (own) for (let made = 0; made < 20; made++) { const cue = runSafely(slideLabel(scene, 'cue'), () => own(scene, made), null); if (!cue) break; clicks.push(cue); }
         if (!clicks.length) for (let step = 1; step <= stepsOf(scene); step++) clicks.push(stepClickCue(scene, step));
-        return { index, scene, number: slideNumberText(index), title: titleOf(scene), clicks, notes: notesOf(scene), seconds, doneAt: done };
+        return { index, scene, number: slideNumberText(index), title: titleOf(scene), speaker: speakers.of(index), clicks, notes: notesOf(scene), seconds, doneAt: done };
       });
     },
     /** The printout as an element for .print-pages. options: { start: '09:30' or '', thumbs: bool }. */
@@ -20812,10 +21091,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const version = talkRoutes.active ? talkRoutes.active.name : ui('route.fullTalk');
       const summary = [version, ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) })];
       if (start !== null) summary.push(ui('cuesheet.startEnd', { start: this.clockText(start), end: this.clockText(start + total) }));
+      const withSpeakers = rows.some(row => row.speaker);   // (round 27B: a column and a summary line, only when a chapter has a speaker)
+      const perSpeaker = new Map();
+      rows.forEach(row => { if (row.speaker) perSpeaker.set(row.speaker, (perSpeaker.get(row.speaker) || 0) + row.seconds); });
+      if (withSpeakers) summary.push(ui('cuesheet.speakers', { list: Array.from(perSpeaker, ([name, seconds]) => name + ' ' + formatMinutesSeconds(seconds)).join(', ') }));
       sheet.innerHTML = '<header class="cue-head"><h1></h1><p></p></header><table class="cue-table"><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>';
       sheet.querySelector('h1').textContent = DEFAULT_TITLE;
       sheet.querySelector('.cue-head p').textContent = summary.join(' · ');
-      const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
+      const columns = [['cue-number', '#'], thumbs ? ['cue-thumb-cell', ''] : null, ['cue-title', ui('cuesheet.slide')], withSpeakers ? ['cue-speaker', ui('cuesheet.speaker')] : null, ['cue-clicks', ui('cuesheet.clicks')], ['cue-notes', ui('cuesheet.notes')], ['cue-time', ui('cuesheet.time')]].filter(Boolean);
       sheet.querySelector('colgroup').innerHTML = columns.map(([name]) => '<col class="' + name + '-col">').join('');
       sheet.querySelector('thead tr').innerHTML = columns.map(([name, label]) => '<th class="' + name + '">' + escapeHtml(label) + '</th>').join('');
       const body = sheet.querySelector('tbody');
@@ -20824,7 +21107,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : '<span class="cue-none">' + escapeHtml(ui('cuesheet.noClicks')) + '</span>';
         const by = start !== null ? this.clockText(start + row.doneAt) : formatMinutesSeconds(row.doneAt);
         line.innerHTML = '<td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') +
-          '<td class="cue-title">' + escapeHtml(row.title) + '</td><td class="cue-clicks">' + clicks + '</td>' +
+          '<td class="cue-title">' + escapeHtml(row.title) + '</td>' + (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks">' + clicks + '</td>' +
           '<td class="cue-notes">' + (row.notes || '<span class="cue-none">' + escapeHtml(ui('print.noNotes')) + '</span>') + '</td>' +
           '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: by })) + '</span></td>';
         if (thumbs) line.querySelector('.cue-thumb-cell').appendChild(this.thumbnail(row.index));
@@ -21002,6 +21285,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.classList.toggle('is-past', talkPosition(buttonIndex) < talkPosition(index) && !isBackupSlide(buttonIndex));   // (along the route when one is chosen)
     });
     updatePace(panel);
+    speakerPanel.render(panel);   // (round 27B)
+    timeRecovery.render(panel);
+    chapterListButtons().forEach((button, buttonIndex) => button.classList.toggle('is-run-skipped', runSkips.has(scenes[buttonIndex])));   // (left out for this run)
     slidesDrawer.markCurrent();
     textEditor.refreshIfNeeded();
     if (settingsPanel.isOpen()) settingsPanel.renderRealized();
@@ -21089,6 +21375,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
             (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
             '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
+            '<button class="presenter-techcheck" data-ui="tech.button" data-ui-title="tech.tooltip"></button>' +   // the Tech check (round 27B)
             '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
             (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
             '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
@@ -21107,6 +21394,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="presenter-preview still-slide"></div>' +
         '</div>' +
         '<div class="presenter-checks" aria-live="polite"></div>' +   // (the audience status and the other checks sit under the next cue, round 26B)
+        '<div class="presenter-speaker" hidden></div>' +   // who speaks, who is next (round 27B, speakerPanel)
+        '<div class="presenter-recover" hidden></div>' +   // the time-recovery suggestion (round 27B, timeRecovery)
         '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
           '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
           '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
@@ -21185,6 +21474,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen (round 23A)
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated (round 24B)
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log (round 23A)
+    onToolClick('.presenter-techcheck', () => techCheck.open());   // the Tech check (round 27B)
+    timeRecovery.setUp(panel);   // the suggestion's buttons (round 27B)
     audienceHold.setUp(panel);
     presenterLog.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
@@ -21348,6 +21639,185 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Speaker handoffs (round 27B, `speakers` in section 10) ----
+     A box under the next cue: who speaks now with the time of their turn (used of planned), and from a few slides before a
+     handoff (CONFIG.speakers.warnSlides) who is next, how long their turn is planned, and the opening line (the first line of the
+     notes of their first slide). Nothing for a file without speakers. */
+  const speakerPanel = {
+    lastHtml: '',
+
+    /** Draws the box (only touches the page when the words change). */
+    render(panel) {
+      const box = panel.querySelector('.presenter-speaker');
+      const index = state.currentIndex, name = isBackupSlide(index) ? '' : speakers.of(index);
+      const ahead = index < 0 || isBackupSlide(index) ? null : speakers.handoffAfter(index);
+      const soon = !!ahead && ahead.away <= CONFIG.speakers.warnSlides;
+      let html = '';
+      if (speakers.any() && index >= 0 && (name || soon)) {
+        if (name) {
+          const turn = speakers.turnOf(index), used = speakers.usedMs(turn), planned = speakers.planSeconds(turn) * 1000;
+          const all = scenes.slice(0, mainSlideCount).map((scene, at) => at).filter(at => speakers.of(at) === name && !isSkipped(scenes[at]));
+          const tip = ui('speaker.totalTip', { name, used: formatMinutesSeconds(speakers.usedMs(all) / 1000), planned: formatMinutesSeconds(speakers.planSeconds(all)) });
+          const time = planned ? ui('speaker.timeUsed', { used: formatMinutesSeconds(used / 1000), planned: formatMinutesSeconds(planned / 1000) }) : ui('speaker.timeUsedOnly', { used: formatMinutesSeconds(used / 1000) });
+          const over = planned > 0 && used > planned + CONFIG.pace.slideMarginMs;
+          html += '<div class="presenter-speaker-now"><span class="presenter-speaker-label">' + escapeHtml(ui('speaker.label')) + '</span><b>' + escapeHtml(name) + '</b>' +
+            '<span class="presenter-speaker-time' + (over ? ' is-over' : '') + '" title="' + escapeHtml(tip) + '">' + escapeHtml(time) + '</span></div>';
+        }
+        if (soon) {
+          const plan = speakers.planSeconds(speakers.turnOf(ahead.index)), line = speakers.openingLine(ahead.index);
+          html += '<div class="presenter-speaker-next"><b>' + escapeHtml(ui(ahead.away === 1 ? 'speaker.handoffNext' : 'speaker.handoffIn', { name: ahead.name, count: ahead.away })) + '</b>' +
+            (plan ? ' · ' + escapeHtml(ui('speaker.handoffPlan', { time: formatMinutesSeconds(plan) })) : '') + '</div>' +
+            '<div class="presenter-speaker-open">' + escapeHtml(line ? ui('speaker.opens', { line }) : ui('speaker.opensNone')) + '</div>';
+        }
+      }
+      box.hidden = !html;
+      box.classList.toggle('is-soon', soon);
+      if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }
+    },
+  };
+
+  /* ---- Live time recovery (round 27B) ----
+     While presenting with a time plan, when the talk runs late the presenter view suggests (privately: the audience sees nothing)
+     which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
+     #deck, set in the editor's Fit to a time slot); a backup slide is never counted (it is not in the plan). The suggestion is the
+     smallest set of those chapters that wins back the time you are behind (all of them when even that is not enough). One click
+     leaves them out for this run only (runSkips: not saved; the plan, the countdown and Next follow at once); Put back, a timer
+     reset or a reload brings them back. "Not now" asks again when the talk is a minute later. */
+  const timeRecovery = {
+    askedAt: -1,   // how far behind (ms) the talk was when "Not now" was pressed (-1: not pressed)
+    lastHtml: '',
+
+    /** The marked chapters: texts (the first slides' names; titles in a file from before). */
+    stored() {
+      const list = parseJsonOr(deck.getAttribute('data-optional-chapters'), []);
+      return Array.isArray(list) ? list.filter(entry => typeof entry === 'string') : [];
+    },
+    /** Every slide of the talk that is not marked Skip -> { key (the name of its chapter's first slide), title }: a chapter is the slides in a row with one title. */
+    chapterMap() {
+      const map = new Map();
+      let lastTitle = null, key = '';
+      scenes.slice(0, mainSlideCount).filter(scene => !scene.hasAttribute('data-skip')).forEach(scene => {
+        const title = scene.getAttribute('data-title') || scene.getAttribute('data-name');
+        if (title !== lastTitle) { key = scene.getAttribute('data-name'); lastTitle = title; }
+        map.set(scene, { key, title });
+      });
+      return map;
+    },
+    /** True when the chapter is marked "can be left out". */
+    isOptional(chapter) {
+      const stored = this.stored();
+      return stored.includes(chapter.key) || (stored.includes(chapter.title) && !scenes.some(scene => scene.getAttribute('data-name') === chapter.title));
+    },
+    /** The chapters still ahead in the talk being presented (not the one on screen): [{ key, title, indexes, seconds }]. */
+    ahead() {
+      const map = this.chapterMap(), here = map.get(currentScene()), chapters = [];
+      for (let at = nextSlideIndex(state.currentIndex), guard = 0; at >= 0 && guard < scenes.length; at = nextSlideIndex(at), guard++) {
+        const info = map.get(scenes[at]);
+        if (!info || (here && info.key === here.key)) continue;
+        const last = chapters[chapters.length - 1];
+        if (last && last.key === info.key) last.indexes.push(at); else chapters.push({ key: info.key, title: info.title, indexes: [at] });
+      }
+      chapters.forEach(chapter => { chapter.seconds = speakers.planSeconds(chapter.indexes); });
+      return chapters;
+    },
+    /** The chapters left out for this run, in the order of the file: [{ key, title, indexes, seconds }]. */
+    skipped() {
+      const map = this.chapterMap(), groups = [];
+      scenes.slice(0, mainSlideCount).forEach((scene, at) => {
+        const info = map.get(scene);
+        if (!info || !runSkips.has(scene)) return;
+        const last = groups[groups.length - 1];
+        if (last && last.key === info.key) last.indexes.push(at); else groups.push({ key: info.key, title: info.title, indexes: [at] });
+      });
+      groups.forEach(group => { group.seconds = speakers.planSeconds(group.indexes); });
+      return groups;
+    },
+    /** The planned milliseconds of the slides left out for this run that are still ahead: the part of the delay that is won back already. */
+    recoveredMs() {
+      return Array.from(runSkips).filter(scene => talkPosition(scenes.indexOf(scene)) > talkPosition(state.currentIndex)).reduce((sum, scene) => sum + (timePlan.seconds[scenes.indexOf(scene)] || 0), 0) * 1000;
+    },
+    /** How far behind the plan the talk still is once what was left out is counted (ms; below zero: ahead). */
+    lateMs() { return paceTracker.deviationMs() - this.recoveredMs(); },
+    /** The suggestion now, or null: { late (ms), chapters (to leave out, in talk order), seconds (won back), enough (covers the delay) }. */
+    suggest() {
+      const index = state.currentIndex;
+      if (index < 0 || isBackupSlide(index) || !presenterTimer.initialized || presenterTimer.waitingForFirstAdvance || !timePlan.totalMs()) return null;
+      const late = this.lateMs();
+      if (late <= CONFIG.pace.onTimeMarginMs) { this.askedAt = -1; return null; }
+      if (this.askedAt >= 0 && late < this.askedAt + CONFIG.recovery.askAgainMs) return null;
+      const candidates = this.ahead().filter(chapter => chapter.seconds > 0 && this.isOptional(chapter));
+      if (!candidates.length) return null;
+      const need = Math.ceil(late / 1000);
+      const best = new Map([[0, []]]);   // seconds won back -> the chapters that make it (the later chapters come first when it is level)
+      candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
+      const enough = Array.from(best.keys()).filter(sum => sum >= need).sort((a, b) => a - b)[0];
+      const cut = (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
+      return { late, chapters: cut, seconds: cut.reduce((sum, chapter) => sum + chapter.seconds, 0), enough: enough !== undefined };
+    },
+    /** '"Deep dive" (3:00), "History" (2:00)' */
+    describe(chapters) { return chapters.map(chapter => '“' + chapter.title + '” (' + formatMinutesSeconds(chapter.seconds) + ')').join(', '); },
+    /** Leaves the suggested chapters out for this run, then shows the next cue first. */
+    apply(suggestion) {
+      if (!suggestion) return;
+      suggestion.chapters.forEach(chapter => chapter.indexes.forEach(at => runSkips.add(scenes[at])));
+      talkRoutes.use(talkRoutes.active);
+      talkRoutes.refresh();   // (numbers, chapter list and bar follow the shorter talk; the presenter view is drawn again)
+      logPresenterEvent('skip', ui('recover.logSkip', { what: this.describe(suggestion.chapters) }));
+      const cue = nextClickCue() || ui('cue.goesOn');
+      showToast(ui('recover.toast', { count: suggestion.chapters.length, time: formatMinutesSeconds(suggestion.seconds), cue }));
+      this.showNextCue();
+    },
+    /** Puts the left-out chapters back. */
+    putBack() {
+      if (!runSkips.size) return;
+      putBackRunSkips();
+      talkRoutes.refresh();
+      logPresenterEvent('skip', ui('recover.logPutBack'));
+      this.showNextCue();
+    },
+    /** The next cue is the first thing to look at: the side panel goes to its top and the cue lights up for a moment. */
+    showNextCue() {
+      const panel = presenter.panel;
+      if (!panel) return;
+      panel.querySelector('.presenter-side').scrollTop = 0;
+      const row = panel.querySelector('.presenter-next-row');
+      row.classList.add('is-flash');
+      setTimeout(() => row.classList.remove('is-flash'), 2400);
+    },
+    /** Draws the box under the speaker box. */
+    render(panel) {
+      const box = panel.querySelector('.presenter-recover');
+      const suggestion = this.suggest(), done = this.skipped();
+      let html = '';
+      if (done.length) {
+        html += '<div class="presenter-recover-done"><span>' + escapeHtml(ui('recover.skipped', { what: this.describe(done), time: formatMinutesSeconds(done.reduce((sum, chapter) => sum + chapter.seconds, 0)) })) + '</span>' +
+          '<button type="button" data-recover="back">' + escapeHtml(ui('recover.putBack')) + '</button></div>';
+      }
+      if (suggestion) {
+        const what = this.describe(suggestion.chapters), time = formatMinutesSeconds(suggestion.seconds);
+        const text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
+        html += '<div class="presenter-recover-ask"><span><b>' + escapeHtml(ui('recover.late', { amount: approximateDuration(suggestion.late) })) + '</b> ' + escapeHtml(text) + '</span>' +
+          '<span class="presenter-recover-buttons"><button type="button" data-recover="skip">' + escapeHtml(ui('recover.skip')) + '</button><button type="button" data-recover="later">' + escapeHtml(ui('recover.notNow')) + '</button></span></div>';
+      }
+      box.hidden = !html;
+      box.classList.toggle('is-done', !suggestion);
+      if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }
+    },
+    /** Wires the buttons of the box (once per presenter view). */
+    setUp(panel) {
+      this.lastHtml = '';
+      panel.querySelector('.presenter-recover').addEventListener('click', event => {
+        const button = event.target.closest('button[data-recover]');
+        if (!button) return;
+        button.blur();   // (the keys go back to the slides)
+        if (button.dataset.recover === 'skip') this.apply(this.suggest());
+        else if (button.dataset.recover === 'later') this.askedAt = this.lateMs();
+        else this.putBack();
+        updatePresenterView();
+      });
+    },
+  };
+
   const presenterView = {
     update: renderPresenterView,
     closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
@@ -21364,6 +21834,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     printCues: options => cueSheet.print(options),   // Settings and the editor: Print a cue sheet (round 17B)
     cueOptions: () => cueSheet.saved(),
     saveCueOptions: options => cueSheet.save(options),
+    openTechCheck: () => techCheck.open(),   // Settings and the editor: Tech check (round 27B)
+    techCheckIsOpen: () => techCheck.isOpen(),
+    techCheckKey: event => techCheck.onKey(event),
+    techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue
+    techCheckAck: payload => techCheck.receiveAck(payload),         // the presenter got the confirmation
   };
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
@@ -21983,6 +22458,315 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       panel.querySelector('.presenter-checks').innerHTML = html;
     },
   };
+  /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
+     A short run before the talk, step by step, ending in a pass / fail list that says where it failed:
+       Clicker      "press your clicker now": a press of Next or Back within 15 s (the press goes no further);
+       Audience     the audience window is open and answers;
+       Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
+       Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
+       Captions     where the captions would sit on the slide on screen, and you say whether that is right;
+       Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
+     A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
+     (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
+  const techCheck = {
+    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'projector'],
+    element: null,
+    session: 0,           // counts the runs: a run that is no longer the latest (or a closed window) stops
+    results: {},          // step -> { status: 'wait' | 'run' | 'pass' | 'fail' | 'skip', detail }
+    finished: false,
+    asking: null,         // the question being asked: { resolve }
+    waitingKey: null,     // stops the wait for a clicker press
+    pendingAck: null,     // { token, resolve } while the cue is on its way
+    audienceInfo: null,   // the audience window's size and screen, from the last confirmation
+    returnFocus: null,
+    audio: null,
+
+    isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens the window with every step waiting. */
+    open() {
+      if (!this.element) this.build();
+      this.returnFocus = focusReturn.take(this.element);
+      this.reset();
+      this.element.hidden = false;
+      this.draw();
+      this.element.querySelector('.tech-check-start').focus();
+    },
+    /** Closes the window and stops a run in progress. */
+    close() {
+      if (!this.isOpen()) return;
+      this.stop();
+      this.element.hidden = true;
+      focusReturn.restore(this.returnFocus);
+      this.returnFocus = null;
+    },
+    /** Stops whatever waits (a run, a key, a question, an answer from the audience window). */
+    stop() {
+      this.session++;
+      if (this.waitingKey) this.waitingKey();
+      if (this.asking) this.asking.resolve('stop');
+      if (this.pendingAck) this.pendingAck.resolve(null);
+    },
+    reset() {
+      this.results = {};
+      this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });
+      this.finished = false;
+      this.audienceInfo = null;
+    },
+    /** The window, once. */
+    build() {
+      const element = this.element = document.createElement('div');
+      element.className = 'tech-check';
+      element.hidden = true;
+      element.setAttribute('role', 'dialog');
+      element.setAttribute('aria-modal', 'true');
+      element.setAttribute('aria-labelledby', 'techCheckTitle');
+      element.innerHTML =
+        '<div class="tech-check-card" tabindex="-1">' +
+          '<div class="tech-check-bar"><h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
+          '<p class="tech-check-note" data-ui="tech.note"></p>' +
+          '<ol class="tech-check-list"></ol>' +
+          '<div class="tech-check-ask" aria-live="polite" hidden></div>' +
+          '<p class="tech-check-summary" role="status" aria-live="polite"></p>' +
+          '<div class="tech-check-actions"><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
+        '</div>';
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      element.querySelector('.tech-check-close').addEventListener('click', () => this.close());
+      element.querySelector('.tech-check-start').addEventListener('click', () => this.start());
+      element.addEventListener('click', event => {
+        const answer = event.target.closest('[data-answer]');
+        if (answer && this.asking) this.asking.resolve(answer.dataset.answer);
+        if (event.target === element) this.close();   // (a click outside the card)
+      });
+    },
+    /** Esc closes the window; the other keys do nothing here (a press asked for is taken by its own listener first). */
+    onKey(event) {
+      if (event.key === 'Escape') { event.preventDefault(); this.close(); }
+    },
+    setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.draw(); },
+    /** The list of steps with their marks, and the summary once all are done. */
+    draw() {
+      const list = this.element.querySelector('.tech-check-list');
+      list.innerHTML = this.STEPS.map(step => {
+        const result = this.results[step];
+        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true"></i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
+          '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
+      }).join('');
+      const failed = this.STEPS.filter(step => this.results[step].status === 'fail');
+      const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
+      const summary = this.element.querySelector('.tech-check-summary');
+      summary.textContent = !this.finished ? '' : ui('tech.summary', { passed, total: this.STEPS.length }) + (failed.length ? ' ' + ui('tech.failedAt', { list: failed.map(step => ui('tech.step.' + step)).join(', ') }) : ' ' + ui('tech.allGood'));
+      summary.dataset.verdict = !this.finished ? '' : failed.length ? 'fail' : 'pass';
+    },
+    /** Shows a question with its buttons ([{ label, value }]) and an optional picture under it; the answer is the button's value ('stop' when the window closes). */
+    ask(text, buttons, extra) {
+      const box = this.element.querySelector('.tech-check-ask');
+      box.replaceChildren();
+      const line = document.createElement('p');
+      line.textContent = text;
+      box.appendChild(line);
+      if (extra) box.appendChild(extra);
+      const row = document.createElement('div');
+      row.className = 'tech-check-buttons';
+      buttons.filter(Boolean).forEach(button => {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.dataset.answer = button.value;
+        element.textContent = button.label;
+        row.appendChild(element);
+      });
+      box.appendChild(row);
+      box.hidden = false;
+      return new Promise(resolve => { this.asking = { resolve: value => { this.asking = null; box.hidden = true; box.replaceChildren(); resolve(value); } }; });
+    },
+    /** The run: every step in turn. */
+    async start() {
+      const id = ++this.session;
+      this.stop();
+      this.session = id;
+      this.reset();
+      const startButton = this.element.querySelector('.tech-check-start');
+      startButton.disabled = true;
+      this.element.querySelector('.tech-check-card').focus();   // (a clicker's Space or Enter must not press a button)
+      this.draw();
+      for (const step of this.STEPS) {
+        if (this.session !== id || !this.isOpen()) return;
+        this.setResult(step, 'run', '');
+        let result;
+        try { result = await this[step + 'Step'](id); } catch (error) { result = { status: 'fail', detail: String(error && error.message || error) }; }
+        if (this.session !== id || !this.isOpen()) return;
+        this.setResult(step, result.status, result.detail);
+      }
+      this.finished = true;
+      startButton.disabled = false;
+      startButton.textContent = ui('tech.again');
+      this.draw();
+      const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
+      logPresenterEvent('techcheck', ui('tech.logLine', { passed, total: this.STEPS.length }));
+    },
+
+    /** Step 1: a press of Next or Back within CONFIG.techCheck.clickerWaitMs. */
+    async clickerStep() {
+      const asked = this.ask(ui('tech.clickerAsk'), [{ label: ui('tech.skip'), value: 'skip' }]);
+      const pressed = this.waitForPress();
+      const first = await Promise.race([asked, pressed]);   // (a button of the question, or a press, or the end of the wait)
+      if (this.waitingKey) this.waitingKey();
+      if (this.asking) this.asking.resolve('stop');
+      if (first === 'skip') return { status: 'skip', detail: ui('tech.clickerSkipped') };
+      if (first === 'stop') return { status: 'skip', detail: '' };
+      if (!first) return { status: 'fail', detail: ui('tech.clickerNone', { seconds: CONFIG.techCheck.clickerWaitMs / 1000 }) };
+      if (first.moves) return { status: 'pass', detail: ui('tech.clickerPass', { key: first.label, action: first.actions }) };
+      return { status: 'fail', detail: ui('tech.clickerOther', { key: first.label, actions: first.actions || ui('tech.clickerNothing') }) };
+    },
+    /** Waits for one key press (taken before the show sees it): { label, actions, moves } or null after the wait; 'stop' when told to. */
+    waitForPress() {
+      return new Promise(resolve => {
+        let done = false;
+        const finish = value => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          window.removeEventListener('keydown', onKey, true);
+          this.waitingKey = null;
+          resolve(value);
+        };
+        const onKey = event => {
+          if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead', 'Tab', 'Escape'].includes(event.key)) return;   // (Esc closes the window by its own key)
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (event.repeat) return;
+          finish({ label: clicker.labelOf(clicker.nameOf(event)), actions: clicker.commandsOf(event).join(', '), moves: isKey(event, 'next') || isKey(event, 'back') });
+        };
+        const timer = setTimeout(() => finish(null), CONFIG.techCheck.clickerWaitMs);
+        window.addEventListener('keydown', onKey, true);
+        this.waitingKey = () => finish('stop');
+      });
+    },
+    /** Step 2: the audience window is open and answers (a short wait while it is still connecting). */
+    async audienceStep(id) {
+      let status = audienceConnection.status();
+      for (let waited = 0; status === 'connecting' && waited < CONFIG.techCheck.answerWaitMs && this.session === id; waited += 100) {
+        await new Promise(done => setTimeout(done, 100));
+        status = audienceConnection.status();
+      }
+      if (status === 'connected') return { status: 'pass', detail: ui('tech.audienceOk') };
+      return { status: 'fail', detail: ui('tech.audience.' + status) };
+    },
+    /** Step 3: a cue to the audience window and its confirmation back (the round trip). */
+    async cueStep() {
+      if (this.results.audience.status !== 'pass') return { status: 'skip', detail: ui('tech.needsAudience') };
+      const token = Math.random().toString(36).slice(2);
+      const sentAt = performance.now();
+      const answer = new Promise(resolve => {
+        const timer = setTimeout(() => resolve(null), CONFIG.techCheck.answerWaitMs);
+        this.pendingAck = { token, resolve: value => { clearTimeout(timer); this.pendingAck = null; resolve(value); } };
+      });
+      sendToPeer('techcheck', { token, phase: 'cue' });
+      const info = await answer;
+      if (!info) return { status: 'fail', detail: ui('tech.cueFail', { seconds: CONFIG.techCheck.answerWaitMs / 1000 }) };
+      this.audienceInfo = info;
+      return { status: 'pass', detail: ui('tech.cuePass', { ms: Math.max(1, Math.round(performance.now() - sentAt)) }) };
+    },
+    /** A confirmation came from the audience window. */
+    receiveAck(payload) {
+      if (this.pendingAck && payload.token === this.pendingAck.token) this.pendingAck.resolve(payload);
+    },
+    /** The audience window got a cue: a short note on its screen and the confirmation with its size; or it plays the tone. */
+    audienceReceives(payload) {
+      if (payload.phase === 'tone') { this.playTone(); return; }
+      const note = document.createElement('div');
+      note.className = 'tech-cue';
+      note.setAttribute('role', 'status');
+      note.textContent = ui('tech.cueShown');
+      deck.appendChild(note);
+      setTimeout(() => note.remove(), 2500);
+      sendToPeer('techcheck-ack', { token: payload.token, width: window.innerWidth, height: window.innerHeight, screenWidth: window.screen.width, screenHeight: window.screen.height, fullscreen: isFullscreenWindow() });
+    },
+    /** A tone of 440 Hz for a second; false when this browser cannot play sound. */
+    playTone() {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return false;
+      try {
+        if (!this.audio) this.audio = new Context();
+        const context = this.audio, oscillator = context.createOscillator(), gain = context.createGain();
+        if (context.state === 'suspended') context.resume();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 440;
+        gain.gain.setValueAtTime(0.0001, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.9);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + 1);
+        return true;
+      } catch (error) { return false; }
+    },
+    /** Step 4: a tone, and "did you hear it?" (here; or in the audience window when it is there). */
+    async soundStep() {
+      if (!this.playTone()) return { status: 'fail', detail: ui('tech.soundNone') };
+      for (;;) {
+        const answer = await this.ask(ui('tech.soundAsk'), [{ label: ui('tech.soundYes'), value: 'yes' }, { label: ui('tech.soundNo'), value: 'no' }, { label: ui('tech.soundAgain'), value: 'again' },
+          this.results.audience.status === 'pass' ? { label: ui('tech.soundInAudience'), value: 'audience' } : null]);
+        if (answer === 'again') { this.playTone(); continue; }
+        if (answer === 'audience') { sendToPeer('techcheck', { phase: 'tone' }); continue; }
+        if (answer === 'stop') return { status: 'skip', detail: '' };
+        return answer === 'yes' ? { status: 'pass', detail: ui('tech.soundPass') } : { status: 'fail', detail: ui('tech.soundFail') };
+      }
+    },
+    /** Step 5: the slide on screen with a sample caption where captions would sit; "is that right?". */
+    async captionsStep() {
+      const picture = this.captionPreview();
+      const answer = await this.ask(ui('tech.captionsAsk', { where: ui('tech.where.' + picture.mode) }), [{ label: ui('tech.captionsYes'), value: 'yes' }, { label: ui('tech.captionsNo'), value: 'no' }], picture.frame);
+      if (answer === 'stop') return { status: 'skip', detail: '' };
+      return answer === 'yes' ? { status: 'pass', detail: ui('tech.captionsPass', { where: ui('tech.where.' + picture.mode) }) } : { status: 'fail', detail: ui('tech.captionsFail') };
+    },
+    /** A small picture of the slide on screen with a sample caption at the place captions get there (the same rule as the real ones). { frame, mode } */
+    captionPreview() {
+      const index = Math.max(0, state.currentIndex);
+      const frame = document.createElement('div');
+      frame.className = 'tech-caption-frame';
+      const stageBox = document.createElement('div');
+      stageBox.className = 'tech-caption-stage still-slide';
+      const copy = makeStillCopy(index);
+      if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      stageBox.appendChild(copy);
+      const box = document.createElement('div');
+      box.className = 'media-captions is-shown';
+      box.setAttribute('aria-hidden', 'true');
+      const words = document.createElement('span');
+      words.textContent = ui('tech.captionSample');
+      box.appendChild(words);
+      stageBox.appendChild(box);
+      frame.appendChild(stageBox);
+      this.element.querySelector('.tech-check-card').appendChild(frame);   // (measured in the page; moved into the question afterwards)
+      const scale = frame.clientWidth / CONFIG.stage.width || 0.3;
+      stageBox.style.transform = 'scale(' + scale + ')';
+      const media = copy.querySelector('.video-frame, .sound-badge, video, audio');
+      const outer = stageBox.getBoundingClientRect();
+      let picture = null;
+      if (media && media.getClientRects().length) {
+        const rect = media.getBoundingClientRect();
+        picture = { left: (rect.left - outer.left) / scale, top: (rect.top - outer.top) / scale, width: rect.width / scale, height: rect.height / scale };
+      }
+      const measure = width => { box.style.setProperty('--cap-w', Math.round(width) + 'px'); return { width: box.offsetWidth, height: box.offsetHeight }; };
+      const spot = mediaCaptions.spot((media && media.getAttribute('data-caption-place')) || '', picture, { width: CONFIG.stage.width, height: CONFIG.stage.height }, measure);
+      mediaCaptions.setSpot(box, spot);
+      frame.remove();
+      return { frame, mode: spot.mode };
+    },
+    /** Step 6: the audience window is wide enough and close to 16:9 (from the cue's confirmation). */
+    async projectorStep() {
+      const info = this.audienceInfo;
+      if (!info) return { status: 'skip', detail: ui('tech.needsAudience') };
+      const size = info.width + ' × ' + info.height, ratio = info.width / info.height, off = Math.abs(ratio / (16 / 9) - 1);
+      const full = ui(info.fullscreen ? 'tech.projectorFull' : 'tech.projectorNotFull');
+      if (info.width < CONFIG.techCheck.minWidth) return { status: 'fail', detail: ui('tech.projectorSmall', { size, min: CONFIG.techCheck.minWidth }) };
+      if (off > CONFIG.techCheck.ratioTolerance) return { status: 'fail', detail: ui('tech.projectorRatio', { size, ratio: ratio.toFixed(2) }) };
+      return { status: 'pass', detail: ui('tech.projectorPass', { size, screen: info.screenWidth + ' × ' + info.screenHeight, full }) };
+    },
+  };
+
   /* ===========================================================================
      12b. HOLD SCREEN AND EVENT LOG (round 23A)
      Shift+H, or the Hold audience button, puts the audience window on a hold screen: the title of the talk and a short
@@ -22133,6 +22917,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         case 'blank': case 'captions': return ui(detail ? 'log.on' : 'log.off');
         case 'timer': return ui(detail === 'pause' ? 'log.timerPause' : detail === 'reset' ? 'log.timerReset' : 'log.timerResume');
         case 'view': return detail === 'open' ? ui('log.viewOpen', { number: slideNumberText(state.currentIndex) }) : ui('log.viewClose');
+        case 'skip': case 'techcheck': return detail;   // (round 27B: the words are made where it happens)
         default: return '';
       }
     },
@@ -22887,6 +23672,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
       clicker.setUp();   // Set up a clicker (round 17B)
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
+      if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => { this.close(); openTechCheck(); });   // the Tech check (round 27B)
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
@@ -25514,6 +26300,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Speakers of the chapters in the editor (round 27B; section 10 `speakers` says what the file means) ----
+     The Slide tab's Speaker field: the chapter of the open slide (slides in a row with the same title) goes to a speaker,
+     written as data-speaker on the chapter's first slide (and taken off its other slides). Empty: the chapter stays with the speaker
+     before it. One undo step. */
+  const editorSpeakers = {
+    /** The slides the chapters are made of: the talk's slides (not the backup slides) in the editor's file. */
+    list() { return editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')); },
+    /** The slides of `scene`'s chapter, in order. */
+    chapterOf(scene) {
+      const list = this.list(), key = slide => slide.getAttribute('data-title') || slide.getAttribute('data-name');
+      const at = list.indexOf(scene);
+      if (at < 0) return [scene];
+      let from = at, to = at;
+      while (from > 0 && key(list[from - 1]) === key(scene)) from--;
+      while (to < list.length - 1 && key(list[to + 1]) === key(scene)) to++;
+      return list.slice(from, to + 1);
+    },
+    /** The names in use in the file, in the order they first speak. */
+    names() { return [...new Set(speakers.namesOf(this.list()).filter(Boolean))]; },
+    /** The speaker in force on a slide: its chapter's own name, else the one before. */
+    inForce(scene) { return speakers.namesOf(this.list())[this.list().indexOf(scene)] || ''; },
+    /** The Slide tab's field (nothing for a backup slide), with the names in use to pick from. */
+    fieldHtml(scene) {
+      if (scene.hasAttribute('data-backup')) return '';
+      const own = speakers.clean(this.chapterOf(scene)[0].getAttribute('data-speaker')), before = this.inForce(scene);
+      const hint = own ? ui('editor.slideSpeakerNote') : ui('editor.slideSpeakerNote') + (before ? ' ' + ui('editor.slideSpeakerContinues', { name: before }) + '.' : '');
+      return editor.field('editor.slideSpeaker', '<input data-slide-field="speaker" maxlength="60" list="editorSpeakerNames" autocomplete="off" placeholder="' + escapeHtml(before ? ui('editor.slideSpeakerContinues', { name: before }) : ui('editor.slideSpeakerNone')) + '" value="' + escapeHtml(own) + '">', hint) +
+        '<datalist id="editorSpeakerNames">' + this.names().map(name => '<option value="' + escapeHtml(name) + '"></option>').join('') + '</datalist>';
+    },
+    /** Gives the chapter of `scene` to the speaker `text` ('' takes the name off: the chapter continues with the one before), as ONE undo step. */
+    assign(scene, text) {
+      const name = speakers.clean(text), chapter = this.chapterOf(scene);
+      const unchanged = chapter.every((slide, at) => (at === 0 ? speakers.clean(slide.getAttribute('data-speaker')) === name : !slide.hasAttribute('data-speaker')));
+      if (unchanged) { editor.renderPanel(); return; }
+      editor.nextLabel = ui('speaker.historyAssign');
+      try {
+        editor.edit(() => chapter.forEach((slide, at) => {
+          if (at === 0 && name) slide.setAttribute('data-speaker', name); else slide.removeAttribute('data-speaker');
+          editor.changedNodes.add(slide);
+        }), { node: chapter[0] });
+      } finally { editor.nextLabel = null; }
+    },
+  };
+
   /* ---- Talk versions in the editor (section 10 talkRoutes presents them): the Slide tab's "In versions" ticks and
      All slides › Talk versions… (a window): make, rename and delete versions, tick their slides, drag them into an order
      of their own, and see each one's planned time against its length. Each change is one undo step (data-routes on
@@ -28113,6 +28943,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
+        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         editorTools.slideNotesHtml() +   // the notes for the editor on this slide
         editorTools.slideSectionHtml(scene) +
@@ -28255,6 +29086,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.edit(() => { if (seconds > 0) scene.setAttribute('data-advance', Math.min(seconds, CONFIG.selfRunningMaxSeconds)); else scene.removeAttribute('data-advance'); }, { node: scene });
         }
         else if (field === 'backup') { this.edit(() => scene.toggleAttribute('data-backup', value), { node: scene }); showToast(ui(value ? 'editor.backupOn' : 'editor.backupOff')); }
+        else if (field === 'speaker') editorSpeakers.assign(scene, value);   // the chapter's speaker (round 27B)
         else if (field === 'skip') { this.edit(() => scene.toggleAttribute('data-skip', value), { node: scene }); this.renderAll(); }   // (its mark in the slide list)
         else if (field === 'hideLogo') this.edit(() => scene.toggleAttribute('data-hide-logo', value), { node: scene });
         else if (field === 'noFooter') this.edit(() => scene.toggleAttribute('data-no-footer', value), { node: scene });
@@ -42605,6 +43437,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['zoom-in', 'cmd.zoomIn', 'Ctrl +', { action: 'zoom-in' }], ['zoom-out', 'cmd.zoomOut', 'Ctrl −', { action: 'zoom-out' }], ['zoom-selection', 'cmd.zoomSelection', 'Shift+2', { action: 'zoom-selection' }], ['zoom-fit', 'cmd.zoomFit', 'Ctrl+0', { action: 'zoom-fit' }],
     ['preview-transition', 'cmd.previewTransition', '', { action: 'preview-transition' }], ['replace-logo', 'cmd.replaceLogo', '', { action: 'replace-logo' }],
     ['save', 'cmd.save', 'Ctrl+S', { action: 'save' }], ['save-as', 'cmd.saveAs', 'Ctrl+Shift+S', { action: 'save-as' }], ['export-no-presenter', 'cmd.exportNoPresenter', '', { action: 'export-no-presenter' }], ['export-slides-only', 'cmd.exportSlidesOnly', '', { action: 'export-slides-only' }], ['export-clean', 'cmd.exportClean', '', { action: 'export-clean' }], ['new', 'cmd.new', '', { action: 'new' }], ['play', 'cmd.play', '', { action: 'play' }],
+    ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
+    ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
     ['translations', 'cmd.translations', '', () => editorLanguages.openWindow()],   // All slides › Translations… (round 25A)
     ['language-add', 'cmd.languageAdd', '', () => editorLanguages.openWindow(true)],   // Add a language… (round 25A)
     ['language-next', 'cmd.languageNext', '', () => editorLanguages.next()],   // Show the next language (round 25A)
