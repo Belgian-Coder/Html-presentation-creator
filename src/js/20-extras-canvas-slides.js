@@ -404,7 +404,7 @@
       const box = button.getBoundingClientRect();
       list.style.left = box.left + 'px';
       list.style.top = box.bottom + 6 + 'px';
-      const room = window.innerWidth - 8 - list.getBoundingClientRect().right;   // (a wide list stays on the screen)
+      const room = window.innerWidth - 8 - (box.left + list.offsetWidth);   // (a wide list stays on the screen; offsetWidth: its size without the opening animation's scale)
       if (room < 0) list.style.left = Math.max(8, box.left + room) + 'px';
       // (no room below the button but more above, e.g. the selection bar near the bottom: it opens upward)
       const below = window.innerHeight - box.bottom - 14, above = box.top - 14;
