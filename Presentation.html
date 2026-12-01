@@ -940,7 +940,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
 .fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) linear var(--fx-line-lead) forwards; }
-.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) infinite; }
+.fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) linear var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (round 26B: two beats, then still) */
 .fx-line-draw.fx-live.is-drawing .area { animation: fx-line-draw-fade 1.6s var(--ease-out) calc(var(--fx-line-lead) + var(--fx-line-dur) * .45) forwards; }
 .fx-line-draw.fx-live.is-drawing .pt { animation: fx-line-draw-pt .45s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur)) forwards; }
 .fx-line-draw.fx-live.is-drawing .callout span { animation: fx-line-draw-pop .6s var(--ease-pop) calc(var(--fx-line-lead) + var(--at) * var(--fx-line-dur) + .1s) forwards; }
@@ -1581,7 +1581,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-constellation.fx-live.fx-open .fx-line { transition-delay: var(--dl, 0s); }
 .fx-constellation.fx-live.fx-open .fx-node { transition-delay: var(--dl, 0s); opacity: 1; }
 .fx-constellation.fx-live.fx-open .fx-halo { transition-delay: var(--dl, 0s); }
-.fx-constellation.fx-live.fx-open .fx-name { transition-delay: 1.4s; animation: fx-constellation-glow 3.2s ease-in-out 2.6s infinite alternate; }
+.fx-constellation.fx-live.fx-open .fx-name { transition-delay: 1.4s; animation: fx-constellation-glow 3.2s ease-in-out 2.6s 1 forwards; }   /* (round 26B: one glow, then it stays lit) */
 @keyframes fx-constellation-twinkle { from { opacity: .15; } to { opacity: 1; } }
 @keyframes fx-constellation-glow {
   from { text-shadow: 0 0 14px color-mix(in srgb, var(--color-accent) 50%, transparent), 0 0 40px color-mix(in srgb, var(--color-accent) 25%, transparent); }
@@ -1714,7 +1714,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 .scene.is-visible .fx-fill-text .fx-fill-word {
   --fx-at: calc(var(--order, 2) * var(--reveal-stagger) + var(--scene-enter-delay));
-  animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-shine 1800ms var(--ease-in-out) calc(var(--fx-at) + 800ms) both, fx-fill-flow 10s linear infinite;
+  animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-shine 1800ms var(--ease-in-out) calc(var(--fx-at) + 800ms) both, fx-fill-flow 10s linear .3 forwards;   /* (round 26B: the colours flow for about 3 s, then rest) */
 }
 @keyframes fx-fill-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes fx-fill-shine { from { --fx-fill-shine: 100; } to { --fx-fill-shine: 0; } }
@@ -1923,8 +1923,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
 .fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
 /* the border glows and runs around while the card is chosen */
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin 3.2s linear infinite; }
-.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow 2.4s ease-in-out infinite alternate; }
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin 3.2s linear 1; }   /* (round 26B: one turn of the border light, then the border rests) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow 2.4s ease-in-out 1; }   /* (round 26B: it glows up once and stays) */
 @keyframes plan-spin { to { --plan-angle: 360deg; } }
 @keyframes plan-glow { from { opacity: 0; } to { opacity: 1; } }
 .fx-plans.fx-paused .plan-card, .fx-plans.fx-paused .plan-card::before, .fx-plans.fx-paused .plan-card::after { animation-play-state: paused; }
@@ -2493,7 +2493,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-fireworks:not(.fx-live) .fx-fireworks-canvas { display: none; }
 /* live: the glow breathes */
 .fx-fireworks.fx-live .fx-fireworks-title { position: relative; }
-.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) infinite alternate; }
+.fx-fireworks.fx-live .fx-fireworks-title::before { content: ""; position: absolute; inset: -.2em -.35em; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent); animation: fx-fireworks-glow 2.6s var(--ease-in-out) 1; }   /* (round 26B: once, then it rests) */
 @keyframes fx-fireworks-glow { from { opacity: .3; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-fireworks.fx-live .fx-fireworks-title::before { animation: none; }
@@ -2628,7 +2628,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .milestone.milestone-goal b { color: var(--color-accent); }
 .milestone.milestone-goal i { background: var(--color-accent); }
 .milestone.old-deadline i { background: none; border-left: 2px dashed var(--color-rose); }
-.milestone.old-deadline b { color: var(--color-rose); }
+.milestone.old-deadline b { color: var(--color-text); text-decoration: underline dashed var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (round 26B: the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
 .road-car { position: absolute; top: 102px; left: 27.3%; width: 64px; transform: translateX(-50%); }
 
 /* the plan gets struck through as the car reaches the goal */
@@ -2636,10 +2636,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .planned-date::after { content: ""; position: absolute; left: -2px; right: -2px; top: 52%; height: 5px; border-radius: 3px; background: var(--color-rose); transform: scaleX(0); transform-origin: left; }
 .scene.is-playing .planned-date { color: var(--color-text-muted); transition: color .4s ease 1.45s; }
 .scene.is-playing .planned-date::after { animation: grow-x .35s var(--ease-in-out) both 1.45s; }
-/* the old deadline falls over when the car arrives, and the gap fills with the months saved */
-.milestone.old-deadline { transform-origin: 50% 100%; }
-.scene.is-playing .milestone.old-deadline { animation: topple-over .7s var(--ease-in) both 1.75s; }
-@keyframes topple-over { 0% { transform: translateX(-50%); } 65% { transform: translateX(-50%) rotate(25deg); opacity: .7; } 82% { transform: translateX(-50%) rotate(17deg); } 100% { transform: translateX(-50%) rotate(20deg); opacity: .45; } }
+/* the old deadline's marker falls over when the car arrives, and the gap fills with the months saved (round 26B: only the marker, the label "Month 10 / Planned" stays upright and full strength) */
+.milestone.old-deadline i { transform-origin: 50% 100%; }
+.scene.is-playing .milestone.old-deadline i { animation: topple-over .7s var(--ease-in) both 1.75s; }
+@keyframes topple-over { 0% { transform: none; } 65% { transform: rotate(25deg); opacity: .85; } 82% { transform: rotate(17deg); } 100% { transform: rotate(20deg); opacity: .75; } }
 .road-saved { position: absolute; left: 55.5%; width: 26%; top: 120px; height: 22px; border-radius: 4px; transform-origin: left; transform: scaleX(0);
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-accent) 55%, transparent) 0 8px, color-mix(in srgb, var(--color-accent) 18%, transparent) 8px 16px); }
 .scene.is-playing .road-saved { animation: grow-x .5s var(--ease-out) both 1.85s; }
@@ -2664,7 +2664,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-returning.is-finished .road-result { animation: rise-in .7s var(--ease-out) both .8s; }
 .scene.is-finished .planned-date { transition: none; }
 .scene.is-finished .planned-date::after { animation: none; transform: none; }
-.scene.is-finished .milestone.old-deadline { animation: none; transform: translateX(-50%) rotate(20deg); opacity: .45; }
+.scene.is-finished .milestone.old-deadline i { animation: none; transform: rotate(20deg); opacity: .75; }
 .scene.is-finished .road-saved { animation: none; transform: none; }
 
 /* ---------------------------------------------------------------------------
@@ -2995,6 +2995,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .review-list li small { grid-column: 2; color: var(--color-text-muted); }
 .review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 2px 8px rgb(0 0 0 / .4); }
+/* round 26B: the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
+.review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
+.scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
 @media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
 
@@ -3072,7 +3075,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
 .presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
-.presenter-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.presenter-tools { display: flex; gap: 6px; flex-wrap: wrap; position: relative; }
+/* round 26B: Hold audience is the strongest button; the setup list sits under More */
+.presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; padding-inline: 12px; }
+.presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
+.presenter-tools .presenter-more.is-on::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.presenter-more-panel[hidden] { display: none; }
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .presenter-tools button:hover { border-color: var(--color-accent); }
 .presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -3326,7 +3335,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
-.presenter-hold-note[hidden], .presenter-log[hidden] { display: none; }
+.presenter-hold-note[hidden] { display: block; visibility: hidden; }   /* (round 26B: its line stays reserved, so the next cue never moves) */
+.presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
 .presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
 .presenter-log { flex: 0 0 auto; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label bar" "list list"; align-items: center; }   /* (the label and the buttons share a row, so the list has the room; the list shows at least five rows, the notes give way) */
@@ -3489,6 +3499,16 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
 }
 
+/* Calm motion (Settings, round 26B): the class "calm-motion" on <html> stops the decorative loops (drifting, floating, glowing, flowing, twinkling);
+   reveals, drawing in and the signals that mean something (a low timer, the break, typing carets) go on */
+html.calm-motion :is(.scene img[data-ken-burns], .scene[data-background-drift], .fx-iceberg .fx-wave-front, .fx-iceberg .fx-wave-back, .fx-orbit .fx-items > li, .fx-constellation .fx-star, .fx-constellation .fx-name,
+  .fx-device .fx-phone, .fx-device .fx-page, .fx-parallax .fx-parallax-drift, .fx-cube .fx-cube-box, .fx-cube .fx-cube-shadow) { animation: none !important; }
+html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-card::after, html.calm-motion .fx-zoom-detail .zd-spot::after, html.calm-motion .fx-fireworks .fx-fireworks-title::before { animation: none !important; }
+html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
+html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
+html.calm-motion .fx-fill-text .fx-fill-word { animation-iteration-count: 1, 1, 0 !important; }
+html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s !important; }
+html.calm-motion .scene.is-finished .missed .missed-word { animation: none !important; }
 /* ===========================================================================
    12. PRINT: SLIDES AND HANDOUT (settings panel → Print or save as PDF)
    The script builds .print-pages (a still copy of every slide, in its end
@@ -3534,16 +3554,16 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* from inside the editor, Settings is for the theme and settings: printing, Save a copy, templates and booth mode work from the presentation */
 .deck.is-editing :is(#btnSaveCopy, #btnPrintSlides, #btnPrintHandout, #btnStartBooth, #btnShowTemplates) { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
-.editor button { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; }
-.editor button:hover:not(:disabled) { border-color: var(--color-accent); }
-.editor button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.editor button:disabled { opacity: .4; cursor: default; }
-.editor button.is-primary { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; }
+.editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
+.editor button:where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.editor button:where(:not(.scene *)):disabled { opacity: .4; cursor: default; }
+.editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: .86rem; padding: 4px 10px; }
-.editor input, .editor select, .editor textarea { font: inherit; font-size: .92rem; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; box-sizing: border-box; width: 100%; }
+.editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: .92rem; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; box-sizing: border-box; width: 100%; }
 .editor textarea { resize: vertical; line-height: 1.4; }
-.editor :is(input, select, textarea):focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
+.editor :is(input, select, textarea):where(:not(.scene *)):focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
 
 /* top bar */
 .editor-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--color-line); user-select: none; }
@@ -7159,6 +7179,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
       </section>
       <section>
+        <h3 data-ui="settings.calmHeading"></h3>
+        <p class="settings-note" data-ui="settings.calmNote"></p>
+        <label class="check-field"><input type="checkbox" id="calmMotion"><span data-ui="settings.calmOn"></span></label>
+      </section>
+      <section>
         <h3 data-ui="settings.captionsHeading"></h3>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <div class="settings-actions">
@@ -7720,6 +7745,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tabSlide": "Slide",
   "editor.tabDeck": "All slides",
   "editor.chooseTemplate": "Add a slide: choose a layout",
+  "review.pick": "Pick an element",
+  "review.pickHint": "Tab or the arrow keys move between the parts of the slide. Enter pins the comment to the one in focus. Esc stops.",
+  "review.pickEmpty": "This slide has no part to pin to. The comment is for the whole slide.",
+  "presenter.moreButton": "More",
+  "presenter.moreTooltip": "Setup and checks: Reset, Rehearse, Log, Chapters, Projector, Settings, Exit",
+  "settings.calmHeading": "Calm motion",
+  "settings.calmNote": "Stops the decorative movement that never ends (floating, drifting, glowing, flowing colours). Things still appear one after the other.",
+  "settings.calmOn": "Calm motion (for the whole presentation, in this browser)",
   "editor.narrationTitle": "Narration of this slide",
   "editor.narrationIntro": "Record your voice for this slide. It plays in Play narrated and in a narrated copy. While you record, press Next click (or the Right arrow key) at the moment each click step should appear.",
   "editor.narrationNone": "This slide has no narration yet.",
@@ -11020,6 +11053,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       booth: 'booth',
       captions: 'captions',
       language: 'language',                           // the language of the slides chosen in Settings (round 25A)
+      calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still (round 26B)
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not (round 19A)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
@@ -11455,13 +11489,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a title read out as one word (aria-label on "IDEA"): its label follows the words
       if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());
     },
-    /** Every element of `container` (and the container itself) that has a translation in `code` shows it. */
-    showIn(container, code) {
+    /** Every element of `container` (and the container itself) that has a translation in `code` shows it.
+        mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language (round 26B). */
+    showIn(container, code, mark) {
       if (!code) return;
       const attribute = 'data-tr-' + code;
       const found = Array.from(container.querySelectorAll('[' + attribute + ']'));
       if (container.hasAttribute && container.hasAttribute(attribute)) found.unshift(container);
-      found.forEach(element => { const value = this.translationOf(element, code); if (value !== null) this.writeUnit(element, value); });
+      found.forEach(element => {
+        const value = this.translationOf(element, code);
+        if (value === null) return;
+        this.writeUnit(element, value);
+        if (mark && !element.matches('section.scene') && !element.hasAttribute('lang')) element.setAttribute('lang', code);
+      });
     },
     /** What the address and Settings ask for: a text, or '' when neither says. The address wins. */
     asked() {
@@ -11477,8 +11517,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (wanted && !code && wanted.toLowerCase() !== this.originalCode && this.list().length) showToast(ui('lang.unknown', { code: wanted }));
       this.code = code;
       if (!code) return;
-      this.showIn(stage, code);
+      this.showIn(stage, code, true);
       root.setAttribute('lang', code);
+      // mixed languages (round 26B): the slides stay in the original language, each translated part says its own (showIn),
+      // and the interface is English: a screen reader speaks every part with the right voice
+      stage.setAttribute('lang', this.originalCode);
+      document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', 'en'));
     },
     /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
         Returns true when the page is reloading. */
@@ -11521,11 +11565,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   motion.reduced = motion.osPrefersReduced && !isMotionForced();
 
   function isMotionForced() { return root.classList.contains('force-motion'); }
+  /** True while Settings › Calm motion is on (the decorative loops made by the script stay still, round 26B). */
+  function isCalmMotion() { return root.classList.contains('calm-motion'); }
 
   function setForceMotion(on) {
     root.classList.toggle('force-motion', on);
     motion.reduced = motion.osPrefersReduced && !on;
   }
+
+  /* ---- Calm motion (Settings, round 26B) ----
+     Decorative endless movement (floating, drifting, glowing, flowing colours, twinkling) stops: the class "calm-motion" on <html>
+     (CSS section 11). Reveals and the signals that mean something go on. Saved in this browser; the other window follows. */
+  const calmMotion = {
+    isOn() { return storage.read(CONFIG.storageKeys.calmMotion) === true; },
+    /** At start-up: the saved choice. */
+    init() { root.classList.toggle('calm-motion', this.isOn()); },
+    /** Switches it on or off (fromPeer: the other window did it). */
+    set(on, fromPeer) {
+      storage.write(CONFIG.storageKeys.calmMotion, on ? true : null);
+      root.classList.toggle('calm-motion', !!on);
+      if (!fromPeer) sendToPeer('calm', { on: !!on });
+    },
+  };
 
   /* ---- Window sync ----------------------------------------------------------
      In presenter mode two windows show the deck: this one (presenter) and the
@@ -11674,6 +11735,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'motion':
           setForceMotion(!!payload.on);
+          break;
+        case 'calm':   // Settings › Calm motion was switched in the other window (round 26B)
+          calmMotion.set(!!payload.on, true);
           break;
         case 'move':
           if (sync.isAudience) moveAudienceWindow(payload);
@@ -15561,7 +15625,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The comet circles slowly and endlessly, from this angle. */
     startLoop(el, angle) {
       const comet = el.querySelector('.cy-comet');
-      if (!comet || !el._fx) return;
+      if (!comet || !el._fx || isCalmMotion()) return;   // (Settings › Calm motion: the comet stays where it is, round 26B)
       if (el._fx.anim) el._fx.anim.cancel();
       el._fx.loopStart = angle;
       el._fx.anim = comet.animate([{ transform: 'rotate(' + angle + 'deg)' }, { transform: 'rotate(' + (angle + 360) + 'deg)' }], { duration: 9000, iterations: Infinity, easing: 'linear' });
@@ -16138,7 +16202,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const from = 'translate(' + Math.round(startX - word.offsetLeft) + 'px, ' + Math.round(startY - word.offsetTop) + 'px) rotate(' + Math.round((random(4) - 0.5) * 160) + 'deg) scale(.3)';
           el._fx.anims.push(word.animate([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: flyMs, delay, easing: ease, fill: 'backwards' }));
         }
-        if (!info.reduced) {
+        if (!info.reduced && !isCalmMotion()) {   // (the floating goes on until Settings › Calm motion is on, round 26B)
           const reach = ((random(6) - 0.5) * 14).toFixed(1) + 'px ' + ((random(7) - 0.5) * 18).toFixed(1) + 'px';
           const start = info.showEndState ? 0 : delay + flyMs;
           el._fx.anims.push(word.animate([{ translate: '0 0' }, { translate: reach }], { duration: 3000 + random(5) * 2500, delay: start, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }));
@@ -19722,6 +19786,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'exitPresenter')) {
       if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
       else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
+      else if (closePresenterMore()) { /* Esc first closes the More list of the presenter toolbar */ }
       else if (presenter.panel) closePresenterView();
       else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
     }
@@ -20574,6 +20639,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function updatePresenterView() { if (hasPresenterView()) presenterView.update(); }
   function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
+  /** Esc closes the presenter toolbar's More list first: true when it was open. */
+  function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
   function applyPresenterTexts() { if (hasPresenterView()) presenterView.applyTexts(); }
   function updateChapterListTitles() { if (hasPresenterView()) presenterView.updateChapterTitles(); }
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
@@ -20928,6 +20995,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notesView.highlightStep(state.step);
     panel.querySelector('.presenter-spotlight').classList.toggle('is-on', pointerTools.spotlight);
     panel.querySelector('.presenter-zoom').classList.toggle('is-on', pointerTools.zoom);
+    presenterMore.markBusy();
     chapterListButtons().forEach((button, buttonIndex) => {
       button.classList.toggle('is-current', buttonIndex === index);
       button.classList.toggle('is-past', talkPosition(buttonIndex) < talkPosition(index) && !isBackupSlide(buttonIndex));   // (along the route when one is chosen)
@@ -21007,26 +21075,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></div>' +
         '<div class="presenter-pace"></div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
+        // round 26B: what the talk needs stays in view (Pause, Hold audience, Spotlight, Zoom, Find); setup and checks are behind More
         '<div class="presenter-tools">' +
           '<button class="presenter-pause" data-ui="presenter.pause"></button>' +
-          '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
-          '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
           '<button class="presenter-hold" data-ui="hold.button" data-ui-title="hold.tooltip" aria-pressed="false"></button>' +   // the hold screen (round 23A)
-          (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
-          '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
-                    '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
+          '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip"></button>' +
           '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip"></button>' +
-          '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
           '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
-          (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
-          '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
-          '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
+          '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
+          '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
+            '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
+            '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
+            (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated (round 24B)
+            '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log (round 23A)
+            '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>' +
+            (window.getScreenDetails ? '<button class="presenter-move" data-ui="presenter.projectorButton" data-ui-title="presenter.projectorTooltip"></button>' : '') +
+            '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>' +
+            '<button class="presenter-exit" data-ui="presenter.exitButton"></button>' +
+          '</div>' +
         '</div>' +
         '<div class="presenter-hold-row"><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel">' +
           '<span class="presenter-hold-note" hidden data-ui="hold.note"></span></div>' +   // (round 23A)
-        '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
-          '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
-          '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
         '<div class="presenter-next-row">' +
           '<div class="presenter-next-text">' +
             '<div class="presenter-label"><span data-ui="presenter.nextLabel"></span>' +
@@ -21036,11 +21105,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '</div>' +
           '<div class="presenter-preview still-slide"></div>' +
         '</div>' +
+        '<div class="presenter-checks" aria-live="polite"></div>' +   // (the audience status and the other checks sit under the next cue, round 26B)
+        '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
+          '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
+          '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
         '<div class="presenter-label presenter-notes-label"><span data-ui="presenter.notesLabel"></span>' +
           '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
           '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button></div>' +
         '<div class="presenter-notes"></div>' +
-        '<div class="presenter-checks" aria-live="polite"></div>' +
       '</aside>' +
       // right edge: Chapters (upper half) and Keys (lower half); left edge: Slides and Texts
       '<nav class="presenter-drawer chapters-drawer" data-ui-aria-label="chapters.title">' +
@@ -21121,6 +21193,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notesView.applySize();
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
+    presenterMore.setUp(panel);
     if (window.getScreenDetails) onToolClick('.presenter-move', moveAudienceToProjector);
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
     checkRow.setUp(panel);
@@ -21238,8 +21311,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
+  /* ---- The More list of the presenter toolbar (round 26B) ----
+     Pause, Hold audience, Spotlight, Zoom and Find stay in view; Reset, Rehearse, Narrated, Log, Chapters, Projector, Settings and
+     Exit are in a list under one More button (a click on an item, a click elsewhere or Esc closes it). */
+  const presenterMore = {
+    list() { return presenter.panel ? presenter.panel.querySelector('.presenter-more-panel') : null; },
+    isOpen() { const list = this.list(); return !!list && !list.hidden; },
+    /** Opens or closes the list (and says so on the button). */
+    set(open) {
+      const list = this.list();
+      if (!list) return;
+      list.hidden = !open;
+      presenter.panel.querySelector('.presenter-more').setAttribute('aria-expanded', open ? 'true' : 'false');
+    },
+    /** Closes the list; true when it was open. */
+    close() {
+      if (!this.isOpen()) return false;
+      this.set(false);
+      return true;
+    },
+    /** The More button shows a dot while something in the list is switched on (a rehearsal recorded, the log open). */
+    markBusy() {
+      const panel = presenter.panel;
+      if (!panel) return;
+      panel.querySelector('.presenter-more').classList.toggle('is-on', !!panel.querySelector('.presenter-more-panel .is-on, .presenter-more-panel [aria-expanded="true"]'));
+    },
+    /** Wires the button, the items and the click elsewhere (once per presenter view). */
+    setUp(panel) {
+      panel.querySelector('.presenter-more').addEventListener('click', event => {
+        focusReturn.note(event.currentTarget);
+        this.set(!this.isOpen());
+      });
+      this.list().addEventListener('click', () => this.set(false));   // (after the item's own action)
+      document.addEventListener('pointerdown', event => { if (this.isOpen() && !event.target.closest('.presenter-tools')) this.set(false); });
+    },
+  };
+
   const presenterView = {
     update: renderPresenterView,
+    closeMore: () => presenterMore.close(),   // Esc closes the toolbar's More list first (round 26B)
     open: showPresenterView,
     close: hidePresenterView,
     applyTexts: translatePresenterView,
@@ -22678,6 +22788,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       CONFIG.captions.languages.forEach(({ code, label }) => languageSelect.append(new Option(label, code)));
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
+      byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));   // (round 26B)
 
       // theme and colours
       byId('themeSelect').addEventListener('change', event => {
@@ -22918,6 +23029,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language, round 25A)
       byId('captionsLanguage').value = liveCaptions.language();
       byId('captionsOn').checked = liveCaptions.on;
+      byId('calmMotion').checked = calmMotion.isOn();
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
     },
@@ -27416,7 +27528,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
       this.renderSlideList();
-      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row of slides under the slide)
       editorCanvas.render(this.selected);
       this.renderPanel();
       editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
@@ -27553,6 +27664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const selectedItem = list.querySelector('.is-selected');
       if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest' });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
+      if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
     },
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
         2 the panel. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
@@ -29510,7 +29622,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         [scene].concat(Array.from(scene.querySelectorAll('[data-asset-background]'))).forEach(element => { if (element.getAttribute('data-asset-background')) sources.push(String(assetUrl(element.getAttribute('data-asset-background'), assets))); });   // (slide backgrounds too)
         for (const url of sources) if (url && !pictures.has(url)) pictures.set(url, await this.shrinkPicture(url));
       }
-      const context = { assets, pictures, anchors, notes: !!(options && options.notes), gaps: new Set() };
+      // the reading version is in the language shown; a part without a translation keeps the original's language mark (round 26B)
+      const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
+      const context = { assets, pictures, anchors, notes: !!(options && options.notes), gaps: new Set(), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '' };
       // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
       const chapters = [];
       ordered.forEach((scene, index) => {
@@ -29571,6 +29685,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     slideHtml(scene, index, context) {
       const title = Array.from(scene.querySelectorAll('h1, h2')).concat(Array.from(scene.querySelectorAll('h3'))).find(heading => !heading.closest(this.SKIP) && this.text(heading));
       const heading = title ? this.text(title, true) : (scene.getAttribute('data-title') || ui('reading.slide', { number: index + 1 }));
+      const headingLang = title ? title.getAttribute('lang') : (context.fallbackLang && deckLanguages.translationOf(scene, editorLanguages.code()) !== null ? editorLanguages.code() : null);   // (its own language when it differs from the slide's)
       context.title = title || null;
       context.gaps = new Set();   // what this slide has that the reading version cannot show (one short note at its end)
       scene.querySelectorAll('iframe, canvas').forEach(frame => { if (!(frame.parentElement && frame.parentElement.closest(this.SKIP))) context.gaps.add('embedded'); });
@@ -29580,10 +29695,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (context.notes && aside) {
         const lines = Array.from(aside.querySelectorAll('p, li')).map(line => this.inlineHtml(line)).filter(Boolean);
         if (!lines.length && this.text(aside)) lines.push(escapeHtml(this.text(aside)));
-        if (lines.length) notes = '<div class="notes">\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
+        if (lines.length) notes = '<div class="notes"' + (aside.getAttribute('lang') ? ' lang="' + escapeHtml(aside.getAttribute('lang')) + '"' : '') + '>\n<h4>' + escapeHtml(ui('reading.notes')) + '</h4>\n' + lines.map(line => '<p>' + line + '</p>').join('\n') + '\n</div>\n';
       }
       const gaps = context.gaps.size ? '<p class="not-included">' + escapeHtml(ui('reading.notIncluded', { list: Array.from(context.gaps).map(gap => ui('reading.gap_' + gap)).join(', ') })) + '</p>\n' : '';
-      return '<section class="slide" aria-labelledby="' + context.anchors.get(scene.getAttribute('data-name')) + '">\n<h3 id="' + context.anchors.get(scene.getAttribute('data-name')) + '">' +
+      return '<section class="slide"' + (context.fallbackLang ? ' lang="' + escapeHtml(context.fallbackLang) + '"' : '') + ' aria-labelledby="' + context.anchors.get(scene.getAttribute('data-name')) + '">\n<h3 id="' + context.anchors.get(scene.getAttribute('data-name')) + '"' + (headingLang ? ' lang="' + escapeHtml(headingLang) + '"' : '') + '>' +
         escapeHtml((index + 1) + '. ' + heading) + '</h3>\n' + content + gaps + notes + '</section>';
     },
 
@@ -29740,7 +29855,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         afterElement = true;
         afterTag = node.tagName;
       });
-      return html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
+      html = html.replace(/\s+/g, ' ').replace(/^(\s|<br>)+|(\s|<br>)+$/g, '');
+      const own = element.getAttribute('lang');   // a part in a language of its own says so (round 26B)
+      return own && html ? '<span lang="' + escapeHtml(own) + '">' + html + '</span>' : html;
     },
     /** A link to the web or an e-mail address (other addresses: only the words). */
     linkHtml(href, inner) {
@@ -29778,7 +29895,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const small = context.pictures.get(this.pictureUrl(image, context.assets));
       const alt = (image.getAttribute('alt') || '').replace(/\s+/g, ' ').trim();
       if (!small) { context.gaps.add('picture'); return '<p>' + escapeHtml(ui('reading.pictureMissing', { description: alt || ui('reading.noDescription') })) + '</p>\n'; }
-      return '<figure><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '">' + (caption ? '<figcaption>' + caption + '</figcaption>' : alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
+      return '<figure><img src="' + escapeHtml(small) + '" alt="' + escapeHtml(alt) + '"' + (image.getAttribute('lang') ? ' lang="' + escapeHtml(image.getAttribute('lang')) + '"' : '') + '>' + (caption ? '<figcaption>' + caption + '</figcaption>' : alt ? '' : '<figcaption class="no-description">' + escapeHtml(ui('reading.noDescription')) + '</figcaption>') + '</figure>\n';
     },
 
     /* ---- Tables ---- */
@@ -30499,6 +30616,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const translation = deckLanguages.translationOf(element, code);
         if (translation !== null) deckLanguages.writeUnit(element, translation);
         else element.classList.add('is-untranslated');
+        // each part says its own language for a screen reader (the translation: its language, the greyed original: the original's); canvas only
+        if (!element.hasAttribute('lang')) { element.setAttribute('lang', translation !== null ? code : this.originalCode()); element.setAttribute('data-tr-marked', ''); }
       });
     },
     /** cleanCopy: what was typed in the language shown becomes data-tr-<code>; the words as written come back. */
@@ -30509,6 +30628,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       within('[data-tr-orig]').forEach(element => {
         const original = element.getAttribute('data-tr-orig');
         element.removeAttribute('data-tr-orig');
+        if (element.hasAttribute('data-tr-marked')) { element.removeAttribute('data-tr-marked'); element.removeAttribute('lang'); }   // (the canvas-only language mark)
         if (!code) return;
         const shown = deckLanguages.readUnit(element), before = deckLanguages.translationOf(element, code);
         const asBefore = element.tagName === 'IMG' ? shown.replace(/[\s\u00a0]+/g, ' ').trim() === (before !== null ? before : original).replace(/[\s\u00a0]+/g, ' ').trim() : this.sameShown(shown, before !== null ? before : original);
@@ -30535,7 +30655,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const code = this.code();
       if (!code) return scene;
       const copy = scene.cloneNode(true);
-      deckLanguages.showIn(copy, code);
+      deckLanguages.showIn(copy, code, true);   // (each translated part keeps its language mark for the reading version, round 26B)
       return copy;
     },
     /** A copy of the document with one language written into its slides and every other language (and the list) taken out. */
@@ -45453,7 +45573,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
   const editorFilmstrip = {
     key: 'presentation-editor.strip',
-    kept: new Map(),   // model slide -> { markup, index, item }
+    kept: new Map(),   // the slide's name -> { markup, index, item, cell } (a cell stays with its slide: round 26B)
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
     wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
@@ -45487,24 +45607,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        const markup = scene.outerHTML;
-        let line = this.kept.get(scene);
-        live.add(scene);
-        if (!line || line.markup !== markup || line.index !== index) {
+        // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture (round 26B)
+        const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
+        let line = this.kept.get(name);
+        live.add(name);
+        if (!line) {
           // a list item holds a native button (no role changed): the number and a short title under the picture
           const cell = document.createElement('li');
           cell.className = 'film-cell';
           const item = document.createElement('button');
           item.type = 'button';
           item.className = 'film-item';
-          item.dataset.index = index;
-          const title = scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
-          item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
-          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true">' + (index + 1) + '</span><span class="film-title" aria-hidden="true"></span></span>';
-          item.querySelector('.film-title').textContent = title;
+          item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
           cell.appendChild(item);
-          line = { markup, index, item, cell };
-          this.kept.set(scene, line);
+          line = { markup, index: -1, item, cell, title: null };
+          this.kept.set(name, line);
+        }
+        if (line.index !== index || line.title !== title) {
+          line.index = index;
+          line.title = title;
+          line.item.dataset.index = index;
+          line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+          line.item.querySelector('.film-number').textContent = index + 1;
+          line.item.querySelector('.film-title').textContent = title;
+        }
+        if (line.markup !== markup) {   // the slide changed: its picture is built again (the cell and the button stay)
+          line.markup = markup;
+          line.item.querySelector('.editor-thumb-stage').replaceChildren();
         }
         cells.push(line.cell);
         line.item.classList.toggle('is-selected', scene === editor.selected);
@@ -45513,7 +45642,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.pending.set(line.item, scene);
         items.push(line.item);
       });
-      this.kept.forEach((line, scene) => { if (!live.has(scene)) { this.kept.delete(scene); this.pending.delete(line.item); } });
+      this.kept.forEach((line, name) => { if (!live.has(name)) { this.kept.delete(name); this.pending.delete(line.item); } });   // (a slide that is gone: its entry goes at once)
       cells.forEach((cell, position) => { if (strip.children[position] !== cell) strip.insertBefore(cell, strip.children[position] || null); });
       while (strip.children.length > cells.length) strip.lastElementChild.remove();
       items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
@@ -47104,7 +47233,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.append(this.bar, this.panel);
       stage.appendChild(this.pins);
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
-      document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
+      stage.addEventListener('keydown', event => this.onPickKey(event), true);
+      document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !this.picking && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
       window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); });
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
       this.refresh();
@@ -47132,13 +47262,61 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (field) field.focus();
     },
     hide() {
+      this.stopPicking();
       this.panel.hidden = true;
       this.placing = null;
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'false');
       this.refresh();
       deck.focus();
     },
-    slideChanged() { this.placing = null; this.refresh(); },
+    slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
+    /* ---- Keyboard placement (round 26B): an element picker. The elements of the slide that a place can name become tab stops;
+       Tab (or the arrow keys) moves between them, Enter pins the comment to the one in focus, Esc stops. ---- */
+    picking: null,       // while picking: [[element, its tabindex before]]
+    /** The elements of this slide a place can name, as the slide shows them now: the innermost ones with words, and pictures. */
+    pickable(scene) {
+      return Array.from(scene.querySelectorAll('*')).filter(element => {
+        if (element.closest('[data-fx-runtime], .review-pins, aside, script, style, template, svg') || !this.textOf(element)) return false;
+        if (Array.from(element.children).some(child => !child.closest('svg') && this.textOf(child))) return false;
+        const rect = element.getBoundingClientRect(), style = getComputedStyle(element);
+        return rect.width >= 2 && rect.height >= 2 && style.visibility !== 'hidden' && Number(style.opacity) > 0;
+      });
+    },
+    startPicking() {
+      const scene = currentScene(), list = scene ? this.pickable(scene) : [];
+      if (!list.length) { showToast(ui('review.pickEmpty')); return; }
+      this.stopPicking();
+      this.picking = list.map(element => [element, element.getAttribute('tabindex')]);
+      list.forEach(element => { element.setAttribute('tabindex', '0'); element.setAttribute('data-review-pick', ''); });
+      showToast(ui('review.pickHint'));
+      list[0].focus();
+    },
+    stopPicking() {
+      if (!this.picking) return;
+      this.picking.forEach(([element, before]) => { element.removeAttribute('data-review-pick'); if (before === null) element.removeAttribute('tabindex'); else element.setAttribute('tabindex', before); });
+      this.picking = null;
+    },
+    /** Keys while picking (the stage, capture): arrows and Tab move, Enter pins, Esc stops; nothing turns the slide. */
+    onPickKey(event) {
+      if (!this.picking || !event.target.closest || !event.target.closest('[data-review-pick]')) return;
+      const list = this.picking.map(entry => entry[0]), at = list.indexOf(event.target.closest('[data-review-pick]'));
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.stopPicking(); const open = this.bar.querySelector('.review-open'); if (open) open.focus(); }
+      else if (event.key === 'Enter' && at >= 0) { event.preventDefault(); event.stopPropagation(); this.pinElement(list[at]); }
+      else if (step && at >= 0) { event.preventDefault(); event.stopPropagation(); list[(at + step + list.length) % list.length].focus(); }
+      else if (event.key !== 'Tab') event.stopPropagation();   // (any other key: the slide does not turn while a place is chosen)
+    },
+    /** Pins the comment to the middle of an element (the same place as a click on it). */
+    pinElement(element) {
+      const box = stage.getBoundingClientRect(), rect = element.getBoundingClientRect(), scene = currentScene();
+      if (!scene || !box.width || !box.height) return;
+      const percent = (value, size) => Math.min(100, Math.max(0, Math.round(value / size * 1000) / 10));
+      this.placing = { x: percent(rect.left + rect.width / 2 - box.left, box.width), y: percent(rect.top + rect.height / 2 - box.top, box.height), target: this.describe(scene, element) };
+      this.stopPicking();
+      this.refresh();
+      const field = this.panel.querySelector('textarea');
+      if (field) field.focus();
+    },
     /** A click on the slide while the window is open: the spot (percent of the slide) and the element there. */
     onStagePointer(event) {
       if (!this.isOpen() || !this.reviewer || event.target.closest('.review-pin')) return;
@@ -47164,6 +47342,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (button.classList.contains('review-name-ok')) this.setName(this.panel.querySelector('.review-name-field').value);
       else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
       else if (button.classList.contains('review-add')) this.add();
+      else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);
     },
     setName(value) {
@@ -47216,7 +47395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' +
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? 'review.pinSet' : 'review.pinHint')) + '</p>' +
-        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button></div>' :
+        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui('review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' :
         '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
         '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
@@ -47250,6 +47429,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(cueAddress)), 600));
     }
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
+    calmMotion.init();             // Settings › Calm motion (round 26B)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts (section 4b)
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
