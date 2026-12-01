@@ -43,6 +43,12 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
 `data-category` (basics, text, numbers, diagrams, compare, media, audience or special) and a short `data-keywords` list
 (task words for the + Slide search, e.g. "trend growth timeline").
 
+**One cue state (round 35A):** what depends on a slide's click step (`is-revealed`, Dim the rest, `inert`/`aria-hidden` of hidden click items,
+the effects' `step`) is set by ONE function, `applyCueState(scene, step, options)` (JS section 6), for the live slide, the + Slide preview, ▶ Play,
+still copies (`makeStillCopy(index, step)`), the picture export and the reading view; live-only parts (counting, confetti, zoom, video) stay with the
+caller. Never set `is-revealed` or an effect's click state elsewhere. A still copy runs an effect's `first` at the start, `enter` + `step` in between,
+`still` at the end. After a change to clicks, effects or still copies run `scripts/cue_parity.mjs F --templates` (0 differences expected).
+
 ## A slide
 
 ```html
