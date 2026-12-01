@@ -1,0 +1,489 @@
+  /* ===========================================================================
+     12. CHECKS (bottom of the presenter view)
+     A row of small checks: is the audience window there and on the right
+     slide, is it full screen, is the projector connected, does the screen
+     stay awake, the battery, the fonts, script errors. A dot per check:
+     teal fine, amber worth a look, rose a problem. The checks only inform:
+     they never stop or block anything. Hover over a check for advice.
+     =========================================================================== */
+
+  /* ---- Audience window: the presenter asks "are you there?" every second ----
+     The audience window answers with its slide (message "pong", section 5). No answer for
+     a few seconds means it froze or was closed; answers from another slide mean it is out
+     of step. Reconnect (or P) opens it again or brings it back to this slide. */
+  const audienceConnection = {
+    openedAt: 0,         // when the window was opened (or first asked), performance.now()
+    lastAnswerAt: 0,     // when it last answered
+    lastPingAt: 0,
+    answer: null,        // its last answer: { slideIndex, step, isFullscreen }
+    otherSlideCount: 0,  // answers in a row from another slide than this window's
+
+    onOpened() {
+      this.openedAt = performance.now();
+      this.lastAnswerAt = 0;
+      this.answer = null;
+      this.otherSlideCount = 0;
+    },
+    onHello() {
+      this.lastAnswerAt = performance.now();
+      this.otherSlideCount = 0;
+    },
+    /** Called every presenter refresh; asks at most once per CONFIG.checks.pingEveryMs. */
+    ping() {
+      const now = performance.now();
+      if (!peerWindow() || now - this.lastPingAt < CONFIG.checks.pingEveryMs) return;
+      if (!this.openedAt) this.openedAt = now;   // a window that was already open before this view
+      this.lastPingAt = now;
+      sendToPeer('ping');
+    },
+    onAnswer(payload) {
+      this.lastAnswerAt = performance.now();
+      this.answer = payload;
+      audienceHold.onAnswer(payload);   // (round 23A)
+      // the same slide, click and black screen as here (an older audience window sends no click or black screen)
+      const same = payload.held === true || (payload.slideIndex === state.currentIndex && (typeof payload.step !== 'number' || payload.step === state.step) &&
+        (typeof payload.blank !== 'boolean' || payload.blank === isBlank()) && !payload.waiting);   // (a held audience window waits on its slide on purpose)
+      this.otherSlideCount = same ? 0 : this.otherSlideCount + 1;
+      // out of step for a few answers in a row (a message lost, a slow reload): put right at once, this slide not restarted
+      if (this.otherSlideCount && this.otherSlideCount % CONFIG.checks.outOfSyncAfterAnswers === 0) this.resync(payload);
+    },
+    /** Brings the audience window back in step: still waiting for its snapshot (its hello was lost): the snapshot;
+        another slide or click: that slide and click, quietly; another black screen: this one. */
+    resync(payload) {
+      if (payload.waiting) { sendSnapshot(); return; }
+      if (payload.slideIndex !== state.currentIndex) resyncAudienceWindow();
+      else if (typeof payload.step === 'number' && payload.step !== state.step) sendToPeer('step', { slideName: currentScene().dataset.name, step: state.step, quiet: true });
+      if (typeof payload.blank === 'boolean' && payload.blank !== isBlank()) sendToPeer('blank', { on: isBlank() });
+    },
+    /** 'closed', 'connecting', 'not-responding', 'other-slide' or 'connected'. */
+    status() {
+      if (!peerWindow()) return 'closed';
+      const now = performance.now();
+      if (!this.lastAnswerAt) return now - this.openedAt < CONFIG.presenter.connectTimeoutMs ? 'connecting' : 'not-responding';
+      if (now - this.lastAnswerAt > CONFIG.checks.notRespondingAfterMs) return 'not-responding';
+      if (this.otherSlideCount >= CONFIG.checks.outOfSyncAfterAnswers) return 'other-slide';
+      return 'connected';
+    },
+  };
+
+  /** Loads the audience window again (it froze, or shows another page). It says hello when it is back. */
+  function reloadAudienceWindow() {
+    const audience = peerWindow();
+    if (!audience) { openPresenterView(); return; }
+    sync.helloReceived = false;
+    audienceConnection.onOpened();
+    try {
+      audience.location.href = audienceUrl();
+    } catch (e) {   // not allowed: close it and open a new one
+      try { audience.close(); } catch (closeError) { /* already gone */ }
+      sync.audienceWindow = null;
+      openPresenterView();
+    }
+  }
+
+  /** Brings the audience window to this window's slide and step, without restarting this window's slide. */
+  function resyncAudienceWindow() {
+    sendSnapshot();   // (the one message that says where the talk is: slide, click, videos, timers)
+  }
+
+  /* ---- The check row ---- */
+  const checkRow = {
+    battery: null,          // the browser's battery object, where the browser has one
+    lastHtml: '',
+
+    setUp(panel) {
+      this.lastHtml = '';
+      const row = panel.querySelector('.presenter-checks');
+      row.addEventListener('click', event => {
+        const extra = event.target.closest('button[data-action="extra-resync"]');
+        if (extra) { extra.blur(); extraWindows.resyncAll(); return; }
+        const button = event.target.closest('button[data-action="reconnect"]');
+        if (!button) return;
+        button.blur();
+        audienceConnection.otherSlideCount = 0;
+        const status = audienceConnection.status();
+        if (status === 'not-responding') reloadAudienceWindow();
+        else if (status === 'other-slide') resyncAudienceWindow();
+        else openPresenterView();   // opens the audience window again
+      });
+      if (navigator.getBattery && !this.battery) {
+        navigator.getBattery().then(battery => { this.battery = battery; }).catch(() => {});
+      }
+    },
+
+    /** The checks as { level: 'ok' | 'warn' | 'bad', text, tip, action? }. */
+    items() {
+      const items = [];
+      const connection = audienceConnection.status();
+      const audienceItems = {
+        closed: { level: 'bad', text: ui('checks.audienceClosed'), tip: ui('checks.audienceClosedTip'), action: ui('checks.open') },
+        connecting: { level: 'warn', text: ui('checks.audienceConnecting'), tip: ui('checks.audienceConnectingTip') },
+        'not-responding': { level: 'bad', text: ui('checks.audienceNotResponding'), tip: ui('checks.audienceNotRespondingTip'), action: ui('checks.reconnect') },
+        'other-slide': { level: 'bad', text: ui('checks.audienceOtherSlide'), tip: ui('checks.audienceOtherSlideTip'), action: ui('checks.resync') },
+        connected: { level: 'ok', text: ui('checks.audienceConnected'), tip: ui('checks.audienceConnectedTip') },
+      };
+      items.push(audienceItems[connection]);
+      extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide: round 31B)
+        const name = extraWindows.describe(item);
+        items.push({ level: 'bad', text: ui(status === 'lost' ? 'checks.extraLost' : 'checks.extraOut', { name }), tip: ui(status === 'lost' ? 'checks.extraLostTip' : 'checks.extraOutTip', { name }), action: ui('checks.resync'), act: 'extra-resync' });
+      });
+      if (connection === 'connected' && audienceConnection.answer) {
+        items.push(audienceConnection.answer.isFullscreen
+          ? { level: 'ok', text: ui('checks.audienceFullscreen'), tip: ui('checks.audienceFullscreenTip') }
+          : { level: 'warn', text: ui('checks.audienceNotFullscreen'), tip: ui('checks.audienceNotFullscreenTip') });
+      }
+      if (typeof window.screen.isExtended === 'boolean') {   // Chrome and Edge know whether a second screen is connected
+        items.push(window.screen.isExtended
+          ? { level: 'ok', text: ui('checks.twoScreens'), tip: ui('checks.twoScreensTip') }
+          : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip') });
+      }
+      if (navigator.wakeLock) {
+        items.push(wakeLock && !wakeLock.released
+          ? { level: 'ok', text: ui('checks.awake'), tip: ui('checks.awakeTip') }
+          : { level: 'warn', text: ui('checks.mightSleep'), tip: ui('checks.mightSleepTip') });
+      }
+      if (this.battery) {
+        const percent = Math.round(this.battery.level * 100);
+        if (this.battery.charging) items.push({ level: 'ok', text: ui('checks.batteryCharging', { percent }), tip: ui('checks.batteryChargingTip') });
+        else items.push({ level: percent < CONFIG.checks.lowBatteryPercent ? 'bad' : 'warn', text: ui('checks.battery', { percent }), tip: ui('checks.batteryTip') });
+      }
+      const fontFaces = document.fonts ? Array.from(document.fonts) : [];
+      if (fontFaces.some(face => face.status === 'error')) items.push({ level: 'bad', text: ui('checks.fontsMissing'), tip: ui('checks.fontsMissingTip') });
+      else if (document.fonts && document.fonts.status === 'loading') items.push({ level: 'warn', text: ui('checks.fontsLoading'), tip: ui('checks.fontsLoadingTip') });
+      else items.push({ level: 'ok', text: ui('checks.fonts'), tip: ui('checks.fontsTip') });
+      if (motion.reduced) items.push({ level: 'warn', text: ui('checks.animationsOff'), tip: ui('checks.animationsOffTip') });
+      if (scriptErrors.count) {
+        items.push({ level: 'bad', text: ui('checks.scriptErrors', { count: scriptErrors.count }), tip: ui('checks.scriptErrorsTip', { last: scriptErrors.last }) });
+      }
+      return items;
+    },
+
+    /** Draws the row; only touches the page when something changed (so a tooltip stays put). */
+    render(panel) {
+      const html = this.items().map(item =>
+        '<span class="check is-' + item.level + '" title="' + escapeHtml(item.tip) + '"><i aria-hidden="true"></i>' + escapeHtml(item.text) +
+        (item.action ? ' <button data-action="' + (item.act || 'reconnect') + '">' + escapeHtml(item.action) + '</button>' : '') + '</span>').join('');
+      if (html === this.lastHtml) return;
+      this.lastHtml = html;
+      markInterface(panel.querySelector('.presenter-checks')).innerHTML = html;
+    },
+  };
+  /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
+     A short run before the talk, step by step, ending in a pass / fail list that says where it failed:
+       Clicker      "press your clicker now": a press of Next or Back within 15 s (the press goes no further);
+       Audience     the audience window is open and answers;
+       Cue          a cue goes to the audience window (it shows a short note) and comes back: the round trip in ms;
+       Sound        a short tone plays (here, or in the audience window) and you say whether you heard it;
+       Captions     where the captions would sit on the slide on screen, and you say whether that is right;
+       Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
+     A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
+     (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
+  const techCheck = {
+    STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'projector'],
+    element: null,
+    session: 0,           // counts the runs: a run that is no longer the latest (or a closed window) stops
+    results: {},          // step -> { status: 'wait' | 'run' | 'pass' | 'fail' | 'skip', detail }
+    finished: false,
+    asking: null,         // the question being asked: { resolve }
+    waitingKey: null,     // stops the wait for a clicker press
+    pendingAck: null,     // { token, resolve } while the cue is on its way
+    audienceInfo: null,   // the audience window's size and screen, from the last confirmation
+    returnFocus: null,
+    audio: null,
+
+    isOpen() { return !!this.element && !this.element.hidden; },
+    /** Opens the window with every step waiting. */
+    open() {
+      if (!this.element) this.build();
+      this.returnFocus = focusReturn.take(this.element);
+      this.reset();
+      this.resetStartButton();
+      this.element.hidden = false;
+      this.draw();
+      this.element.querySelector('.tech-check-start').focus();
+    },
+    /** Run button back to "Run the check" and enabled (a run cut short by closing the window leaves it disabled). */
+    resetStartButton() {
+      const startButton = this.element.querySelector('.tech-check-start');
+      startButton.disabled = false;
+      startButton.textContent = ui('tech.start');
+    },
+    /** Closes the window and stops a run in progress. */
+    close() {
+      if (!this.isOpen()) return;
+      this.stop();
+      this.reset();
+      this.resetStartButton();
+      this.element.hidden = true;
+      focusReturn.restore(this.returnFocus);
+      this.returnFocus = null;
+    },
+    /** Stops whatever waits (a run, a key, a question, an answer from the audience window). */
+    stop() {
+      this.session++;
+      if (this.waitingKey) this.waitingKey();
+      if (this.asking) this.asking.resolve('stop');
+      if (this.pendingAck) this.pendingAck.resolve(null);
+    },
+    reset() {
+      this.results = {};
+      this.STEPS.forEach(step => { this.results[step] = { status: 'wait', detail: '' }; });
+      this.finished = false;
+      this.audienceInfo = null;
+    },
+    /** The window, once. */
+    build() {
+      const element = this.element = document.createElement('div');
+      element.className = 'tech-check';
+      element.hidden = true;
+      element.setAttribute('role', 'dialog');
+      element.setAttribute('aria-modal', 'true');
+      element.setAttribute('aria-labelledby', 'techCheckTitle');
+      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
+      element.innerHTML =
+        '<div class="tech-check-card" tabindex="-1">' +
+          '<div class="tech-check-bar"><h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
+          '<p class="tech-check-note" data-ui="tech.note"></p>' +
+          '<ol class="tech-check-list"></ol>' +
+          '<div class="tech-check-ask" aria-live="polite" hidden></div>' +
+          '<p class="tech-check-summary" role="status" aria-live="polite"></p>' +
+          '<div class="tech-check-actions"><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
+        '</div>';
+      deck.appendChild(element);
+      applyInterfaceTexts(element);
+      element.querySelector('.tech-check-close').addEventListener('click', () => this.close());
+      element.querySelector('.tech-check-start').addEventListener('click', () => this.start());
+      element.addEventListener('click', event => {
+        const answer = event.target.closest('[data-answer]');
+        if (answer && this.asking) this.asking.resolve(answer.dataset.answer);
+        if (event.target === element) this.close();   // (a click outside the card)
+      });
+    },
+    /** Esc closes the window; the other keys do nothing here (a press asked for is taken by its own listener first). */
+    onKey(event) {
+      if (event.key === 'Escape') { event.preventDefault(); this.close(); }
+    },
+    setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.draw(); },
+    /** The list of steps with their marks, and the summary once all are done. */
+    draw() {
+      const list = this.element.querySelector('.tech-check-list');
+      list.innerHTML = this.STEPS.map(step => {
+        const result = this.results[step];
+        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true"></i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
+          '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
+      }).join('');
+      const failed = this.STEPS.filter(step => this.results[step].status === 'fail');
+      const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
+      const summary = this.element.querySelector('.tech-check-summary');
+      summary.textContent = !this.finished ? '' : ui('tech.summary', { passed, total: this.STEPS.length }) + (failed.length ? ' ' + ui('tech.failedAt', { list: failed.map(step => ui('tech.step.' + step)).join(', ') }) : ' ' + ui('tech.allGood'));
+      summary.dataset.verdict = !this.finished ? '' : failed.length ? 'fail' : 'pass';
+    },
+    /** Shows a question with its buttons ([{ label, value }]) and an optional picture under it; the answer is the button's value ('stop' when the window closes). */
+    ask(text, buttons, extra) {
+      const box = this.element.querySelector('.tech-check-ask');
+      box.replaceChildren();
+      const line = document.createElement('p');
+      line.textContent = text;
+      box.appendChild(line);
+      if (extra) box.appendChild(extra);
+      const row = document.createElement('div');
+      row.className = 'tech-check-buttons';
+      buttons.filter(Boolean).forEach(button => {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.dataset.answer = button.value;
+        element.textContent = button.label;
+        row.appendChild(element);
+      });
+      box.appendChild(row);
+      box.hidden = false;
+      return new Promise(resolve => { this.asking = { resolve: value => { this.asking = null; box.hidden = true; box.replaceChildren(); resolve(value); } }; });
+    },
+    /** The run: every step in turn. */
+    async start() {
+      const id = ++this.session;
+      this.stop();
+      this.session = id;
+      this.reset();
+      const startButton = this.element.querySelector('.tech-check-start');
+      startButton.disabled = true;
+      this.element.querySelector('.tech-check-card').focus();   // (a clicker's Space or Enter must not press a button)
+      this.draw();
+      for (const step of this.STEPS) {
+        if (this.session !== id || !this.isOpen()) return;
+        this.setResult(step, 'run', '');
+        let result;
+        try { result = await this[step + 'Step'](id); } catch (error) { result = { status: 'fail', detail: String(error && error.message || error) }; }
+        if (this.session !== id || !this.isOpen()) return;
+        this.setResult(step, result.status, result.detail);
+      }
+      this.finished = true;
+      startButton.disabled = false;
+      startButton.textContent = ui('tech.again');
+      this.draw();
+      const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
+      logPresenterEvent('techcheck', ui('tech.logLine', { passed, total: this.STEPS.length }));
+    },
+
+    /** Step 1: a press of Next or Back within CONFIG.techCheck.clickerWaitMs. */
+    async clickerStep() {
+      const asked = this.ask(ui('tech.clickerAsk'), [{ label: ui('tech.skip'), value: 'skip' }]);
+      const pressed = this.waitForPress();
+      const first = await Promise.race([asked, pressed]);   // (a button of the question, or a press, or the end of the wait)
+      if (this.waitingKey) this.waitingKey();
+      if (this.asking) this.asking.resolve('stop');
+      if (first === 'skip') return { status: 'skip', detail: ui('tech.clickerSkipped') };
+      if (first === 'stop') return { status: 'skip', detail: '' };
+      if (!first) return { status: 'fail', detail: ui('tech.clickerNone', { seconds: CONFIG.techCheck.clickerWaitMs / 1000 }) };
+      if (first.moves) return { status: 'pass', detail: ui('tech.clickerPass', { key: first.label, action: first.actions }) };
+      return { status: 'fail', detail: ui('tech.clickerOther', { key: first.label, actions: first.actions || ui('tech.clickerNothing') }) };
+    },
+    /** Waits for one key press (taken before the show sees it): { label, actions, moves } or null after the wait; 'stop' when told to. */
+    waitForPress() {
+      return new Promise(resolve => {
+        let done = false;
+        const finish = value => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          window.removeEventListener('keydown', onKey, true);
+          this.waitingKey = null;
+          resolve(value);
+        };
+        const onKey = event => {
+          if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead', 'Tab', 'Escape'].includes(event.key)) return;   // (Esc closes the window by its own key)
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (event.repeat) return;
+          finish({ label: clicker.labelOf(clicker.nameOf(event)), actions: clicker.commandsOf(event).join(', '), moves: isKey(event, 'next') || isKey(event, 'back') });
+        };
+        const timer = setTimeout(() => finish(null), CONFIG.techCheck.clickerWaitMs);
+        window.addEventListener('keydown', onKey, true);
+        this.waitingKey = () => finish('stop');
+      });
+    },
+    /** Step 2: the audience window is open and answers (a short wait while it is still connecting). */
+    async audienceStep(id) {
+      let status = audienceConnection.status();
+      for (let waited = 0; status === 'connecting' && waited < CONFIG.techCheck.answerWaitMs && this.session === id; waited += 100) {
+        await new Promise(done => setTimeout(done, 100));
+        status = audienceConnection.status();
+      }
+      if (status === 'connected') return { status: 'pass', detail: ui('tech.audienceOk') };
+      return { status: 'fail', detail: ui('tech.audience.' + status) };
+    },
+    /** Step 3: a cue to the audience window and its confirmation back (the round trip). */
+    async cueStep() {
+      if (this.results.audience.status !== 'pass') return { status: 'skip', detail: ui('tech.needsAudience') };
+      const token = Math.random().toString(36).slice(2);
+      const sentAt = performance.now();
+      const answer = new Promise(resolve => {
+        const timer = setTimeout(() => resolve(null), CONFIG.techCheck.answerWaitMs);
+        this.pendingAck = { token, resolve: value => { clearTimeout(timer); this.pendingAck = null; resolve(value); } };
+      });
+      sendToPeer('techcheck', { token, phase: 'cue' });
+      const info = await answer;
+      if (!info) return { status: 'fail', detail: ui('tech.cueFail', { seconds: CONFIG.techCheck.answerWaitMs / 1000 }) };
+      this.audienceInfo = info;
+      return { status: 'pass', detail: ui('tech.cuePass', { ms: Math.max(1, Math.round(performance.now() - sentAt)) }) };
+    },
+    /** A confirmation came from the audience window. */
+    receiveAck(payload) {
+      if (this.pendingAck && payload.token === this.pendingAck.token) this.pendingAck.resolve(payload);
+    },
+    /** The audience window got a cue: a short note on its screen and the confirmation with its size; or it plays the tone. */
+    audienceReceives(payload) {
+      if (payload.phase === 'tone') { this.playTone(); return; }
+      const note = document.createElement('div');
+      note.className = 'tech-cue';
+      note.setAttribute('role', 'status');
+      note.textContent = ui('tech.cueShown');
+      deck.appendChild(note);
+      setTimeout(() => note.remove(), 2500);
+      sendToPeer('techcheck-ack', { token: payload.token, width: window.innerWidth, height: window.innerHeight, screenWidth: window.screen.width, screenHeight: window.screen.height, fullscreen: isFullscreenWindow() });
+    },
+    /** A tone of 440 Hz for a second; false when this browser cannot play sound. */
+    playTone() {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return false;
+      try {
+        if (!this.audio) this.audio = new Context();
+        const context = this.audio, oscillator = context.createOscillator(), gain = context.createGain();
+        if (context.state === 'suspended') context.resume();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 440;
+        gain.gain.setValueAtTime(0.0001, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.9);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + 1);
+        return true;
+      } catch (error) { return false; }
+    },
+    /** Step 4: a tone, and "did you hear it?" (here; or in the audience window when it is there). */
+    async soundStep() {
+      if (!this.playTone()) return { status: 'fail', detail: ui('tech.soundNone') };
+      for (;;) {
+        const answer = await this.ask(ui('tech.soundAsk'), [{ label: ui('tech.soundYes'), value: 'yes' }, { label: ui('tech.soundNo'), value: 'no' }, { label: ui('tech.soundAgain'), value: 'again' },
+          this.results.audience.status === 'pass' ? { label: ui('tech.soundInAudience'), value: 'audience' } : null]);
+        if (answer === 'again') { this.playTone(); continue; }
+        if (answer === 'audience') { sendToPeer('techcheck', { phase: 'tone' }); continue; }
+        if (answer === 'stop') return { status: 'skip', detail: '' };
+        return answer === 'yes' ? { status: 'pass', detail: ui('tech.soundPass') } : { status: 'fail', detail: ui('tech.soundFail') };
+      }
+    },
+    /** Step 5: the slide on screen with a sample caption where captions would sit; "is that right?". */
+    async captionsStep() {
+      const picture = this.captionPreview();
+      const answer = await this.ask(ui('tech.captionsAsk', { where: ui('tech.where.' + picture.mode) }), [{ label: ui('tech.captionsYes'), value: 'yes' }, { label: ui('tech.captionsNo'), value: 'no' }], picture.frame);
+      if (answer === 'stop') return { status: 'skip', detail: '' };
+      return answer === 'yes' ? { status: 'pass', detail: ui('tech.captionsPass', { where: ui('tech.where.' + picture.mode) }) } : { status: 'fail', detail: ui('tech.captionsFail') };
+    },
+    /** A small picture of the slide on screen with a sample caption at the place captions get there (the same rule as the real ones). { frame, mode } */
+    captionPreview() {
+      const index = Math.max(0, state.currentIndex);
+      const frame = document.createElement('div');
+      frame.className = 'tech-caption-frame';
+      const stageBox = document.createElement('div');
+      stageBox.className = 'tech-caption-stage still-slide';
+      const copy = makeStillCopy(index);
+      if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      stageBox.appendChild(copy);
+      const box = document.createElement('div');
+      box.className = 'media-captions is-shown';
+      box.setAttribute('aria-hidden', 'true');
+      const words = document.createElement('span');
+      words.textContent = ui('tech.captionSample');
+      box.appendChild(words);
+      stageBox.appendChild(box);
+      frame.appendChild(stageBox);
+      this.element.querySelector('.tech-check-card').appendChild(frame);   // (measured in the page; moved into the question afterwards)
+      const scale = frame.clientWidth / CONFIG.stage.width || 0.3;
+      stageBox.style.transform = 'scale(' + scale + ')';
+      const media = copy.querySelector('.video-frame, .sound-badge, video, audio');
+      const outer = stageBox.getBoundingClientRect();
+      let picture = null;
+      if (media && media.getClientRects().length) {
+        const rect = media.getBoundingClientRect();
+        picture = { left: (rect.left - outer.left) / scale, top: (rect.top - outer.top) / scale, width: rect.width / scale, height: rect.height / scale };
+      }
+      const measure = width => { box.style.setProperty('--cap-w', Math.round(width) + 'px'); return { width: box.offsetWidth, height: box.offsetHeight }; };
+      const spot = mediaCaptions.spot((media && media.getAttribute('data-caption-place')) || '', picture, { width: CONFIG.stage.width, height: CONFIG.stage.height }, measure);
+      mediaCaptions.setSpot(box, spot);
+      frame.remove();
+      return { frame, mode: spot.mode };
+    },
+    /** Step 6: the audience window is wide enough and close to 16:9 (from the cue's confirmation). */
+    async projectorStep() {
+      const info = this.audienceInfo;
+      if (!info) return { status: 'skip', detail: ui('tech.needsAudience') };
+      const size = info.width + ' × ' + info.height, ratio = info.width / info.height, off = Math.abs(ratio / (16 / 9) - 1);
+      const full = ui(info.fullscreen ? 'tech.projectorFull' : 'tech.projectorNotFull');
+      if (info.width < CONFIG.techCheck.minWidth) return { status: 'fail', detail: ui('tech.projectorSmall', { size, min: CONFIG.techCheck.minWidth }) };
+      if (off > CONFIG.techCheck.ratioTolerance) return { status: 'fail', detail: ui('tech.projectorRatio', { size, ratio: ratio.toFixed(2) }) };
+      return { status: 'pass', detail: ui('tech.projectorPass', { size, screen: info.screenWidth + ' × ' + info.screenHeight, full }) };
+    },
+  };
+

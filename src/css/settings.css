@@ -1,0 +1,169 @@
+/* ===========================================================================
+   9b. STILL COPIES (always in the file)
+   A still copy of a slide in its end state: the presenter's next-slide
+   preview and Slides drawer, the editor's canvas and slide list, print and
+   PDF. Kept in a copy without the presenter view (the editor and printing
+   use it too).
+   =========================================================================== */
+/* .still-slide: a still copy of a slide in its end state (next-slide preview, handout and PDF) */
+.still-slide .scene { opacity: 1; visibility: visible; transform: none; transition: none; }
+.still-slide *, .still-slide *::before, .still-slide *::after { animation: none !important; transition: none !important; }
+.still-slide svg *:not(.fx-donut-seg, .fx-gauge-zone, .fx-gauge-fill) { stroke-dashoffset: 0 !important; }   /* (the donut and the gauge place their pieces with their dash offset) */
+.still-slide .coverage-ring .coverage-arc { stroke-dashoffset: 7.8 !important; }
+/* (:not(.is-previewing): the editor's ▶ Preview may move them; that class only exists on the editor canvas) */
+.still-slide .check-badge:not(.is-previewing) { opacity: 1 !important; }
+.still-slide .flow-step:not(.is-previewing), .still-slide .chip:not(.is-previewing), .still-slide .gate-badge:not(.is-previewing), .still-slide .missed .missed-word:not(.is-previewing), .still-slide .chosen-stamp:not(.is-previewing) { opacity: 1 !important; }
+.still-slide [data-reveal-step]:not(.is-previewing) { opacity: var(--element-opacity, 1) !important; transform: none !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
+/* still copies show the end of a click effect: faded out, highlighted, crossed out */
+/* (more specific than the rule above, so they win: an element with a click effect also has data-reveal-step) */
+.still-slide [data-reveal-step][data-reveal-effect="fade-out"]:not(.is-previewing), .still-slide [data-reveal-step][data-reveal-effect="leave"]:not(.is-previewing) { opacity: calc(.12 * var(--element-opacity, 1)) !important; }
+.still-slide [data-reveal-effect="highlight"]:not(.is-previewing) { color: var(--color-accent-text, var(--color-accent)); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.still-slide [data-reveal-step]:is([data-reveal-effect="wipe"], [data-reveal-effect="wipe-down"], [data-reveal-effect="iris"]):not(.is-previewing) { clip-path: none !important; }   /* (whole in a still copy) */
+.still-slide [data-reveal-effect="strike"]:not(.is-previewing) { background-size: 100% 4px !important; color: var(--color-text-muted); }
+.still-slide li[data-reveal-effect="strike"]:not(.is-previewing) > span { background-size: 100% 4px !important; }
+.still-slide [data-reveal-effect="underline"]:not(.is-previewing) { background-size: 100% .12em !important; }
+.still-slide [data-reveal-step][data-reveal-effect="circled"]::after { --circle-drawn: 100%; }
+.still-slide .big-list > li[data-reveal-step][data-reveal-effect="tick"]::before { content: "✓"; background: var(--color-accent); }   /* (ticked in a still copy) */   /* (its ring whole in a still copy; ▶ Preview draws it with an animation) */
+.still-slide .fx-photo-pile .fx-photo[data-reveal-step]:not(.is-previewing) { transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)) !important; }   /* (the photos lie where the pile's CSS puts them) */
+.still-slide .screenshot img:not(.is-previewing) { opacity: 0 !important; }
+.still-slide .screenshot img:first-child { opacity: 1 !important; transform: none !important; scale: 1 !important; }
+.still-slide .screenshot img.is-shot-picked { opacity: 1 !important; transform: none !important; scale: 1 !important; }   /* (a picture of the slide at another tab: product's preparePreview) */
+.still-slide .screenshot:has(.is-shot-picked) img:not(.is-shot-picked) { opacity: 0 !important; }
+/* ===========================================================================
+   10. SETTINGS PANEL (gear button or S): theme, times, spotlight, export, print
+   Colour pickers and the estimated time per slide. Saved in this browser.
+   =========================================================================== */
+.settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); user-select: text; -webkit-user-select: text; }
+.settings-panel[hidden] { display: none; }
+.settings-card { width: min(900px, calc(100% - 32px)); max-height: calc(100% - 48px); box-sizing: border-box; overflow: auto; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 14px; padding: 20px 24px; display: grid; gap: 22px; font-size: 1rem; }
+.settings-header { display: flex; justify-content: space-between; align-items: center; }
+.settings-header h2 { font-size: 1.8rem; }
+.settings-card h3 { margin: 0 0 6px; font-family: var(--font-mono); font-size: .9rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
+.settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
+.settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.settings-card button:hover { border-color: var(--color-accent); }
+.settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; }
+.color-grid label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.color-grid input { width: 42px; height: 28px; padding: 0; border: 1px solid var(--color-line); border-radius: 6px; background: none; cursor: pointer; }
+/* spotlight settings: two sliders with their value, and a checkbox */
+.range-field { display: flex; align-items: center; gap: 10px; }
+.range-field input { width: 180px; accent-color: var(--color-accent); }
+.range-field output { min-width: 3.5em; font-family: var(--font-mono); }
+.check-field { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; cursor: pointer; }
+.check-field input { margin-top: 3px; accent-color: var(--color-accent); }
+.estimate-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 18px; }
+.estimate-list label { display: flex; align-items: center; gap: 8px; }
+.estimate-list label > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estimate-list b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 6px; }
+.estimate-list input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
+.estimate-list input.is-invalid { border-color: var(--color-rose); }
+.estimate-list .realized-time { min-width: 6.5em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
+.estimate-list .realized-time.is-over-time { color: var(--color-rose); }
+.settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
+.estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+/* ==== Clicker set-up (Settings › Set up a clicker, js 9 clicker; round 17B) ==== */
+.clicker-keys { display: grid; gap: 4px; margin: 0 0 8px; }
+.clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; }
+.clicker-row.is-asked { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.clicker-keys-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.clicker-keys-list kbd { padding: 1px 7px; border: 1px solid var(--color-line); border-radius: 6px; font-family: var(--font-mono); font-size: .85rem; background: var(--color-surface); }
+.clicker-row small { color: var(--color-text-muted); }
+.clicker-status { color: var(--color-text); font-weight: 600; }
+/* ==== Rehearsals (Settings › Rehearsals and the editor's Rehearsals…, js 10 rehearsals): per slide the plan and the last runs as small bars ==== */
+.rehearsal-view { display: grid; gap: 10px; min-width: 0; }
+.rehearsal-view p { margin: 0; }
+.rehearsal-always { display: flex; align-items: center; gap: 8px; }
+.rehearsal-always input { width: auto; margin: 0; }
+.rehearsal-runs { margin: 0; padding-left: 1.6em; font-size: .85rem; color: var(--color-text-muted); }
+.rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
+.rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rehearsal-head b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.rehearsal-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rehearsal-head small { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-muted); white-space: nowrap; }
+.rehearsal-bar { display: grid; grid-template-columns: 1fr 3.6em; align-items: center; gap: 8px; font: .72rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-bar i { display: block; height: 6px; min-width: 2px; width: var(--bar, 0%); border-radius: 3px; background: var(--color-accent); }
+.rehearsal-bar.is-plan i { background: var(--color-text-muted); opacity: .45; }
+.rehearsal-bar.is-older i { opacity: .55; }
+.rehearsal-bar.is-over i { background: var(--color-rose); }
+.rehearsal-bar em { font-style: normal; text-align: right; }
+.rehearsal-clicks { font-size: .75rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.rehearsal-early { font-size: .78rem; color: var(--color-rose); }
+.rehearsal-measured { font: .72rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rehearsal-numbers { padding: 8px 12px; border-radius: 8px; background: var(--color-background); font-size: .85rem; }
+.rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: .8rem; }
+/* the report per speaker and the speaker on a slide's card (round 27B) */
+.rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .8rem; }
+.rehearsal-speakers li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .6em; border-radius: 50%; background: var(--color-teal); }
+.rehearsal-speaker { font-style: normal; font-size: .75rem; color: var(--color-teal); white-space: nowrap; }
+/* ==== Rehearsal voice (js 10 rehearsalAudio, round 33B): the player, the cards and bars that press to hear, the recordings list ==== */
+.rehearsal-player { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); }
+.rehearsal-player[hidden] { display: none; }
+.rehearsal-player audio { width: 100%; max-width: 520px; height: 36px; }
+.rehearsal-player-status { font: .78rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-slide.has-voice { cursor: pointer; }
+.rehearsal-hear { font: inherit; font-size: .72rem; padding: 0 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+.rehearsal-hear:hover { border-color: var(--color-accent); }
+.rehearsal-hear:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.rehearsal-slide.has-voice:hover { border-color: var(--color-accent); }
+.rehearsal-bar.has-voice:focus-visible, .rehearsal-click:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.rehearsal-slide.is-heard { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.rehearsal-bar.has-voice { cursor: pointer; }
+.rehearsal-bar.has-voice:hover i { filter: brightness(1.25); }
+.rehearsal-bar.has-voice em::before { content: "\25B6\00A0"; font-size: .8em; }
+.rehearsal-click { all: unset; cursor: pointer; display: inline-block; margin: 0 2px 2px 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); font: .75rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-click:hover { border-color: var(--color-accent); color: var(--color-text); }
+.rehearsal-recordings { display: grid; gap: 6px; }
+.rehearsal-recordings h4 { margin: 4px 0 0; font-size: .9rem; }
+.rehearsal-recordings ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rehearsal-recordings li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: .8rem var(--font-mono); }
+.rehearsal-recordings li > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.rehearsal-recordings > button { justify-self: start; }
+.rehearsal-recordings button { font: inherit; font-size: .8rem; padding: 1px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+.rehearsal-recordings button:hover { border-color: var(--color-accent); }
+.rehearsal-voice-note { font-size: .8rem; color: var(--color-text-muted); }
+.presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
+.presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
+.settings-card button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
+.theme-choice { display: flex; align-items: center; gap: 10px; }
+.settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
+.settings-card .text-field { width: 220px; }
+.settings-card select:focus-visible, .settings-card .text-field:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.deck.is-audience #btnSettings { display: none; }
+
+.settings-card .number-field { width: 80px; font-family: var(--font-mono); text-align: right; }
+.captions-switch { margin-top: 0; }
+/* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
+   filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */
+.projector-check { position: absolute; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; box-sizing: border-box; background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); }
+.projector-check[hidden] { display: none; }
+.projector-check-bar, .projector-check-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.projector-check-bar h2 { margin: 0; font-size: 1.4rem; }
+.projector-check-note { flex: 1 1 auto; color: var(--color-text-muted); font-size: .9rem; }
+.projector-check button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.projector-check button:hover { border-color: var(--color-accent); }
+.projector-check button:focus-visible, .projector-check input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.projector-check-view { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.projector-check-screen { position: relative; width: min(100%, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; background: #000; box-shadow: 0 10px 40px rgb(0 0 0 / .45); }
+.projector-check-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
+.projector-check-edges { position: absolute; display: none; pointer-events: none; outline: 2px dashed rgb(255 90 120 / .9); box-shadow: 0 0 0 100vmax rgb(255 60 90 / .22); }
+.projector-check.shows-edges .projector-check-edges { display: block; }
+.projector-check.shows-edges .is-at-projector-edge { outline: 4px solid rgb(255 60 90); outline-offset: 2px; }
+.projector-check-slide { min-width: 12em; font-weight: 700; }
+.projector-check-foot label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; }
+/* a finger (the editor's own rules do not reach this page): buttons and tick boxes of 44 px, the boxes in real size */
+@media (pointer: coarse) {
+  .projector-check button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; min-width: 44px; font-size: 1rem; }
+  .projector-check-foot label { min-height: 44px; gap: 10px; font-size: 1rem; }
+  .projector-check-foot input[type="checkbox"] { width: 24px; height: 24px; margin: 0; flex: none; }
+  .projector-check-screen { width: min(100%, calc((100vh - 200px) * 16 / 9)); }   /* (the bar and the foot are taller: the picture stays clear of them) */
+}
+.projector-check-score { margin-left: auto; font-size: .95rem; color: var(--color-text-muted); }
+.projector-check-score b { color: var(--color-text); }
+.projector-check-score[data-verdict="good"] b { color: var(--color-teal); }
+.projector-check-score[data-verdict="fair"] b { color: var(--color-accent-text, var(--color-accent)); }
+.projector-check-score[data-verdict="poor"] b { color: var(--color-rose); }

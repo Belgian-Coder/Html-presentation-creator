@@ -1,0 +1,130 @@
+  /* ===========================================================================
+     4b. LANGUAGES OF THE SLIDES (round 25A; the editor's side is editorLanguages, section 17)
+     The slides are written in one language, the one of <html lang>. Another language is stored ON the element it
+     translates, as data-tr-<code>="…": the translated text as HTML (for a picture its alt text, for a <section> its
+     data-title, for the speaker notes <aside> their paragraphs as HTML). The languages of the deck are listed on #deck:
+     data-languages='[{"code":"nl","name":"Nederlands"}]'. A slide that is duplicated, moved or deleted takes its
+     translations with it; a text that is edited keeps its translation.
+     The page shows ONE language: ?lang=nl in the address, else the choice in Settings, else the original. It is put
+     into the slides once, at start-up (init), before anything reads them. A change of language reloads the page; the
+     other window (presenter and audience) is told with the message 'lang' and does the same, and the snapshot of the
+     presenter carries the language too. A text without a translation shows the original, quietly.
+     =========================================================================== */
+  const LANGUAGE_NAMES = {
+    en: 'English', nl: 'Nederlands', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', pt: 'Português', 'pt-br': 'Português (Brasil)',
+    ca: 'Català', da: 'Dansk', sv: 'Svenska', no: 'Norsk', nb: 'Norsk bokmål', fi: 'Suomi', is: 'Íslenska', pl: 'Polski', cs: 'Čeština',
+    sk: 'Slovenčina', sl: 'Slovenščina', hr: 'Hrvatski', sr: 'Srpski', hu: 'Magyar', ro: 'Română', bg: 'Български', el: 'Ελληνικά',
+    tr: 'Türkçe', ru: 'Русский', uk: 'Українська', et: 'Eesti', lv: 'Latviešu', lt: 'Lietuvių', ar: 'العربية', he: 'עברית', fa: 'فارسی',
+    hi: 'हिन्दी', bn: 'বাংলা', th: 'ไทย', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', ja: '日本語', ko: '한국어',
+    zh: '中文', 'zh-tw': '繁體中文', af: 'Afrikaans', sw: 'Kiswahili',
+  };
+  const deckLanguages = {
+    PATTERN: /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/,
+    originalCode: (root.getAttribute('lang') || 'en').toLowerCase(),   // the language the slides are written in
+    code: '',   // the language this page shows ('' = the original)
+
+    /** The languages written on a deck element (the page's, or the editor's model): [{ code, name }], checked, never throws. */
+    parse(deckElement) {
+      const data = parseJsonOr(deckElement && deckElement.getAttribute('data-languages'), []);
+      if (!Array.isArray(data)) return [];
+      const seen = new Set();
+      return data.filter(entry => entry && typeof entry.code === 'string' && this.PATTERN.test(entry.code.toLowerCase())).map(entry => {
+        const code = entry.code.toLowerCase();
+        return { code, name: String(entry.name || '').replace(/\s+/g, ' ').trim().slice(0, 40) || LANGUAGE_NAMES[code] || code };
+      }).filter(entry => !seen.has(entry.code) && seen.add(entry.code));
+    },
+    /** The languages of this page besides the original: [{ code, name }]. */
+    list() { return this.parse(deck).filter(entry => entry.code !== this.originalCode); },
+    /** The name of the original language ("English"). */
+    originalName() { return LANGUAGE_NAMES[this.originalCode] || this.originalCode; },
+    /** The code of a language of the deck for `wanted` ("nl", "NL", "nl-BE" when only nl is there); '' for the original or an unknown one. */
+    find(wanted, among) {
+      const text = String(wanted || '').trim().toLowerCase().replace(/_/g, '-');
+      if (!text || text === this.originalCode) return '';
+      const list = among || this.list();
+      const exact = list.find(entry => entry.code === text);
+      if (exact) return exact.code;
+      const near = list.filter(entry => entry.code.split('-')[0] === text.split('-')[0]);
+      return near.length === 1 ? near[0].code : '';
+    },
+    /** The translation of an element in a language (HTML, or text for an alt or a title), or null when it has none. */
+    translationOf(element, code) {
+      const value = element.getAttribute('data-tr-' + code);
+      return value ? value : null;
+    },
+    /** What an element shows of its kind: a slide its title, a picture its alt text, anything else its inner HTML. */
+    readUnit(element) {
+      if (element.matches('section.scene')) return element.getAttribute('data-title') || '';
+      if (element.tagName === 'IMG') return element.getAttribute('alt') || '';
+      return element.innerHTML;
+    },
+    /** Puts `value` where readUnit reads it. */
+    writeUnit(element, value) {
+      if (element.matches('section.scene')) { element.setAttribute('data-title', value); return; }
+      if (element.tagName === 'IMG') { element.setAttribute('alt', value); return; }
+      element.innerHTML = value;
+      // a title read out as one word (aria-label on "IDEA"): its label follows the words
+      if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());
+    },
+    /** Every element of `container` (and the container itself) that has a translation in `code` shows it.
+        mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language (round 26B). */
+    showIn(container, code, mark) {
+      if (!code) return;
+      const attribute = 'data-tr-' + code;
+      const found = Array.from(container.querySelectorAll('[' + attribute + ']'));
+      if (container.hasAttribute && container.hasAttribute(attribute)) found.unshift(container);
+      found.forEach(element => {
+        const value = this.translationOf(element, code);
+        if (value === null) return;
+        this.writeUnit(element, value);
+        if (mark && !element.matches('section.scene') && !element.hasAttribute('lang')) element.setAttribute('lang', code);
+      });
+    },
+    /** What the address and Settings ask for: a text, or '' when neither says. The address wins. */
+    asked() {
+      const found = /[?&]lang=([A-Za-z_-]{2,12})/.exec(location.search + location.hash);
+      if (found) return found[1];
+      const saved = storage.read(CONFIG.storageKeys.language);
+      return typeof saved === 'string' ? saved : '';
+    },
+    /** At start-up: the language asked for goes into the slides (before they are read for anything else). */
+    init() {
+      const wanted = this.asked();
+      const code = this.find(wanted);
+      if (wanted && !code && wanted.toLowerCase() !== this.originalCode && this.list().length) showToast(ui('lang.unknown', { code: wanted }));
+      this.code = code;
+      if (!code) return;
+      this.showIn(stage, code, true);
+      root.setAttribute('lang', code);
+      // mixed languages (round 26B): the slides stay in the original language, each translated part says its own (showIn),
+      // and the interface is English: a screen reader speaks every part with the right voice
+      stage.setAttribute('lang', this.originalCode);
+      document.querySelectorAll('.controls, #settingsPanel').forEach(element => element.setAttribute('lang', interfaceLanguage()));
+    },
+    /** Presents in language `wanted` ('' or unknown: the original). The page reloads with it; the other window is told.
+        Returns true when the page is reloading. */
+    choose(wanted, fromPeer) {
+      if (fromPeer && sync.fixedLanguage) return false;   // (a second language window and the translation in a side-by-side window keep their language, round 28A)
+      const code = this.find(wanted);
+      if (code === this.code) return false;
+      storage.write(CONFIG.storageKeys.language, code || null);
+      if (!fromPeer) sendToPeer('lang', { code });
+      try {   // the address keeps it, so a reload (and a new audience window) has the same language
+        const url = new URL(location.href);
+        if (code) url.searchParams.set('lang', code); else url.searchParams.delete('lang');
+        history.replaceState(null, '', url.href);
+      } catch (e) { /* the address cannot be changed here */ }
+      location.reload();
+      return true;
+    },
+    /** Settings: the language list (only when the deck has a second language). */
+    renderSettings() {
+      const section = byId('languageSection'), select = byId('slideLanguage');
+      if (!section || !select) return;
+      const list = this.list();
+      section.hidden = !list.length;
+      select.replaceChildren(new Option(ui('lang.original', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)));
+      select.value = this.code;
+    },
+  };
+

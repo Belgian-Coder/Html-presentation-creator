@@ -1,0 +1,637 @@
+/* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
+/* ===========================================================================
+   9. PRESENTER VIEW (press P)
+   This window becomes the presenter view: the current slide large on the
+   left, a side panel with timer, clicks left, next slide and chapters. A
+   second window (the audience view) shows only the slides.
+   =========================================================================== */
+.deck.is-presenter { background: var(--color-presenter-background); --presenter-side-width: clamp(300px, 30vw, 440px); }
+.deck.is-presenter .glow { display: none; }
+.deck.is-presenter .controls { opacity: 1 !important; pointer-events: auto !important; }   /* never hide the controls here */
+.deck.is-presenter.is-cursor-hidden { cursor: auto; }
+.deck.is-audience #btnPresenter { display: none; }
+/* black screen: only the slide area goes black here, with a label */
+.deck.is-presenter.is-blank::after { display: none; }
+.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; inset: 0; z-index: 20; background: #000;
+  display: grid; place-items: center; color: var(--color-text-muted); font-family: var(--font-mono); font-size: 1.1rem; }
+/* the ghost word does not keep flickering in the presenter view */
+.deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s; }
+.deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
+
+.presenter-main { position: absolute; left: 30px;   /* room at the left edge for the Slides and Texts tabs */ top: 20px; right: calc(var(--presenter-side-width) + 50px); bottom: 76px; border-radius: 12px; overflow: hidden; background: var(--color-background); border: 1px solid var(--color-line); }
+.presenter-side { position: absolute; right: 30px;   /* room at the right edge for the chapter drawer tab */ top: 20px; bottom: 76px; width: var(--presenter-side-width); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; font-family: var(--font-body); }
+.presenter-top { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); }
+.presenter-timer { font-size: 2.2rem; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
+.presenter-timer.is-paused { color: var(--color-text-muted); }
+.presenter-clock { font-size: 1.3rem; color: var(--color-text-muted); }
+.presenter-countdown { font-size: 1.3rem; color: var(--color-text); white-space: nowrap; }
+.presenter-countdown small { font-size: .8rem; color: var(--color-text-muted); margin-left: 4px; }
+.presenter-countdown.is-over-time { color: var(--color-rose); }
+.presenter-tools button.is-on { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+
+/* speaker notes of the current slide; lines with data-note-step light up at that click */
+.presenter-notes-label { display: flex; align-items: baseline; gap: 8px; }
+.presenter-notes-label button { all: unset; cursor: pointer; font-size: .8rem; letter-spacing: 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
+.presenter-notes-label button:hover { border-color: var(--color-accent); color: var(--color-text); }
+.presenter-notes-label button:first-of-type { margin-left: auto; }
+.presenter-notes { position: relative; flex: 1 1 0; min-height: 4em; overflow: auto;   /* the notes get all the room that is left */ padding: 8px 12px; border-radius: 8px; background: var(--color-surface);
+  font-size: calc(1.15rem * var(--notes-scale, 1)); line-height: 1.4; color: var(--color-text); user-select: text; -webkit-user-select: text; }
+.presenter-notes p, .presenter-notes ul { margin: 0 0 .45em; }
+.presenter-notes ul { padding-left: 1.2em; }
+.presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
+.presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
+.presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
+.presenter-tools { display: flex; gap: 6px; flex-wrap: wrap; position: relative; }
+/* round 26B: Hold audience is the strongest button; the setup list sits under More */
+.presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; padding-inline: 12px; }
+.presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
+.presenter-tools .presenter-more.is-on::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.presenter-more-panel[hidden] { display: none; }
+.presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.presenter-tools button:hover { border-color: var(--color-accent); }
+.presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+/* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
+.presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .85rem; color: var(--color-text); }
+.rehearse-ask span { flex: 1 1 200px; }
+.rehearse-ask button { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.rehearse-ask button:hover { border-color: var(--color-accent); }
+.rehearse-ask button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.presenter-label { font-family: var(--font-mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); margin-top: 6px; }
+.presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
+.presenter-cue { font-size: 1.15rem; color: var(--color-text-muted); line-height: 1.3; }
+/* "Next" with the click counter and cue on the left, a small preview of the next slide on the right */
+.presenter-next-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+.presenter-next-text { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.presenter-next-row .presenter-label { display: flex; align-items: center; gap: 10px; }
+/* clicks left before the slide changes: a small pointer icon with the number */
+.presenter-clicks { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text); letter-spacing: 0; font-size: .95rem; }
+.presenter-clicks[hidden] { display: none; }   /* the display above would otherwise beat the hidden attribute */
+.presenter-clicks svg { width: 14px; height: 14px; fill: currentColor; }
+.presenter-clicks.is-many { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.presenter-cue b { color: var(--color-accent-text, var(--color-accent)); }
+/* the check row at the bottom: a coloured dot per check (teal fine, amber worth a look, rose a problem) */
+.presenter-checks { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .85rem; color: var(--color-text-muted); }
+.presenter-checks .check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: default; }
+.presenter-checks .check i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-teal); flex: none; }
+.presenter-checks .check.is-warn { color: var(--color-text); }
+.presenter-checks .check.is-warn i { background: var(--color-accent); }
+.presenter-checks .check.is-bad { color: var(--color-rose); font-weight: 600; }
+.presenter-checks .check.is-bad i { background: var(--color-rose); }
+.presenter-checks button { all: unset; cursor: pointer; font-size: .8rem; padding: 0 7px; border-radius: 6px; border: 1px solid var(--color-rose); color: var(--color-text); }
+.presenter-checks button:hover, .presenter-checks button:focus-visible { background: var(--color-surface); outline: none; }
+
+/* pace: are we ahead of or behind the time plan? (set on the deck as data-pace) */
+.deck[data-pace="ahead"] { --pace-color: var(--color-teal); }
+.deck[data-pace="on-time"] { --pace-color: var(--color-text); }
+.deck[data-pace="behind"] { --pace-color: var(--color-accent); }
+.deck[data-pace="well-behind"] { --pace-color: var(--color-rose); }
+.presenter-pace { font-family: var(--font-mono); font-size: 1rem; color: var(--color-text-muted); }
+.presenter-pace b { color: var(--pace-color, var(--color-text)); }
+/* ==== Talk versions (js 10 talkRoutes): the route picker of the presenter view; a slide the chosen route leaves out is
+   faint in its lists (the chapter bar and the slide list: css/08) ==== */
+.presenter-route { display: flex; gap: 8px; align-items: center; font-size: .9rem; color: var(--color-text-muted); }
+.presenter-route[hidden] { display: none; }
+.presenter-route select { flex: 1; min-width: 0; font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 6px; }
+:is(.presenter-chapters button, .slide-card).is-off-route { opacity: .55; }
+
+/* chapter list: title, then the estimate (or for past slides the time it really took) */
+.presenter-chapters { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; }
+.presenter-chapters button { all: unset; position: relative; display: flex; align-items: baseline; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 1.05rem; color: var(--color-text-muted); }
+.presenter-chapters button:hover { background: var(--color-surface); color: var(--color-text); }
+.presenter-chapters button.is-past { color: color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
+.presenter-chapters button.is-current { background: var(--color-surface); color: var(--color-text); box-shadow: inset 3px 0 0 var(--color-accent); }
+.presenter-chapters .chapter-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presenter-chapters .chapter-time { margin-left: 10px; font-family: var(--font-mono); font-size: .9rem; color: var(--color-text-muted); white-space: nowrap; }
+.presenter-chapters .chapter-time.is-on-time { color: var(--color-teal); }
+.presenter-chapters .chapter-time.is-over-time { color: var(--color-rose); }
+.presenter-chapters-heading { margin: 10px 10px 2px; font-family: var(--font-mono); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+.presenter-chapters button.is-backup b { color: var(--color-text-muted); }
+/* current slide: a thin bar fills up with the time spent on it compared to its estimate */
+.presenter-chapters button.is-current::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 1px;
+  background: linear-gradient(90deg, var(--pace-color, var(--color-teal)) calc(var(--slide-progress, 0) * 100%), transparent 0); }
+
+/* drawers at the edges of the window: Chapters (upper half of the right edge) and Keys (lower half);
+   Slides (upper half of the left edge) and Texts (lower half). Only a thin tab shows; a drawer
+   slides in while the mouse is over its tab or the open drawer, while a field in it has the
+   keyboard, or stays open with C / K / G / T. A closed drawer only reacts on its own tab. */
+.presenter-drawer { position: absolute; top: 20px; right: 0; bottom: 76px; z-index: 8; width: calc(var(--presenter-side-width) + 40px); box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 20px 14px 30px; font-family: var(--font-body);
+  background: var(--color-presenter-background); border: 1px solid var(--color-line); border-right: 0; border-radius: 12px 0 0 12px; box-shadow: -14px 0 30px rgba(0, 0, 0, .35);
+  transform: translateX(calc(100% - 18px)); transition: transform var(--duration-fast) var(--ease-out); }
+.presenter-drawer { pointer-events: none; }
+.presenter-drawer-tab { pointer-events: auto; }
+.presenter-drawer:hover, .presenter-drawer:focus-within, .presenter-drawer.is-open { transform: none; pointer-events: auto; z-index: 9; }
+.presenter-drawer-tab { position: absolute; left: 0; width: 18px; display: grid; place-items: center; writing-mode: vertical-rl; cursor: default;
+  font-family: var(--font-mono); font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--color-teal); border-right: 1px solid var(--color-line); }
+.chapters-drawer .presenter-drawer-tab { top: 0; bottom: 50%; }
+.keys-drawer .presenter-drawer-tab { top: 50%; bottom: 0; border-top: 1px solid var(--color-line); }
+/* a closed drawer only paints its own half of the edge, so the two tabs never cover each other */
+.chapters-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(0 0 50% 0); }
+.keys-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(50% 0 0 0); }
+/* the left edge: the same drawers, mirrored */
+.presenter-drawer.is-left { right: auto; left: 0; padding: 14px 30px 14px 20px; border-right: 1px solid var(--color-line); border-left: 0;
+  border-radius: 0 12px 12px 0; box-shadow: 14px 0 30px rgba(0, 0, 0, .35); transform: translateX(calc(-100% + 18px)); }
+.presenter-drawer.is-left:hover, .presenter-drawer.is-left:focus-within, .presenter-drawer.is-left.is-open { transform: none; }
+.presenter-drawer.is-left .presenter-drawer-tab { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--color-line); }
+.slides-drawer .presenter-drawer-tab { top: 0; bottom: 50%; }
+.texts-drawer .presenter-drawer-tab { top: 50%; bottom: 0; border-top: 1px solid var(--color-line); }
+.slides-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(0 0 50% 0); }
+.texts-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(50% 0 0 0); }
+.slides-drawer { width: min(1180px, calc(100% - var(--presenter-side-width) - 70px)); }
+.texts-drawer { width: min(600px, calc(100% - var(--presenter-side-width) - 70px)); }
+
+/* Slides drawer (G): every slide as a small picture in its end state */
+.slide-grid { display: grid; grid-template-columns: repeat(var(--slide-grid-columns, 4), minmax(0, 1fr)); gap: 14px; overflow: auto; min-height: 0; align-content: start; padding: 2px; }
+.slide-grid-heading { grid-column: 1 / -1; margin-top: 6px; font-family: var(--font-mono); font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+.slide-card { all: unset; cursor: pointer; display: grid; gap: 6px; min-width: 0; }
+.slide-card-picture { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; border: 2px solid var(--color-line); background: var(--color-background); }
+.slide-card-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.slide-card-caption { font-size: .95rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide-card-caption b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 8px; }
+.slide-card:hover .slide-card-picture, .slide-card:focus-visible .slide-card-picture { border-color: var(--color-text); }
+.slide-card.is-current .slide-card-picture { border-color: var(--color-accent); }
+.slide-card.is-current .slide-card-caption { color: var(--color-text); }
+
+/* Texts drawer (T): every text of the slides and the interface, editable */
+.texts-editor { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
+.texts-tabs { display: flex; gap: 6px; }
+.texts-tabs button, .texts-actions button { all: unset; cursor: pointer; font-size: .9rem; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.texts-tabs button.is-selected { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.texts-tabs button:hover, .texts-actions button:hover { border-color: var(--color-accent); }
+.texts-tabs button:focus-visible, .texts-actions button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.texts-actions button[hidden] { display: none; }
+.texts-search { font: inherit; font-size: .95rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.texts-list { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; padding-right: 4px; }
+.texts-slide-heading { margin: 8px 0 0; font-family: var(--font-body); font-size: 1rem; font-weight: 600; color: var(--color-text); }
+.texts-slide-heading b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 8px; }
+.text-row { display: grid; gap: 3px; padding-left: 8px; border-left: 3px solid transparent; }
+.text-row.is-changed { border-left-color: var(--color-accent); }
+.text-row.is-invalid { border-left-color: var(--color-rose); }
+.text-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.text-row-where { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-muted); }
+.text-row-reset { all: unset; cursor: pointer; visibility: hidden; padding: 0 6px; border-radius: 6px; color: var(--color-text-muted); }
+.text-row.is-changed .text-row-reset { visibility: visible; }
+.text-row-reset:hover, .text-row-reset:focus-visible { color: var(--color-accent-text, var(--color-accent)); outline: 1px solid var(--color-accent-text, var(--color-accent)); }
+.text-row textarea { font: inherit; font-size: 1rem; line-height: 1.35; resize: vertical; min-height: 1.6em; overflow: hidden; box-sizing: border-box; width: 100%;
+  padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.text-row textarea:focus { outline: 2px solid var(--color-accent); outline-offset: 0; }
+.texts-note, .texts-empty { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
+.texts-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the place of the text being edited, on the large slide (this window only) */
+.deck.is-presenter .is-text-target { outline: 3px dashed var(--color-accent); outline-offset: 6px; }
+/* the key list: one row per action, keys as large caps */
+.presenter-keys { display: grid; gap: 10px; overflow: auto; overflow-x: hidden; min-height: 0; }
+/* what it does, then its keys at the right (a narrow window: the keys wrap under each other, never sideways) */
+.presenter-keys div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; font-size: 1.1rem; }
+.presenter-keys .keys-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 10em; }
+.presenter-keys kbd { font-family: var(--font-mono); font-size: 1rem; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--color-line); border-bottom-width: 3px; background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); white-space: nowrap; }
+.presenter-last-key { margin-top: auto; font-size: 1rem; color: var(--color-text-muted); }
+.presenter-last-key kbd { font-family: var(--font-mono); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text); }
+.presenter-drawer .presenter-label small { color: var(--color-text-muted); letter-spacing: 0; text-transform: none; }
+
+/* bottom chapter bar in the presenter view: each segment is as wide as its estimated time.
+   Past segments turn teal (on time) or rose (took longer); the white marker shows where the
+   time plan says we should be now. */
+.deck.is-presenter .chapter-bar { position: relative; }
+.deck.is-presenter .chapter-bar button { flex: var(--estimate-weight, 1) 1 0; }
+.deck.is-presenter .chapter-bar button.is-on-time::before { background: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
+.deck.is-presenter .chapter-bar button.is-over-time::before { background: color-mix(in srgb, var(--color-rose) 70%, var(--color-line)); }
+.deck.is-presenter .chapter-bar button.is-current::before { background: var(--pace-color, var(--color-accent)); }
+.deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
+
+/* next-slide preview: a still copy of the next slide, shown in its end state */
+.presenter-preview { position: relative; width: clamp(110px, min(calc(11vh * 16 / 9), calc(var(--presenter-side-width) * .5)), 200px); aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-line); background: var(--color-background); flex: none; }
+.presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.presenter-preview-end { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-muted); font-size: 1.2rem; }
+/* short laptop windows: a tighter panel so the chapter list keeps a few rows */
+@media (max-height: 780px) {
+  .presenter-label { margin-top: 0; }
+  .presenter-timer { font-size: 1.7rem; }
+  .presenter-countdown, .presenter-clock { font-size: 1.1rem; }
+  .presenter-cue { font-size: 1rem; }
+  .presenter-side { gap: 5px; }
+  .presenter-chapters button { padding: 3px 10px; }
+  .presenter-keys { gap: 4px; }
+  .presenter-keys div { font-size: .95rem; }
+  .presenter-keys kbd { font-size: .85rem; padding: 1px 6px; }
+  .presenter-checks { font-size: .8rem; }
+  .text-row textarea { font-size: .95rem; }
+}
+
+/* ==== Presenter view on a phone or a portrait tablet (round 30B, js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
+   one column: the slide on top, the timer and the next cue, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
+.presenter-phone-nav, .presenter-sheet-close { display: none; }
+.deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, round 32A; more specific than the toolbars' all: unset) */
+@media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); overflow-x: hidden; }
+  .deck.is-presenter .controls { display: none; }
+  .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (round 32A: the toggle next to A- A+) */
+  .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
+  .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  .deck.is-presenter .presenter-timer { font-size: 1.8rem; }
+  .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
+  .deck.is-presenter .presenter-tools { gap: 8px; }
+  .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom,
+  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks { display: none; }
+  .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
+  /* More (round 32A): a sheet over the screen from the bottom (the notes keep their room), with its own Close */
+  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 8px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45); overscroll-behavior: contain; }
+  .deck.is-presenter .presenter-more-panel > button { flex: 1 1 calc(50% - 8px); white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; }
+  .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-flex; flex: 1 1 100%; justify-content: center; border-color: var(--color-accent); font-weight: 600; }
+  .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; }
+  .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+  .deck.is-presenter .presenter-hold-row { display: none; }
+  .deck.is-presenter .presenter-tools { flex-wrap: wrap; }
+  .deck.is-presenter .presenter-next-row { grid-template-columns: minmax(0, 1fr); }
+  .deck.is-presenter .presenter-cue { font-size: 1rem; }
+  .deck.is-presenter .presenter-notes-label { margin-top: 0; align-items: center; }
+  .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: 1.1rem; padding: 0; }
+  .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; }
+  .deck.is-presenter .presenter-phone-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 8px; align-items: center; position: absolute; left: 8px; right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 12; }
+  .presenter-phone-nav button { all: unset; box-sizing: border-box; height: 64px; display: grid; place-items: center; cursor: pointer; border-radius: 14px; border: 1px solid var(--color-line);
+    background: var(--color-surface); color: var(--color-text); font-size: 1.2rem; font-weight: 600; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+  .presenter-phone-nav button:active { filter: brightness(1.2); }
+  .presenter-phone-nav button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+  .presenter-phone-count { font-family: var(--font-mono); font-size: .95rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
+  /* an audience output is connected (round 32A): Hold / Release and its state sit in the middle of the thumb bar */
+  .presenter-phone-mid { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; }
+  .presenter-phone-info { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; }
+  .presenter-phone-nav.has-output { grid-template-columns: minmax(0, 1fr) minmax(112px, 1.1fr) minmax(0, 1.3fr); }
+  .presenter-phone-nav.has-output .presenter-phone-count { min-width: 0; font-size: .8rem; }
+  .presenter-phone-nav button.presenter-phone-hold { height: 40px; width: 100%; max-width: 150px; border-radius: 12px; border-color: var(--color-accent); font-size: 1rem; }
+  .presenter-phone-nav button.presenter-phone-hold[hidden] { display: none; }
+  .presenter-phone-nav button.presenter-phone-hold.is-on { background: var(--color-accent); color: var(--color-background); }
+  .presenter-phone-link { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: .75rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .presenter-phone-link[hidden] { display: none; }
+  .presenter-phone-link i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-teal); }
+  .presenter-phone-link.is-warn i { background: var(--color-accent); }
+  .presenter-phone-link.is-bad { color: var(--color-rose); }
+  .presenter-phone-link.is-bad i { background: var(--color-rose); }
+  /* the four drawers are sheets here: closed they are gone, open they rise from the bottom with a Close button */
+  .deck.is-presenter .presenter-drawer { display: none; }
+  .deck.is-presenter .presenter-drawer.is-open { display: flex; position: fixed; inset: 10vh 0 0 0; width: auto; transform: none; clip-path: none; z-index: 40; overflow: auto; border: 1px solid var(--color-line);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .4); padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .deck.is-presenter .presenter-drawer-tab { display: none; }
+  .deck.is-presenter .presenter-drawer.is-open .presenter-sheet-close { display: grid; place-items: center; align-self: flex-end; min-width: 88px; min-height: 44px; box-sizing: border-box; cursor: pointer;
+    border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 1rem; }
+  .deck.is-presenter .presenter-chapters button { min-height: 44px; }
+}
+
+/* Images tab of the Texts drawer, and an image you drag a file onto */
+.image-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-left: 8px; border-left: 3px solid transparent; }
+.image-row.is-changed { border-left-color: var(--color-accent); }
+.image-row img { width: 96px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; border: 1px solid var(--color-line); background: var(--color-background); }
+.image-row-description { font-size: .9rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image-row-actions { display: flex; gap: 6px; align-items: center; }
+.image-row-replace { all: unset; cursor: pointer; font-size: .9rem; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.image-row-replace:hover, .image-row-replace:focus-visible { border-color: var(--color-accent); }
+.image-row.is-changed .image-row-reset { visibility: visible; }
+.deck.is-presenter .stage img.is-drop-target { outline: 4px dashed var(--color-accent); outline-offset: 4px; }
+.presenter-cue-self { color: var(--color-text-muted); font-size: .85em; white-space: nowrap; }   /* a slide that moves on by itself (section 8) */
+/* the next click starts an effect that rests until then (an odometer on 0, a wheel at rest): a quiet pill, only here */
+.presenter-cue-wait { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-teal) 50%, var(--color-line)); color: var(--color-teal); font-size: .8em; white-space: nowrap; vertical-align: 1px; }
+.presenter-cue-wait::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: cue-wait 1.6s ease-in-out infinite; }
+@keyframes cue-wait { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-cue-wait::before { animation: none; } }
+/* ==== Private Q&A preview (js 11b qaPreview): Ctrl+F or / in the presenter view. A search over the slide area, a
+   private still copy of the chosen slide (the audience window gets nothing), and the way back to where the talk was ==== */
+.qa-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.qa-layer > * { pointer-events: auto; }
+.qa-layer [hidden] { display: none !important; }
+.qa-layer button { all: unset; cursor: pointer; font-family: var(--font-body); font-size: .9rem; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); white-space: nowrap; }
+.qa-layer button:hover { border-color: var(--color-accent); }
+.qa-layer button:focus-visible, .qa-layer input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.qa-layer button:disabled { opacity: .45; cursor: default; }
+.qa-search, .qa-preview { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box; background: var(--color-presenter-background); font-family: var(--font-body); color: var(--color-text); }
+.qa-search-head, .qa-preview-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.qa-input { flex: 1 1 240px; min-width: 0; font: inherit; font-size: 1.15rem; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.qa-search-note { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
+.qa-results { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 6px; }
+.qa-layer .qa-result { display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 14px; align-items: center; padding: 6px; white-space: normal; border-color: transparent; background: none; }
+.qa-layer .qa-result.is-active { border-color: var(--color-accent); background: var(--color-surface); }
+.qa-result-picture { position: relative; width: 192px; height: 108px; overflow: hidden; border-radius: 6px; border: 1px solid var(--color-line); background: var(--color-background); }
+.qa-result-stage, .qa-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
+.qa-result-stage { transform: scale(.12); }
+.qa-result-words { display: grid; gap: 3px; min-width: 0; }
+.qa-result-words b { font-size: 1.05rem; }
+.qa-result-words small { font-size: .88rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.qa-result-words mark { background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); border-radius: 3px; padding: 0 2px; }
+.qa-result-words em { font-style: normal; font-size: .8rem; color: var(--color-teal); }
+.qa-empty { margin: 8px 2px; color: var(--color-text-muted); }
+.qa-preview-label { flex: 1 1 260px; min-width: 0; font-size: .95rem; color: var(--color-text-muted); }
+.qa-preview-label b { color: var(--color-teal); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; margin-right: 6px; }
+.qa-layer .qa-show { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.qa-layer .qa-show-end { border-color: var(--color-accent); }   /* (the second choice: the same border, no bold) */
+.qa-preview-picture { position: relative; flex: 1 1 0; min-height: 0; border-radius: 10px; overflow: hidden; background: var(--color-presenter-background); outline: 3px dashed color-mix(in srgb, var(--color-teal) 70%, transparent); outline-offset: -3px; }
+.qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
+.qa-layer .qa-return button { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
+.qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
+/* ==== Cue sheet (js 10b cueSheet; round 17B): the printout per slide with its clicks, notes and time; shown only while printing ==== */
+.cue-sheet { font-family: var(--font-body); color: #111; font-size: 9.5pt; line-height: 1.3; }
+.cue-head h1 { margin: 0 0 1mm; font-family: var(--font-display); font-size: 15pt; line-height: 1.15; }
+.cue-head p { margin: 0 0 4mm; color: #444; font-size: 9.5pt; }
+.cue-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cue-table thead { display: table-header-group; }
+.cue-table th { padding: 0 2mm 1mm; border-bottom: .4mm solid #111; text-align: left; font-family: var(--font-mono); font-size: 7.5pt; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #555; }
+.cue-table td { padding: 1.6mm 2mm; border-bottom: .2mm solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
+.cue-table tr { break-inside: avoid; }
+.cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-speaker-col { width: 18mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
+.cue-speaker { font-weight: 600; font-size: 9pt; }   /* (round 27B: who presents the chapter) */
+.cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; }
+.cue-title { font-weight: 700; }
+.cue-clicks ol { margin: 0; padding: 0; list-style: none; }
+.cue-clicks li { margin: 0 0 1mm; }
+.cue-clicks li b { display: inline-block; min-width: 4mm; font-family: var(--font-mono); font-size: 8pt; }
+.cue-notes { font-size: 9pt; }
+.cue-notes p, .cue-notes ul { margin: 0 0 1.2mm; }
+.cue-none { color: #888; font-style: italic; }
+.cue-time { text-align: right; white-space: nowrap; font-family: var(--font-mono); font-size: 9pt; }
+.cue-time b { display: block; font-size: 10pt; }
+.cue-time span { display: block; color: #555; font-size: 8pt; }
+.cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
+/* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog; round 23A) ==== */
+.hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 2.5vmin; padding: 6vmin; text-align: center; background: var(--color-background); color: var(--color-text); }
+.hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: anywhere; }
+.hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+.hold-message[hidden] { display: none; }
+.presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
+.presenter-hold-note[hidden] { display: block; visibility: hidden; }   /* (round 26B: its line stays reserved, so the next cue never moves) */
+.presenter-log[hidden] { display: none; }
+.presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
+.presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
+.presenter-log { flex: 0 0 auto; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label bar" "list list"; align-items: center; }   /* (the label and the buttons share a row, so the list has the room; the list shows at least five rows, the notes give way) */
+.presenter-side:has(.presenter-log:not([hidden])) .presenter-notes { min-height: 1.4em; }
+.presenter-log-list { grid-area: list; list-style: none; margin: 0; padding: 0; min-height: 6.4em; max-height: 9.5em; overflow: auto; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .78rem; }
+.presenter-log-list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; }
+.presenter-log-list time { color: var(--color-text-muted); }
+.presenter-log-elapsed { color: var(--color-accent-text, var(--color-accent)); }
+.presenter-log-empty { display: block !important; color: var(--color-text-muted); }
+.presenter-log-bar { grid-area: bar; justify-content: flex-end; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
+.presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+/* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor; round 28A): a second language, side by side, the confidence monitor ==== */
+.deck.is-extra .controls { display: none; }
+.deck.is-extra .stage { pointer-events: none; }
+.deck.is-confidence .stage, .deck.is-confidence .glow { visibility: hidden; }
+.split-panes { position: absolute; inset: 0; display: flex; flex-direction: row; background: var(--color-background); }
+.deck.is-split-column .split-panes { flex-direction: column; }
+.split-pane { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
+.split-pane + .split-pane { border-left: 2px solid var(--color-line); }
+.deck.is-split-column .split-pane + .split-pane { border-left: 0; border-top: 2px solid var(--color-line); }
+.split-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--color-background); }
+.split-label { position: absolute; left: 8px; bottom: 6px; z-index: 30; padding: 1px 10px; border-radius: 99px; background: rgb(0 0 0 / .55); color: #fff; font: .75rem var(--font-mono); letter-spacing: .06em; pointer-events: none; }
+.deck.is-blank .split-label { display: none; }
+.is-extra-frame .fullscreen-hint, .is-extra-frame .audience-waiting { display: none; }
+.confidence { --conf-bg: var(--color-background); --conf-fg: var(--color-text); --conf-accent: var(--color-accent);
+  --conf-muted: color-mix(in srgb, var(--conf-fg) 72%, var(--conf-bg)); --conf-line: color-mix(in srgb, var(--conf-fg) 38%, var(--conf-bg));
+  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 2.2vmin; padding: 3.5vmin 4vmin;
+  background: var(--conf-bg); color: var(--conf-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
+.confidence [hidden] { display: none !important; }
+.conf-top { grid-row: 1; } .conf-message { grid-row: 2; } .conf-main { grid-row: 3; } .conf-next { grid-row: 4; }   /* (a hidden message leaves its row empty, the others keep theirs) */
+.conf-top { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 1.5vmin 3vmin; }
+.conf-who { display: grid; gap: 1vmin; min-width: 0; }
+.conf-count { font-family: var(--font-mono); font-size: clamp(1rem, 2.8vmin, 2rem); letter-spacing: .1em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-speaker { display: grid; }
+.conf-speaker small { font-family: var(--font-mono); font-size: clamp(.8rem, 2vmin, 1.4rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-speaker b { font-size: clamp(1.6rem, 5.4vmin, 4.2rem); line-height: 1.1; color: var(--conf-accent); }
+.conf-flags { display: flex; flex-wrap: wrap; gap: 1vmin; align-self: center; }
+.conf-flag { padding: .4vmin 1.8vmin; border: .35vmin solid var(--conf-accent); border-radius: 99px; font-size: clamp(.9rem, 2.4vmin, 1.7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--conf-accent); }
+.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum) { display: none; }   /* (a total that differs from the bars: the sum shows, round 31B) */
+.conf-flag-lost { border-color: var(--conf-rose); color: var(--conf-rose); }   /* (the presenter stopped sending: the clocks stand still, round 31B) */
+.confidence.is-stale .conf-clock { opacity: .55; }
+.second-state { color: var(--color-rose); font-style: normal; font-weight: 600; }
+.conf-clock { display: flex; align-items: flex-end; gap: 4vmin; margin-left: auto; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.conf-clock b { display: block; font-size: clamp(2.8rem, 12vmin, 10rem); line-height: 1; font-weight: 700; }
+.conf-clock small { display: block; margin-top: .6vmin; font-size: clamp(.8rem, 2.2vmin, 1.6rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-elapsed b { font-size: clamp(1.8rem, 6.4vmin, 5.4rem); color: var(--conf-muted); }
+.conf-left.is-low b { color: var(--conf-accent); }
+.conf-left.is-over b, .conf-left.is-over small { color: var(--conf-rose, var(--conf-accent)); }
+.conf-message { padding: 1.4vmin 2.4vmin; border-radius: 1.8vmin; background: var(--conf-accent); color: var(--conf-bg); font-size: clamp(1.8rem, 6.6vmin, 5.2rem); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
+.conf-message.is-new { animation: conf-flash .6s ease 3; }
+@keyframes conf-flash { 50% { background: var(--conf-fg); } }
+@media (prefers-reduced-motion: reduce) { .conf-message.is-new { animation: none; } }
+.conf-main { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; overflow: hidden; }
+.conf-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(3rem, 13vmin, 12rem); line-height: 1.04; overflow-wrap: anywhere; }
+.conf-notes { flex: 1 1 0; min-height: 0; overflow: auto; font-size: clamp(1.3rem, 3.6vmin, 2.8rem); line-height: 1.3; color: var(--conf-fg); border-top: .3vmin solid var(--conf-line); padding-top: 1.4vmin; }
+.conf-notes p { margin: 0 0 .6em; }
+.conf-notes .is-current-step { color: var(--conf-accent); font-weight: 700; }
+.conf-next { display: flex; align-items: stretch; gap: 3vmin; padding-top: 2.2vmin; border-top: .35vmin solid var(--conf-line); }
+.conf-next-text { flex: 1 1 0; min-width: 0; display: grid; align-content: center; gap: 1vmin; }
+.conf-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1vmin 2vmin; font-family: var(--font-mono); font-size: clamp(.9rem, 2.4vmin, 1.7rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
+.conf-clicks { padding: .2vmin 1.4vmin; border-radius: 99px; border: .3vmin solid var(--conf-line); letter-spacing: .04em; }
+.conf-cue { font-size: clamp(1.5rem, 5vmin, 3.8rem); font-weight: 700; line-height: 1.14; overflow-wrap: anywhere; }
+.conf-next-thumb { position: relative; flex: none; width: min(32vw, calc(24vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.2vmin; border: .35vmin solid var(--conf-line); background: var(--color-background); }
+.conf-next-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.conf-next-end { position: absolute; inset: 0; display: grid; place-items: center; padding: 1vmin; text-align: center; color: var(--color-text-muted); font-size: clamp(1rem, 2.6vmin, 2rem); }
+/* ==== The teleprompter (js 12c prompter; round 32B): only the passage to say now, very large, white on black ==== */
+.prompter { --pt-scale: 1; --pt-margin: 6vw; position: absolute; inset: 0; z-index: 40; box-sizing: border-box; background: #000; color: #fff; font-family: var(--font-body); overflow: hidden; user-select: none; cursor: default; }
+.prompter [hidden] { display: none !important; }
+.pt-view { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
+.pt-view.is-mirrored { transform: scaleX(-1); }
+.pt-body { box-sizing: border-box; padding: 38vh var(--pt-margin) 62vh; font-size: calc(var(--pt-scale) * 9vmin); line-height: 1.3; font-weight: 600; will-change: transform; }
+.pt-body p, .pt-body li { margin: 0 0 .6em; overflow-wrap: anywhere; }
+.pt-body ul, .pt-body ol { margin: 0 0 .6em; padding-left: 1.2em; }
+.pt-body .pt-empty { color: #9a9a9a; font-weight: 400; }
+.pt-line { position: absolute; left: 0; top: 38vh; width: 2.4vmin; height: 0; border-top: 1.4vmin solid transparent; border-bottom: 1.4vmin solid transparent; border-left: 2.2vmin solid #ffd84a; transform: translateY(-1.4vmin); pointer-events: none; }
+.prompter.is-mirrored .pt-top, .prompter.is-mirrored .pt-help { transform: scaleX(-1); }
+.prompter.is-mirrored .pt-line { left: auto; right: 0; border-left: 0; border-right: 2.2vmin solid #ffd84a; }
+.pt-top { position: absolute; left: 3vmin; right: 3vmin; top: 1.6vmin; display: flex; flex-wrap: wrap; align-items: center; gap: 1vmin 2vmin; font: 700 clamp(.8rem, 2vmin, 1.3rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: #bdbdbd; pointer-events: none; }
+.pt-pace { margin-left: auto; }
+.pt-flag { padding: .3vmin 1.4vmin; border: .3vmin solid #ffd84a; border-radius: 99px; color: #ffd84a; }
+.pt-flag-lost { border-color: #ff7b7b; color: #ff7b7b; }
+.prompter.is-paused .pt-body { opacity: .55; }
+.pt-help { position: absolute; left: 3vmin; right: 3vmin; bottom: 1.4vmin; font: clamp(.7rem, 1.6vmin, 1rem) var(--font-body); color: #8a8a8a; text-align: center; pointer-events: none; }
+.presenter-prompter-label { flex: 1 1 auto; font-size: .82rem; color: var(--color-text-muted); }
+.presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-stage-row[hidden] { display: none; }
+.presenter-stage-message { flex: 1 1 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-stage-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.presenter-stage-notes-label { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
+.presenter-stage-row button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-stage-row button:hover { border-color: var(--color-accent); }
+.presenter-stage-row button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.second-window { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .6); color: var(--color-text); }
+.second-window[hidden] { display: none; }
+.second-card { width: min(560px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 10px; padding: 16px 20px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-presenter-background, var(--color-background)); box-shadow: 0 16px 48px rgb(0 0 0 / .5); outline: none; }
+.second-bar { display: flex; align-items: center; gap: 10px; }
+.second-bar h2 { flex: 1; margin: 0; font-size: 1.4rem; }
+.second-note, .second-none { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.second-none[hidden], .second-form[hidden], .second-listing[hidden] { display: none; }
+.second-form { display: grid; gap: 10px; }
+.second-field { display: flex; align-items: center; gap: 10px; }
+.second-field select { flex: 1; font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.second-layouts { display: grid; gap: 4px; margin: 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-line); }
+.second-layouts legend { padding: 0 6px; font-size: .85rem; color: var(--color-text-muted); }
+.second-layouts label { display: flex; align-items: center; gap: 8px; }
+.second-listing h3 { margin: 0 0 4px; font-size: 1rem; }
+.second-open-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.second-open-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.second-window button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.second-window button:hover { border-color: var(--color-accent); }
+.second-window button:focus-visible, .second-window select:focus-visible, .second-window input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.second-open { border-color: var(--color-accent) !important; font-weight: 600; }
+@media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
+/* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
+.presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
+.presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
+.presenter-speaker.is-soon { border-color: var(--color-accent); }
+.presenter-speaker-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.presenter-speaker-label { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-teal); }
+.presenter-speaker-now b { color: var(--color-accent-text, var(--color-accent)); }
+.presenter-speaker-time { margin-left: auto; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
+.presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
+.presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
+.presenter-recover { border-color: var(--color-accent); }
+.presenter-recover.is-done { border-color: var(--color-teal); }
+.presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
+.presenter-recover-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.presenter-recover button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 9px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); justify-self: start; }
+.presenter-recover button[data-recover="skip"] { border-color: var(--color-accent); font-weight: 600; }
+.presenter-recover button:hover { border-color: var(--color-accent); }
+.presenter-recover button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.presenter-next-row .presenter-cue { transition: background-color .4s ease; border-radius: 6px; }
+.presenter-next-row.is-flash .presenter-cue { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.presenter-chapters button.is-run-skipped { opacity: .45; text-decoration: line-through; }
+.tech-check { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .6); color: var(--color-text); }
+.tech-check[hidden] { display: none; }
+.tech-check-card { width: min(680px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; display: grid; gap: 10px; padding: 16px 20px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-presenter-background, var(--color-background)); box-shadow: 0 16px 48px rgb(0 0 0 / .5); outline: none; }
+.tech-check-bar { display: flex; align-items: center; gap: 10px; }
+.tech-check-bar h2 { flex: 1; margin: 0; font-size: 1.4rem; }
+.tech-check-note { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.tech-check button { all: unset; cursor: pointer; font-size: .95rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.tech-check button:hover { border-color: var(--color-accent); }
+.tech-check button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
+.tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tech-check-list li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: 2px 10px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.tech-check-list li i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-text-muted); opacity: .5; align-self: center; }
+.tech-check-list li small { grid-column: 2 / -1; font-size: .85rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.tech-check-state { justify-self: end; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
+.tech-check-list li[data-status="pass"] i { background: var(--color-teal); opacity: 1; }
+.tech-check-list li[data-status="pass"] .tech-check-state { color: var(--color-teal); }
+.tech-check-list li[data-status="fail"] { border-color: var(--color-rose); }
+.tech-check-list li[data-status="fail"] i { background: var(--color-rose); opacity: 1; }
+.tech-check-list li[data-status="fail"] .tech-check-state, .tech-check-list li[data-status="fail"] small { color: var(--color-rose); }
+.tech-check-list li[data-status="run"] { border-color: var(--color-accent); }
+.tech-check-list li[data-status="run"] i { background: var(--color-accent); opacity: 1; }
+.tech-check-ask { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-surface); }
+.tech-check-ask[hidden] { display: none; }
+.tech-check-ask p { margin: 0; font-weight: 600; }
+.tech-check-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.tech-check-summary { margin: 0; min-height: 1.3em; font-weight: 600; }
+.tech-check-summary[data-verdict="pass"] { color: var(--color-teal); }
+.tech-check-summary[data-verdict="fail"] { color: var(--color-rose); }
+.tech-check-actions { display: flex; gap: 8px; }
+.tech-caption-frame { position: relative; width: 360px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
+.tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
+.tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button { min-height: 44px; display: inline-flex; align-items: center; } }
+/* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
+.presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
+.presenter-cue-light[hidden] { display: none; }
+.presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
+.presenter-cue-light[data-state="standby"] { border-color: #ffb300; }
+.presenter-cue-light[data-state="standby"] i { background: #ffb300; animation: cue-pulse 1s ease-in-out infinite; }
+.presenter-cue-light[data-state="go"] { border-color: #2ecc71; }
+.presenter-cue-light[data-state="go"] i { background: #2ecc71; animation: cue-pulse .6s ease-in-out infinite; }
+.presenter-cue-light[data-state="acked"] i { background: transparent; border: 3px solid #2ecc71; }
+@keyframes cue-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .presenter-cue-light i { animation: none !important; } }
+.presenter-overlay-row select { font: inherit; font-size: .82rem; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
+.is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
+.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
+.cue-cues li { margin: 0 0 2px; }
+.cue-cues span { color: #555; }
+/* the operator window: always dark, so amber and green mean the same on every theme */
+.operator { --op-bg: #0b0f12; --op-fg: #f2f5f7; --op-muted: #9aa5ad; --op-line: #2b363d; --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
+  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .8fr); gap: 2vmin; padding: 2.4vmin 3vmin;
+  background: var(--op-bg); color: var(--op-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
+.operator [hidden] { display: none !important; }
+.operator h2 { margin: 0 0 1vmin; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
+.op-top { display: flex; align-items: center; flex-wrap: wrap; gap: 1vmin 2.4vmin; }
+.op-where { display: grid; min-width: 0; margin-right: auto; }
+.op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
+.op-slide { font-size: clamp(1.1rem, 3vmin, 2rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-flag { padding: .3vmin 1.4vmin; border: .3vmin solid var(--op-red); border-radius: 99px; color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
+.op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
+.operator.is-stale .op-cards, .operator.is-stale .op-upcoming { opacity: .45; }
+.op-main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3vmin; }
+.op-now, .op-next { min-height: 0; overflow: auto; }
+.op-cards, .op-upcoming, .op-log-list { list-style: none; margin: 0; padding: 0; }
+.op-cards { display: grid; gap: 1.6vmin; }
+.op-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "word cue answer" "word place answer"; align-items: center; gap: .4vmin 2.4vmin; padding: 2vmin 2.4vmin; border-radius: 1.6vmin; border: .6vmin solid var(--op-line); background: #151c21; }
+.op-card[data-state="standby"] { border-color: var(--op-amber); background: color-mix(in srgb, var(--op-amber) 14%, #151c21); }
+.op-card[data-state="go"] { border-color: var(--op-green); background: color-mix(in srgb, var(--op-green) 18%, #151c21); }
+.op-card[data-acked="true"] { opacity: .78; }
+.op-word { grid-area: word; min-width: 7ch; font: 800 clamp(1.6rem, 6.4vmin, 4.6rem) var(--font-display); line-height: 1; letter-spacing: .02em; text-transform: uppercase; }
+.op-card[data-state="standby"] .op-word { color: var(--op-amber); }
+.op-card[data-state="go"] .op-word { color: var(--op-green); }
+.op-cue { grid-area: cue; font-size: clamp(1.2rem, 3.8vmin, 2.8rem); line-height: 1.15; overflow-wrap: anywhere; }
+.op-cue b { color: var(--op-fg); }
+.op-place { grid-area: place; font-size: clamp(.85rem, 1.9vmin, 1.25rem); color: var(--op-muted); }
+.op-answer { grid-area: answer; display: grid; justify-items: end; gap: .6vmin; font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-muted); }
+.op-ack { all: unset; cursor: pointer; padding: 1.2vmin 3vmin; border-radius: 1.2vmin; border: .4vmin solid currentColor; font: 700 clamp(1rem, 2.8vmin, 2rem) var(--font-body); color: var(--op-fg); background: rgb(255 255 255 / .08); }
+.op-ack:hover { background: rgb(255 255 255 / .18); }
+.op-ack:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .4vmin; }
+.op-ack:disabled { opacity: .5; cursor: default; }
+.op-acked { font-weight: 700; color: var(--op-green); }
+.op-card[data-state="standby"] .op-acked { color: var(--op-amber); }
+.op-quiet, .op-quiet-next, .op-log-empty { margin: 0; font-size: clamp(1rem, 2.4vmin, 1.6rem); color: var(--op-muted); }
+.op-upcoming { display: grid; gap: 1vmin; }
+.op-upcoming li { display: block; padding: 1.1vmin 1.6vmin; border-radius: 1vmin; border: .3vmin solid var(--op-line); font-size: clamp(.95rem, 2.3vmin, 1.5rem); }
+.op-upcoming small { display: block; margin-top: .3vmin; font-size: clamp(.75rem, 1.7vmin, 1.05rem); color: var(--op-muted); }
+.op-log { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border-top: .3vmin solid var(--op-line); padding-top: 1.4vmin; }
+.op-log-head { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
+.op-log-head h2 { margin: 0; }
+.op-copy { all: unset; cursor: pointer; min-height: 24px; min-width: 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding: .5vmin 1.6vmin; border-radius: 1vmin; border: .3vmin solid var(--op-line); font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-fg); }
+.op-copy:hover { border-color: var(--op-fg); }
+.op-copy:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
+.op-log-list { overflow: auto; font: clamp(.85rem, 2vmin, 1.3rem) var(--font-mono); }
+.op-log-list li { display: grid; grid-template-columns: 9ch 12ch auto minmax(0, 1fr); gap: 0 1.6vmin; padding: .4vmin 0; border-bottom: .2vmin solid var(--op-line); }
+.op-log-list i { font-style: normal; font-weight: 700; }
+.op-log-list li[data-event="standby"] i { color: var(--op-amber); }
+.op-log-list li[data-event="go"] i { color: var(--op-green); }
+.op-log-list li[data-event="missed"] i { color: var(--op-red); }
+.op-log-list time { color: var(--op-muted); }
+.op-log-list b { font-weight: 700; }
+@media (max-width: 700px) { .operator { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: start; } }
+/* the overlay window: only lower thirds on a transparent or key-colour background, inside the safe area (title safe: 5% from each edge) */
+html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page, transparent) !important; }
+.deck.is-extra-overlay { background: transparent; }
+.deck.is-extra-overlay::before { display: none; }
+.deck.is-extra-overlay.is-blank::after { display: none; }   /* (the presenter's black screen, and the black before the first snapshot, never cover the overlay: it stays see-through or keyed) */
+.deck.is-extra-overlay > :not(.overlay) { opacity: 0 !important; pointer-events: none; }   /* (opacity, not visibility: the active slide shows itself again inside a hidden stage) */
+.overlay { --ov-x: 6vw; --ov-y: 8vh; position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; font-family: var(--font-body); color: var(--color-text); }
+.overlay [hidden] { display: none !important; }
+.ov-guides { position: absolute; inset: 5vh 5vw; border: 2px dashed rgb(255 255 255 / .9); outline: 2px dashed rgb(0 0 0 / .6); }
+.ov-guides::after { content: ""; position: absolute; inset: -1.5vh -1.5vw; border: 1px dotted rgb(255 255 255 / .8); }
+.ov-third { position: absolute; left: var(--ov-x); bottom: var(--ov-y); max-width: calc(100vw - 2 * var(--ov-x)); display: grid; gap: .9vmin; justify-items: start; opacity: 0; translate: -3vw 0; transition: opacity .35s ease, translate .6s cubic-bezier(.2, .8, .2, 1); }
+.overlay.has-captions .ov-third { bottom: calc(var(--ov-y) + 19vmin); }
+.overlay[data-align="center"] .ov-third { left: 50%; transform: translateX(-50%); justify-items: center; text-align: center; }
+.overlay[data-align="right"] .ov-third { left: auto; right: var(--ov-x); justify-items: end; text-align: right; translate: 3vw 0; }
+.ov-third.is-in { opacity: 1; translate: 0 0; }
+.ov-chapter { padding: .5vmin 1.8vmin; border-radius: .6vmin; background: var(--color-accent); color: var(--color-background); font: 700 clamp(.8rem, 2.2vmin, 1.7rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity .3s ease .25s; }
+.ov-third.is-in .ov-chapter { opacity: 1; }
+.ov-plate { position: relative; display: grid; gap: .5vmin; padding: 1.7vmin 3.4vmin 1.7vmin 3.8vmin; border-radius: .8vmin; background: color-mix(in srgb, var(--color-surface) 94%, transparent); box-shadow: 0 1vmin 3vmin rgb(0 0 0 / .35); clip-path: inset(0 100% 0 0); transition: clip-path .6s cubic-bezier(.7, 0, .2, 1) .1s; }
+.overlay[data-align="right"] .ov-plate { clip-path: inset(0 0 0 100%); }
+.ov-third.is-in .ov-plate { clip-path: inset(0 0 0 0); }
+.ov-plate::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1vmin; background: var(--color-accent); }
+.overlay[data-align="right"] .ov-plate::before { left: auto; right: 0; }
+.ov-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 5.2vmin, 4rem); line-height: 1.1; overflow-wrap: anywhere; }
+.ov-role { font-size: clamp(1rem, 3.1vmin, 2.4rem); line-height: 1.2; color: var(--color-text-muted); }
+.ov-caption { position: absolute; left: 50%; bottom: var(--ov-y); transform: translateX(-50%); max-width: calc(100vw - 2 * var(--ov-x)); padding: 1vmin 2.4vmin; border-radius: .8vmin; background: rgb(0 0 0 / .74); color: #fff; font-size: clamp(1.1rem, 3.6vmin, 2.8rem); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
+/* PRESENTER-ONLY-END */

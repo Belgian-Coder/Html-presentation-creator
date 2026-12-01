@@ -1,0 +1,59 @@
+/* ===========================================================================
+   11. REDUCED MOTION
+   When Windows asks for less animation, everything jumps to its end state.
+   The class "force-motion" on <html> (M key or ?motion=1) turns animations back on.
+   =========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .screenshot img.is-selected { scale: 1; }
+  html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
+}
+
+/* Calm motion (Settings, round 26B): the class "calm-motion" on <html> stops the decorative loops (drifting, floating, glowing, flowing, twinkling);
+   reveals, drawing in and the signals that mean something (a low timer, the break, typing carets) go on */
+html.calm-motion :is(.scene img[data-ken-burns], .scene[data-background-drift], .fx-iceberg .fx-wave-front, .fx-iceberg .fx-wave-back, .fx-orbit .fx-items > li, .fx-constellation .fx-star, .fx-constellation .fx-name,
+  .fx-device .fx-phone, .fx-device .fx-page, .fx-parallax .fx-parallax-drift, .fx-cube .fx-cube-box, .fx-cube .fx-cube-shadow) { animation: none !important; }
+html.calm-motion .fx-plans .plan-card::before, html.calm-motion .fx-plans .plan-card::after, html.calm-motion .fx-zoom-detail .zd-spot::after, html.calm-motion .fx-fireworks .fx-fireworks-title::before { animation: none !important; }
+html.calm-motion .scene[data-background-drift] { background-size: auto !important; background-position: 0 0 !important; }   /* (the gradient as chosen, still) */
+html.calm-motion .fx-line-draw.is-drawing .dot { animation-iteration-count: 1, 0 !important; }
+html.calm-motion .fx-fill-text .fx-fill-word { animation-iteration-count: 1, 1, 0 !important; }
+html.calm-motion .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s !important; }
+html.calm-motion .scene.is-finished .missed .missed-word { animation: none !important; }
+/* ==== Accessibility baseline (round 29B) ====
+   One visible focus ring for every control that has none of its own (:where keeps the weight at nothing: a ring a part
+   sets itself wins), and targets of at least 24 px. Slide content keeps what the slide sets. */
+:where(button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.check-field { min-height: 24px; box-sizing: border-box; }
+.settings-card input[type="range"] { min-height: 24px; }
+button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; box-sizing: border-box; }
+.controls .chapter-bar button:focus-visible, button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
+.settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .projector-check label:has(> input[type="checkbox"], > input[type="radio"]), .tech-check label:has(> input[type="checkbox"], > input[type="radio"]), .second-window label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; }
+/* ===========================================================================
+   12. PRINT: SLIDES AND HANDOUT (settings panel → Print or save as PDF)
+   The script builds .print-pages (a still copy of every slide, in its end
+   state, plus the speaker notes for the handout), then opens the print
+   dialog. Choose "Save as PDF" there for a PDF. The page size and margins
+   are set by the script (landscape for slides, portrait for the handout).
+   =========================================================================== */
+.print-pages { display: none; }
+.print-page { break-after: page; break-inside: avoid; font-family: var(--font-body); color: #111; }
+.print-page:last-child { break-after: auto; }
+.print-heading { margin: 0 0 3mm; font-family: var(--font-mono); font-size: 10pt; color: #555; }
+.print-heading b { color: #111; margin-right: 6px; }
+.print-slide { position: relative; overflow: hidden; width: var(--print-width); height: calc(var(--print-width) * 9 / 16); background: var(--color-background); color: var(--color-text); border-radius: 2mm; }
+/* zoom (not transform) so the page layout itself is page-sized and the browser never shrinks the whole print */
+.print-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; zoom: var(--print-scale); }
+.print-notes { margin-top: 5mm; font-size: 11.5pt; line-height: 1.45; }
+.print-notes p, .print-notes ul { margin: 0 0 2.5mm; }
+.print-notes .notes-empty { color: #777; font-style: italic; }
+/* only while the print buttons print (class "is-printing" on <html>); Ctrl+P prints the page as it is */
+@media print {
+  html.is-printing, html.is-printing body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html.is-printing body > :not(.print-pages) { display: none !important; }
+  html.is-printing .print-pages { display: block; }
+  .print-pages, .print-pages * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+/* older browsers without CSS zoom (Firefox before 126): scale with a transform instead */
+@supports not (zoom: 1) {
+  .print-stage { zoom: normal; transform: scale(var(--print-scale)); transform-origin: 0 0; }
+}

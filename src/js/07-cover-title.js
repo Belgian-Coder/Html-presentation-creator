@@ -1,0 +1,114 @@
+  /* ---- The cover's big title (.hero h1): its size fits the room ----
+     The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
+     (heroTitleRoom: the slide's height less a margin and the height of what the cover holds besides the title, the
+     eyebrow, tagline and byline, as they are now; at most 560 px, two lines at full size with some slack) and no
+     word runs wider than its column; never below 96 px (a word still too long then breaks). The size is a run-time
+     --title-fit on the title: the editor never saves it. */
+  const HERO_TITLE_FLOOR = 96;
+  /** The height (px) a cover title may take: the slide less 110 px of margin and what else the cover holds (its own size does not change that). */
+  function heroTitleRoom(title) {
+    const scene = title.closest('.scene'), content = title.parentElement;
+    if (!scene || !scene.clientHeight || !content) return 491;
+    return Math.max(200, Math.min(560, scene.clientHeight - 110 - (content.offsetHeight - title.offsetHeight)));
+  }
+  function fitHeroTitle(title) {
+    if (!title || !title.isConnected) return;
+    title.style.removeProperty('--title-fit');
+    title.style.removeProperty('--title-wrap');
+    const room = heroTitleRoom(title);
+    const fits = () => title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;   // (its lines' height; a word wider than the column)
+    if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
+    let low = HERO_TITLE_FLOOR, high = parseFloat(getComputedStyle(title).fontSize) || 272;
+    for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)
+      const middle = (low + high) / 2;
+      title.style.setProperty('--title-fit', middle + 'px');
+      if (fits()) low = middle; else high = middle;
+    }
+    title.style.setProperty('--title-fit', Math.floor(low) + 'px');
+    if (!fits()) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
+  }
+  /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */
+  function heroTitleTooBig(title) {
+    return title.isConnected && title.clientWidth > 0 && parseFloat(getComputedStyle(title).fontSize) <= HERO_TITLE_FLOOR + 1 && title.offsetHeight > heroTitleRoom(title);
+  }
+  /** Every cover title in `container` (a slide, the stage, a list of pictures) fitted again. */
+  function fitHeroTitles(container) {
+    if (container) container.querySelectorAll('.hero h1').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
+  }
+
+  const slideComponents = {
+    /** At start-up: draws the QR codes and charts, and listens for agenda clicks. */
+    init() {
+      runSafely('animations', () => customAnimations.apply());
+      runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
+      runSafely('progress line', () => progressLine.init());
+      stage.querySelectorAll('[data-split]').forEach(element => runSafely('text by word', () => splitText(element)));
+      stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+      stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+      runEffects(stage, 'build');
+      fitHeroTitles(stage);   // (the still copies take the size along)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHeroTitles(stage));   // (the fonts came: other widths)
+      agenda.setUp();
+      runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
+    },
+    enter(scene, showEndState) {
+      runSafely('progress line', () => progressLine.show(scene));
+      this.enterEffects(scene, showEndState);   // (normally already done by the first step)
+      scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
+      scene.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
+      fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile)
+      scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene)));
+      agenda.markVisited(scene);
+    },
+    /** A step (click) of the slide's videos; also called right after enter with its first step. */
+    step(scene, step) {
+      runSafely('video', () => updateVideos(scene, step));   // (the effects' step is part of the cue state: applyCueState)
+    },
+    effectsEntered: new WeakSet(),   // slides whose effects had their enter (the first step comes before enter)
+    /** The effects' enter, once per visit, before their first step. */
+    enterEffects(scene, showEndState) {
+      if (this.effectsEntered.has(scene)) return;
+      this.effectsEntered.add(scene);
+      runEffects(scene, 'enter', scene, effectInfo(showEndState));
+    },
+    /** Back to a cue left earlier: each video or sound of the slide goes on from its place ({ time, playing }, in order). */
+    resumeMedia(scene, media) {
+      if (!Array.isArray(media)) return;
+      scene.querySelectorAll(MEDIA_PLAYED).forEach((video, index) => {
+        const place = media[index];
+        video.resumeAt = place && Number.isFinite(place.time) ? { time: Math.max(0, place.time), playing: !!place.playing } : null;
+      });
+    },
+    /** Where each video or sound of the slide is now ({ time, playing }, in order), to come back to it. */
+    mediaPlaces(scene) {
+      return Array.from(scene.querySelectorAll(MEDIA_PLAYED)).map(video => ({ time: video.currentTime || 0, playing: !video.paused && !video.ended }));
+    },
+    /** The slide starts to fade out. */
+    leave(scene) {
+      scene.querySelectorAll(MEDIA_PLAYED).forEach(resetVideo);
+      this.effectsEntered.delete(scene);
+      runEffects(scene, 'leave', scene);
+    },
+    /** A text of these slides changed in the Texts drawer: draw the QR codes and charts again. */
+    textChanged(sceneElements) {
+      sceneElements.forEach(scene => {
+        scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+        scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+        const active = scene.classList.contains('is-active');
+        if (active) runEffects(scene, 'leave', scene);   // (its timers stop before it is built again)
+        runEffects(scene, 'build');
+        if (!active) quietHiddenSlide(scene, true);   // (built again while not shown: its endless loops wait for the next visit)
+        if (active) {
+          scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene)));
+          runEffects(scene, 'enter', scene, effectInfo(state.step > 0));
+          runEffects(scene, 'step', state.step, scene, effectInfo(state.step > 0));
+        }
+      });
+    },
+    /** A still copy (preview, Slides drawer, print): no playing video, a timer at full length, the cue state of click `step` (none: the end). */
+    prepareStill(copy, step) {
+      copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.preload = 'auto'; video.muted = true; });
+      copy.querySelectorAll('.break-timer').forEach(stillBreakTimer);
+      applyCueState(copy, step, { live: false });
+    },
+  };
