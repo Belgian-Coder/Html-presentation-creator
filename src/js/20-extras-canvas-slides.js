@@ -179,8 +179,22 @@
         if (keep) keep.focus({ preventScroll: true });
       } else {
         const current = grid.querySelector('.is-selected');
-        if (current) { current.scrollIntoView({ block: 'nearest' }); current.focus(); }
+        if (current) { current.scrollIntoView({ block: 'nearest' }); current.focus(); this.flyOverviewPicture(current, true); }
       }
+    },
+    /** A simple FLIP: a copy of a slide's picture flies between the slide on the canvas and its tile in the overview
+        (`opening`: out to the grid, the tile waits for it; else from the tile back to the canvas). Nothing with reduced motion. */
+    flyOverviewPicture(tile, opening) {
+      const stage = editor.element.querySelector('.editor-canvas .editor-stage'), box = tile.querySelector('.editor-thumb');
+      const from = stage && stage.getBoundingClientRect(), to = box && box.getBoundingClientRect();
+      if (motion.reduced || !from || !to || !from.width || !to.width) return;
+      const flyer = box.cloneNode(true);
+      flyer.classList.add('editor-flyer');
+      Object.assign(flyer.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px' });
+      editor.element.appendChild(flyer);
+      const frames = [{ transform: 'translate(' + (from.left - to.left) + 'px, ' + (from.top - to.top) + 'px) scale(' + from.width / to.width + ')' }, { transform: 'none' }];
+      if (opening) box.style.visibility = 'hidden';
+      flyer.animate(opening ? frames : frames.reverse(), { duration: 320, easing: 'cubic-bezier(.2, .75, .2, 1)' }).onfinish = () => { flyer.remove(); box.style.visibility = ''; };
     },
     sceneNamed(name) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === name) || null; },
     /** Where a drop goes, from the pointer: before the picture under it or the next one on its row (also in the gaps);

@@ -273,6 +273,8 @@
       ? '+' + formatDuration(-leftMs) + '<small>' + escapeHtml(ui('countdown.over')) + '</small>'
       : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)) + '<small>' + escapeHtml(ui('countdown.left')) + '</small>';
     countdown.classList.toggle('is-over-time', isOverTime);
+    const planned = paceTracker.plannedTotalMs();   // (the bar of the timer card: the share of the plan that is spent)
+    panel.querySelector('.presenter-top').style.setProperty('--time-progress', presenterTimer.waitingForFirstAdvance || !planned ? 0 : clamp(presenterTimer.elapsedMs() / planned, 0, 1));
   }
 
 

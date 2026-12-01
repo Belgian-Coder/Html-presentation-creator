@@ -298,7 +298,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-template-grid.is-overview { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .editor-template-grid.is-overview button { text-align: left; -webkit-user-drag: element; }   /* Chrome drags a button only with this */
 .editor-template-grid.is-overview button.is-drop-after { box-shadow: 4px 0 0 var(--color-teal); }
-.editor-template-grid.is-overview button.is-selected { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor-template-grid.is-overview button.is-selected { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 1px var(--color-accent), 0 10px 28px color-mix(in srgb, var(--color-accent) 30%, transparent); }   /* (the open slide glows) */
+.editor-template-grid.is-overview button { transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-template-grid.is-overview button:is(:hover, :focus-visible) { translate: 0 -2px; }
+.editor-template-grid.is-overview button:not(.is-selected):is(:hover, :focus-visible) { box-shadow: 0 8px 22px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.editor-flyer { position: fixed; z-index: 99; margin: 0; pointer-events: none; transform-origin: 0 0; box-shadow: 0 14px 44px rgb(0 0 0 / .5); }   /* (flyOverviewPicture) */
 .editor-template-grid.is-overview button.is-drop-before { box-shadow: -4px 0 0 var(--color-teal); }
 .editor-hover-box { position: absolute; border: 2px solid var(--color-teal); border-radius: 4px; pointer-events: none; }
 .editor-hover-box[hidden] { display: none; }

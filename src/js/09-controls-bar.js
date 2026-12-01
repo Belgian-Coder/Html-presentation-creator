@@ -21,6 +21,7 @@
       tip.className = 'chapter-tip';
       number.textContent = index + 1;
       tip.append(number, document.createElement('span'));
+      tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
       button.addEventListener('click', () => { button.blur(); goToSlide(index); });
       chapterBar.appendChild(button);
@@ -29,7 +30,19 @@
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
+    ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
+  }
+
+  /** The card over a segment shows its slide: the picture is made the first time the pointer or the keyboard comes to the segment (not on a touch screen: there is no card). */
+  function drawChapterThumb(event) {
+    const button = event.target.closest && event.target.closest('button');
+    if (!button || button.thumbDrawn || !matchMedia('(hover: hover)').matches) return;
+    button.thumbDrawn = true;
+    const stage = document.createElement('div');
+    stage.className = 'chapter-thumb-stage';
+    stage.appendChild(makeStillCopy(chapterBarButtons().indexOf(button)));
+    button.querySelector('.chapter-thumb').replaceChildren(stage);
   }
 
   /** The keyboard on the chapter bar: arrows, Home and End move along the segments (Enter or Space goes there).
@@ -55,6 +68,8 @@
     chapterBarButtons().forEach((button, index) => {
       button.setAttribute('aria-label', slideNumberText(index) + '. ' + titleOf(scenes[index]));
       button.querySelector('.chapter-tip span').textContent = titleOf(scenes[index]);
+      button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)
+      button.querySelector('.chapter-thumb').replaceChildren();
     });
   }
 

@@ -233,6 +233,9 @@
       const tabs = document.createElement('div');
       tabs.className = 'editor-template-tabs';
       tabs.setAttribute('role', 'tablist');
+      const segments = document.createElement('div');   // (a segmented control: its mark slides to the chosen tab, placeSegmentMark)
+      segments.className = 'editor-segments';
+      tabs.appendChild(segments);
       ['all'].concat(layoutFinder.TABS, used).forEach(category => {   // (Favourites and Recent: layoutFinder)
         const tab = document.createElement('button');
         tab.type = 'button';
@@ -242,7 +245,7 @@
         tab.textContent = ui('editor.category.' + category) + ' ' + count;
         tab.hidden = !count;   // (Favourites and Recent only when they have layouts)
         tab.addEventListener('click', event => { event.stopPropagation(); show(category); });
-        tabs.appendChild(tab);
+        segments.appendChild(tab);
       });
       // a narrow screen: the same choice as a labelled list (a row of tabs would be cut off there)
       const pick = document.createElement('label');
@@ -259,6 +262,7 @@
         this.templateCategory = category;
         layoutPreview.stop();
         tabs.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.tab === category)));
+        placeSegmentMark(segments);
         buttons.forEach(button => { button.hidden = category !== 'all' && !layoutFinder.inTab(button, category); });
         layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches
         buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)

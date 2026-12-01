@@ -7,39 +7,45 @@
    hover), slide counter, presenter view and full screen buttons.
    It hides when the mouse is idle (.is-idle) and comes back near the bottom.
    =========================================================================== */
-.controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 14px;
-  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  transition: opacity .4s ease; }
-.controls button { all: unset; cursor: pointer; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
-.controls button:hover { border-color: var(--color-accent); }
+/* a floating glass bar: it blurs the slide behind it, lifts and fades out when idle, and comes back with the same soft landing as the other interface (round 47B) */
+.controls { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 5; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 10px;
+  border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 58%, transparent); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 12px 36px rgb(0 0 0 / .32), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
+  transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out); }
+.controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); }
+.controls button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.controls button:active:not(:disabled) { scale: .92; }
 .controls button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.controls svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.deck.is-idle .controls { opacity: 0; pointer-events: none; }
+.controls .ic { width: 20px; height: 20px; }
+.deck.is-idle .controls { opacity: 0; translate: 0 16px; pointer-events: none; transition: opacity var(--duration-medium) var(--ease-in-out), translate var(--duration-medium) var(--ease-in-out); }   /* (slower going than coming) */
 .deck.is-cursor-hidden { cursor: none; }
 
-/* chapter bar: one segment per slide */
+/* chapter bar: one segment per slide; the pointer on one shows a card with its picture and title */
 .chapter-bar { flex: 1; display: flex; gap: 4px; align-items: center; height: 40px; }
 .controls .chapter-bar button { all: unset; cursor: pointer; position: relative; flex: 1; width: auto; height: 100%; border: 0; background: none; border-radius: 0; display: grid; align-items: center; }
 .controls .chapter-bar button:hover { border: 0; }
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
 .controls .chapter-bar button.is-off-route { display: none; }
 :is(.slide-jump button, .estimate-table tr).is-off-route { opacity: .55; }
-.chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: var(--color-line); transition: background var(--duration-fast) ease, height var(--duration-fast) ease; }
-.chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }
-.chapter-bar button.is-current::before { background: var(--color-accent); }
+.chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); transition: background var(--duration-fast) ease, height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) ease; }
+.chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
+.chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 .chapter-bar button:hover::before, .chapter-bar button:focus-visible::before { height: 8px; background: var(--color-text); }
-.chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) translateY(4px); white-space: nowrap; pointer-events: none;
-  background: var(--color-surface); border: 1px solid var(--color-line); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; padding: 6px 10px; border-radius: 8px;
-  opacity: 0; transition: opacity var(--duration-fast) ease, transform var(--duration-fast) ease; }
-.chapter-bar .chapter-tip b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 8px; }
-.chapter-bar button:first-of-type .chapter-tip { left: 0; transform: translateY(4px); }
-.chapter-bar button:last-of-type .chapter-tip { left: auto; right: 0; transform: translateY(4px); }
+.chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 12px 30px rgb(0 0 0 / .35); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; border-radius: 12px;
+  opacity: 0; transition: opacity var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
+.chapter-bar .chapter-tip b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin: 0 8px 0 2px; }
+.chapter-tip span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapter-thumb { display: none; flex: 0 0 100%; order: -1; position: relative; width: 208px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: 6px; background: var(--color-background); }
+.chapter-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform: scale(.13); transform-origin: 0 0; }
+@media (hover: hover) and (min-width: 601px) { .chapter-thumb { display: block; } }
+.chapter-bar button:first-of-type .chapter-tip { left: 0; transform: translateY(6px); }
+.chapter-bar button:last-of-type .chapter-tip { left: auto; right: 0; transform: translateY(6px); }
 .chapter-bar button:hover .chapter-tip, .chapter-bar button:focus-visible .chapter-tip { opacity: 1; transform: translateX(-50%); }
-.chapter-bar button:first-of-type:hover .chapter-tip, .chapter-bar button:last-of-type:hover .chapter-tip { transform: none; }
+.chapter-bar button:first-of-type:hover .chapter-tip, .chapter-bar button:last-of-type:hover .chapter-tip, .chapter-bar button:first-of-type:focus-visible .chapter-tip, .chapter-bar button:last-of-type:focus-visible .chapter-tip { transform: none; }
 /* a phone upright: the chapter bar and the counter on a row of their own, the buttons (44 px, a finger's size) below */
 @media (max-width: 600px) {
-  .controls { flex-wrap: wrap; gap: 6px 8px; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+  .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }
   .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; }
   .controls .slide-counter { order: -1; min-width: 0; }
   .controls > button { width: 44px; height: 44px; flex: none; }
@@ -50,17 +56,19 @@
 
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
-.deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle:has(> .slide-jump:not([hidden])) .controls { opacity: 1; pointer-events: auto; }
+.deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle:has(> .slide-jump:not([hidden])) .controls { opacity: 1; translate: 0; pointer-events: auto; }
 .controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
 .controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
-.slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 12;
-  width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); overflow: auto; box-sizing: border-box; padding: 6px;
-  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 12; --ui-shift: 10px; transform-origin: bottom right;
+  width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
+  background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
+.slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
-.slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; cursor: pointer;
-  color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.3; }
+.slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.3; transition: var(--state-transition); }
 .slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); text-align: right; }
-.slide-jump button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.slide-jump button:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.slide-jump button:active { scale: .98; }
 .slide-jump button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
 .slide-jump button[aria-current] b { color: inherit; }
@@ -82,12 +90,14 @@
 .stage.is-spotlight .spotlight { opacity: 1; }
 
 /* pop-up messages */
-.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: var(--color-surface); border: 1px solid var(--color-rose); color: var(--color-text); padding: 12px 18px; border-radius: 10px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
+.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-rose) 70%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
 .audience-waiting { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 21; color: #9a9a9a; font-family: var(--font-body); font-size: .95rem; pointer-events: none; }   /* audience window, black while it waits for the presenter's snapshot */
-.fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-accent); color: var(--color-text); padding: 10px 16px; border-radius: 10px; font-size: 1rem; }
+.fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 10px 16px; border-radius: 14px; font-size: 1rem; transition: var(--state-transition); }
+.fullscreen-hint:hover { border-color: var(--color-accent); }
+.fullscreen-hint:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 
 
 /* ==== Review copy (js 22b reviewMode; round 23B): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */

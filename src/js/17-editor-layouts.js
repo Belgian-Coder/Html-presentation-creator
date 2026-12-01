@@ -80,6 +80,15 @@
       node.data = lines.join('\n');
     });
   }
+  /** The sliding mark of a segmented row (css .editor-segments::before) goes to its chosen button; a row that changes size puts it right again. */
+  function placeSegmentMark(row) {
+    const chosen = row.querySelector('[aria-selected="true"]');
+    if (!row.markWatch && typeof ResizeObserver === 'function') { row.markWatch = new ResizeObserver(() => placeSegmentMark(row)); row.markWatch.observe(row); }
+    if (!chosen || !chosen.offsetWidth) return;   // (not on screen now: the observer comes back when it is)
+    Object.entries({ x: chosen.offsetLeft, y: chosen.offsetTop, w: chosen.offsetWidth, h: chosen.offsetHeight }).forEach(([name, value]) => row.style.setProperty('--seg-' + name, value + 'px'));
+    row.classList.add('has-line');
+    requestAnimationFrame(() => row.classList.add('is-placed'));   // (the first place is taken without a slide)
+  }
   /* ---- + Slide: a live preview of a layout ----
      Only the layout's ▶ Preview button plays it (round 32A: moving over the tiles keeps them still): its thumbnail plays a live copy with the
      entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
