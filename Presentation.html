@@ -2672,6 +2672,99 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-decision.is-instant * { transition: none !important; }
 .still-slide .fx-decision.fx-first li[data-reveal-step] { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-decision * { transition: none !important; } }
+/* ---- fx-what-if: one slider (or the preset buttons) drives linked measures and a small chart together; the baseline stays in view ---- */
+.fx-what-if { position: relative; width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-areas: "inp ctl" "mea cht" "pre pre"; gap: 18px 44px; align-items: center; }
+.fx-what-if > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }   /* (the empty click markers: one per preset) */
+.fx-what-if .wi-input { grid-area: inp; margin: 0; display: flex; align-items: baseline; gap: 20px; min-width: 0; }
+.fx-what-if .wi-input b { font-family: var(--font-body); font-size: 1.9rem; font-weight: 600; color: var(--color-text-muted); }
+.fx-what-if .wi-input span { font-family: var(--font-numbers, var(--font-display)); font-size: 4.2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+.fx-what-if > ul { grid-area: mea; list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fx-what-if > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 16px; padding: 12px 22px 10px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
+.fx-what-if > ul > li b { font-family: var(--font-body); font-size: 1.6rem; font-weight: 600; line-height: 1.15; color: var(--color-text-muted); }
+.fx-what-if > ul > li span { font-family: var(--font-numbers, var(--font-display)); font-size: 2.6rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; text-align: right; }
+.fx-what-if .wi-delta { grid-column: 1 / -1; font-style: normal; font-family: var(--font-mono); font-size: 1.2rem; line-height: 1.3; color: var(--color-text-muted); }
+.fx-what-if .wi-delta.is-up b { color: color-mix(in srgb, var(--color-teal) 75%, var(--color-text)); }
+.fx-what-if .wi-delta.is-down b { color: color-mix(in srgb, var(--color-rose) 75%, var(--color-text)); }
+.fx-what-if .wi-delta b { font-family: inherit; font-size: inherit; font-weight: 700; color: inherit; }
+.fx-what-if .wi-live, .fx-what-if .wi-delta, .fx-what-if .wi-controls, .fx-what-if .wi-chips { display: none; }   /* (a still copy and the canvas: the written numbers and the chart at the baseline) */
+.fx-what-if.fx-live .wi-live { display: inline; }
+.fx-what-if.fx-live .wi-delta { display: block; }
+.fx-what-if.fx-live .wi-controls { display: flex; }
+.fx-what-if.fx-live .wi-chips { display: flex; }
+.fx-what-if.fx-live .has-live > span:not(.wi-live), .fx-what-if .is-fixed > span:not(.wi-live) { display: none; }   /* (live: the written number gives way to the one that follows the slider; a written number that is not what the model gives: the model's) */
+.fx-what-if .is-fixed > .wi-live { display: inline; }
+.fx-what-if .wi-controls { grid-area: ctl; align-items: center; gap: 12px; min-width: 0; }
+.fx-what-if .wi-controls input[type="range"] { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.fx-what-if .wi-controls button, .fx-what-if .wi-chips button { font-family: var(--font-body); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); cursor: pointer; transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), color .2s var(--ease-out); }
+.fx-what-if .wi-controls .wi-step { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 2rem; line-height: 1; }
+.fx-what-if .wi-controls .wi-reset { flex: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 1.4rem; font-weight: 600; }
+.fx-what-if .wi-controls .wi-reset:disabled { opacity: .45; cursor: default; }
+.fx-what-if .wi-controls button:not(:disabled):hover, .fx-what-if .wi-chips button:hover { border-color: var(--color-accent); }
+.fx-what-if :is(.wi-controls button, .wi-chips button, .wi-controls input):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.fx-what-if > ol, .fx-what-if .wi-chips { grid-area: pre; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; gap: 12px; }
+.fx-what-if > ol { display: flex; }
+.fx-what-if.fx-live > ol { display: none; }   /* (live: the same words are the buttons) */
+.fx-what-if > ol > li, .fx-what-if .wi-chips button { display: inline-flex; align-items: baseline; gap: 12px; padding: 8px 22px; min-height: 48px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: 1.5rem; line-height: 1.2; }
+.fx-what-if > ol > li b, .fx-what-if .wi-chips b { font-family: var(--font-body); font-weight: 600; }
+.fx-what-if > ol > li span, .fx-what-if .wi-chips span { font-family: var(--font-mono); font-size: 1.25rem; color: var(--color-text-muted); }
+.fx-what-if .wi-chips button.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+.fx-what-if .wi-chips button.is-on span { color: inherit; }
+.fx-what-if .wi-chart { grid-area: cht; margin: 0; min-width: 0; }
+.fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }
+.fx-what-if .wi-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fx-what-if .wi-axis { stroke: var(--color-line); stroke-width: 2; }
+.fx-what-if .wi-curve { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.fx-what-if .wi-base-line { stroke: var(--color-text-muted); stroke-width: 2; stroke-dasharray: 6 6; }
+.fx-what-if .wi-base-dot { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 3; }
+.fx-what-if .wi-now-line { stroke: var(--color-accent); stroke-width: 2; opacity: .55; }
+.fx-what-if .wi-now-dot { fill: var(--color-accent); stroke: var(--color-surface); stroke-width: 3; }
+.fx-what-if .wi-lab { font-family: var(--font-mono); font-size: 19px; fill: var(--color-text-muted); }
+.fx-what-if .wi-lab.is-strong { fill: var(--color-text); font-weight: 700; }
+.fx-what-if:not(.fx-live) :is(.wi-now-line, .wi-now-dot, .wi-now-lab) { display: none; }
+.fx-what-if.is-base :is(.wi-now-line, .wi-now-lab) { display: none; }   /* (at the baseline its own mark says it) */
+
+/* ---- fx-interval: dots with interval bars (estimate, low, high) on one scale, a reference line; one group of rows per click ---- */
+.fx-interval { width: 1280px; display: grid; gap: 6px; }
+.fx-interval > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(380px) minmax(340px, 1fr) max-content max-content max-content; }
+.fx-interval > ul > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 58px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+.fx-interval > ul > li b { grid-column: 1; grid-row: 1; padding-right: 26px; font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.fx-interval > ul > li > span { grid-row: 1; font-family: var(--font-mono); font-size: 1.35rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); text-align: right; }
+.fx-interval > ul > li > span:nth-of-type(1) { grid-column: 3; padding-left: 22px; font-size: 1.8rem; font-weight: 800; color: var(--color-text); }
+.fx-interval > ul > li > span:nth-of-type(2) { grid-column: 4; padding-left: 16px; }
+.fx-interval > ul > li > span:nth-of-type(3) { grid-column: 5; padding-left: 8px; }
+.fx-interval > ul > li > span:nth-of-type(n+2) { display: flex; justify-content: flex-end; gap: 5px; }   /* (the brackets and dots keep their places: the number sits at the right of its column) */
+.fx-interval > ul > li > span:nth-of-type(2)::before { content: "["; margin-right: auto; }
+.fx-interval > ul > li > span:nth-of-type(3)::before { content: "\2026"; margin-right: auto; }
+.fx-interval > ul > li > span:nth-of-type(3)::after { content: "]"; }
+.fx-interval > ul > li.group { min-height: 46px; border-bottom: 0; }
+.fx-interval > ul > li.group b { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.fx-interval.fx-iv-dense > ul > li { min-height: 48px; }
+.fx-interval.fx-iv-dense > ul > li.group { min-height: 38px; }
+.fx-interval.fx-iv-tight > ul > li { min-height: 40px; }
+.fx-interval.fx-iv-tight > ul > li.group { min-height: 32px; }
+.fx-interval.fx-iv-tight > ul > li b { font-size: 1.45rem; }
+.fx-interval .iv-track { grid-column: 2; grid-row: 1; position: relative; align-self: stretch; --pad: 24px; --iv-tone: var(--color-accent); }
+.fx-interval .iv-ref { position: absolute; top: 0; bottom: 0; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--r)); margin-left: -1.5px; border-left: 3px dashed color-mix(in srgb, var(--color-text-muted) 80%, transparent); }
+.fx-interval .iv-bar { position: absolute; top: 50%; height: 12px; margin-top: -6px; min-width: 6px; box-sizing: border-box; border-radius: 6px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--a)); width: calc((100% - 2 * var(--pad)) * var(--w));
+  background: color-mix(in srgb, var(--iv-tone) 50%, var(--color-surface)); }
+.fx-interval .iv-bar::before, .fx-interval .iv-bar::after { content: ""; position: absolute; top: -7px; bottom: -7px; width: 3px; border-radius: 2px; background: var(--iv-tone); }
+.fx-interval .iv-bar::before { left: 0; }
+.fx-interval .iv-bar::after { right: 0; }
+.fx-interval .iv-dot { position: absolute; top: 50%; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--e)); width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--iv-tone); box-shadow: 0 0 0 4px var(--color-background); }
+.fx-interval > ul > li.iv-axis { min-height: 64px; border-bottom: 0; align-items: start; }
+.fx-interval .iv-axis .iv-track { align-self: start; height: 64px; border-top: 2px solid var(--color-line); }
+.fx-interval .iv-axis .iv-ref { height: 12px; bottom: auto; top: -2px; }
+.fx-interval .iv-tick { position: absolute; top: 8px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--t)); transform: translateX(-50%); font-family: var(--font-mono); font-size: 1.2rem; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); }
+.fx-interval .iv-ref-name { position: absolute; top: 36px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--r)); translate: var(--shift, -50%) 0; font-family: var(--font-body); font-size: 1.25rem; font-style: normal; font-weight: 700; white-space: nowrap; color: var(--color-text); }
+.fx-interval.fx-live > ul > li.is-now:not(.group, .iv-axis) { background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.fx-interval.fx-live > ul > li[data-reveal-step] .iv-bar { transform: scaleX(0); transform-origin: var(--org, 50%) 50%; }
+.fx-interval.fx-live > ul > li[data-reveal-step] .iv-dot { scale: .2; }
+.fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-bar { transform: none; transition: transform .7s var(--ease-out) calc(.2s + var(--j, 0) * .08s); }
+.fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-dot { scale: 1; transition: scale .5s var(--ease-pop) calc(.1s + var(--j, 0) * .08s); }
+.fx-interval.is-instant :is(.iv-bar, .iv-dot) { transition: none !important; }
+.still-slide .fx-interval.fx-first > ul > li[data-reveal-step] { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-what-if :is(.wi-now-line, .wi-now-dot, button), html:not(.force-motion) .fx-interval :is(.iv-bar, .iv-dot) { transition: none !important; } }
+
 /* ==== EFFECTS CSS END ==== */
 
 /* ===========================================================================
@@ -7567,6 +7660,61 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <aside class="speaker-notes"><p>Fireworks start when the slide comes on; click for more while you take questions.</p><p>To change it, type over the big words and the title.</p></aside>
     </section>
 
+
+    <!-- TEMPLATE · what-if: data-model holds the formulas, one slider and the measures worked out from it ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"; + − × ÷ and brackets, names of the lines above). The written numbers are the baseline; the slider, the preset buttons and the chart are made when it runs. One empty click marker per preset: each click sets the next one -->
+    <section class="scene" data-name="template-what-if" data-category="numbers" data-keywords="what if scenario slider simulate model price sensitivity forecast assumptions calculator" data-title="Template: what-if slider" data-estimate="60">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">What if</div>
+        <h2 class="reveal" style="--order:1">Move the price, <span class="highlight">watch the profit</span></h2>
+        <div class="fx-what-if reveal" style="--order:2" data-model="price = 10..50 step 5 base 20; units = 1000 - 15 * price; revenue = price * units; margin = revenue - 4000" data-chart="margin">
+          <p class="wi-input"><b>Price</b><span>€20</span></p>
+          <ul>
+            <li data-var="units"><b>Units sold</b><span>700</span></li>
+            <li data-var="revenue"><b>Revenue</b><span>€14,000</span></li>
+            <li data-var="margin"><b>Margin</b><span>€10,000</span></li>
+          </ul>
+          <ol>
+            <li><b>Cheap</b><span>€10</span></li>
+            <li><b>Today</b><span>€20</span></li>
+            <li><b>Sweet spot</b><span>€35</span></li>
+            <li><b>Premium</b><span>€50</span></li>
+          </ol>
+          <span data-reveal-step="1"></span>
+          <span data-reveal-step="2"></span>
+          <span data-reveal-step="3"></span>
+          <span data-reveal-step="4"></span>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Drag the slider, use − and +, or click a preset: the measures and the chart follow. The grey dashed mark is the baseline; Reset goes back to it. Each click of the slide sets the next preset, so a clicker can drive it. The audience window follows the slider.</p>
+        <p>To change it: the Model field in the Element tab (one line for the slider, then one line per measure; + − × ÷ and brackets), or edit the texts. The written numbers are the baseline; the slide works them out again from the model.</p>
+      </aside>
+    </section>
+
+    <!-- TEMPLATE · uncertainty chart: one list item per row (name, estimate, low, high) with a dot and an interval bar on one scale; a "group" item starts a group, and each group appears with its click (data-reveal-step on the group item and on its rows). data-reference is the reference line -->
+    <section class="scene" data-name="template-uncertainty" data-category="numbers" data-keywords="uncertainty interval confidence error bars range estimate forest plot survey results statistics" data-title="Template: uncertainty chart" data-estimate="60">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Change in conversion, percentage points</div>
+        <h2 class="reveal" style="--order:1">Did it <span class="highlight">move the needle?</span></h2>
+        <div class="fx-interval reveal" style="--order:2" data-reference="0" data-reference-label="No change">
+          <ul>
+            <li class="group" data-reveal-step="1"><b>Mobile app</b></li>
+            <li data-reveal-step="1"><b>Onboarding</b><span>3.2</span><span>1.8</span><span>4.6</span></li>
+            <li data-reveal-step="1"><b>Search</b><span>1.1</span><span>−0.4</span><span>2.6</span></li>
+            <li data-reveal-step="1"><b>Checkout</b><span>−0.8</span><span>−2.1</span><span>0.5</span></li>
+            <li class="group" data-reveal-step="2"><b>Website</b></li>
+            <li data-reveal-step="2"><b>Onboarding</b><span>2.4</span><span>0.9</span><span>3.9</span></li>
+            <li data-reveal-step="2"><b>Search</b><span>−1.6</span><span>−3.0</span><span>−0.2</span></li>
+            <li data-reveal-step="2"><b>Checkout</b><span>0.3</span><span>−0.9</span><span>1.5</span></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Each dot is the best estimate and its bar the range we are fairly sure about. A bar that does not cross the dashed line is a change we can believe. One click shows the next group.</p>
+        <p>To change it: type over the names and numbers (estimate, low, high), or use the Rows field in the Element tab (name | estimate | low | high; a line starting with # begins a group). The reference line is the Reference field.</p>
+      </aside>
+    </section>
+
   </template>
 
   <!-- STARTER PRESENTATIONS (File > New presentation). One list per starter; each slide is
@@ -9351,6 +9499,43 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "cue.fx.whatif": "sets the next preset",
+  "cue.fx.interval": "shows the next group",
+  "fx.hint.whatif": "The slider, the − and + buttons and the preset buttons change the measures and the chart together; each click of the slide sets the next preset. Reset goes back to the baseline.",
+  "fx.hint.interval": "Each click shows the next group of dots and interval bars.",
+  "fx.whatif.reset": "Reset",
+  "fx.whatif.resetTip": "Back to the baseline",
+  "fx.whatif.less": "Less",
+  "fx.whatif.more": "More",
+  "fx.whatif.base": "Baseline {value}",
+  "fx.whatif.baseMark": "Baseline",
+  "fx.whatif.chartTitle": "{measure} by {input}",
+  "fx.set.whatifModel": "Model",
+  "fx.set.whatifModelNote": "One line each: the slider first (price = 10..50 step 5 base 20), then measures worked out from it (revenue = price * (1000 - 15 * price)). Use + − × ÷ and brackets; a line may use the names above it.",
+  "fx.set.whatifInput": "Slider name",
+  "fx.set.whatifMeasures": "Measures",
+  "fx.set.whatifMeasuresNote": "One per line: the name shown, then its name in the model (Revenue: revenue). Their written numbers follow the model.",
+  "fx.set.whatifPresets": "Presets",
+  "fx.set.whatifPresetsNote": "One per line: a name and the slider's value (Today: 20). Each click of the slide sets the next one.",
+  "fx.set.whatifChart": "The chart shows",
+  "fx.set.whatifBadLine": "This line of the model is not understood and is left out: {line}",
+  "fx.set.whatifUnknown": "\"{line}\" uses \"{name}\", which no line above it defines. The line is left out.",
+  "fx.set.whatifNoSlider": "The model has no slider line. Add one first, such as: price = 10..50 step 5 base 20",
+  "fx.set.whatifNumber": "\"{label}\" is written as {written}, but the model gives {value}. The slide shows {value}. Change the written number, or the model.",
+  "fx.set.intervalRows": "Rows",
+  "fx.set.intervalRowsNote": "One per line: name | estimate | low | high (North | 2.4 | 1.1 | 3.7). A line starting with # begins a group (# Europe); each group appears with one click.",
+  "fx.set.intervalRef": "Reference line",
+  "fx.set.intervalRefNote": "A number, often 0 or a target. Empty: no line.",
+  "fx.set.intervalRefLabel": "Reference label",
+  "fx.set.intervalOutside": "\"{label}\": the estimate {estimate} is outside {low} to {high}. The bar stretches to reach it.",
+  "fx.set.intervalNoNumber": "\"{label}\" has no readable estimate or no readable ends, so its dot or bar is left out.",
+  "reading.baseline": "Baseline",
+  "reading.whatif": "{input} can be moved from {from} to {to} in steps of {step}, starting at {base}; the other numbers follow.",
+  "reading.colGroup": "Group",
+  "reading.colEstimate": "Estimate",
+  "reading.colLow": "Low",
+  "reading.colHigh": "High",
+  "reading.intervalRef": "Estimates with their ranges. Reference line at {value}{label}.",
   "presenter.holdShort": "Hold",
   "presenter.releaseShort": "Release",
   "presenter.previewSmall": "Smaller slide preview (more room for notes)",
@@ -19758,6 +19943,569 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   });
 
+  /* ---- Layouts what-if and uncertainty chart (round 33A): a tiny safe formula reader and two chart effects ----
+     The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
+     read by formulaParse below, a small parser for numbers, names, + - × ÷ and brackets that never runs the text as code.
+     Neither effect uses a timer: the motion is CSS, and the one live part, the slider, is a plain input that stops with the slide. */
+  /** The pieces of a formula: numbers, names and the signs + − × ÷ ( ); null when anything else is written (or it is over 400 letters). */
+  function formulaTokens(text) {
+    const source = String(text);
+    if (source.length > 400) return null;
+    const tokens = [], piece = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_][A-Za-z0-9_]*)|([-+*/()−–×÷]))/y;
+    let at = 0;
+    while (at < source.length && /\S/.test(source.slice(at))) {
+      piece.lastIndex = at;
+      const found = piece.exec(source);
+      if (!found) return null;
+      at = piece.lastIndex;
+      if (found[1] !== undefined) tokens.push({ type: 'number', value: Number(found[1]) });
+      else if (found[2] !== undefined) tokens.push({ type: 'name', name: found[2].toLowerCase() });
+      else tokens.push({ type: 'sign', sign: ({ '−': '-', '–': '-', '×': '*', '÷': '/' })[found[3]] || found[3] });
+    }
+    return tokens;
+  }
+  /** A formula as { tree, names } (names: the names it uses), or null when it is not a formula (a missing bracket, two signs in a row, too many brackets inside each other). */
+  function formulaParse(text) {
+    const tokens = formulaTokens(text);
+    if (!tokens || !tokens.length) return null;
+    const names = new Set();
+    let at = 0, depth = 0;
+    const isSign = (token, signs) => !!token && token.type === 'sign' && signs.includes(token.sign);
+    function sum() {
+      let left = product();
+      while (left && isSign(tokens[at], ['+', '-'])) {
+        const sign = tokens[at++].sign, right = product();
+        left = right ? { op: sign, left, right } : null;
+      }
+      return left;
+    }
+    function product() {
+      let left = signed();
+      while (left && isSign(tokens[at], ['*', '/'])) {
+        const sign = tokens[at++].sign, right = signed();
+        left = right ? { op: sign, left, right } : null;
+      }
+      return left;
+    }
+    function signed() {
+      if (isSign(tokens[at], ['+', '-'])) {
+        const sign = tokens[at++].sign, inner = signed();
+        return inner && sign === '-' ? { op: 'neg', left: inner } : inner;
+      }
+      return atom();
+    }
+    function atom() {
+      const token = tokens[at++];
+      if (!token) return null;
+      if (token.type === 'number') return { op: 'number', value: token.value };
+      if (token.type === 'name') { names.add(token.name); return { op: 'name', name: token.name }; }
+      if (isSign(token, ['('])) {
+        if (++depth > 30) return null;
+        const inner = sum();
+        depth--;
+        if (!inner || !isSign(tokens[at], [')'])) return null;
+        at++;
+        return inner;
+      }
+      return null;
+    }
+    const tree = sum();
+    return tree && at === tokens.length ? { tree, names } : null;
+  }
+  /** The value of a parsed formula (a Map of name to number); NaN where a name has no value or something divides by zero. */
+  function formulaRun(node, values) {
+    switch (node.op) {
+      case 'number': return node.value;
+      case 'name': return values.has(node.name) ? values.get(node.name) : NaN;
+      case 'neg': return -formulaRun(node.left, values);
+      case '+': return formulaRun(node.left, values) + formulaRun(node.right, values);
+      case '-': return formulaRun(node.left, values) - formulaRun(node.right, values);
+      case '*': return formulaRun(node.left, values) * formulaRun(node.right, values);
+      default: {
+        const divisor = formulaRun(node.right, values);
+        return divisor === 0 ? NaN : formulaRun(node.left, values) / divisor;
+      }
+    }
+  }
+
+  /* ---- fx-what-if: one slider (or the presets) drives linked measures and a small chart; the baseline stays in view ---- */
+  /** The number of decimals a value needs (at most 2): 12.5 gives 1, 700 gives 0. */
+  function whatIfDecimals(value) {
+    if (!Number.isFinite(value) || Math.abs(value) >= 1e15) return 0;
+    const text = String(Math.round(value * 100) / 100), dot = text.indexOf('.');
+    return dot < 0 || /e/i.test(text) ? 0 : text.length - dot - 1;
+  }
+  /** The slider of a model: from lo to hi in `count` equal steps (index 0 to count); the baseline's index. */
+  function whatIfSlider(name, lo, hi, step, base) {
+    if (lo > hi) [lo, hi] = [hi, lo];
+    if (hi === lo) hi = lo + 1;
+    const span = hi - lo;
+    if (!(step > 0)) {   // (no step written: about twenty places, a round number)
+      const raw = span / 20, power = Math.pow(10, Math.floor(Math.log10(raw))), part = raw / power;
+      step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 5 ? 5 : 10) * power;
+    }
+    if (span / step > 1000) step = span / 1000;   // (never more than a thousand places)
+    const count = Math.max(1, Math.floor(span / step + 1e-9));
+    const places = value => { const text = String(value), cut = /e-(\d+)$/.exec(text), dot = text.indexOf('.'); return cut ? Number(cut[1]) : dot < 0 ? 0 : text.length - dot - 1; };
+    const digits = Math.min(10, Math.max(places(step), places(lo)));   // (a place is lo + n steps, rounded to the decimals they have: -0.3 + 3 x 0.1 is 0, not 5e-17)
+    const at = index => Number((lo + index * step).toFixed(digits));
+    const baseIndex = clamp(base === undefined ? Math.round(count / 2) : Math.round((base - lo) / step), 0, count);
+    return { name, lo, step, count, baseIndex, at, hi: at(count), indexOf: value => clamp(Math.round((value - lo) / step), 0, count) };
+  }
+  /** The model of a what-if: { slider, measures: [{ name, tree }], problems: [{ kind: line | slider | unknown, line, name }] } (see the comment above formulaTokens). */
+  function whatIfModel(text) {
+    const model = { slider: null, measures: [], problems: [] }, known = new Set();
+    const NUMBER = '[-\\u2212]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)', number = word => Number(String(word).replace('−', '-'));
+    const range = new RegExp('^(' + NUMBER + ')\\s*\\.\\.\\s*(' + NUMBER + ')(?:\\s+step\\s+(' + NUMBER + '))?(?:\\s+base\\s+(' + NUMBER + '))?$', 'i');
+    String(text || '').slice(0, 4000).split(/[;\n]+/).forEach(piece => {
+      const line = piece.trim();
+      if (!line) return;
+      const made = /^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([^]+)$/.exec(line);
+      if (!made || known.has(made[1].toLowerCase())) { model.problems.push({ kind: 'line', line }); return; }
+      const name = made[1].toLowerCase(), rest = made[2].trim(), ranged = range.exec(rest);
+      if (ranged) {
+        if (model.slider) { model.problems.push({ kind: 'slider', line }); return; }
+        if (ranged.slice(1, 5).some(word => word !== undefined && !(Math.abs(number(word)) <= 1e15))) { model.problems.push({ kind: 'line', line }); return; }   // (numbers beyond a quadrillion are not a slider)
+        model.slider = whatIfSlider(name, number(ranged[1]), number(ranged[2]), ranged[3] === undefined ? 0 : number(ranged[3]), ranged[4] === undefined ? undefined : number(ranged[4]));
+        known.add(name);
+        return;
+      }
+      const formula = formulaParse(rest);
+      if (!formula) { model.problems.push({ kind: 'line', line }); return; }
+      const missing = Array.from(formula.names).find(used => !known.has(used));
+      if (missing) { model.problems.push({ kind: 'unknown', line, name: missing }); return; }
+      model.measures.push({ name, tree: formula.tree });
+      known.add(name);
+    });
+    return model;
+  }
+  /** Every place of the slider worked through the model: Map(name -> numbers by index, NaN where there is no number). */
+  function whatIfSeries(model) {
+    const series = new Map(model.measures.map(measure => [measure.name, []]));
+    if (!model.slider) return series;
+    for (let index = 0; index <= model.slider.count; index++) {
+      const values = new Map([[model.slider.name, model.slider.at(index)]]);
+      model.measures.forEach(measure => {
+        const result = formulaRun(measure.tree, values);
+        values.set(measure.name, Number.isFinite(result) ? result : NaN);
+        series.get(measure.name).push(Number.isFinite(result) ? result : NaN);
+      });
+    }
+    return series;
+  }
+  /** How a written number looks ("€12,000", "3.5 %", "700"): { format(value, decimals, plus), decimals, ok } writes other numbers the same way. */
+  function whatIfLook(written) {
+    const text = String(written || '').trim(), parsed = parseWrittenNumber(text);
+    const split = /^([^\d\-‐-–−.,]*)([\s\S]*?\d)([^\d]*)$/.exec(text);
+    const prefix = split ? split[1] : '', suffix = split ? split[3] : '';
+    const mark = parsed.ok ? parsed.mark : documentDecimalMark(), group = parsed.ok ? parsed.group : '';
+    return {
+      ok: parsed.ok, decimals: parsed.ok ? parsed.decimals : 0, value: parsed.value,
+      format(value, decimals, plus) {
+        if (!Number.isFinite(value)) return '–';
+        const factor = Math.pow(10, decimals), rounded = Math.round(Math.abs(value) * factor) / factor;
+        const sign = rounded === 0 ? '' : value < 0 ? '−' : plus ? '+' : '';
+        return sign + prefix + formatWrittenNumber(rounded, { decimals, mark, group }) + suffix;
+      },
+    };
+  }
+  /** What a what-if holds: its model, the written slider line, the measure items (name, label, written number) and the presets (label, written value). */
+  function whatIfParts(el) {
+    const model = whatIfModel(el.getAttribute('data-model'));
+    const row = el.querySelector(':scope > .wi-input');
+    const items = Array.from(el.querySelectorAll(':scope > ul > li')).map((item, index) => ({
+      item, label: chartText(item.querySelector('b')), written: item.querySelector(':scope > span:not([data-fx-runtime])'),
+      name: String(item.getAttribute('data-var') || (model.measures[index] ? model.measures[index].name : '')).toLowerCase(),
+    }));
+    const presets = Array.from(el.querySelectorAll(':scope > ol > li')).map(item => ({ item, label: chartText(item.querySelector('b')), text: chartText(item.querySelector('span')) }));
+    return { model, row, rowLabel: row ? chartText(row.querySelector('b')) : '', rowWritten: row ? row.querySelector(':scope > span:not([data-fx-runtime])') : null, items, presets };
+  }
+  /** A new run-time part of a what-if (never saved; unlike chartPart it is not hidden from screen readers: the buttons and numbers are for them too). */
+  function whatIfPart(tag, className) {
+    const part = document.createElement(tag);
+    part.className = className;
+    part.setAttribute('data-fx-runtime', '');
+    return part;
+  }
+  /** Measures the words of a chart label with a hidden SVG text inside `el` (the page's own font): { width(words), done() }; where nothing can be measured, an estimate from the letters. */
+  function chartLabelMeasure(el, className) {
+    const svg = chartSvg('svg', { width: 1000, height: 40 });
+    svg.setAttribute('style', 'position: absolute; visibility: hidden; pointer-events: none');
+    svg.setAttribute('data-fx-runtime', '');
+    const text = chartSvg('text', { class: className });
+    svg.appendChild(text);
+    el.appendChild(svg);
+    return {
+      width(words) {
+        text.textContent = words;
+        let size = 0;
+        try { size = text.getComputedTextLength(); } catch (error) { size = 0; }
+        return size > 0 ? size * 1.04 : String(words).length * 11.5;
+      },
+      done() { svg.remove(); },
+    };
+  }
+  /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
+      `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
+  function whatIfChart(el, model, series, rows) {
+    const slider = model.slider, values = series.get(rows.measure.name) || [], finite = values.filter(Number.isFinite);
+    const WIDTH = 600, HEIGHT = 310, TOP = 34, BOTTOM = HEIGHT - 66;
+    const figure = whatIfPart('figure', 'wi-chart');
+    const caption = whatIfPart('figcaption', '');
+    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label });
+    figure.appendChild(caption);
+    const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
+    figure.appendChild(svg);
+    if (!finite.length) return { figure, move() {} };
+    const topValue = Math.max(...finite), bottomValue = Math.min(...finite);
+    let low = bottomValue, high = topValue;
+    if (high - low < 1e-9) { low -= 1; high += 1; }
+    const room = (high - low) * 0.08;
+    low -= room; high += room;
+    const highText = rows.measure.look.format(topValue, rows.measure.decimals), lowText = rows.measure.look.format(bottomValue, rows.measure.decimals);
+    const baseText = ui('fx.whatif.baseMark') + ' ' + rows.input.look.format(slider.at(slider.baseIndex), rows.input.decimals);
+    const measure = chartLabelMeasure(el, 'wi-lab');   // (the left margin and the room of the baseline note are measured, not guessed)
+    const left = Math.ceil(Math.max(measure.width(highText), measure.width(lowText))) + 16, baseWidth = measure.width(baseText);
+    measure.done();
+    const x = index => left + 12 + (index / slider.count) * (WIDTH - left - 24);
+    const y = value => TOP + (high - value) / (high - low) * (BOTTOM - TOP);
+    const line = (cls, x1, y1, x2, y2) => svg.appendChild(chartSvg('line', { class: cls, x1, y1, x2, y2 }));
+    const label = (cls, px, py, anchor, words) => svg.appendChild(chartSvg('text', { class: 'wi-lab ' + cls, x: px, y: py, 'text-anchor': anchor }, words));
+    line('wi-axis', left, BOTTOM, WIDTH, BOTTOM);
+    if (low < 0 && high > 0) line('wi-axis', left, y(0), WIDTH, y(0));
+    const every = Math.max(1, Math.ceil(slider.count / 60)), points = [];
+    for (let index = 0; index <= slider.count; index += every) points.push(index);
+    if (points[points.length - 1] !== slider.count) points.push(slider.count);
+    let path = '', pen = false;
+    points.forEach(index => {   // (a place with no number lifts the pen)
+      if (!Number.isFinite(values[index])) { pen = false; return; }
+      path += (pen ? ' L' : ' M') + x(index).toFixed(1) + ' ' + y(values[index]).toFixed(1);
+      pen = true;
+    });
+    svg.appendChild(chartSvg('path', { class: 'wi-curve', d: path.trim() }));
+    label('', left - 10, TOP + 6, 'end', highText);
+    label('', left - 10, BOTTOM - 4, 'end', lowText);
+    label('', x(0), BOTTOM + 26, 'start', rows.input.look.format(slider.at(0), rows.input.decimals));
+    label('', x(slider.count), BOTTOM + 26, 'end', rows.input.look.format(slider.at(slider.count), rows.input.decimals));
+    const baseX = x(slider.baseIndex), baseValue = values[slider.baseIndex];
+    line('wi-base-line', baseX, TOP - 10, baseX, BOTTOM);
+    if (Number.isFinite(baseValue)) svg.appendChild(chartSvg('circle', { class: 'wi-base-dot', cx: baseX, cy: y(baseValue), r: 8 }));
+    label('', clamp(baseX, left + baseWidth / 2, WIDTH - baseWidth / 2), HEIGHT - 6, 'middle', baseText);
+    const nowLine = svg.appendChild(chartSvg('line', { class: 'wi-now-line', x1: baseX, y1: TOP - 10, x2: baseX, y2: BOTTOM }));
+    const nowDot = svg.appendChild(chartSvg('circle', { class: 'wi-now-dot', cx: baseX, cy: Number.isFinite(baseValue) ? y(baseValue) : BOTTOM, r: 10 }));
+    const nowLab = svg.appendChild(chartSvg('text', { class: 'wi-lab is-strong wi-now-lab', x: baseX, y: TOP - 14, 'text-anchor': 'middle' }, ''));
+    return {
+      figure,
+      /** The marker at slider place `index`; `words` is the number written beside it. */
+      move(index, words) {
+        const value = values[index], px = x(index), known = Number.isFinite(value), half = String(words).length * 5.8 + 4;
+        nowLine.setAttribute('x1', px); nowLine.setAttribute('x2', px);
+        nowDot.setAttribute('cx', px);
+        nowDot.setAttribute('cy', known ? y(value) : BOTTOM);
+        nowDot.style.display = known ? '' : 'none';
+        nowLab.setAttribute('x', clamp(px, left + half, WIDTH - half));
+        nowLab.setAttribute('y', known && y(value) < TOP + 6 ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
+        nowLab.textContent = words;
+      },
+    };
+  }
+  /** What the written numbers of a what-if say against what the model gives, and how each number is written:
+      { parts, series, input: { label, look, decimals }, measures: [{ entry, name, label, values, look, decimals }], checks: [{ item, label, look, value, written, fixed }] }.
+      A written number that is not the model's baseline value is marked fixed: the slide shows the model's (the Element tab says so). */
+  function whatIfChecks(el) {
+    const parts = whatIfParts(el), slider = parts.model.slider, series = whatIfSeries(parts.model), checks = [];
+    const inputLook = whatIfLook(parts.rowWritten ? chartText(parts.rowWritten) : '');
+    const input = { label: parts.rowLabel, look: inputLook, decimals: slider ? Math.max(inputLook.ok ? inputLook.decimals : 0, whatIfDecimals(slider.step), whatIfDecimals(slider.lo)) : 0 };
+    const measures = parts.items.filter(entry => series.has(entry.name) && entry.written).map(entry => {
+      const values = series.get(entry.name), look = whatIfLook(chartText(entry.written));
+      return { entry, name: entry.name, label: entry.label, values, look, decimals: look.ok ? look.decimals : whatIfDecimals(slider ? values[slider.baseIndex] : 0) };
+    });
+    if (!slider) return { parts, series, input, measures, checks };
+    const check = (item, label, written, value) => {
+      const look = whatIfLook(written ? chartText(written) : '');
+      const fixed = !look.ok || !Number.isFinite(value) || Math.abs(look.value - value) > 0.5 * Math.pow(10, -look.decimals) + 1e-9;
+      checks.push({ item, label, look, value, written: written ? chartText(written) : '', fixed });
+    };
+    if (parts.row) check(parts.row, parts.rowLabel, parts.rowWritten, slider.at(slider.baseIndex));
+    parts.items.forEach(entry => { if (series.has(entry.name)) check(entry.item, entry.label, entry.written, series.get(entry.name)[slider.baseIndex]); });
+    return { parts, series, input, measures, checks };
+  }
+  /** Shows slider place `index` of a what-if: the numbers, the change from the baseline, the chart's marker, the slider and the buttons. */
+  function whatIfShow(el, index) {
+    const wi = el._wi;
+    if (!wi) return;
+    const at = clamp(Math.round(index), 0, wi.slider.count), base = wi.slider.baseIndex;
+    wi.index = at;
+    wi.liveInput.textContent = wi.inputLook.format(wi.slider.at(at), wi.inputDecimals);
+    wi.shown.forEach(entry => {
+      const value = entry.values[at], start = entry.values[base];
+      entry.live.textContent = entry.look.format(value, entry.decimals);
+      entry.delta.replaceChildren(document.createTextNode(ui('fx.whatif.base', { value: entry.look.format(start, entry.decimals) })));
+      entry.delta.classList.remove('is-up', 'is-down');
+      if (at === base || !Number.isFinite(value) || !Number.isFinite(start)) return;
+      const change = value - start, percent = start === 0 ? '' : ' (' + (change < 0 ? '−' : '+') + String(Math.round(Math.abs(change / start) * 1000) / 10).replace('.', documentDecimalMark()) + ' %)';
+      const sign = document.createElement('b');
+      sign.textContent = entry.look.format(change, entry.decimals, true) + percent;
+      entry.delta.append(' · ', sign);
+      entry.delta.classList.add(change < 0 ? 'is-down' : change > 0 ? 'is-up' : 'is-same');
+    });
+    const text = wi.inputLook.format(wi.slider.at(at), wi.inputDecimals);
+    wi.range.value = at;
+    wi.range.setAttribute('aria-valuetext', text);
+    wi.reset.disabled = at === base;
+    wi.chips.forEach(chip => { chip.button.classList.toggle('is-on', chip.index === at); chip.button.setAttribute('aria-pressed', chip.index === at ? 'true' : 'false'); });
+    if (wi.chart && wi.chartEntry) wi.chart.move(at, wi.chartEntry.look.format(wi.chartEntry.values[at], wi.chartEntry.decimals));
+    el.classList.toggle('is-base', at === base);
+  }
+  effects.push({
+    name: 'what-if',
+    selector: '.fx-what-if',
+    cue: 'cue.fx.whatif',
+    canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts: the numbers at the baseline and the chart) around the written texts
+    /** Reads the model and adds the run-time parts: the live numbers beside the written ones, the change from the baseline, the slider with −, + and Reset, one button per preset, and the chart. */
+    build(el) {
+      el._wi = null;
+      const { parts, series, input, measures, checks } = whatIfChecks(el), slider = parts.model.slider;
+      [parts.row].concat(parts.items.map(entry => entry.item)).forEach(item => { if (item) item.classList.remove('is-fixed', 'has-live'); });
+      if (!slider || !parts.row || !parts.rowWritten) return;
+      checks.forEach(item => { if (item.fixed) item.item.classList.add('is-fixed'); });
+      const inputLook = input.look, inputDecimals = input.decimals;
+      const liveInput = whatIfPart('span', 'wi-live');
+      parts.rowWritten.after(liveInput);
+      parts.row.classList.add('has-live');
+      const shown = measures.map(measure => {
+        const live = whatIfPart('span', 'wi-live'), delta = whatIfPart('i', 'wi-delta');
+        measure.entry.written.after(live);
+        measure.entry.item.classList.add('has-live');
+        measure.entry.item.appendChild(delta);
+        return Object.assign({ live, delta }, measure);
+      });
+      // the slider (an input of its own: the arrow keys, Home and End work there, the clicker's other keys still go to the slides), − and +, Reset
+      const controls = whatIfPart('div', 'wi-controls');
+      const makeButton = (className, words, name) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.textContent = words;
+        if (name) button.setAttribute('aria-label', name);
+        return button;
+      };
+      const less = makeButton('wi-step', '−', ui('fx.whatif.less')), more = makeButton('wi-step', '+', ui('fx.whatif.more')), reset = makeButton('wi-reset', ui('fx.whatif.reset'), '');
+      reset.title = ui('fx.whatif.resetTip');
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.min = '0'; range.max = String(slider.count); range.step = '1'; range.value = String(slider.baseIndex);
+      range.setAttribute('aria-label', parts.rowLabel || slider.name);
+      controls.append(less, range, more, reset);
+      parts.row.after(controls);
+      const chips = [];
+      const chipBox = parts.presets.length ? whatIfPart('div', 'wi-chips') : null;
+      parts.presets.forEach(preset => {
+        const button = document.createElement('button'), name = document.createElement('b'), value = document.createElement('span');
+        button.type = 'button';
+        name.textContent = preset.label;
+        value.textContent = preset.text;
+        button.append(name, value);
+        chipBox.appendChild(button);
+        chips.push({ button, index: slider.indexOf(parseWrittenNumber(preset.text).value) });
+      });
+      if (chipBox) (el.querySelector(':scope > ol') || el.lastElementChild).after(chipBox);
+      const chartEntry = shown.find(entry => entry.name === String(el.getAttribute('data-chart') || '').toLowerCase()) || shown[0] || null;
+      let chart = null;
+      if (chartEntry) {
+        chart = whatIfChart(el, parts.model, series, { measure: chartEntry, input });
+        (el.querySelector(':scope > ul') || parts.row).after(chart.figure);
+      }
+      const wi = el._wi = { slider, shown, inputLook, inputDecimals, liveInput, range, reset, chips, chart, chartEntry, index: slider.baseIndex, sentAt: 0 };
+      // every change tells the other window (at most every 50 ms while dragging, and always at the end)
+      const tell = force => {
+        const now = performance.now();
+        if (force || now - wi.sentAt >= 50) { wi.sentAt = now; effectSend(el, { i: wi.index }); }
+      };
+      const go = (index, force) => { whatIfShow(el, index); tell(force); };
+      range.addEventListener('input', () => go(Number(range.value), false));
+      range.addEventListener('change', () => tell(true));
+      const press = (button, work) => button.addEventListener('click', event => { work(); if (event.detail > 0) button.blur(); });   // (a mouse click gives the keys back to the slides)
+      press(less, () => go(wi.index - 1, true));
+      press(more, () => go(wi.index + 1, true));
+      press(reset, () => go(slider.baseIndex, true));
+      chips.forEach(chip => press(chip.button, () => go(chip.index, true)));
+      range.addEventListener('pointerup', () => range.blur());
+      [controls, chipBox].filter(Boolean).forEach(box => {
+        ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no swipe and no click of the slide)
+        box.addEventListener('keydown', event => {
+          const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
+          const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
+          if (onSlider || onButton) event.stopPropagation();   // (these keys are the control's; PageDown, PageUp and the others still go to the slides)
+          else if (event.key === 'Escape') event.target.blur();
+        });
+      });
+      whatIfShow(el, slider.baseIndex);
+    },
+    /** The slide comes on screen: back at the baseline (with Back or less motion nothing travels). */
+    enter(el, scene, info) {
+      chartInstant(el, info);
+      if (el._wi) whatIfShow(el, el._wi.slider.baseIndex);
+    },
+    /** A click: the slider goes to the preset of that click (the baseline before the first one). */
+    step(el, step, scene, info) {
+      const wi = el._wi;
+      chartInstant(el, info);
+      if (!wi) return;
+      let last = -1;
+      effectTriggers(el).forEach((marker, at) => { if (revealStepOf(marker) <= step) last = at; });
+      whatIfShow(el, last >= 0 && wi.chips[last] ? wi.chips[last].index : wi.slider.baseIndex);
+      if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();   // (the keys belong to the slides again)
+    },
+    /** The state before the first click for a still copy (Save slides as pictures: At the start): the baseline, with its controls. */
+    first(el) {
+      el.classList.add('fx-live', 'fx-first');
+      if (el._wi) whatIfShow(el, el._wi.slider.baseIndex);
+    },
+    /** The other window moved the slider. */
+    message(el, data) {
+      if (el._wi && data && Number.isFinite(data.i)) whatIfShow(el, data.i);
+    },
+    /** The slide goes: back to the baseline. */
+    leave(el) {
+      el.classList.remove('is-instant');
+      if (el._wi) whatIfShow(el, el._wi.slider.baseIndex);
+      if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();
+    },
+  });
+
+  /* ---- fx-interval: dots with interval bars (estimate, low, high) on one scale and a reference line; one group of rows per click ---- */
+  /** The rows of an interval chart: { item, group (a heading line), label, step, estimate, low, high } with each number as { text, value, ok }. */
+  function intervalRows(el) {
+    const cell = span => {
+      const text = span ? chartText(span) : '', parsed = parseWrittenNumber(text);
+      return { text, value: parsed.value, ok: parsed.ok };
+    };
+    return Array.from(el.querySelectorAll(':scope > ul > li:not([data-fx-runtime])')).map(item => {
+      const spans = Array.from(item.querySelectorAll(':scope > span:not([data-fx-runtime])'));
+      return { item, group: item.classList.contains('group'), label: chartText(item.querySelector(':scope > b')), step: revealStepOf(item), estimate: cell(spans[0]), low: cell(spans[1]), high: cell(spans[2]) };
+    });
+  }
+  /** The reference line of an interval chart: { value, label } or null (none written, or not a number). */
+  function intervalReference(el) {
+    const written = String(el.getAttribute('data-reference') || '').trim(), parsed = parseWrittenNumber(written);
+    return written && parsed.ok ? { value: parsed.value, label: String(el.getAttribute('data-reference-label') || '').trim() } : null;
+  }
+  /** The ends of a row's bar ({ from, to }): the interval, stretched to the estimate when that lies outside it; null with no interval. */
+  function intervalSpan(row) {
+    if (row.group || !row.low.ok || !row.high.ok) return null;
+    const ends = [row.low.value, row.high.value].concat(row.estimate.ok ? [row.estimate.value] : []);
+    return { from: Math.min(...ends), to: Math.max(...ends) };
+  }
+  /** What is wrong with the rows, as ui messages: an estimate outside its interval, a number missing or unreadable. */
+  function intervalProblems(el) {
+    const found = [];
+    intervalRows(el).forEach(row => {
+      if (row.group) return;
+      if (!row.estimate.ok && !(row.low.ok && row.high.ok)) { found.push(ui('fx.set.intervalNoNumber', { label: row.label })); return; }
+      if (row.estimate.ok && row.low.ok && row.high.ok && (row.estimate.value < Math.min(row.low.value, row.high.value) || row.estimate.value > Math.max(row.low.value, row.high.value))) {
+        found.push(ui('fx.set.intervalOutside', { label: row.label, estimate: row.estimate.text, low: row.low.text, high: row.high.text }));
+      }
+    });
+    return found;
+  }
+  /** A shared axis for `values`: { lo, hi, ticks } at round numbers, about `target` of them. */
+  function intervalAxis(values, target) {
+    let min = Math.min(...values), max = Math.max(...values);
+    if (!(max > min)) { min -= 1; max += 1; }
+    const raw = (max - min) / Math.max(2, target - 1), power = Math.pow(10, Math.floor(Math.log10(raw))), part = raw / power;
+    const step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
+    const ticks = [];
+    for (let at = Math.floor(min / step + 1e-9); at <= Math.ceil(max / step - 1e-9); at++) ticks.push(Number((at * step).toPrecision(12)));
+    return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
+  }
+  /** A number for an axis or a row: at most two decimals, a real minus sign. */
+  function intervalNumber(value) { return chartNumber(value).replace('-', '−'); }
+  effects.push({
+    name: 'interval',
+    selector: '.fx-interval',
+    cue: 'cue.fx.interval',
+    canvasDrawing: true,   // the editor's canvas shows the dots, bars, reference line and axis (a still copy's run-time parts) next to the written numbers
+    canvasFlags: ['fx-iv-dense', 'fx-iv-tight'],   // (the classes its build puts on the element itself: smaller rows for many rows)
+    /** Draws a track in every row (the reference line, the interval bar and the dot) on one axis, and the axis with its numbers under the rows. */
+    build(el) {
+      const rows = intervalRows(el), list = el.querySelector(':scope > ul'), reference = intervalReference(el);
+      el.classList.toggle('fx-iv-dense', rows.length >= 8);
+      el.classList.toggle('fx-iv-tight', rows.length >= 11);
+      const values = [];
+      rows.forEach(row => {
+        if (row.group) return;
+        const span = intervalSpan(row);
+        if (span) values.push(span.from, span.to);
+        if (row.estimate.ok) values.push(row.estimate.value);
+      });
+      if (reference) values.push(reference.value);
+      if (!list || !values.length) return;
+      // the room the axis numbers need, measured: about as many ticks as fit the track beside the labels and numbers
+      const labels = chartLabelMeasure(el, 'iv-measure'), ticksMeasure = chartLabelMeasure(el, 'iv-tick');
+      const widestLabel = Math.min(380, Math.max(80, ...rows.map(row => labels.width(row.label)))) + 26;
+      const widestNumbers = Math.max(...rows.map(row => row.group ? 0 : (row.estimate.text.length * 17 + 22) + ((row.low.text.length + row.high.text.length) * 14 + 56)));
+      const trackWidth = Math.max(300, 1280 - widestLabel - widestNumbers - 48);
+      const tickWidth = Math.max(ticksMeasure.width(intervalNumber(Math.min(...values))), ticksMeasure.width(intervalNumber(Math.max(...values)))) + 36;
+      labels.done(); ticksMeasure.done();
+      const axis = intervalAxis(values, clamp(Math.floor(trackWidth / tickWidth), 2, 7));
+      const at = value => (value - axis.lo) / (axis.hi - axis.lo);
+      const tones = ['accent', 'teal', 'rose', 'violet'], steps = [];
+      let inGroup = 0, lastStep = null;
+      rows.forEach(row => {
+        if (!steps.includes(row.step)) steps.push(row.step);
+        inGroup = row.step === lastStep ? inGroup + 1 : 0;
+        lastStep = row.step;
+        const refStyle = reference ? '--r:' + at(reference.value).toFixed(4) + ';' : '';
+        const track = chartPart('div', 'iv-track', '--iv-tone: var(--color-' + tones[steps.indexOf(row.step) % tones.length] + '); --j:' + inGroup + ';' + refStyle);
+        if (reference) track.appendChild(chartPart('i', 'iv-ref'));
+        const span = intervalSpan(row);
+        if (span) {
+          const from = at(span.from), width = at(span.to) - from;
+          const bar = chartPart('i', 'iv-bar', '--a:' + from.toFixed(4) + '; --w:' + width.toFixed(4) + '; --org:' + (width > 0 && row.estimate.ok ? ((at(row.estimate.value) - from) / width * 100).toFixed(1) : 50) + '%');
+          track.appendChild(bar);
+        }
+        if (row.estimate.ok) track.appendChild(chartPart('i', 'iv-dot', '--e:' + at(row.estimate.value).toFixed(4)));
+        row.item.appendChild(track);
+      });
+      const axisItem = chartPart('li', 'iv-axis'), axisTrack = chartPart('div', 'iv-track', reference ? '--r:' + at(reference.value).toFixed(4) : '');
+      if (reference) {
+        axisTrack.appendChild(chartPart('i', 'iv-ref'));
+        if (reference.label) {
+          const name = chartPart('i', 'iv-ref-name');
+          const place = at(reference.value);
+          name.textContent = reference.label;
+          name.style.setProperty('--shift', place < 0.12 ? '0%' : place > 0.88 ? '-100%' : '-50%');
+          axisTrack.appendChild(name);
+        }
+      }
+      axis.ticks.forEach(tick => {
+        const mark = chartPart('i', 'iv-tick', '--t:' + at(tick).toFixed(4));
+        mark.textContent = intervalNumber(tick);
+        axisTrack.appendChild(mark);
+      });
+      axisItem.appendChild(axisTrack);
+      list.appendChild(axisItem);
+    },
+    /** The slide comes on screen: with Back or less motion nothing travels. */
+    enter(el, scene, info) { chartInstant(el, info); },
+    /** A click: the group of that click is the one lit (its rows get a soft background). */
+    step(el, step, scene, info) {
+      chartInstant(el, info);
+      intervalRows(el).forEach(row => row.item.classList.toggle('is-now', step > 0 && row.step === step));
+    },
+    /** A still copy before the first click (Save slides as pictures: At the start): only the axis and the reference line. */
+    first(el) {
+      el.classList.add('fx-live', 'fx-first');
+      this.step(el, 0, null, { showEndState: true, reduced: true });
+    },
+    /** The slide goes: nothing lit. */
+    leave(el) {
+      el.classList.remove('is-instant');
+      el.querySelectorAll('.is-now').forEach(item => item.classList.remove('is-now'));
+    },
+  });
+
   /* ==== EFFECTS END ==== */
 
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
@@ -20380,6 +21128,125 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         marker.setAttribute('data-reveal-step', choose);
       } },
   ], 'fx.hint.decision');
+
+  /* ---- Settings of the what-if and the uncertainty chart (round 33A) ---- */
+  /** The lines of a model as the Model field shows them: one statement each (cut at ; and line breaks). */
+  function whatIfStatements(text) { return String(text || '').split(/[;\n]+/).map(line => line.trim()).filter(Boolean); }
+  /** Writes the baseline into the written numbers of a what-if (the slider line and each measure), keeping how each number is written (sign, unit, thousands). */
+  function whatIfSync(el) {
+    const { parts, series } = whatIfChecks(el), slider = parts.model.slider;
+    if (!slider) return;
+    const write = (span, value) => {
+      if (!span || !Number.isFinite(value)) return;
+      const look = whatIfLook(chartText(span));
+      fxSetText(span, look.format(value, Math.max(look.ok ? look.decimals : 0, whatIfDecimals(value))));
+    };
+    write(parts.rowWritten, slider.at(slider.baseIndex));
+    parts.items.forEach(entry => { if (series.has(entry.name)) write(entry.written, series.get(entry.name)[slider.baseIndex]); });
+  }
+  /** What the Model field says is wrong, as ui messages. */
+  function whatIfProblems(el) {
+    const { parts, checks } = whatIfChecks(el), found = [];
+    parts.model.problems.forEach(problem => found.push(problem.kind === 'unknown' ? ui('fx.set.whatifUnknown', { line: problem.line, name: problem.name }) : ui('fx.set.whatifBadLine', { line: problem.line })));
+    if (!parts.model.slider) found.push(ui('fx.set.whatifNoSlider'));
+    checks.forEach(item => {
+      if (item.fixed && Number.isFinite(item.value)) found.push(ui('fx.set.whatifNumber', { label: item.label, written: item.written || '–', value: item.value.toLocaleString('en-US', { maximumFractionDigits: 2 }) }));
+    });
+    return found;
+  }
+  effectSettings('what-if', [
+    { key: 'model', label: 'fx.set.whatifModel', note: 'fx.set.whatifModelNote', type: 'list', min: 2, max: 10,
+      problems: whatIfProblems,
+      read: el => whatIfStatements(el.getAttribute('data-model')),
+      write(el, lines) {
+        el.setAttribute('data-model', lines.map(line => line.trim()).filter(Boolean).join('; '));
+        whatIfSync(el);
+      } },
+    fxTextSetting('input', 'fx.set.whatifInput', ':scope > .wi-input b'),
+    { key: 'measures', label: 'fx.set.whatifMeasures', note: 'fx.set.whatifMeasuresNote', type: 'list', min: 1, max: 5,
+      read: el => whatIfParts(el).items.map(entry => entry.label + ': ' + entry.name),
+      write(el, lines) {
+        const model = whatIfModel(el.getAttribute('data-model'));
+        fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line, index) => {
+          const [label, name] = fxPair(line);
+          item.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());
+          fxSetText(item.querySelector('b'), label);
+          const wanted = (name || (model.measures[index] ? model.measures[index].name : '')).toLowerCase().replace(/[^a-z0-9_]/g, '');
+          item.setAttribute('data-var', wanted);
+        });
+        whatIfSync(el);
+      } },
+    { key: 'presets', label: 'fx.set.whatifPresets', note: 'fx.set.whatifPresetsNote', type: 'list', min: 1, max: 8,
+      read: el => whatIfParts(el).presets.map(preset => preset.label + ': ' + preset.text),
+      write(el, lines) {
+        const parts = whatIfParts(el), look = whatIfLook(chartText(parts.rowWritten)), slider = parts.model.slider;
+        const decimals = Math.max(look.ok ? look.decimals : 0, slider ? whatIfDecimals(slider.step) : 0);
+        const kept = fxWriteItems(Array.from(el.querySelectorAll(':scope > ol > li')), lines, (item, line) => {
+          const [label, written] = fxPair(line), parsed = parseWrittenNumber(written);
+          item.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());
+          fxSetText(item.querySelector('b'), label);
+          fxSetText(item.querySelector('span'), look.ok && parsed.ok ? look.format(parsed.value, Math.max(decimals, parsed.decimals)) : written);
+        });
+        fxClicksSetting('', ':scope > span[data-reveal-step]', '', 8).write(el, kept.length);   // (one click per preset)
+      } },
+    { key: 'chart', label: 'fx.set.whatifChart', type: 'choice', options: el => whatIfParts(el).items.filter(entry => entry.name).map(entry => [entry.name, entry.label]),
+      read: el => { const items = whatIfParts(el).items, own = String(el.getAttribute('data-chart') || '').toLowerCase(); return (items.find(entry => entry.name === own) || items[0] || { name: '' }).name; },
+      write: (el, value) => el.setAttribute('data-chart', value) },
+  ], 'fx.hint.whatif');
+
+  /** The Rows of an interval chart as lines: "# Group", or "Name | estimate | low | high". */
+  function intervalLines(el) {
+    return intervalRows(el).map(row => {
+      if (row.group) return '# ' + row.label;
+      const cells = [row.label, row.estimate.text, row.low.text, row.high.text];
+      while (cells.length > 2 && !cells[cells.length - 1]) cells.pop();
+      return cells.join(' | ');
+    });
+  }
+  effectSettings('interval', [
+    { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24,
+      problems: intervalProblems,
+      read: intervalLines,
+      write(el, lines) {
+        const list = el.querySelector(':scope > ul');
+        if (!list) return;
+        const parsed = lines.map(line => {
+          const group = /^#/.test(line.trim()), cells = fxParts(line.trim().replace(/^#\s*/, ''));
+          return { group, label: cells[0] || '', numbers: cells.slice(1, 4) };
+        });
+        const hasGroups = parsed.some(item => item.group);
+        let step = 0;
+        parsed.forEach(item => { if (item.group || !hasGroups) step++; else if (!step) step = 1; item.step = step; });   // (a group starts the next click; rows before the first group share the first)
+        const doc = list.ownerDocument, old = Array.from(list.querySelectorAll(':scope > li:not([data-fx-runtime])'));
+        const gap = old[0] && old[0].previousSibling && old[0].previousSibling.nodeType === Node.TEXT_NODE && !old[0].previousSibling.nodeValue.trim() ? old[0].previousSibling.nodeValue : '\n            ';
+        old.slice(parsed.length).forEach(item => { if (item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.nodeValue.trim()) item.previousSibling.remove(); item.remove(); });
+        const before = list.querySelector(':scope > [data-fx-runtime]');
+        parsed.forEach((item, index) => {   // (the lines already there are changed in place, so the selection stays; new ones are added at the end)
+          let row = old[index];
+          if (!row) {
+            row = doc.createElement('li');
+            list.insertBefore(doc.createTextNode(gap), before);
+            list.insertBefore(row, before);
+          }
+          row.classList.toggle('group', item.group);
+          if (!row.getAttribute('class')) row.removeAttribute('class');
+          row.setAttribute('data-reveal-step', item.step);
+          let label = row.querySelector(':scope > b');
+          if (!label) { label = doc.createElement('b'); row.insertBefore(label, row.firstChild); }
+          fxSetText(label, item.label);
+          const cells = Array.from(row.querySelectorAll(':scope > span:not([data-fx-runtime])'));
+          cells.slice(item.group ? 0 : 3).forEach(cell => cell.remove());
+          if (!item.group) {
+            while (cells.length < 3) { const cell = doc.createElement('span'); (cells.length ? cells[cells.length - 1] : label).after(cell); cells.push(cell); }
+            cells.slice(0, 3).forEach((cell, at) => fxSetText(cell, item.numbers[at] || ''));
+          }
+        });
+      } },
+    { key: 'reference', label: 'fx.set.intervalRef', note: 'fx.set.intervalRefNote', type: 'text',
+      read: el => el.getAttribute('data-reference') || '',
+      write(el, text) { if (text.trim()) el.setAttribute('data-reference', text.trim()); else el.removeAttribute('data-reference'); } },
+    fxAttributeSetting('referenceLabel', 'fx.set.intervalRefLabel', '', 'data-reference-label'),
+  ], 'fx.hint.interval');
   /* EDITOR-ONLY-END */
 
   /* ---- The cover's big title (.hero h1): its size fits the room ----
@@ -34516,6 +35383,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           return [label, change, chartNumber(row.to), note];
         });
         return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
+      },
+      'what-if'(element, name) {   // (the baseline and each preset: the slider's number and every measure; the slider itself is a way to see more)
+        const { parts, input, measures } = whatIfChecks(element), slider = parts.model.slider;
+        if (!slider) return '';
+        const rowOf = (label, index) => [label, input.look.format(slider.at(index), input.decimals)].concat(measures.map(measure => measure.look.format(measure.values[index], measure.decimals)));
+        const rows = [rowOf(ui('reading.baseline'), slider.baseIndex)].concat(parts.presets.map(preset => rowOf(preset.label + (preset.text ? ' (' + preset.text + ')' : ''), slider.indexOf(parseWrittenNumber(preset.text).value))));
+        const intro = ui('reading.whatif', { input: parts.rowLabel || slider.name, from: input.look.format(slider.lo, input.decimals), to: input.look.format(slider.hi, input.decimals), step: chartNumber(slider.step), base: input.look.format(slider.at(slider.baseIndex), input.decimals) });
+        return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name })) + ' ' + escapeHtml(intro) + '</p>\n' +
+          this.dataTableHtml(name, [ui('reading.colItem'), parts.rowLabel || slider.name].concat(measures.map(measure => measure.label)), rows);
+      },
+      interval(element, name) {   // (every row with its group, estimate and ends; the reference line in words)
+        let group = '';
+        const rows = [];
+        intervalRows(element).forEach(row => {
+          if (row.group) { group = row.label; return; }
+          rows.push([row.label, group, row.estimate.text, row.low.text, row.high.text]);
+        });
+        const reference = intervalReference(element);
+        return (reference ? '<p class="effect">' + escapeHtml(ui('reading.intervalRef', { value: chartNumber(reference.value), label: reference.label ? ' (' + reference.label + ')' : '' })) + '</p>\n' : '') +
+          this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colGroup'), ui('reading.colEstimate'), ui('reading.colLow'), ui('reading.colHigh')], rows);
       },
       poll(element) { return element.closest('.fx-poll-list') ? '' : this.pollHtml(element, [element]); },
       ranking(element, name) {
