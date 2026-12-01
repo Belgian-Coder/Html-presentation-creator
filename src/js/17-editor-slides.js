@@ -270,13 +270,15 @@
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
           '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui="editor.stripToggle" data-ui-title="editor.stripToggleTooltip"></button>' +   // (an upright tablet only)
           '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
-          '<span class="editor-zoom"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">−</button>' +
+          '<span class="editor-zoom"><span class="status-group" role="group" data-ui-aria-label="editor.zoomGroup"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">−</button>' +
           '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
-          '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">+</button>' +
-          '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui="editor.grid" data-ui-title="editor.gridTooltip"></button>' +
-          '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui="editor.snap" data-ui-title="editor.snapTooltip"></button>' +
-          '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideAddX">+ ┃ ' + escapeHtml(ui('editor.guideWord')) + '</button><button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">+ ━ ' + escapeHtml(ui('editor.guideWord')) + '</button>' +
-          '<button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui="editor.tlTitle" data-ui-title="editor.tlToggleTooltip"></button></span>' +
+          '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">+</button></span>' +
+          '<span class="status-group status-view" role="group" data-ui-aria-label="editor.viewGroup">' +
+          '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui-title="editor.gridTooltip">' + uiIcon('grid') + '<span data-ui="editor.grid"></span></button>' +
+          '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui-title="editor.snapTooltip">' + uiIcon('snap') + '<span data-ui="editor.snap"></span></button>' +
+          '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideAddX">' + uiIcon('guideV') + '<span data-ui="editor.guideWord"></span></button>' +
+          '<button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">' + uiIcon('guideH') + '<span data-ui="editor.guideWord"></span></button></span>' +
+          '<span class="status-group status-view" role="group" data-ui-aria-label="editor.tlTitle"><button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui-title="editor.tlToggleTooltip">' + uiIcon('timeline') + '<span data-ui="editor.tlTitle"></span></button></span></span>' +
         '</footer>' +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
@@ -411,6 +413,7 @@
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
       status.classList.toggle('is-unsaved', this.dirty);
+      status.classList.toggle('is-saving', !!this.saving);   // (the dot before the words: css/13)
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
       this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;
@@ -462,27 +465,43 @@
         dragged = this.modelScenes()[Number(item.dataset.index)];
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData('text/plain', item.dataset.index);
+        // the picture that follows the pointer: the slide's own small picture with its number (made off screen, gone at once)
+        const thumb = item.querySelector('.editor-thumb'), ghost = thumb.cloneNode(true);
+        ghost.classList.add('editor-drag-ghost');
+        ghost.style.width = thumb.offsetWidth + 'px';
+        ghost.dataset.number = item.querySelector('.editor-slide-number').textContent;
+        this.element.appendChild(ghost);
+        event.dataTransfer.setDragImage(ghost, 24, 24);
+        setTimeout(() => { ghost.remove(); item.classList.add('is-dragging'); });
       });
-      list.addEventListener('dragover', event => {
+      // where the dragged slide would land: before the line the pointer is on, or (its lower half) before the next one
+      const landing = event => {
         const item = event.target.closest('li[data-index]');
-        if (!dragged || !item) return;
+        if (!item) return null;
+        const after = event.clientY > item.getBoundingClientRect().top + item.offsetHeight / 2;
+        return { item, after, target: this.modelScenes()[Number(item.dataset.index) + (after ? 1 : 0)] || null };
+      };
+      const clearMarks = () => list.querySelectorAll('.is-drop-before, .is-drop-after, .is-dragging').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging'));
+      list.addEventListener('dragover', event => {
+        const spot = landing(event);
+        if (!dragged || !spot) return;
         event.preventDefault();
-        list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
-        item.classList.add('is-drop-before');
+        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(other => other.classList.remove('is-drop-before', 'is-drop-after'));
+        spot.item.classList.add(spot.after ? 'is-drop-after' : 'is-drop-before');
       });
       list.addEventListener('dragover', event => { if (dragged && !event.target.closest('li[data-index]')) event.preventDefault(); });   // below the last slide: to the end
       list.addEventListener('drop', event => {
-        const item = event.target.closest('li[data-index]');
-        list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
+        const spot = landing(event);
+        clearMarks();
         if (!dragged) return;
         event.preventDefault();
         const all = this.modelScenes();
-        const target = item ? all[Number(item.dataset.index)] : null;
+        const target = spot ? spot.target : null;
         const staysPut = target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged);
         if (!staysPut) this.moveSlide(dragged, target);
         dragged = null;
       });
-      list.addEventListener('dragend', () => { dragged = null; });
+      list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
     },
     renderSlideList() {
       const list = this.element.querySelector('.editor-slide-list');
@@ -495,7 +514,7 @@
         list.hasFitWatch = true;
         list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) fitListPicture(event.target); }, true);
       }
-      const livePictures = new Set(), items = [], freshStages = [];
+      const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns();
       this.modelScenes().forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
         const markup = scene.outerHTML;
@@ -504,8 +523,8 @@
         let picture = repeated ? null : this.listPictures.get(pictureKey);
         livePictures.add(pictureKey);
         // nothing changed in this slide's line (its slide, its number, selected or picked): the same line stays in the list
-        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked) {
-          picture.item.classList.remove('is-drop-before', 'is-lifted');   // (marks of a drag that is over)
+        if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked && picture.chapter === chapters[index].size + chapters[index].text) {
+          picture.item.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging', 'is-lifted');   // (marks of a drag that is over)
           items.push(picture.item);
           return;
         }
@@ -520,15 +539,16 @@
         item.classList.toggle('is-selected', selected);
         item.classList.toggle('is-picked', picked);
         item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+        item.classList.toggle('is-in-chapter', chapters[index].size > 1);
         const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
           (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
           (scene.querySelector('[data-editor-note]') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
-        item.innerHTML = '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
+        item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
         const pictureStage = item.querySelector('.editor-thumb-stage');
         pictureStage.appendChild(picture.copy);
         freshStages.push(pictureStage);
-        Object.assign(picture, { item, index, selected, picked });
+        Object.assign(picture, { item, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
         items.push(item);
       });
       // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
@@ -541,6 +561,18 @@
       if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest' });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
+    },
+    /** The chapters of the slide list: slides in a row with the same title. Per slide: the length of its chapter and, on the first
+        slide of a chapter of two or more, the heading the list shows above it. */
+    chapterRuns() {
+      const all = this.modelScenes(), key = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name'), runs = [];
+      for (let first = 0; first < all.length;) {
+        let last = first;
+        while (last + 1 < all.length && key(all[last + 1]) === key(all[first])) last++;
+        for (let at = first; at <= last; at++) runs[at] = { size: last - first + 1, text: at === first && last > first ? ui('editor.chapterLabel', { title: editorLanguages.titleOf(all[first]) || key(all[first]), count: last - first + 1 }) : '' };
+        first = last + 1;
+      }
+      return runs;
     },
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
         2 the panel. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */

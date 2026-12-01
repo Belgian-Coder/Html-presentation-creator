@@ -52,7 +52,7 @@
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
-.editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .editor-view-toggle, [data-action^="guide-add"]) { display: none; }
+.editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
 .editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-compact .editor-statusbar .status-slide { flex: 1; }
 .editor.is-narrow .editor-statusbar .editor-status:not(.is-unsaved) { display: none; }   /* (a phone: only "not saved yet" is worth the room) */
@@ -196,6 +196,8 @@
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
 .editor.is-touch.is-phone .editor-slide-list li { grid-template-columns: 22px 112px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 6px; }
 .editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-number, .editor-thumb) { grid-row: 1 / span 3; }
+.editor.is-touch.is-phone .editor-slide-list li > .editor-chapter-label { grid-row: 1; }
+.editor.is-touch.is-phone .editor-slide-list li > .editor-chapter-label ~ :is(.editor-slide-number, .editor-thumb) { grid-row: 2 / span 3; }
 .editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
 .editor.is-touch.is-phone .editor-slide-list .editor-slide-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; color: var(--color-text); }
 /* (and the slide buttons on one row that scrolls sideways, so the list keeps the room of a phone lying down) */

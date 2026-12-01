@@ -72,8 +72,21 @@
 .editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: .8rem; color: var(--color-text-muted); user-select: none; }
 .editor-statusbar .editor-status { margin-left: 0; }
 .editor-statusbar .status-selection { flex: 1; font-family: var(--font-mono); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-statusbar .editor-zoom { position: static; padding: 0; border: 0; background: none; }
+.editor-statusbar .editor-zoom { position: static; padding: 0; border: 0; background: none; gap: 10px; }
 .editor-statusbar button { padding: 1px 8px !important; font-size: .78rem !important; }
+/* grouped controls: zoom, the slide view (grid, snap, guides), the animation panel; one frame each, a switch that is on is tinted */
+.editor-statusbar .status-group { display: inline-flex; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; }
+.editor-statusbar .status-group > button { display: inline-flex; align-items: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
+.editor-statusbar .status-group > button + button { border-left: 1px solid var(--color-line) !important; }
+.editor-statusbar .status-group > button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor-statusbar .status-group > button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+/* the save state: a dot before the words (saved: teal, unsaved: amber and breathing, saving: a turning ring) */
+.editor-status::before { content: ""; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); transition: var(--state-transition); }
+.editor-status { display: inline-flex; align-items: center; }
+.editor-status.is-unsaved::before { animation: status-breathe 2s ease-in-out infinite; }
+.editor-status.is-saving::before { background: none; box-shadow: none; border: 2px solid currentColor; border-top-color: transparent; box-sizing: border-box; animation: status-spin .8s linear infinite; }
+@keyframes status-breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 8%, transparent); scale: .85; } }
+@keyframes status-spin { to { rotate: 360deg; } }
 .editor-title { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .editor-file { font-family: var(--font-mono); color: var(--color-text-muted); }
 .editor-bar-group { display: flex; gap: 6px; }
@@ -87,11 +100,24 @@
 /* slide list */
 .editor-slides { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-line); }
 .editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; gap: 8px; align-content: start; }
-.editor-slide-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition); }
-.editor-slide-list li:hover { background: var(--color-surface); }
-.editor-slide-list li.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
-.editor-slide-list li.is-drop-before { box-shadow: 0 -3px 0 var(--color-teal); }
-.editor-slide-number { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.editor-slide-list li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
+/* hover: the line lifts a little; the open slide: a tint, a bar at its edge and its number in a pill; slides of one chapter share a line at the edge */
+.editor-slide-list li:hover:not(.is-selected) { background: var(--color-surface); translate: 0 -1px; box-shadow: 0 8px 14px -10px rgb(0 0 0 / .7); }
+.editor-slide-list li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); }
+.editor-slide-list li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+.editor-slide-list li.is-selected { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); }
+.editor-slide-list li.is-selected::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--color-accent); animation: marker-in var(--motion-slow) var(--ease-pop); }
+.editor-slide-list li.is-selected .editor-thumb { border-color: var(--color-accent); }
+@keyframes marker-in { from { scale: 1 0; } }
+/* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
+.editor-slide-list li.is-dragging { opacity: .35; scale: .97; }
+.editor-slide-list li.is-drop-before { translate: 0 3px; box-shadow: 0 -5px 0 -1px var(--color-teal), 0 -5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
+.editor-slide-list li.is-drop-after { translate: 0 -3px; box-shadow: 0 5px 0 -1px var(--color-teal), 0 5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
+.editor-thumb.editor-drag-ghost { position: fixed; left: 0; top: -999px; border: 2px solid var(--color-accent); border-radius: 6px; }
+.editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-mono); color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
+.editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-family: var(--font-mono); font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
+.editor-slide-list li.is-selected .editor-slide-number { font-weight: 700; background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-badge { grid-column: 2; justify-self: start; font-size: .7rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .editor-slide-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-top: 1px solid var(--color-line); }

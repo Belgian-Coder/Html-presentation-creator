@@ -5,12 +5,13 @@
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings from 1100 px wide, the slide list too from 1500 px; 📌 shows or hides one (remembered)
-    layout: { left: window.innerWidth >= 1500, right: window.innerWidth >= 1100 },
+    // the settings from 1100 px wide, the slide list too from 1400 px (a wide laptop screen); 📌 shows or hides one (remembered)
+    layout: { left: window.innerWidth >= 1400, right: window.innerWidth >= 1100 },
 
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
       const element = editor.element;
+      editorTip.watch(element);   // (the quick label of the bars' buttons and the tabs, 20c-editor-commands.js)
       editorA11y.watch(element);   // (names for the fields the panels and windows draw, round 29B)
       this.setUpDropping(element.querySelector('.editor-canvas'));
       // ⚠ Content runs off the slide: a click selects the block that does it

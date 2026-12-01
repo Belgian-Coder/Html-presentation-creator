@@ -188,13 +188,16 @@
       ['menu.subPrint', ['export-pdf', 'print-handout', 'print-cues', 'reading-version', 'save-pictures']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
-    ['edit', 'menu.edit', ['undo', 'redo', 'history', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'select-all', 'select-like', 'parent', 'find', 'find-replace', 'check-spelling', 'check-deck', 'shrink-to-fit', 'split-slide', '-', 'comment']],
+    ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
+      { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
     ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
       ['menu.subMoreText', ['insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link']],
       { heading: 'menu.secMedia' }, 'insert-image', 'insert-video', 'insert-sound', 'insert-icon', ['menu.subMoreMedia', ['captions', 'captions-edit', 'insert-icon-library', 'insert-qr']], '-',
       ['menu.subBlocks', ['insert-chart', 'insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-table', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break']],
       ['menu.subShapes', ['insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']]]],
-    ['format', 'menu.format', ['style-title', 'style-heading', 'style-body', 'style-caption', 'style-label', 'style-quote', 'style-plain', '-', 'bold', 'accent', '-', 'align-left', 'align-centre', 'align-right', '-', 'list-bullets', 'list-numbers', 'insert-link', '-', 'box-border', '-', 'copy-style', 'paste-style']],
+    ['format', 'menu.format', [{ heading: 'menu.secStyles' }, 'style-title', 'style-heading', 'style-body', ['menu.subMoreStyles', ['style-caption', 'style-label', 'style-quote', 'style-plain']],
+      { heading: 'menu.secText' }, 'bold', 'accent', ['menu.subAlignText', ['align-left', 'align-centre', 'align-right']], ['menu.subLists', ['list-bullets', 'list-numbers']], 'insert-link',
+      { heading: 'menu.secLook' }, 'box-border', 'copy-style', 'paste-style']],
     ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'delete-slide', ['menu.subAddMore', ['duplicate-glide', 'import-slides', 'outline-slides']], '-',
       'change-layout', 'reset-layout', 'slide-background', 'slide-notes', 'slide-transition', 'preview-transition', '-',
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
@@ -205,7 +208,9 @@
       ['menu.subLayer', ['to-front', 'layer-forward', 'layer-back', 'to-back']],
       ['menu.subAlign', ['line-up-left', 'line-up-centre', 'line-up-right', 'line-up-top', 'line-up-middle', 'line-up-bottom']],
       ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'lock']],
-    ['view', 'menu.view', ['zoom-in', 'zoom-out', 'zoom-selection', 'zoom-fit', 'view-form', 'language-next', '-', 'grid', 'snap', 'guide-x', 'guide-y', '-', 'timeline', 'pin-left', 'pin-right', 'tips', '-', 'tab-layers', 'tab-deck', 'tab-code', '-', 'fullscreen']],
+    ['view', 'menu.view', [{ heading: 'menu.secZoom' }, 'zoom-in', 'zoom-out', 'zoom-fit', ['menu.subMoreView', ['zoom-selection', 'view-form', 'language-next']],
+      { heading: 'menu.secCanvas' }, 'grid', 'snap', ['menu.subGuides', ['guide-x', 'guide-y']],
+      { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'fullscreen']],
     ['help', 'menu.help', ['welcome', 'tips-again', 'shortcuts', 'pen-help', 'find']],
   ];
   /** Commands only in the menus (not in "find an action" twice). */
@@ -477,3 +482,48 @@
     },
   };
 
+  /* ---- The quick label (round 47A): one styled tooltip for the top bar's buttons, the panel's tabs and the status bar's buttons ----
+     The pointer (after a moment) or the keyboard on one shows its title text under it (above it at the screen's bottom); the browser's own
+     slow tooltip is not wanted beside it, so the title moves to data-tip. A screen reader gets the text as the button's description. */
+  const editorTip = {
+    selector: '.editor-bar button, .editor-tabs button, .editor-statusbar button',
+    box: null, timer: 0, target: null, hiddenAt: 0,
+    /** Once, when the editor is built. */
+    watch(element) {
+      this.box = Object.assign(document.createElement('div'), { id: 'editorTip', className: 'editor-tip', hidden: true });
+      this.box.setAttribute('role', 'tooltip');
+      markInterface(this.box);
+      element.appendChild(this.box);
+      element.addEventListener('pointerover', event => { if (event.pointerType !== 'touch') this.start(event, 350); });
+      element.addEventListener('focusin', event => { if (event.target.matches(':focus-visible')) this.start(event, 0); });
+      ['pointerout', 'focusout', 'pointerdown', 'keydown'].forEach(type => element.addEventListener(type, event => { if (this.target && !(event.relatedTarget && this.target.contains(event.relatedTarget))) this.hide(); }, true));
+    },
+    /** A button of the lists above is reached: its label shows after `delay` ms, at once when another one was showing a moment ago. */
+    start(event, delay) {
+      const button = event.target.closest && event.target.closest(this.selector);
+      if (!button || button === this.target || button.contains(event.relatedTarget)) return;
+      const text = button.getAttribute('title') || button.dataset.tip;
+      if (!text) return;
+      button.dataset.tip = text;
+      button.removeAttribute('title');
+      this.hide();
+      this.target = button;
+      if (delay && Date.now() - this.hiddenAt > 500) this.timer = setTimeout(() => this.show(button, text), delay); else this.show(button, text);
+    },
+    show(button, text) {
+      const box = this.box, place = button.getBoundingClientRect();
+      box.textContent = text;
+      box.hidden = false;
+      box.style.left = clamp(place.left + place.width / 2 - box.offsetWidth / 2, 8, window.innerWidth - box.offsetWidth - 8) + 'px';
+      box.style.top = (place.bottom + 8 + box.offsetHeight > window.innerHeight ? place.top - 8 - box.offsetHeight : place.bottom + 8) + 'px';
+      button.setAttribute('aria-describedby', 'editorTip');
+    },
+    hide() {
+      clearTimeout(this.timer);
+      if (!this.target) return;
+      if (!this.box.hidden) this.hiddenAt = Date.now();
+      this.target.removeAttribute('aria-describedby');
+      this.target = null;
+      this.box.hidden = true;
+    },
+  };

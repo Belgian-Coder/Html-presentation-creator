@@ -57,6 +57,7 @@
   --motion-quick: 120ms;                       /* a colour or a press; something closing */
   --motion-base: 180ms;                        /* something opening */
   --motion-slow: 220ms;                        /* something arriving (the selection, a moved slide) */
+  --exit-transition: opacity var(--motion-quick) var(--ease-in), translate var(--motion-quick) var(--ease-in), scale var(--motion-quick) var(--ease-in), display var(--motion-quick) allow-discrete;   /* a window or menu that is hidden: it leaves instead of vanishing (display switches at the end, so nothing waits; a reopen reverses it) */
   --state-transition: background-color var(--motion-quick) var(--ease-out), border-color var(--motion-quick) var(--ease-out), color var(--motion-quick) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out), scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out);
 }
 
