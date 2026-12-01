@@ -1,3 +1,6 @@
+//@ Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start).
+//@ uses: root, storage, CONFIG, stage, byId, parseJsonOr, deck, init (from 02-state, 03-helpers, 01-config, 23-startup, 13-settings, 05-sync)
+//@ where: shared
   /* ===========================================================================
      4b. LANGUAGES OF THE SLIDES (round 25A; the editor's side is editorLanguages, section 17)
      The slides are written in one language, the one of <html lang>. Another language is stored ON the element it

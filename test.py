@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """All checks in order; stops at the first failure and prints the time of each step.
 
-  python test.py            unit tests, build --check, deck.py validate, render_check --fast (every slide)
-  python test.py --quick    the first three only (no browser)
+  python test.py            unit tests, build --check, src/INDEX.md and part headers current, deck.py validate, render_check --fast (every slide)
+  python test.py --quick    all but the browser step (unit tests, build check, index check, validate)
 
 The browser step runs through the shared browser lock when .work/tools/locked-render.mjs exists (set LOCKED_RENDER to
 another path to use that), else render_check.mjs directly. Standard library only.
@@ -28,6 +28,7 @@ def main():
     steps = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),
         ('build --check', [sys.executable, os.path.join(ROOT, 'build.py'), '--check']),
+        ('index and headers current', [sys.executable, os.path.join(ROOT, 'build.py'), '--index', '--check']),
         ('deck.py validate', [sys.executable, os.path.join(SKILL, 'deck.py'), 'validate', PAGE]),
     ]
     if '--quick' not in sys.argv:

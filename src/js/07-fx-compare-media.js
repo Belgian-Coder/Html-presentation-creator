@@ -1,0 +1,374 @@
+//@ Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile.
+//@ uses: state, effects, seededRandom, clamp, motion (from 02-state, 07-components-motion, 03-helpers, 05-sync)
+//@ where: shared
+  /* ---- fx-balance: the beam tips with the weight (data-weight) of the items dropped on each pan ---- */
+  effects.push({
+    name: 'balance',
+    selector: '.fx-balance',
+    /** Adds the run-time marker that carries how far the beam leans (the CSS reads it). */
+    build(el) {
+      const marker = document.createElement('i');
+      marker.setAttribute('data-fx-runtime', '');
+      marker.setAttribute('aria-hidden', 'true');
+      marker.setAttribute('data-lean', '0');
+      el.appendChild(marker);
+    },
+    /** How far the beam leans (-4 to 4) with the items shown up to `step`: more weight on the cons tips it right. */
+    leanAt(el, step) {
+      let pros = 0;
+      let cons = 0;
+      el.querySelectorAll('.bal-item').forEach(item => {
+        if (Number(item.dataset.revealStep) > step) return;
+        const weight = Number(item.dataset.weight) || 1;
+        if (item.closest('.bal-cons')) cons += weight; else pros += weight;
+      });
+      return clamp(Math.round(cons - pros), -4, 4);
+    },
+    /** Writes the lean for `step` into the marker. */
+    setLean(el, step) {
+      const marker = el.querySelector(':scope > [data-fx-runtime][data-lean]');
+      if (marker) marker.setAttribute('data-lean', String(this.leanAt(el, step)));
+    },
+    /** The slide comes on: coming back with Back or with less motion, the beam jumps to its place. */
+    enter(el, scene, info) {
+      el._fx = { fresh: !!info.showEndState };
+      el.classList.toggle('fx-instant', !!info.showEndState || !!info.reduced);
+    },
+    /** A click: the beam tips toward the heavier side and settles with a small wobble. */
+    step(el, step, scene, info) {
+      const fx = el._fx || (el._fx = { fresh: false });
+      if (fx.fresh) fx.fresh = false;
+      else if (!info.reduced) el.classList.remove('fx-instant');
+      this.setLean(el, step);
+    },
+    /** Back to the start: an empty, level scale. */
+    leave(el) {
+      el._fx = null;
+      el.classList.remove('fx-instant');
+      this.setLean(el, 0);
+    },
+    /** A still copy: the end state. */
+    still(el) {
+      this.setLean(el, Infinity);
+    },
+    /** A still copy before the first click: a level scale. */
+    first(el) { this.setLean(el, 0); },
+  });
+
+  /* ---- fx-versus: the halves slide in and VS slams down on click 1 (CSS plays it; the script only keeps Back instant) ---- */
+  effects.push({
+    name: 'versus',
+    selector: '.fx-versus',
+    /** The slide comes on: coming back with Back, everything is in place at once. */
+    enter(el, scene, info) {
+      el._fx = { fresh: !!info.showEndState };
+      el.classList.toggle('fx-instant', !!info.showEndState);
+    },
+    /** After the first call the animations play normally again. */
+    step(el) {
+      const fx = el._fx || (el._fx = { fresh: false });
+      if (fx.fresh) fx.fresh = false;
+      else el.classList.remove('fx-instant');
+    },
+    /** Back to the start. */
+    leave(el) {
+      el._fx = null;
+      el.classList.remove('fx-instant');
+    },
+  });
+
+  /* ---- fx-plans: the recommended card lifts and glows on click 1 (CSS plays it; the script keeps Back instant and stops the glow) ---- */
+  effects.push({
+    name: 'plans',
+    selector: '.fx-plans',
+    /** The slide comes on: the glow may run; coming back with Back, the card is in place at once. */
+    enter(el, scene, info) {
+      el._fx = { fresh: !!info.showEndState };
+      el.classList.remove('fx-paused');
+      el.classList.toggle('fx-instant', !!info.showEndState);
+    },
+    /** After the first call the transitions play normally again. */
+    step(el) {
+      const fx = el._fx || (el._fx = { fresh: false });
+      if (fx.fresh) fx.fresh = false;
+      else el.classList.remove('fx-instant');
+    },
+    /** The slide goes: the running glow stops. */
+    leave(el) {
+      el._fx = null;
+      el.classList.remove('fx-instant');
+      el.classList.add('fx-paused');
+    },
+  });
+
+  /* ---- fx-ranking: rows glide to their final place with the FLIP technique, their numbers count ---- */
+  effects.push({
+    name: 'ranking',
+    selector: '.fx-ranking',
+    /** The place (0 = top) of every row at click `step`: rows clicked so far sit in their final place, the rest fill the other places in their start order. */
+    slotsAt(rows, step) {
+      const waiting = rows.map((row, index) => index).filter(index => Number(rows[index].dataset.revealStep) > step);
+      const freeSlots = waiting.slice();
+      waiting.sort((a, b) => (Number(rows[a].dataset.start) || a + 1) - (Number(rows[b].dataset.start) || b + 1) || a - b);
+      const slots = rows.map((row, index) => index);
+      waiting.forEach((rowIndex, position) => { slots[rowIndex] = freeSlots[position]; });
+      return slots;
+    },
+    /** Puts the rows in their places (CSS order); with `animate`, each row glides from where it was and its number counts. */
+    place(el, slots, animate) {
+      const fx = el._fx;
+      const rows = Array.from(el.querySelectorAll('.rank-row'));
+      const first = rows.map(row => row.getBoundingClientRect().top);
+      fx.animations.forEach(animation => animation.cancel());
+      fx.animations = [];
+      rows.forEach((row, index) => {
+        row.style.order = slots[index];
+        const number = row.querySelector('.rank-num');
+        if (number) number.style.setProperty('--rk-num', slots[index] + 1);
+      });
+      if (animate) {
+        const scale = el.getBoundingClientRect().width / el.offsetWidth || 1;
+        let moved = 0;
+        rows.forEach((row, index) => {
+          const shift = (first[index] - row.getBoundingClientRect().top) / scale;
+          if (Math.abs(shift) < 1) return;
+          const timing = { duration: 750, delay: moved * 70, easing: 'cubic-bezier(.3, 1.25, .5, 1)', fill: 'backwards' };
+          moved += 1;
+          fx.animations.push(row.animate([{ transform: 'translateY(' + shift + 'px)' }, { transform: 'none' }], timing));
+          const number = row.querySelector('.rank-num');
+          if (number) fx.animations.push(number.animate([{ '--rk-num': String(fx.slots[index] + 1) }, { '--rk-num': String(slots[index] + 1) }], timing));
+        });
+      }
+      fx.slots = slots;
+    },
+    /** The slide comes on: nothing placed yet; the first step sets the start order at once. */
+    enter(el) {
+      this.leave(el);
+      el._fx = { slots: null, animations: [] };
+    },
+    /** A click: rows up to this click glide to their final place. */
+    step(el, step, scene, info) {
+      const fx = el._fx;
+      if (!fx) return;
+      const rows = Array.from(el.querySelectorAll('.rank-row'));
+      this.place(el, this.slotsAt(rows, step), !!fx.slots && !info.reduced);
+    },
+    /** Stops the animations and puts the rows back in their written order. */
+    leave(el) {
+      const fx = el._fx;
+      if (fx) fx.animations.forEach(animation => animation.cancel());
+      el._fx = null;
+      el.querySelectorAll('.rank-row').forEach(row => {
+        row.style.removeProperty('order');
+        const number = row.querySelector('.rank-num');
+        if (number) number.style.removeProperty('--rk-num');
+      });
+    },
+  });
+
+  /* ---- fx-device: only switches the effect on (the CSS does the scrolling, floating and the click-1 move) ---- */
+  effects.push({ name: 'device', selector: '.fx-device' });
+
+  /* ---- fx-browser: types the address (a run-time copy of the text), adds a loading bar; click 1 starts the CSS sequence ---- */
+  effects.push({
+    name: 'browser',
+    selector: '.fx-browser',
+    /** Adds the typed-address copy and the loading bar after the authored parts. */
+    build(el) {
+      const url = el.querySelector('.fx-url');
+      const text = url ? url.textContent.trim() : '';
+      const typed = document.createElement('span');
+      typed.className = 'fx-typed';
+      typed.setAttribute('data-fx-runtime', '');
+      typed.setAttribute('aria-hidden', 'true');
+      typed.textContent = text;
+      typed.style.setProperty('--n', Math.max(1, text.length));
+      const loading = document.createElement('span');
+      loading.className = 'fx-loading';
+      loading.setAttribute('data-fx-runtime', '');
+      loading.setAttribute('aria-hidden', 'true');
+      el.appendChild(typed);
+      el.appendChild(loading);
+    },
+    /** The slide comes on screen: wait for click 1. */
+    enter(el, scene, info) {
+      el.classList.remove('fx-done');
+      el._fx = { fresh: true };
+    },
+    /** Click 1 plays the sequence; arriving already past it (Back, less motion) shows the finished page at once. */
+    step(el, step, scene, info) {
+      const state = el._fx || (el._fx = { fresh: true });
+      const jump = state.fresh || info.showEndState || info.reduced;
+      state.fresh = false;
+      el.classList.toggle('fx-done', step >= 1 && jump);
+    },
+    /** The slide goes: back to the waiting state. */
+    leave(el) {
+      el.classList.remove('fx-done');
+      el._fx = null;
+    }
+  });
+
+  /* ---- fx-chat: one message per click, each after a short "typing..." bubble; the older ones glide up ---- */
+  effects.push({
+    name: 'chat',
+    selector: '.fx-chat',
+    /** Adds the "typing..." bubble as the last child. */
+    build(el) {
+      const typing = document.createElement('div');
+      typing.className = 'fx-msg them fx-typing';
+      typing.setAttribute('data-fx-runtime', '');
+      typing.setAttribute('aria-hidden', 'true');
+      typing.innerHTML = '<span class="fx-avatar"></span><span class="fx-bubble"><i></i><i></i><i></i></span>';
+      el.appendChild(typing);
+    },
+    /** The slide comes on screen: no message yet. */
+    enter(el) {
+      this.stop(el);
+      el._fx = { timer: 0, pending: null, anims: [], shown: 0, fresh: true };
+      el.querySelectorAll('.fx-msg[data-reveal-step]').forEach(msg => msg.classList.remove('fx-in', 'fx-pop'));
+    },
+    /** Click n: typing, then message n; arriving at once (Back, less motion, first call) shows messages 1 to n. */
+    step(el, step, scene, info) {
+      const state = el._fx || (el._fx = { timer: 0, pending: null, anims: [], shown: 0, fresh: true });
+      const messages = Array.from(el.querySelectorAll('.fx-msg[data-reveal-step]'));
+      const numberOf = msg => Number(msg.getAttribute('data-reveal-step'));
+      this.finishPending(el);
+      const jump = state.fresh || info.showEndState || info.reduced || step !== state.shown + 1;
+      state.fresh = false;
+      state.shown = step;
+      if (jump) {
+        messages.forEach(msg => { msg.classList.toggle('fx-in', numberOf(msg) <= step); msg.classList.remove('fx-pop'); });
+        this.typingBubble(el).classList.remove('fx-on');
+        return;
+      }
+      const next = messages.filter(msg => numberOf(msg) === step);
+      if (!next.length) return;
+      const typing = this.typingBubble(el);
+      typing.classList.toggle('me', next[0].classList.contains('me'));
+      typing.classList.toggle('them', !next[0].classList.contains('me'));
+      const from = next[0].querySelector('.fx-avatar'), to = typing.querySelector('.fx-avatar');
+      if (to) to.textContent = from ? from.textContent : '';
+      this.glide(el, () => typing.classList.add('fx-on'));
+      state.pending = next;
+      state.timer = setTimeout(() => this.finishPending(el), 950);
+    },
+    /** The slide goes: stop everything and hide the messages again. */
+    leave(el) {
+      this.stop(el);
+      el.querySelectorAll('.fx-msg[data-reveal-step]').forEach(msg => msg.classList.remove('fx-in', 'fx-pop'));
+      el._fx = null;
+    },
+    /** The run-time "typing..." bubble of this chat. */
+    typingBubble(el) { return el.querySelector('.fx-typing'); },
+    /** Shows the waiting message now (the typing bubble goes). */
+    finishPending(el) {
+      const state = el._fx;
+      if (!state || !state.pending) return;
+      clearTimeout(state.timer);
+      const messages = state.pending;
+      state.pending = null;
+      const typing = this.typingBubble(el);
+      this.glide(el, () => {
+        typing.classList.remove('fx-on');
+        messages.forEach(msg => msg.classList.add('fx-in', 'fx-pop'));
+      });
+    },
+    /** Runs `change` (which adds or removes something at the bottom) and slides the bubbles that were there to their new place. */
+    glide(el, change) {
+      const state = el._fx;
+      const before = Array.from(el.children).filter(child => child.offsetParent).map(child => [child, child.offsetTop]);
+      change();
+      if (!state || motion.reduced) return;
+      before.forEach(([child, top]) => {
+        const delta = top - child.offsetTop;
+        if (!delta || !child.offsetParent) return;
+        state.anims.push(child.animate({ translate: ['0 ' + delta + 'px', '0 0'] }, { duration: 450, easing: 'cubic-bezier(.2,.75,.2,1)' }));
+      });
+    },
+    /** Clears the timer and any running slide. */
+    stop(el) {
+      const state = el._fx;
+      if (!state) return;
+      clearTimeout(state.timer);
+      state.anims.forEach(anim => anim.cancel());
+      state.anims = [];
+      state.pending = null;
+      const typing = el.querySelector('.fx-typing');
+      if (typing) typing.classList.remove('fx-on');
+    }
+  });
+
+  /* ---- fx-notifications: only switches the effect on (the CSS stacks the notifications and buzzes at each click) ---- */
+  effects.push({ name: 'notifications', selector: '.fx-notifications' });
+
+  /* ---- fx-code-diff: only switches the effect on (the CSS applies one hunk per click) ---- */
+  effects.push({ name: 'code-diff', selector: '.fx-code-diff' });
+
+  /* ---- fx-photo-pile: each click drops one photo onto the table (random but seeded angle, a bounce, a shadow that tightens) ---- */
+  effects.push({
+    name: 'photo-pile',
+    selector: '.fx-photo-pile',
+    /** The slide comes on screen: an empty table. */
+    enter(el) {
+      this.clear(el);
+      el._fx = { anims: new Map(), shown: 0, fresh: true };
+    },
+    /** Click n: photo n drops; arriving at once (Back, less motion, first call) puts photos 1 to n down without animation. */
+    step(el, step, scene, info) {
+      const state = el._fx || (el._fx = { anims: new Map(), shown: 0, fresh: true });
+      const jump = state.fresh || info.showEndState || info.reduced || step !== state.shown + 1;
+      state.fresh = false;
+      state.shown = step;
+      el.querySelectorAll('.fx-photo').forEach(photo => {
+        const number = Number(photo.getAttribute('data-reveal-step'));
+        const playing = state.anims.get(photo);
+        if (number > step) {
+          if (playing) { playing.cancel(); state.anims.delete(photo); }
+          return;
+        }
+        if (playing) return;
+        state.anims.set(photo, this.drop(el, photo, number, !jump && number === step));
+      });
+    },
+    /** The slide goes: the table is empty again. */
+    leave(el) {
+      this.clear(el);
+      el._fx = null;
+    },
+    /** Stops and removes every photo animation of this pile. */
+    clear(el) {
+      if (el._fx) el._fx.anims.forEach(anim => anim.cancel());
+      if (el._fx) el._fx.anims.clear();
+    },
+    /** Where photo `number` ends up: its slot from the CSS plus a seeded shift and angle (the same in both windows). */
+    pose(photo, number) {
+      const style = getComputedStyle(photo);
+      const seed = photo.textContent.trim() + '|' + number;
+      return {
+        x: (parseFloat(style.getPropertyValue('--x')) || 0) + (seededRandom(seed + 'x') - .5) * 24,
+        y: (parseFloat(style.getPropertyValue('--y')) || 0) + (seededRandom(seed + 'y') - .5) * 40,
+        rot: (seededRandom(seed + 'r') - .5) * 12,
+        side: seededRandom(seed + 's') - .5
+      };
+    },
+    /** Puts the photo down; with `animate` it falls from above, lands, bounces twice and settles. */
+    drop(el, photo, number, animate) {
+      const pose = this.pose(photo, number);
+      const at = (x, y, rot, scale) => 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + scale + ')';
+      const near = '0 8px 16px rgb(0 0 0 / .4)';
+      const landed = { transform: at(pose.x, pose.y, pose.rot, 1), boxShadow: near, opacity: 1 };
+      if (!animate) return photo.animate([landed, landed], { duration: 0, fill: 'forwards' });
+      const startY = -(el.clientHeight / 2 + 320);
+      const frames = [
+        { transform: at(pose.x + pose.side * 260, startY, pose.rot + pose.side * 24, 1.3), boxShadow: '0 110px 60px rgb(0 0 0 / .12)', opacity: 1, easing: 'cubic-bezier(.55,0,.9,.55)' },
+        { offset: .5, transform: at(pose.x, pose.y, pose.rot, 1), boxShadow: near, opacity: 1, easing: 'cubic-bezier(.2,.7,.4,1)' },
+        { offset: .68, transform: at(pose.x, pose.y - 30, pose.rot - pose.side * 4, 1.03), boxShadow: '0 30px 28px rgb(0 0 0 / .2)', opacity: 1, easing: 'cubic-bezier(.6,0,.9,.5)' },
+        { offset: .82, transform: at(pose.x, pose.y, pose.rot, 1), boxShadow: near, opacity: 1, easing: 'cubic-bezier(.2,.7,.4,1)' },
+        { offset: .91, transform: at(pose.x, pose.y - 8, pose.rot, 1), boxShadow: '0 14px 20px rgb(0 0 0 / .3)', opacity: 1, easing: 'cubic-bezier(.6,0,.9,.5)' },
+        { offset: 1, ...landed }
+      ];
+      return photo.animate(frames, { duration: 1150, fill: 'forwards' });
+    }
+  });
+

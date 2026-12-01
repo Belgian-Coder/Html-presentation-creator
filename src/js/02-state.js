@@ -1,3 +1,6 @@
+//@ Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page.
+//@ uses: CONFIG, parseJsonOr, hasOwn (from 01-config, 03-helpers)
+//@ where: shared
   /* ===========================================================================
      2. PAGE ELEMENTS AND STATE
      =========================================================================== */

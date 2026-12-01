@@ -1,3 +1,6 @@
+/*@ Section 9: presenter view. Whole file is PRESENTER-ONLY. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: presenter-only */
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
    9. PRESENTER VIEW (press P)

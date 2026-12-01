@@ -1,3 +1,6 @@
+//@ Section 14: the Texts drawer, change wording without touching the HTML.
+//@ uses: interfaceTexts, escapeHtml, splitHost, CONFIG, presenter, state, scenes, runSafely (from 04-texts, 03-helpers, 12c-extra-windows, 01-config, 10-timer-rehearsals, 02-state)
+//@ where: shared
   /* ===========================================================================
      14. TEXTS: CHANGE THE WORDING WITHOUT TOUCHING THE HTML
      The Texts drawer (presenter view, left edge, T) lists every text of the

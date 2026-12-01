@@ -1,3 +1,6 @@
+/*@ Sections 11-12: reduced motion, accessibility baseline, print. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.

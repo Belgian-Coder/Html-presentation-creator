@@ -1,3 +1,6 @@
+//@ Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block.
+//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, markInterface (from 03-helpers, 01-config, 02-state)
+//@ where: shared
   /* ===========================================================================
      4. INTERFACE TEXTS
      Every text of the presenter view, the settings panel, the drawers and the

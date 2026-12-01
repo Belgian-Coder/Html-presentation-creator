@@ -1,3 +1,6 @@
+//@ Section 16c: reading view and audience notebook (every copy has them).
+//@ uses: escapeHtml, state, scenes, deck, deckLanguages, sync, showToast, titleOf (from 03-helpers, 02-state, 04b-languages, 05-sync, 09-controls-input, 13-settings)
+//@ where: shared
   /* ===========================================================================
      16c. READING VIEW AND AUDIENCE NOTEBOOK (round 34A; outside the editor and presenter marks, so every copy has them)
      Reading view (?view=reading)  the current slide as large, reflowed text of its own window: headings, texts, lists, tables (a

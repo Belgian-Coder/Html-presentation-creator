@@ -1,3 +1,6 @@
+/*@ Reading view and audience notebook styles. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
 .deck.is-reading-view .stage, .deck.is-reading-view .glow, .is-extra-reading .fullscreen-hint, .is-extra-reading .audience-waiting { visibility: hidden; }

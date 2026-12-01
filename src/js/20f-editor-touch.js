@@ -1,3 +1,6 @@
+//@ Section 20f: editorTouch, tablets and phones.
+//@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
+//@ where: editor-only
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")
      A finger as the main pointer (.is-touch): big tap targets and handles; a tap selects, a double-tap (or ✎ Edit

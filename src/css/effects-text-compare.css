@@ -1,0 +1,574 @@
+/*@ Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
+/* ---- fx-kinetic: words slam in one at a time (scale from big and blurred); the line shakes and flashes on each hit ---- */
+.fx-kinetic { margin: 0; font-family: var(--font-display); font-size: calc(11rem * var(--title-scale, 1)); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
+.fx-kinetic .split-part { display: inline-block; margin-inline: .04em; transform-origin: 50% 60%; }
+.fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
+/* the slam plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end) */
+.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .split-part { --fx-at: calc(var(--scene-enter-delay) + 700ms + var(--i, 0) * var(--split-stagger, 420ms)); animation: fx-kinetic-slam 460ms cubic-bezier(.2, .9, .25, 1) var(--fx-at) both; }
+/* the key word also jolts (translate and rotate add to the slam's transform) */
+.scene.is-visible .fx-kinetic.fx-live:not(.is-end) .key .split-part {
+  animation-name: fx-kinetic-slam, fx-kinetic-jolt;
+  animation-duration: 460ms, 520ms;
+  animation-timing-function: cubic-bezier(.2, .9, .25, 1), linear;
+  animation-delay: var(--fx-at), calc(var(--fx-at) + 250ms);
+  animation-fill-mode: both, none;
+}
+@keyframes fx-kinetic-slam {
+  0% { opacity: 0; transform: scale(3.6); filter: blur(24px); }
+  55% { opacity: 1; transform: scale(.9); filter: none; }
+  78% { transform: scale(1.05); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes fx-kinetic-jolt {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  15% { translate: -10px 6px; rotate: -1.2deg; }
+  30% { translate: 9px -7px; rotate: 1deg; }
+  45% { translate: -6px -3px; rotate: -.6deg; }
+  60% { translate: 5px 4px; rotate: .4deg; }
+  80% { translate: -2px 1px; rotate: 0deg; }
+}
+
+/* ---- fx-decode: a headline that starts as scrambling glyphs and resolves left to right ---- */
+.fx-decode { display: grid; gap: 28px; justify-items: start; }
+.fx-decode-title, .fx-decode-glyphs { grid-area: 1 / 1; margin: 0; max-width: 100%; font-family: var(--font-mono); font-size: calc(5.6rem * var(--title-scale, 1)); font-weight: 700; line-height: 1.15; letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.fx-decode-title { color: var(--color-text); }
+.fx-decode-sub { grid-area: 2 / 1; }
+/* the glyph layer sits in the headline's own cell; it only shows while the effect runs */
+.fx-decode:not(.fx-live) > .fx-decode-glyphs { display: none; }
+.fx-decode.fx-live > .fx-decode-title { color: transparent; }
+.fx-decode-glyphs .fx-decode-word { white-space: nowrap; }
+.fx-decode-glyphs .fx-decode-word > span { color: color-mix(in srgb, var(--color-teal) 75%, transparent); }
+.fx-decode-glyphs .fx-decode-word > span.is-front { color: var(--color-accent); }
+.fx-decode-glyphs .fx-decode-word > span.is-real { color: var(--color-text); }
+.fx-decode.fx-live > .fx-decode-sub { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--ease-out) .15s, transform .7s var(--ease-out) .15s; }
+.fx-decode.fx-live.is-decoded > .fx-decode-sub { opacity: 1; transform: none; }
+
+/* ---- fx-split-flap: an airport departure board; letters flip through the alphabet and land on the message ---- */
+.fx-split-flap { position: relative; display: grid; gap: 12px; padding: 28px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+/* the authored lines: the finished board without the script; with it they only stay for readers */
+.fx-split-flap > p { margin: 0; padding: 12px 22px; font-family: var(--font-mono); font-size: 3.2rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; background: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border-radius: calc(8px * var(--radius-scale)); }
+.fx-split-flap > p:first-child { color: var(--color-accent); }
+.fx-split-flap.fx-live > p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fx-split-flap:not(.fx-live) > .fx-flap-board { display: none; }
+.fx-split-flap .fx-flap-board { --cw: min(64px, calc(1100px / var(--cols, 20))); display: grid; gap: calc(var(--cw) * .14); justify-content: center; }
+.fx-split-flap .fx-flap-row { display: flex; gap: calc(var(--cw) * .08); }
+.fx-split-flap .fx-flap-row:first-child { --fx-flap-ink: var(--color-accent); }
+.fx-split-flap .fx-flap-cell { position: relative; width: var(--cw); height: calc(var(--cw) * 1.5); perspective: calc(var(--cw) * 6); font-family: var(--font-mono); font-size: calc(var(--cw) * 1.05); font-weight: 700; color: var(--fx-flap-ink, var(--color-text)); }
+/* the thin seam between the two halves */
+.fx-split-flap .fx-flap-cell::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: var(--color-surface); z-index: 3; }
+.fx-split-flap .fx-flap-half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; background: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); }
+.fx-split-flap .fx-flap-half i { position: absolute; left: 0; right: 0; height: 200%; display: grid; place-items: center; font-style: normal; line-height: 1; }
+.fx-split-flap .fx-flap-half.top, .fx-split-flap .fx-flap-half.flap-top { top: 0; border-radius: calc(6px * var(--radius-scale)) calc(6px * var(--radius-scale)) 0 0; }
+.fx-split-flap .fx-flap-half.bottom, .fx-split-flap .fx-flap-half.flap-bottom { bottom: 0; border-radius: 0 0 calc(6px * var(--radius-scale)) calc(6px * var(--radius-scale)); }
+.fx-split-flap .fx-flap-half.top i, .fx-split-flap .fx-flap-half.flap-top i { top: 0; }
+.fx-split-flap .fx-flap-half.bottom i, .fx-split-flap .fx-flap-half.flap-bottom i { bottom: 0; }
+.fx-split-flap .fx-flap-half.top, .fx-split-flap .fx-flap-half.bottom { z-index: 1; }
+.fx-split-flap .fx-flap-half.flap-top, .fx-split-flap .fx-flap-half.flap-bottom { z-index: 2; transform-origin: 50% 100%; }
+.fx-split-flap .fx-flap-half.flap-top { opacity: 0; }   /* at rest it is hidden; the script flips it */
+.fx-split-flap .fx-flap-half.flap-bottom { transform-origin: 50% 0; }
+
+/* ---- fx-marker: key phrases in a sentence get a highlighter sweep, one per click ---- */
+.fx-marker { margin: 0; max-width: 1200px; font-family: var(--font-display); font-size: 4rem; font-weight: 700; line-height: 1.5; text-wrap: pretty; }
+/* (.mk[data-reveal-step]: stronger than the plain click rule, so the words stay readable before their click) */
+.fx-marker .mk[data-reveal-step] {
+  --mk: var(--color-accent);
+  opacity: var(--element-opacity, 1); transform: none;
+  padding: 0; white-space: nowrap; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(transparent 56%, color-mix(in srgb, var(--mk) 45%, transparent) 56%, color-mix(in srgb, var(--mk) 45%, transparent) 94%, transparent 94%) no-repeat 0 0 / 0% 100%;
+  transition: background-size .8s var(--ease-out);
+}
+.fx-marker .mk[data-reveal-step]:nth-of-type(2) { --mk: var(--color-teal); }
+.fx-marker .mk[data-reveal-step]:nth-of-type(3) { --mk: var(--color-rose); }
+.fx-marker .mk[data-reveal-step].is-revealed { opacity: var(--element-opacity, 1); transform: none; background-size: 100% 100%; }
+
+/* ---- fx-swap: the old word is struck out and drops away, the new word writes in letter by letter ---- */
+.fx-swap { margin: 0; font-family: var(--font-display); font-size: calc(7.2rem * var(--title-scale, 1)); font-weight: 800; line-height: 1.1; letter-spacing: var(--title-tracking); }
+/* both words share one place, so the sentence does not move */
+.fx-swap .fx-swap-slot { display: inline-grid; vertical-align: top; }
+.fx-swap .fx-swap-slot > * { grid-area: 1 / 1; justify-self: start; }
+.fx-swap .fx-swap-new { color: var(--color-accent); }
+.fx-swap .fx-swap-new .split-part { opacity: 0; }
+/* a thicker strike for big text (the click effect strike colours it rose) */
+.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"] { background-size: 0% .07em; }
+.fx-swap .fx-swap-old[data-reveal-step][data-reveal-effect="strike"].is-revealed { background-size: 100% .07em; animation: fx-swap-drop .5s var(--ease-drop) .65s both; }
+@keyframes fx-swap-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(.9em) rotate(7deg); } }
+/* the new word: each letter appears as written, after the old word has gone */
+.scene .fx-swap .fx-swap-new[data-reveal-step][data-split][data-split-effect].is-revealed .split-part { animation: fx-swap-write 1ms linear both; animation-delay: calc(1150ms + var(--i, 0) * var(--split-stagger, 110ms)); }
+@keyframes fx-swap-write { from { opacity: 0; } to { opacity: 1; } }
+/* a still copy (thumbnail, print) shows the end state: only the new word */
+.still-slide .fx-swap .fx-swap-old[data-reveal-step]:not(.is-previewing) { opacity: 0 !important; }
+
+/* ---- fx-fill-text: one giant word filled with a slowly moving gradient and a shine sweep on enter ---- */
+@property --fx-fill-flow { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --fx-fill-shine { syntax: '<number>'; inherits: false; initial-value: 0; }
+.fx-fill-text { display: grid; gap: 24px; justify-items: start; }
+.fx-fill-text .fx-fill-word {
+  margin: 0; padding: .05em .04em .14em; font-family: var(--font-display); font-size: calc(14rem * var(--title-scale, 1)); font-weight: 900; line-height: .95; letter-spacing: var(--title-tracking);
+  overflow-wrap: anywhere; color: var(--color-accent);
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .fx-fill-text .fx-fill-word {
+    color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+    /* two layers: the shine band on top, the colours (one period every half image) below */
+    background-image:
+      linear-gradient(100deg, transparent 44%, color-mix(in srgb, white 80%, var(--color-accent)) 50%, transparent 56%),
+      linear-gradient(90deg, var(--color-accent) 0%, var(--color-rose) 16.67%, var(--color-violet) 33.33%, var(--color-accent) 50%, var(--color-rose) 66.67%, var(--color-violet) 83.33%, var(--color-accent) 100%);
+    background-size: 300% 100%, 200% 100%;
+    background-repeat: no-repeat, repeat-x;
+    background-position: calc(var(--fx-fill-shine) * 1%) 0, calc(var(--fx-fill-flow) * 1%) 0;
+  }
+}
+.scene.is-visible .fx-fill-text .fx-fill-word {
+  --fx-at: calc(var(--order, 2) * var(--reveal-stagger) + var(--scene-enter-delay));
+  animation: fx-fill-in 900ms var(--ease-out) var(--fx-at) both, fx-fill-shine 1800ms var(--ease-in-out) calc(var(--fx-at) + 800ms) both, fx-fill-flow 10s linear .3 forwards;   /* (round 26B: the colours flow for about 3 s, then rest) */
+}
+@keyframes fx-fill-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes fx-fill-shine { from { --fx-fill-shine: 100; } to { --fx-fill-shine: 0; } }
+@keyframes fx-fill-flow { from { --fx-fill-flow: 0; } to { --fx-fill-flow: 100; } }
+
+/* ---- fx-word-cloud: words of different sizes; they fly in, settle, and float ---- */
+.fx-word-cloud { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+.fx-word-cloud > li { margin: 0; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); }
+.fx-word-cloud > li[data-weight="1"] { font-size: 1.8rem; color: var(--color-text-muted); }
+.fx-word-cloud > li[data-weight="2"] { font-size: 2.6rem; }
+.fx-word-cloud > li[data-weight="3"] { font-size: 3.7rem; color: var(--color-teal); }
+.fx-word-cloud > li[data-weight="4"] { font-size: calc(5rem * var(--title-scale, 1)); }
+.fx-word-cloud > li[data-weight="5"] { font-size: calc(6.6rem * var(--title-scale, 1)); color: var(--color-accent); }
+.fx-word-cloud > li:nth-child(4n) { color: var(--color-violet); }
+.fx-word-cloud > li:nth-child(5n + 2):not([data-weight="5"]) { color: var(--color-rose); }
+/* the start state while the effect is built but the slide has not come on */
+.fx-word-cloud.fx-live:not(.is-shown) > li { opacity: 0; }
+
+/* ---- fx-terminal: a terminal window; commands type out after a prompt, output follows, one command per click ---- */
+.fx-terminal { position: relative; overflow: hidden; border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-text) 5%, var(--color-background)); box-shadow: 0 30px 70px color-mix(in srgb, var(--color-text) 16%, transparent); font-family: var(--font-mono); font-size: 1.7rem; }
+.fx-terminal .fx-term-bar { display: flex; align-items: center; gap: 14px; box-sizing: border-box; height: 56px; padding: 0 22px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.fx-terminal .fx-term-dots { display: flex; gap: 10px; }
+.fx-terminal .fx-term-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--color-rose); }
+.fx-terminal .fx-term-dots i:nth-child(2) { background: var(--color-accent); }
+.fx-terminal .fx-term-dots i:nth-child(3) { background: var(--color-teal); }
+.fx-terminal .fx-term-title { flex: 1; margin-right: 56px; text-align: center; font-size: 1.3rem; color: var(--color-text-muted); }
+/* the authored lines (the finished screen) and the live screen share one box model, so nothing jumps */
+.fx-terminal .fx-term-body, .fx-terminal .fx-term-screen { display: grid; gap: 8px; align-content: start; padding: 26px 34px 30px; line-height: 1.5; }
+.fx-terminal .fx-term-body > p { margin: 0; }
+.fx-terminal .cmd { color: var(--color-text); }
+.fx-terminal .out { color: var(--color-text-muted); }
+.fx-terminal .fx-term-body .cmd::before, .fx-terminal .fx-term-body::after, .fx-terminal .fx-term-prompt::before { content: "$"; display: inline-block; margin-right: .7em; color: var(--color-teal); font-weight: 700; }
+.fx-terminal .fx-term-body::after { content: "$"; }   /* the prompt that waits below the last output */
+/* the live screen covers the body; the body keeps the box at its full size */
+.fx-terminal .fx-term-screen { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; }
+.fx-terminal:not(.fx-live) > .fx-term-screen { display: none; }
+.fx-terminal.fx-live > .fx-term-body { opacity: 0; }
+.fx-terminal .fx-term-line[hidden] { display: none; }
+.fx-terminal .fx-term-line.out { color: var(--color-text-muted); }
+.fx-terminal .fx-term-caret { display: none; width: .55em; height: 1.1em; margin-left: 3px; vertical-align: -.2em; background: var(--color-accent); }
+.fx-terminal .fx-term-line.is-active .fx-term-caret { display: inline-block; }
+.fx-terminal.is-running .fx-term-line.is-active .fx-term-caret { animation: fx-term-blink 1.05s steps(1) infinite; }
+@keyframes fx-term-blink { 50% { opacity: 0; } }
+
+/* ---- fx-before-after: before/after slider, the divider sweeps on click 1 and can be dragged ---- */
+.fx-before-after { --ba-pos: 50%; position: relative; height: 500px; overflow: hidden; border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); user-select: none; -webkit-user-select: none; }
+.fx-before-after.fx-live { --ba-pos: 94%; }
+/* labels live in a bar above the pictures, so the divider never crosses them */
+.fx-before-after::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 83px; height: 1px; background: var(--color-line); }
+.fx-before-after .ba-pic { position: absolute; inset: 84px 0 0 0; }
+.fx-before-after .ba-after {
+  background:
+    radial-gradient(circle at 76% 30%, var(--color-accent) 0 64px, transparent 66px),
+    radial-gradient(ellipse 62% 42% at 22% 104%, color-mix(in srgb, var(--color-teal) 75%, var(--color-background)) 0 98%, transparent 100%),
+    radial-gradient(ellipse 58% 34% at 74% 108%, color-mix(in srgb, var(--color-violet) 65%, var(--color-background)) 0 98%, transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-violet) 30%, var(--color-background)), color-mix(in srgb, var(--color-rose) 38%, var(--color-background)));
+}
+.fx-before-after .ba-before {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 18px, color-mix(in srgb, var(--color-text) 6%, transparent) 18px 20px),
+    radial-gradient(circle at 76% 30%, color-mix(in srgb, var(--color-text-muted) 55%, var(--color-background)) 0 64px, transparent 66px),
+    radial-gradient(ellipse 62% 42% at 22% 104%, color-mix(in srgb, var(--color-text-muted) 32%, var(--color-background)) 0 98%, transparent 100%),
+    radial-gradient(ellipse 58% 34% at 74% 108%, color-mix(in srgb, var(--color-text-muted) 22%, var(--color-background)) 0 98%, transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-line) 70%, var(--color-background)), color-mix(in srgb, var(--color-text-muted) 20%, var(--color-background)));
+  clip-path: inset(0 calc(100% - var(--ba-pos)) 0 0);
+}
+.fx-before-after .ba-label { position: absolute; z-index: 1; top: 12px; pointer-events: none; display: grid; gap: 2px; padding: 4px 20px; }
+.fx-before-after .ba-label-before { left: 22px; }
+.fx-before-after .ba-label-after { right: 22px; text-align: right; }
+.fx-before-after .ba-label b { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; }
+.fx-before-after .ba-label span { font-family: var(--font-body); font-size: 1.25rem; color: var(--color-text-muted); }
+/* the divider: a wide invisible grab strip with a line and a round handle */
+.fx-before-after .ba-divider { position: absolute; z-index: 2; top: 84px; bottom: 0; left: var(--ba-pos); width: 84px; margin-left: -42px; cursor: ew-resize; touch-action: none; }
+.fx-before-after .ba-divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 2px); width: 4px; background: var(--color-text); box-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.fx-before-after .ba-handle { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: var(--color-accent); color: var(--color-background); box-shadow: 0 6px 20px rgb(0 0 0 / .35), 0 0 0 5px color-mix(in srgb, var(--color-background) 70%, transparent); }
+.fx-before-after .ba-handle::before, .fx-before-after .ba-handle::after { content: ""; position: absolute; top: 50%; width: 0; height: 0; margin-top: -9px; border: 9px solid transparent; }
+.fx-before-after .ba-handle::before { left: 10px; border-left-width: 0; border-right-color: currentColor; }
+.fx-before-after .ba-handle::after { right: 10px; border-right-width: 0; border-left-color: currentColor; }
+.fx-before-after .ba-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+/* ---- fx-balance: balance scale, pros and cons drop onto the pans and the beam tips ---- */
+@property --bal-tilt { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.fx-balance { position: relative; height: 520px; transition: --bal-tilt 1.5s var(--ease-elastic) .35s; }
+.fx-balance.fx-instant { transition: none; }
+/* the run-time marker says how far the beam leans (-4 left side down … 4 right side down) */
+.fx-balance:has(> [data-lean="-4"]) { --bal-tilt: -10deg; }
+.fx-balance:has(> [data-lean="-3"]) { --bal-tilt: -7.5deg; }
+.fx-balance:has(> [data-lean="-2"]) { --bal-tilt: -5deg; }
+.fx-balance:has(> [data-lean="-1"]) { --bal-tilt: -2.5deg; }
+.fx-balance:has(> [data-lean="1"]) { --bal-tilt: 2.5deg; }
+.fx-balance:has(> [data-lean="2"]) { --bal-tilt: 5deg; }
+.fx-balance:has(> [data-lean="3"]) { --bal-tilt: 7.5deg; }
+.fx-balance:has(> [data-lean="4"]) { --bal-tilt: 10deg; }
+.fx-balance .bal-stand { position: absolute; top: 100px; left: calc(50% - 9px); width: 18px; height: 392px; border-radius: 9px; background: linear-gradient(90deg, var(--color-line), var(--color-text-muted), var(--color-line)); }
+.fx-balance .bal-stand::after { content: ""; position: absolute; top: 384px; left: -141px; width: 300px; height: 24px; border-radius: 12px; background: var(--color-line); border: 1px solid var(--color-text-muted); }
+.fx-balance .bal-beam { position: absolute; top: 93px; left: calc(50% - 390px); width: 780px; height: 14px; border-radius: 7px; background: var(--color-accent); rotate: var(--bal-tilt); }
+.fx-balance .bal-beam::before, .fx-balance .bal-beam::after { content: ""; position: absolute; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--color-accent); border: 3px solid var(--color-background); box-sizing: border-box; }
+.fx-balance .bal-beam::before { left: -8px; }
+.fx-balance .bal-beam::after { right: -8px; }
+.fx-balance .bal-pivot { position: absolute; top: 83px; left: calc(50% - 17px); width: 34px; height: 34px; border-radius: 50%; background: var(--color-surface); border: 5px solid var(--color-accent); box-sizing: border-box; }
+/* a pan hangs from its beam end and stays upright: --side is -1 (left) or 1 (right) */
+.fx-balance .bal-pan { --side: -1; position: absolute; top: 100px; left: calc(50% - 220px); width: 440px; height: 320px;
+  translate: calc(var(--side) * cos(var(--bal-tilt)) * 390px) calc(var(--side) * sin(var(--bal-tilt)) * 390px); }
+.fx-balance .bal-cons { --side: 1; }
+/* ropes: a short triangle from the beam end to the two plate edges' height, then straight down outside the items */
+.fx-balance .bal-pan::before, .fx-balance .bal-pan::after { content: ""; position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 231px; background: var(--color-text-muted); transform-origin: 50% 0; }
+.fx-balance .bal-pan::before { rotate: 72.3deg; }
+.fx-balance .bal-pan::after { rotate: -72.3deg; }
+.fx-balance .bal-plate::before, .fx-balance .bal-plate::after { content: ""; position: absolute; bottom: 100%; width: 2px; height: 194px; margin-bottom: 4px; background: var(--color-text-muted); }
+.fx-balance .bal-plate::before { left: -2px; }
+.fx-balance .bal-plate::after { right: -2px; }
+.fx-balance .bal-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; background: var(--color-surface); border: 2px solid var(--color-text-muted); border-top-width: 4px; border-radius: 0 0 220px 220px / 0 0 56px 56px; }
+.fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase; }
+.fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
+.fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
+.fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 56px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
+.fx-balance .bal-item { padding: 8px 18px; border: 2px solid var(--color-line); border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
+.fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 24%, var(--color-surface)); border-color: var(--color-teal); }
+.fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 24%, var(--color-surface)); border-color: var(--color-rose); }
+/* an item sits in its pan (end state); while playing it waits above the pan and drops on its click */
+.fx-balance .bal-item[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
+.fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-190px) rotate(-6deg); }
+.fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
+.fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-balance, html:not(.force-motion) .fx-balance .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
+}
+
+/* ---- fx-versus: versus screen, two diagonal halves slide in and a VS slams down ---- */
+.fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
+/* the whole box is the click item: it is always on screen, its parts play */
+.fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
+.fx-versus .vs-side { position: absolute; inset: 0; isolation: isolate; display: grid; align-content: center; gap: 22px; padding: 0 56px; }
+.fx-versus .vs-side::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+.fx-versus .vs-left { padding-right: 54%; }
+.fx-versus .vs-left::before { clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%); background: linear-gradient(120deg, color-mix(in srgb, var(--color-teal) 48%, var(--color-background)), color-mix(in srgb, var(--color-teal) 18%, var(--color-background))); }
+.fx-versus .vs-right { padding-left: 54%; justify-items: end; text-align: right; }
+.fx-versus .vs-right::before { clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%); background: linear-gradient(240deg, color-mix(in srgb, var(--color-rose) 48%, var(--color-background)), color-mix(in srgb, var(--color-rose) 18%, var(--color-background))); }
+.fx-versus h3 { margin: 0; font-family: var(--font-display); font-size: calc(4rem * var(--title-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: var(--title-tracking); }
+.fx-versus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fx-versus li { font-family: var(--font-body); font-size: 1.7rem; font-weight: 600; line-height: 1.25; }
+.fx-versus .vs-left li::before { content: "▸ "; color: var(--color-teal); }
+.fx-versus .vs-right li::after { content: " ◂"; color: var(--color-rose); }
+.fx-versus .vs-bolt { position: absolute; inset: 0; z-index: 2; opacity: .55; pointer-events: none; filter: drop-shadow(0 0 8px var(--color-accent)) drop-shadow(0 0 22px color-mix(in srgb, var(--color-accent) 70%, transparent)); }
+.fx-versus .vs-bolt i { position: absolute; inset: 0; background: var(--color-accent);
+  clip-path: polygon(55.3% 0, 50.6% 14%, 54.4% 28%, 47.8% 42%, 51.6% 56%, 44.9% 70%, 47.2% 84%, 43.3% 100%, 44.7% 100%, 48.6% 84%, 46.3% 70%, 53% 56%, 49.2% 42%, 55.8% 28%, 52% 14%, 56.7% 0); }
+.fx-versus .vs-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--color-accent) 85%, transparent), transparent 70%); }
+.fx-versus .vs-badge { position: absolute; z-index: 4; top: 50%; left: 50%; translate: calc(-50% - 9px) -50%; font-family: var(--font-display); font-size: 9rem; font-weight: 900; font-style: italic; line-height: 1; color: var(--color-accent); -webkit-text-stroke: 6px var(--color-background); paint-order: stroke fill; text-shadow: 0 8px 0 rgb(0 0 0 / .25); }
+/* start state while playing: halves outside, nothing else yet */
+/* (a hint: the two names faint at the edges, a thin line between them, a ghost of the VS) */
+.fx-versus.fx-live:not(.is-revealed) .vs-left::before { transform: translateX(-108%); }
+.fx-versus.fx-live:not(.is-revealed) .vs-right::before { transform: translateX(108%); }
+.fx-versus.fx-live:not(.is-revealed) h3 { opacity: .35; }
+.fx-versus.fx-live:not(.is-revealed) li { opacity: 0; }
+.fx-versus.fx-live:not(.is-revealed) .vs-bolt { opacity: .3; }
+.fx-versus.fx-live:not(.is-revealed) .vs-badge { opacity: .12; }
+/* click 1 */
+.fx-versus.fx-live.is-revealed { animation: vs-shake .45s linear .55s; }
+.fx-versus.fx-live.is-revealed .vs-left::before { animation: vs-from-left .7s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-right::before { animation: vs-from-right .7s var(--ease-out) both; }
+.fx-versus.fx-live.is-revealed .vs-badge { animation: vs-slam .55s var(--ease-pop) .5s both; }
+.fx-versus.fx-live.is-revealed .vs-flash { animation: vs-flash .6s ease-out .55s both; }
+.fx-versus.fx-live.is-revealed .vs-bolt { animation: vs-bolt 1.3s linear .5s both; }
+.fx-versus.fx-live.is-revealed h3 { animation: vs-name .5s var(--ease-out) .8s both; }
+.fx-versus.fx-live.is-revealed li { animation: vs-rise .45s var(--ease-out) both; animation-delay: calc(1s + var(--i, 0) * .14s); }
+.fx-versus li:nth-child(2) { --i: 1; }
+.fx-versus li:nth-child(3) { --i: 2; }
+@keyframes vs-from-left { from { transform: translateX(-108%); } to { transform: none; } }
+@keyframes vs-from-right { from { transform: translateX(108%); } to { transform: none; } }
+@keyframes vs-slam { 0% { opacity: 0; scale: 3.4; rotate: -8deg; } 55% { opacity: 1; scale: .86; rotate: 2deg; } 78% { scale: 1.08; rotate: 0deg; } 100% { opacity: 1; scale: 1; rotate: 0deg; } }
+@keyframes vs-flash { 0% { opacity: 0; } 12% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes vs-bolt { 0% { opacity: 0; } 6% { opacity: 1; } 12% { opacity: .15; } 18% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: .55; } }
+@keyframes vs-shake { 0%, 100% { translate: 0 0; } 20% { translate: -8px 4px; } 40% { translate: 7px -5px; } 60% { translate: -4px 3px; } 80% { translate: 3px -2px; } }
+@keyframes vs-name { from { opacity: .35; } to { opacity: 1; } }
+@keyframes vs-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+/* coming back with Back, or less motion: everything at once */
+.fx-versus.fx-instant, .fx-versus.fx-instant *, .fx-versus.fx-instant *::before { animation-duration: .001s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-versus.fx-live, html:not(.force-motion) .fx-versus.fx-live *, html:not(.force-motion) .fx-versus.fx-live *::before { animation-duration: .001s !important; animation-delay: 0s !important; }
+}
+
+/* ---- fx-plans: three plan cards, the recommended one lifts and glows on click 1 ---- */
+@property --plan-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.fx-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding: 28px 0 14px; align-items: stretch; }
+.fx-plans .plan { display: grid; }
+/* the recommended plan is the click item, but it is always on screen: its card does the moving */
+.fx-plans .plan[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
+.fx-plans .plan-card { position: relative; display: grid; align-content: start; gap: 14px; padding: 30px 28px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); transition: transform .7s var(--ease-pop), opacity .5s var(--ease-out), filter .5s var(--ease-out), box-shadow .5s var(--ease-out), border-color .5s var(--ease-out), color .5s var(--ease-out), background-color .5s var(--ease-out); }
+.fx-plans .plan-card > * { position: relative; }
+.fx-plans h3 { margin: 0; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.fx-plans .plan-price { font-family: var(--font-display); font-size: 3.6rem; font-weight: 800; line-height: 1; }
+.fx-plans .plan-price small { margin-left: 10px; font-family: var(--font-body); font-size: 1.5rem; font-weight: 500; color: var(--color-text-muted); }
+.fx-plans ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+.fx-plans li { font-family: var(--font-body); font-size: 1.4rem; line-height: 1.3; }
+.fx-plans li::before { content: "✓ "; color: var(--color-teal); font-weight: 700; }
+/* end state: the best card lifted, scaled and glowing, the others dimmed */
+.fx-plans .plan-best .plan-card { z-index: 2; transform: translateY(-18px) scale(1.07); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); border-color: transparent; box-shadow: 0 22px 60px color-mix(in srgb, var(--color-accent) 35%, transparent); }
+/* the other plans step back by size, a flatter surface and muted text (full strength, never faded: their words stay at 4.5:1); the chosen one has the accent border, ribbon and glow */
+.fx-plans .plan:not(.plan-best) .plan-card { color: var(--color-text-muted); background: color-mix(in srgb, var(--color-background) 55%, var(--color-surface)); filter: saturate(.8); transform: scale(.97); }
+.fx-plans .plan-best .plan-card::before { content: ""; position: absolute; inset: 0; padding: 3px; border-radius: inherit; pointer-events: none; background: conic-gradient(from var(--plan-angle), var(--color-accent), var(--color-teal), var(--color-violet), var(--color-accent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.fx-plans .plan-ribbon { position: absolute; top: 0; left: 50%; translate: -50% -50%; padding: 6px 22px; border-radius: 999px; white-space: nowrap; background: var(--color-accent); color: var(--color-background); font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 4px 12px rgb(0 0 0 / .3); transition: translate .6s var(--ease-pop) .15s, opacity .3s var(--ease-out) .15s; }
+/* start state while playing: all three equal */
+.fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card { transform: none; box-shadow: none; border-color: var(--color-line); background: var(--color-surface); }
+.fx-plans.fx-live .plan-best:not(.is-revealed) .plan-card::before { opacity: 0; }
+.fx-plans.fx-live .plan-best:not(.is-revealed) .plan-ribbon { translate: -50% calc(-50% - 40px); opacity: 0; }
+.fx-plans.fx-live:not(:has(.plan-best.is-revealed)) .plan:not(.plan-best) .plan-card { color: inherit; background: var(--color-surface); filter: none; transform: none; }
+/* the border glows and runs around while the card is chosen */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::before { animation: plan-spin 3.2s linear 1; }   /* (round 26B: one turn of the border light, then the border rests) */
+.fx-plans.fx-live .plan-best.is-revealed .plan-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 22px 80px color-mix(in srgb, var(--color-accent) 32%, transparent); animation: plan-glow 2.4s ease-in-out 1; }   /* (round 26B: it glows up once and stays) */
+@keyframes plan-spin { to { --plan-angle: 360deg; } }
+@keyframes plan-glow { from { opacity: 0; } to { opacity: 1; } }
+.fx-plans.fx-paused .plan-card, .fx-plans.fx-paused .plan-card::before, .fx-plans.fx-paused .plan-card::after { animation-play-state: paused; }
+.fx-plans.fx-instant .plan-card, .fx-plans.fx-instant .plan-ribbon { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-plans .plan-card, html:not(.force-motion) .fx-plans .plan-ribbon { transition: none; animation: none; }
+  html:not(.force-motion) .fx-plans .plan-card::before { animation: none; }
+}
+
+/* ---- fx-ranking: a ranking ladder, rows glide (FLIP) from a jumbled order to their final place ---- */
+@property --rk-num { syntax: '<integer>'; inherits: true; initial-value: 0; }
+.fx-ranking { counter-reset: rk-final; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.fx-ranking .rank-row { counter-increment: rk-final; display: flex; align-items: center; gap: 24px; box-sizing: border-box; height: 78px; padding: 0 28px 0 12px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+/* every row is a click item (the click that puts it in place) but is always on screen */
+.fx-ranking .rank-row[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
+.fx-ranking .rank-row:first-child { border-color: var(--color-accent); }
+.fx-ranking .rank-row:first-child .rank-name { color: var(--color-accent); }
+.fx-ranking .rank-num { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); color: var(--color-background); font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; line-height: 1; }
+.fx-ranking .rank-num::before { content: counter(rk-final); }
+.fx-ranking .rank-name { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.fx-ranking .rank-note { margin-left: auto; font-family: var(--font-body); font-size: 1.4rem; color: var(--color-text-muted); }
+/* while playing: the number shows the row's present place (the script sets --rk-num); rows not yet in place stay plain */
+.fx-ranking.fx-live .rank-num::before { counter-reset: rk-now var(--rk-num); content: counter(rk-now); }
+.fx-ranking.fx-live .rank-row:not(.is-revealed) .rank-num { background: var(--color-line); color: var(--color-text-muted); }
+.fx-ranking.fx-live .rank-row:first-child:not(.is-revealed) { border-color: var(--color-line); }
+.fx-ranking.fx-live .rank-row:first-child:not(.is-revealed) .rank-name { color: var(--color-text); }
+.fx-ranking.fx-live .rank-row.is-revealed .rank-num { animation: rank-pop .55s var(--ease-pop); }
+@keyframes rank-pop { from { scale: .6; } to { scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .fx-ranking .rank-num { animation: none; }
+}
+
+/* ---- fx-device: a laptop and a phone (drawn in CSS) whose screens scroll a long page; the phone floats and comes forward on click 1 ---- */
+.fx-device { --fx-bezel: #14171a; position: relative; height: 510px; perspective: 1600px; }
+.fx-device .fx-click { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.fx-device .fx-screen { overflow: hidden; background: color-mix(in srgb, var(--color-background) 88%, var(--color-text)); }
+.fx-device .fx-laptop { --fx-h: 380px; position: absolute; left: 110px; bottom: 30px; width: 660px; }
+.fx-device .fx-laptop-lid { padding: 14px; background: var(--fx-bezel); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 6px 6px; box-shadow: 0 0 0 2px #3a3a3a, 0 24px 48px rgb(0 0 0 / .35); }
+.fx-device .fx-laptop .fx-screen { height: var(--fx-h); border-radius: calc(6px * var(--radius-scale)); }
+.fx-device .fx-laptop-base { position: relative; width: calc(100% + 90px); height: 18px; margin-left: -45px; background: linear-gradient(#3a4045, #1a1d20); border-radius: 0 0 calc(22px * var(--radius-scale)) calc(22px * var(--radius-scale)); box-shadow: 0 14px 26px rgb(0 0 0 / .3); }
+.fx-device .fx-laptop-base::after { content: ""; position: absolute; left: 50%; top: 0; width: 130px; height: 6px; margin-left: -65px; background: #0c0e10; border-radius: 0 0 8px 8px; }
+/* phone: the end state is "forward and tilted" */
+.fx-device .fx-phone-wrap { position: absolute; left: 880px; bottom: 0; width: 232px; z-index: 2; transform: translate(-190px, -4px) rotateY(-12deg) rotate(-6deg) scale(1.1); }
+.fx-device .fx-phone { --fx-h: 410px; box-sizing: border-box; width: 232px; }
+.fx-device .fx-phone .fx-screen { height: var(--fx-h); }
+/* the long fake page */
+.fx-device .fx-page { display: grid; gap: 14px; padding: 14px; align-content: start; width: 100%; box-sizing: border-box; }
+.fx-device img.fx-page { display: block; height: auto; padding: 0; }
+.fx-device .fx-page > * { display: block; }
+.fx-device .fx-nav { height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+.fx-device .fx-hero { height: 150px; border-radius: calc(10px * var(--radius-scale)); background: linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-violet) 70%, var(--color-accent))); }
+.fx-device .fx-hero.alt { height: 110px; background: linear-gradient(135deg, var(--color-teal), color-mix(in srgb, var(--color-accent) 60%, var(--color-teal))); }
+.fx-device .fx-hero.rose { height: 120px; background: linear-gradient(135deg, var(--color-rose), color-mix(in srgb, var(--color-violet) 60%, var(--color-rose))); }
+.fx-device .fx-line { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.fx-device .fx-line.m { width: 70%; }
+.fx-device .fx-line.s { width: 45%; }
+.fx-device .fx-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.fx-device .fx-cards.two { grid-template-columns: repeat(2, 1fr); }
+.fx-device .fx-cards b { display: block; height: 80px; border-radius: calc(8px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
+/* live: the phone waits beside the laptop, floats, and comes forward at click 1; the pages scroll while the slide is on */
+.fx-device.fx-live .fx-phone-wrap { transform: translate(30px, 0) scale(.94); transition: transform 1s var(--ease-pop); }
+.fx-device.fx-live .fx-click.is-revealed ~ .fx-phone-wrap { transform: translate(-190px, -4px) rotateY(-12deg) rotate(-6deg) scale(1.1); }
+.fx-device.fx-live .fx-phone { transition: box-shadow 1s var(--ease-out); }
+.scene.is-visible .fx-device.fx-live .fx-phone { animation: fx-device-float 4.5s var(--ease-in-out) infinite alternate; }
+.scene.is-visible .fx-device.fx-live .fx-page { animation: fx-device-scroll 16s var(--ease-in-out) infinite alternate; }
+.scene.is-visible .fx-device.fx-live .fx-phone .fx-page { animation-duration: 12s; animation-delay: -3s; }
+@keyframes fx-device-scroll { 0%, 8% { transform: none; } 92%, 100% { transform: translateY(calc(-100% + var(--fx-h))); } }
+@keyframes fx-device-float { from { translate: 0 0; rotate: -1deg; } to { translate: 0 -14px; rotate: 1deg; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-device .fx-phone, html:not(.force-motion) .fx-device .fx-page { animation: none !important; } }
+
+/* ---- fx-browser: a browser window; click 1 types the address, runs a loading bar, builds the page block by block, then scrolls it ---- */
+.fx-browser { --fx-view-h: 400px; position: relative; box-sizing: border-box; width: 100%; }
+.fx-browser .fx-click { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.fx-browser .fx-bar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; box-sizing: border-box; background: color-mix(in srgb, var(--color-text) 5%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
+.fx-browser .fx-nav-dots { width: 90px; height: 22px; flex: none; background: radial-gradient(circle at 11px 11px, color-mix(in srgb, var(--color-text) 28%, transparent) 9px, transparent 10px) 0 0 / 34px 22px repeat-x; }
+.fx-browser .fx-pill { position: relative; flex: 1; display: flex; align-items: center; height: 36px; padding-left: 40px; border-radius: 18px; background: color-mix(in srgb, var(--color-text) 8%, var(--color-background)); }
+.fx-browser .fx-pill::before { content: ""; position: absolute; left: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-teal); }
+.fx-browser .fx-url, .fx-browser .fx-typed { font-family: var(--font-mono); font-size: 1.35rem; color: var(--color-text); white-space: nowrap; }
+.fx-browser .fx-view { height: var(--fx-view-h); overflow: hidden; background: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); }
+.fx-browser .fx-site { display: grid; gap: 16px; align-content: start; padding: 20px 28px 44px; }
+.fx-browser .fx-site > * { display: block; position: relative; }
+.fx-browser .fx-nav { height: 24px; border-radius: 7px; background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+.fx-browser .fx-hero { height: 150px; border-radius: calc(12px * var(--radius-scale)); background: linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-violet) 70%, var(--color-accent))); }
+.fx-browser .fx-hero.alt { height: 110px; background: linear-gradient(135deg, var(--color-teal), color-mix(in srgb, var(--color-accent) 60%, var(--color-teal))); }
+.fx-browser .fx-hero::before, .fx-browser .fx-hero::after { content: ""; position: absolute; left: 28px; border-radius: 9px; background: rgb(255 255 255 / .75); }
+.fx-browser .fx-hero::before { top: 34px; width: 42%; height: 20px; }
+.fx-browser .fx-hero::after { top: 70px; width: 26%; height: 12px; opacity: .6; }
+.fx-browser .fx-line { height: 11px; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.fx-browser .fx-line.m { width: 70%; }
+.fx-browser .fx-line.s { width: 45%; }
+.fx-browser .fx-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.fx-browser .fx-cards.two { grid-template-columns: repeat(2, 1fr); }
+.fx-browser .fx-cards b { display: block; height: 90px; border-radius: calc(10px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
+.fx-browser img { display: block; width: 100%; }
+/* run-time parts: the typed address and the loading bar (only while live) */
+.fx-browser .fx-typed, .fx-browser .fx-loading { display: none; }
+.fx-browser.fx-live .fx-url { opacity: 0; }
+.fx-browser.fx-live .fx-typed { display: block; position: absolute; left: 158px; top: 0; height: 56px; line-height: 56px; overflow: hidden; width: 0; border-right: 2px solid transparent; box-sizing: content-box; }
+.fx-browser.fx-live .fx-loading { display: block; position: absolute; left: 0; right: 0; top: 56px; height: 3px; background: var(--color-accent); transform-origin: left; transform: scaleX(0); opacity: 0; }
+.fx-browser.fx-live .fx-site > * { opacity: 0; }
+/* click 1: the sequence (times in seconds from the click) */
+.fx-browser.fx-live .fx-click.is-revealed ~ .fx-typed { animation: fx-browser-type 1.6s steps(var(--n)) .3s both, fx-browser-caret .5s steps(1) .3s 4 alternate both; }
+.fx-browser.fx-live .fx-click.is-revealed ~ .fx-loading { animation: fx-browser-load 1.5s var(--ease-in-out) 2.1s both; }
+.fx-browser.fx-live .fx-click.is-revealed ~ .fx-view .fx-site > * { animation: fx-browser-block .55s var(--ease-out) calc(3.6s + var(--fx-i, 12) * .22s) both; }
+.fx-browser.fx-live .fx-click.is-revealed ~ .fx-view .fx-site { animation: fx-browser-scroll 9s var(--ease-in-out) 6.6s both; }
+.fx-browser .fx-site > :nth-child(1) { --fx-i: 0; } .fx-browser .fx-site > :nth-child(2) { --fx-i: 1; } .fx-browser .fx-site > :nth-child(3) { --fx-i: 2; } .fx-browser .fx-site > :nth-child(4) { --fx-i: 3; }
+.fx-browser .fx-site > :nth-child(5) { --fx-i: 4; } .fx-browser .fx-site > :nth-child(6) { --fx-i: 5; } .fx-browser .fx-site > :nth-child(7) { --fx-i: 6; } .fx-browser .fx-site > :nth-child(8) { --fx-i: 7; }
+.fx-browser .fx-site > :nth-child(9) { --fx-i: 8; } .fx-browser .fx-site > :nth-child(10) { --fx-i: 9; } .fx-browser .fx-site > :nth-child(11) { --fx-i: 10; } .fx-browser .fx-site > :nth-child(12) { --fx-i: 11; }
+/* reached with Back or less motion: the finished state at once */
+.fx-browser.fx-live.fx-done .fx-typed { width: calc(var(--n) * 1ch); animation: none !important; }
+.fx-browser.fx-live.fx-done .fx-loading { animation: none !important; opacity: 0; }
+.fx-browser.fx-live.fx-done .fx-site > * { opacity: 1; animation: none !important; }
+.fx-browser.fx-live.fx-done .fx-site { animation: none !important; }
+@keyframes fx-browser-type { to { width: calc(var(--n) * 1ch); } }
+@keyframes fx-browser-caret { to { border-right-color: var(--color-accent); } }
+@keyframes fx-browser-load { 0% { transform: scaleX(0); opacity: 1; } 85% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes fx-browser-block { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fx-browser-scroll { 0%, 4% { transform: none; } 45%, 55% { transform: translateY(calc(-100% + var(--fx-view-h) - 20px)); } 96%, 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-browser .fx-site { animation: none !important; } }
+
+/* ---- fx-chat: a chat panel; each click shows "typing..." then the next bubble, which pushes the older ones up ---- */
+.fx-chat { position: relative; box-sizing: border-box; width: 1000px; height: 540px; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 84px 28px 20px; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 18px 40px rgb(0 0 0 / .25); }
+.fx-chat .fx-chat-head { position: absolute; left: 0; right: 0; top: 0; z-index: 2; box-sizing: border-box; height: 70px; display: flex; align-items: center; gap: 12px; padding: 0 24px; font-size: 1.6rem; background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
+.fx-chat .fx-chat-head small { color: var(--color-teal); font-family: var(--font-mono); font-size: .8em; font-weight: 700; }
+.fx-chat .fx-avatar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-violet) 40%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-violet) 70%, transparent); }
+.fx-chat .me .fx-avatar { background: color-mix(in srgb, var(--color-accent) 40%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 70%, transparent); }
+.fx-chat .fx-msg { display: flex; align-items: flex-end; gap: 10px; max-width: 78%; }
+.fx-chat .fx-msg.me { flex-direction: row-reverse; align-self: flex-end; }
+.fx-chat .fx-bubble { margin: 0; padding: 12px 20px; font-size: 1.55rem; line-height: 1.35; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 9%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 5px; }
+.fx-chat .me .fx-bubble { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: calc(20px * var(--radius-scale)) calc(20px * var(--radius-scale)) 5px calc(20px * var(--radius-scale)); }
+/* the run-time "typing..." bubble */
+.fx-chat .fx-typing { display: none; }
+.fx-chat .fx-typing .fx-bubble { display: flex; gap: 6px; align-items: center; height: 33px; }
+.fx-chat .fx-typing i { width: 9px; height: 9px; border-radius: 50%; background: var(--color-text-muted); }
+/* live: messages are not on screen until their click (and "typing...") */
+.fx-chat.fx-live .fx-msg[data-reveal-step] { display: none; opacity: 1; transform: none; transition: none; }
+.fx-chat.fx-live .fx-msg[data-reveal-step].fx-in { display: flex; }
+.fx-chat.fx-live .fx-msg[data-reveal-step].fx-pop { animation: fx-chat-pop .5s var(--ease-pop) both; }
+.fx-chat.fx-live .fx-typing.fx-on { display: flex; animation: fx-chat-pop .35s var(--ease-pop) both; }
+.fx-chat.fx-live .fx-typing.fx-on i { animation: fx-chat-dot 1s var(--ease-in-out) infinite; }
+.fx-chat.fx-live .fx-typing.fx-on i:nth-child(2) { animation-delay: .15s; }
+.fx-chat.fx-live .fx-typing.fx-on i:nth-child(3) { animation-delay: .3s; }
+@keyframes fx-chat-pop { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes fx-chat-dot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-6px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-chat .fx-typing i { animation: none !important; } }
+
+/* ---- fx-notifications: phone notifications drop in at the top right, one per click; older ones move down the list, a little smaller and dimmer; a small buzz on arrival ---- */
+.fx-notifications { position: relative; box-sizing: border-box; height: 510px; }
+.fx-notifications .fx-lock { position: absolute; left: 0; top: 30px; display: grid; gap: 6px; }
+.fx-notifications .fx-lock b { font-family: var(--font-display); font-size: 9rem; font-weight: 800; line-height: .9; letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
+.fx-notifications .fx-lock span { font-size: 1.8rem; color: var(--color-text-muted); }
+/* the end state without the script: a plain column of all notifications at the right */
+.fx-notifications .fx-note { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; box-sizing: border-box; width: 620px; height: 116px; margin: 0 0 14px auto; padding: 14px 18px; transform-origin: 100% 0;
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 12px 28px rgb(0 0 0 / .28); }
+.fx-notifications .fx-icon { width: 56px; height: 56px; display: grid; place-items: center; overflow: hidden; border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface)); }
+.fx-notifications .fx-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fx-notifications .fx-icon.b { background: color-mix(in srgb, var(--color-teal) 45%, var(--color-surface)); }
+.fx-notifications .fx-icon.c { background: color-mix(in srgb, var(--color-violet) 45%, var(--color-surface)); }
+.fx-notifications .fx-icon.d { background: color-mix(in srgb, var(--color-rose) 45%, var(--color-surface)); }
+.fx-notifications .fx-note-body { min-width: 0; display: grid; gap: 4px; align-content: center; }
+.fx-notifications .fx-note-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-notifications .fx-note-top b { font-weight: 700; }
+.fx-notifications .fx-note-top small { font-size: 1em; font-weight: 700; }   /* (bold 19 px: reads on the tinted note in every theme) */
+.fx-notifications .fx-note p { margin: 0; font-size: 1.55rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* live: the newest note is on top at the right; older ones sit below it */
+.fx-notifications.fx-live .fx-note { position: absolute; top: 0; right: 0; margin: 0; transform: none; opacity: 0; translate: 0 0; scale: 1;
+  transition: translate .6s var(--ease-out), scale .6s var(--ease-out), opacity .5s var(--ease-out); }
+.fx-notifications.fx-live .fx-note.is-revealed { opacity: 1; animation: fx-notes-arrive 1.1s var(--ease-out) both; }
+/* its age = how many newer notes are on screen */
+.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed) { translate: 0 128px; scale: .96; opacity: .92; }
+.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 256px; scale: .92; opacity: .78; }
+.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 384px; scale: .88; opacity: .62; }
+.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed ~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 512px; scale: .84; opacity: 0; }
+/* arrival: slides in from the top right, then buzzes */
+@keyframes fx-notes-arrive {
+  0% { opacity: 0; transform: translate(80px, -70px) rotate(3deg); animation-timing-function: var(--ease-pop); }
+  42% { opacity: 1; transform: none; }
+  50% { transform: translateX(-6px); } 58% { transform: translateX(6px); } 66% { transform: translateX(-4px) rotate(-.4deg); }
+  74% { transform: translateX(4px) rotate(.4deg); } 84% { transform: translateX(-2px); } 100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-notifications .fx-note { animation: none !important; transition: none !important; } }
+
+/* ---- fx-code-diff: a code diff; each click applies one hunk (red lines fold away, green lines slide in); line numbers by CSS counters ---- */
+/* (round 27B: the rows are 26 px, so the written end state, with the red and the green lines both shown, fits the stage: 859 px before, 760 allowed) */
+.fx-code-diff { --diff-row: 26px; counter-reset: fx-old 2 fx-new 2; box-sizing: border-box; width: 1200px; margin: 0 auto; padding-bottom: 8px; overflow: hidden; font-family: var(--font-mono); font-size: 1.3rem;
+  background: color-mix(in srgb, var(--color-background) 75%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(16px * var(--radius-scale)); box-shadow: 0 16px 36px rgb(0 0 0 / .25); }
+.fx-code-diff .fx-code-diff-head { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 20px; font-size: 1.4rem; margin-bottom: 4px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
+.fx-code-diff .fx-code-diff-head small { font-size: 1em; }
+.fx-code-diff .fx-code-diff-head .plus { color: var(--color-teal); }
+.fx-code-diff .fx-code-diff-head .minus { color: var(--color-rose); }
+.fx-code-diff .fx-hunk-title { margin: 0; height: 26px; line-height: 26px; padding-left: 20px; font-size: .95em; font-weight: 700; color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 10%, transparent); }
+.fx-code-diff :is(.ctx, .del, .add) { display: grid; grid-template-columns: 66px 36px 1fr; height: var(--diff-row); line-height: var(--diff-row); overflow: hidden; white-space: pre; color: var(--color-text); }
+.fx-code-diff :is(.ctx, .del, .add)::before { order: -2; padding-right: 14px; text-align: right; color: var(--color-text-muted); opacity: .7; }
+.fx-code-diff :is(.ctx, .add)::before { counter-increment: fx-new; content: counter(fx-new); }
+.fx-code-diff .ctx { counter-increment: fx-old; }
+.fx-code-diff .del { counter-increment: fx-old; }
+.fx-code-diff .del::before { content: counter(fx-old); }
+.fx-code-diff :is(.ctx, .del, .add)::after { order: -1; text-align: center; }
+.fx-code-diff .del { background: color-mix(in srgb, var(--color-rose) 15%, transparent); box-shadow: inset 3px 0 var(--color-rose); }
+.fx-code-diff .del::after { content: "−"; color: var(--color-rose); }
+.fx-code-diff .add { background: color-mix(in srgb, var(--color-teal) 16%, transparent); box-shadow: inset 3px 0 var(--color-teal); }
+.fx-code-diff .add::after { content: "+"; color: var(--color-teal); }
+/* live: before its click a hunk shows the old code; the click folds the red lines away and slides the green ones in */
+.fx-code-diff.fx-live .fx-hunk[data-reveal-step] { opacity: 1; transform: none; transition: none; }
+.fx-code-diff.fx-live .fx-hunk .del { transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-out), background-color .3s; }
+.fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in); }
+.fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s; }
+.fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; transform: none; transition: height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-code-diff .fx-hunk :is(.del, .add) { transition: none !important; } }
+
+/* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */
+.fx-photo-pile { position: relative; box-sizing: border-box; height: 470px; overflow: hidden; border-radius: calc(22px * var(--radius-scale));
+  background: linear-gradient(rgb(0 0 0 / .12), transparent 30%, rgb(0 0 0 / .18)), repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)) 0 118px, color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)) 118px 121px);
+  border: 1px solid var(--color-line); box-shadow: inset 0 0 60px rgb(0 0 0 / .25); }
+.fx-photo-pile .fx-photo { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: 220px; margin: -118px 0 0 -110px; padding: 14px 14px 0; background: #f6f3ec; border-radius: 3px;
+  box-shadow: 0 8px 16px rgb(0 0 0 / .4); transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)); }
+.fx-photo-pile .fx-photo figcaption { height: 56px; line-height: 56px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: #33302b; }
+/* the end-state poses (the script picks its own angles while presenting) */
+.fx-photo-pile .fx-photo:nth-child(1) { --x: -475px; --y: -30px; --r: -4deg; }
+.fx-photo-pile .fx-photo:nth-child(2) { --x: -285px; --y: 35px; --r: 3deg; }
+.fx-photo-pile .fx-photo:nth-child(3) { --x: -95px; --y: -25px; --r: -2deg; }
+.fx-photo-pile .fx-photo:nth-child(4) { --x: 95px; --y: 40px; --r: 5deg; }
+.fx-photo-pile .fx-photo:nth-child(5) { --x: 285px; --y: -35px; --r: -4deg; }
+.fx-photo-pile .fx-photo:nth-child(6) { --x: 475px; --y: 30px; --r: 3deg; }
+/* the drawn picture: a sky, a sun and two hills */
+.fx-photo-pile .fx-pic { --sky1: var(--color-teal); --sky2: color-mix(in srgb, var(--color-teal) 45%, var(--color-violet)); --hill: color-mix(in srgb, var(--color-teal) 55%, var(--color-background)); position: relative; display: block; width: 100%; height: 165px; overflow: hidden; object-fit: cover;
+  background: radial-gradient(circle at 72% 30%, rgb(255 255 255 / .85) 0 11%, transparent 12%), linear-gradient(to bottom, var(--sky1), var(--sky2)); }
+.fx-photo-pile .fx-pic::before, .fx-photo-pile .fx-pic::after { content: ""; position: absolute; bottom: -38%; width: 80%; height: 70%; border-radius: 50%; background: var(--hill); }
+.fx-photo-pile .fx-pic::before { left: -20%; }
+.fx-photo-pile .fx-pic::after { right: -25%; height: 58%; opacity: .8; }
+.fx-photo-pile .fx-pic.b { --sky1: var(--color-accent); --sky2: var(--color-rose); --hill: color-mix(in srgb, var(--color-rose) 55%, var(--color-background)); }
+.fx-photo-pile .fx-pic.c { --sky1: var(--color-violet); --sky2: color-mix(in srgb, var(--color-violet) 50%, var(--color-teal)); --hill: color-mix(in srgb, var(--color-violet) 55%, var(--color-background)); }
+.fx-photo-pile .fx-pic.d { --sky1: var(--color-rose); --sky2: var(--color-accent); --hill: color-mix(in srgb, var(--color-accent) 50%, var(--color-background)); }
+.fx-photo-pile .fx-pic.e { --sky1: var(--color-accent); --sky2: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); --hill: color-mix(in srgb, var(--color-teal) 50%, var(--color-background)); }
+.fx-photo-pile .fx-pic.f { --sky1: color-mix(in srgb, var(--color-violet) 60%, var(--color-rose)); --sky2: var(--color-teal); --hill: color-mix(in srgb, var(--color-violet) 45%, var(--color-background)); }
+.fx-photo-pile img.fx-pic::before, .fx-photo-pile img.fx-pic::after { content: none; }
+/* live: photos wait off the table; the script animates each one down (it sets the opacity while it plays) */
+.fx-photo-pile.fx-live .fx-photo[data-reveal-step] { opacity: 0; transition: none; }
+

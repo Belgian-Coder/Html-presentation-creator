@@ -1,0 +1,162 @@
+//@ Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions.
+//@ uses: editor, CONFIG, fileFingerprint, deck, openIdb, idbRun, DECK_ID, modalWindow (from 17-editor-core, 01-config, 02-state, 03-helpers, 09-controls-input)
+//@ where: editor-only
+/* EDITOR-ONLY-START: "Export without editor" leaves the editor (sections 17-20c) out */
+  /* ===========================================================================
+     17. EDITOR (press E, or the pencil button): make and change the presentation
+     The editor works on a copy of this file's HTML (the "model": a document
+     built from ORIGINAL_HTML), never on the running slides. You see the
+     slides in a list on the left, the chosen slide in the middle, and its
+     settings on the right (section 18 draws the middle and the Element tab).
+       Save (Ctrl+S)        writes the model into this HTML file itself. Chrome
+                            and Edge ask once which file that is (pick this
+                            file), then save into it directly; the page then
+                            opens the saved file again.
+       Save as new file     writes a separate presentation file.
+       New presentation     an empty presentation with the theme and templates.
+       Play from here       opens the edited presentation in a new tab.
+     Every change is kept as a draft in this browser until you save, so a
+     closed tab loses nothing. Undo / redo: Ctrl+Z / Ctrl+Y (outside a text).
+     Saved files stay readable for people and AI tools: the HTML keeps its
+     comments and layout, slides get a numbered banner comment, and images
+     go into the ASSETS block instead of the slides.
+     Slides with their own script (slideBehaviours, e.g. the car) are locked:
+     their texts, numbers and images can change, their layout cannot.
+     =========================================================================== */
+
+  /** Whether the browser database stopped answering (the time it was given up on, or 0): the editor then opens without drafts and says so. */
+  const editorStorage = { stalledAt: 0 };
+  /** A small key-value store in the browser database, per deck: the draft and the file to save into. */
+  function editorStore(storeName) {
+    const work = async (mode, action) => {
+      try {
+        const database = await openIdb('deck-editor', 1, { drafts: undefined, files: undefined });
+        let result;
+        try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }
+        editorStorage.stalledAt = 0;   // it answers (again)
+        return result;
+      } catch (error) {
+        return undefined;   // the browser blocks its database: no draft, the file is asked again
+      }
+    };
+    // a database that never answers must not hold the editor: after a few seconds the call gives up (the answer is "nothing"),
+    // and for half a minute the next calls give up at once
+    const run = (mode, action) => {
+      if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return Promise.resolve(undefined);
+      let timer;
+      const giveUp = new Promise(resolve => { timer = setTimeout(() => { editorStorage.stalledAt = Date.now(); resolve(undefined); }, CONFIG.editor.storageWaitMs); });
+      return Promise.race([work(mode, action), giveUp]).finally(() => clearTimeout(timer));
+    };
+    return {
+      get: key => run('readonly', store => store.get(key)),
+      keys: () => run('readonly', store => store.getAllKeys()),
+      set: (key, value) => run('readwrite', store => store.put(value, key)),
+      remove: key => run('readwrite', store => store.delete(key)),
+    };
+  }
+  const editorDrafts = editorStore('drafts');
+  const editorFiles = editorStore('files');
+
+  /* ---- Drafts: one per version of the file (deck id + the file's fingerprint) AND per page (tab): another copy of the
+     file with the same deck id, or a second tab on the same file, keeps its own draft instead of replacing this one.
+     When the editor opens, every draft of this version is offered, newest first (loadModel). (Older editors kept
+     'draft-<fingerprint>', or one 'draft' per deck id: offered the same way, the shared one only for this version.) ---- */
+  const EDITOR_PAGE = Math.random().toString(36).slice(2, 10);   // this page load (after a reload its draft is another page's: offered)
+  function draftKey() { return 'draft-' + fileFingerprint() + '~' + EDITOR_PAGE; }
+  /** Pages that keep a draft say so every few seconds (a time in localStorage, until when this page counts as open; removed when the
+      page is left): another page only offers or removes the drafts of pages that are gone. A hidden page may wake only once a minute. */
+  const livePages = {
+    started: false,
+    key: page => DECK_ID + '-deck.live.' + page,
+    /** Says "this page is open" for the next while. */
+    beat() { if (this.gone) return; try { localStorage.setItem(this.key(EDITOR_PAGE), String(Date.now() + (document.hidden ? 150000 : 3 * CONFIG.editor.liveBeatMs))); } catch (error) { /* no storage: every other page's draft counts as left over */ } },
+    /** This page is left: its draft is then a left-over one. */
+    leave() { this.gone = true; try { localStorage.removeItem(this.key(EDITOR_PAGE)); } catch (error) { /* nothing */ } },   // (gone: a visibilitychange after pagehide must not mark the page live again)
+    /** From the first draft on: a beat now, then every few seconds while the page is open (also checks the page's own draft is still there). */
+    start() {
+      if (this.started) return;
+      this.started = true;
+      this.beat();
+      setInterval(() => { this.beat(); editor.keepOwnDraft(); }, CONFIG.editor.liveBeatMs);
+      window.addEventListener('pagehide', () => this.leave());
+      window.addEventListener('pageshow', () => { this.gone = false; this.beat(); });   // (back from the back-forward cache: live again)
+      document.addEventListener('visibilitychange', () => { this.beat(); if (!document.hidden) editor.keepOwnDraft(); });
+    },
+    /** Is the page with this id open now? (This page: yes.) `draftAt`: when that page last wrote its draft. A page that is frozen
+        (a background tab, a sleeping laptop) stops beating but may wake and write again: its mark ran out, yet a draft written
+        within the last few beats says it is still there. */
+    isOpen(page, draftAt) {
+      if (page === EDITOR_PAGE) return true;
+      try {
+        const until = Number(localStorage.getItem(this.key(page)));
+        if (until > Date.now()) return true;
+        if (until && Number.isFinite(draftAt) && Date.now() - draftAt < 3 * CONFIG.editor.liveBeatMs) return true;   // (frozen, not gone: the mark stays)
+        if (until) localStorage.removeItem(this.key(page));   // (a page that crashed: its mark is cleaned up)
+      } catch (error) { /* nothing */ }
+      return false;
+    },
+    /** Does the page that wrote this draft (the part of the key after ~) still run? `draft`: the stored draft, when read. */
+    ownerOpen(draftKeyText, draft) {
+      const page = typeof draftKeyText === 'string' ? draftKeyText.split('~')[1] : '';
+      return !!page && this.isOpen(page, draft && draft.at);
+    },
+  };
+  /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
+  async function readDrafts() {
+    const own = 'draft-' + fileFingerprint();
+    const found = [];
+    for (const key of (await editorDrafts.keys()) || []) {
+      if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
+      const draft = await editorDrafts.get(key);
+      if (!draft || typeof draft.html !== 'string') continue;
+      if (livePages.ownerOpen(key, draft) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
+      if (key === 'draft' && draft.base !== fileFingerprint()) continue;   // (the old shared draft: only when it is of this version)
+      found.push({ key, draft });
+    }
+    return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
+  }
+  /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
+  function askAboutDraft(time, older) {
+    return new Promise(resolve => {
+      const box = document.createElement('div');
+      box.className = 'draft-ask';
+      modalWindow.wire(box, () => { box.remove(); resolve('later'); });   // (Escape keeps the drafts for later; no shortcut of the slides fires)
+      const card = document.createElement('div');
+      card.className = 'draft-ask-card';
+      const text = document.createElement('p');
+      text.textContent = ui('editor.draftAsk', { time }) + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
+      const buttons = document.createElement('div');
+      buttons.className = 'draft-ask-buttons';
+      const choices = [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']];
+      const made = choices.map(([choice, key]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = ui(key);
+        if (choice === 'restore') button.className = 'is-primary';
+        button.addEventListener('click', () => { box.remove(); resolve(choice); });
+        buttons.appendChild(button);
+        return button;
+      });
+      card.append(text, buttons);
+      box.appendChild(card);
+      deck.appendChild(box);
+      made[0].focus();
+    });
+  }
+  /** Removes drafts of other file versions (and the old shared 'draft' key) older than CONFIG.editor.draftKeepDays. */
+  async function pruneDrafts() {
+    const keys = (await editorDrafts.keys()) || [];
+    const oldest = Date.now() - CONFIG.editor.draftKeepDays * 86400000;
+    for (const key of keys) {
+      if (key === 'draft') {   // the old shared draft (older editors): removed too once old, unless it is this file version's
+        const shared = await editorDrafts.get(key);
+        if (!shared || (shared.base !== fileFingerprint() && !(shared.at > oldest))) await editorDrafts.remove(key);
+        continue;
+      }
+      if (typeof key !== 'string' || !key.startsWith('draft-') || key === draftKey()) continue;
+      const draft = await editorDrafts.get(key);
+      if (livePages.ownerOpen(key, draft)) continue;
+      if (!draft || !(draft.at > oldest)) await editorDrafts.remove(key);
+    }
+  }
+

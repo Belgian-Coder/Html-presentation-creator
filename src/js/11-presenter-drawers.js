@@ -1,3 +1,6 @@
+//@ Section 11: the four drawers of the presenter view.
+//@ uses: presenter, escapeHtml, state, talkRoutes, editor, KEYS, CONFIG, stage (from 10-timer-rehearsals, 03-helpers, 02-state, 10-timer-routes-stills, 17-editor-core, 09-controls-input)
+//@ where: presenter-only
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
      Four drawers hide at the edges of the presenter view; only a thin tab

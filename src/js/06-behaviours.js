@@ -1,3 +1,6 @@
+//@ Section 6: slide behaviours (per-slide scripts) and applyCueState / cueAccess, the one cue state.
+//@ uses: CONFIG, motion, slideTimeout, ink, byId, runSafely, slideDecoration, clamp (from 01-config, 05-sync, 03-helpers, 09-controls-input, 02-state, 07-components-motion)
+//@ where: shared
   /* ===========================================================================
      6. SLIDE BEHAVIOURS
      Slides that do more than CSS can do get a behaviour object. Every method

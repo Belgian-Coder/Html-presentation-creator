@@ -1,0 +1,449 @@
+//@ Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, + Insert bar.
+//@ inside: const editorLayers = { ... } (from 20-extras-style-appearance; the object ends here)
+//@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES (from 17-editor-core, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations, 01-config)
+//@ where: editor-only
+    showView() {
+      const stage = editor.element && editor.element.querySelector('.editor-stage');
+      if (!stage) return;
+      stage.classList.toggle('show-grid', this.grid);
+      editor.element.querySelector('[data-action="view-grid"]').setAttribute('aria-pressed', String(this.grid));
+      editor.element.querySelector('[data-action="view-snap"]').setAttribute('aria-pressed', String(this.snapping));
+    },
+    setView(changes) {
+      Object.assign(this, changes);
+      try { localStorage.setItem(DECK_ID + '-editor.view', JSON.stringify({ grid: this.grid, snapping: this.snapping })); } catch (e) { /* not kept */ }
+      this.showView();
+    },
+
+    /* ---- Line up a freely placed element in the box it is placed in ---- */
+    lineUpHtml(element, disabled) {
+      if (editorTools.group.length > 1) return '';   // a group has its own Left / Centre / ... (they line up with each other)
+      const button = (edge, label) => '<button data-action="line-up-' + edge + '"' + disabled + ' data-ui="' + label + '"></button>';
+      return '<p class="editor-note">' + escapeHtml(ui(this.lineUpOnSlide(element) ? 'editor.lineUpSlide' : 'editor.lineUpBox')) + '</p>' +
+        '<div class="editor-buttons">' + button('left', 'editor.alignLeft') + button('centre', 'editor.alignCenter') + button('right', 'editor.alignRight') +
+        button('top', 'editor.lineUpTop') + button('middle', 'editor.lineUpMiddle') + button('bottom', 'editor.lineUpBottom') + '</div>';
+    },
+    /** On the slide: placed on the slide itself, or in its layout column (.content, no box of its own). */
+    lineUpOnSlide(element) { return element.parentElement === editorCanvas.scene || element.parentElement.matches('.content'); },
+    lineUp(edge) {
+      const element = editorCanvas.selected;
+      if (!element || !editorCanvas.isFree(element) || editorCanvas.locked() || this.refuses([element])) return;
+      const box = editorCanvas.boxInStage(element);
+      const origin = this.lineUpOnSlide(element) ? { left: 0, top: 0, width: CONFIG.stage.width, height: CONFIG.stage.height } : editorCanvas.freeOrigin(element);
+      const dx = { left: origin.left - box.left, centre: origin.left + origin.width / 2 - (box.left + box.width / 2), right: origin.left + origin.width - (box.left + box.width) }[edge] || 0;
+      const dy = { top: origin.top - box.top, middle: origin.top + origin.height / 2 - (box.top + box.height / 2), bottom: origin.top + origin.height - (box.top + box.height) }[edge] || 0;
+      editorCanvas.change(() => editorTools.shift(element, dx, dy));
+      showToast(ui('editor.linedUp_' + edge));   // (what happened, and where)
+    },
+
+    /* ---- Pan a zoomed slide: Space + drag, or the middle mouse button ---- */
+    scrollArea() { return editor.element.querySelector('.editor-canvas-scroll'); },
+    canScroll() { const area = this.scrollArea(); return area.scrollWidth > area.clientWidth + 1 || area.scrollHeight > area.clientHeight + 1; },
+    /** Space pans only when the keyboard is on the canvas (not on a button, where Space presses it). */
+    canPan() {
+      const active = document.activeElement;
+      const onCanvas = !active || active === document.body || active === editor.element ||
+        (editor.element.querySelector('.editor-canvas').contains(active) && !active.isContentEditable && !active.matches('button, input, select, textarea'));
+      return onCanvas && this.canScroll();
+    },
+    setSpace(on) {
+      this.spaceHeld = on;
+      if (editor.element) editor.element.querySelector('.editor-canvas').classList.toggle('is-pan-ready', on);
+    },
+    startPan(event) {
+      const area = event.currentTarget;
+      if (!(event.button === 1 || (event.button === 0 && this.spaceHeld)) || !this.canScroll()) return;
+      event.preventDefault();
+      event.stopPropagation();   // no selecting or dragging of elements
+      const start = { x: event.clientX, y: event.clientY, left: area.scrollLeft, top: area.scrollTop };
+      const canvas = area.parentElement;
+      canvas.classList.add('is-panning');
+      try { area.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone already */ }
+      const onMove = moveEvent => {
+        area.scrollLeft = start.left - (moveEvent.clientX - start.x);
+        area.scrollTop = start.top - (moveEvent.clientY - start.y);
+      };
+      const onEnd = () => {
+        area.removeEventListener('pointermove', onMove);
+        area.removeEventListener('pointerup', onEnd);
+        area.removeEventListener('pointercancel', onEnd);
+        canvas.classList.remove('is-panning');
+      };
+      area.addEventListener('pointermove', onMove);
+      area.addEventListener('pointerup', onEnd);
+      area.addEventListener('pointercancel', onEnd);
+    },
+
+    /* ---- Distances (hold Alt over another element) ---- */
+    /** Lines with the gap in slide pixels between the selection and the element under the pointer (or the slide's edges, when
+        the pointer is over the selection itself, the slide, or an element that holds it). event null: hides them. */
+    showDistances(event) {
+      const overlay = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-overlay');
+      if (!overlay) return;
+      overlay.querySelectorAll('.editor-distance').forEach(mark => mark.remove());
+      const selected = editorCanvas.selected;
+      if (!event || !selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected) || editorTools.playStep >= 0) return;
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      const target = under && editorCanvas.scene.contains(under) ? editorCanvas.blockOf(under) : null;
+      const a = editorCanvas.boxInStage(selected);
+      const holds = !target || target === selected || target.contains(selected) || selected.contains(target);
+      const b = holds ? (target && target !== selected && target.contains(selected) ? editorCanvas.boxInStage(target) : { left: 0, top: 0, width: CONFIG.stage.width, height: CONFIG.stage.height }) : editorCanvas.boxInStage(target);
+      const line = (axis, from, to, at) => {
+        const length = Math.abs(to - from);
+        if (length < 1) return;
+        const mark = document.createElement('div');
+        mark.className = 'editor-distance is-' + axis;
+        mark.dataset.label = Math.round(length);
+        Object.assign(mark.style, axis === 'x' ? { left: Math.min(from, to) + 'px', width: length + 'px', top: at + 'px' } : { top: Math.min(from, to) + 'px', height: length + 'px', left: at + 'px' });
+        overlay.appendChild(mark);
+      };
+      const middleY = a.top + a.height / 2, middleX = a.left + a.width / 2;
+      if (holds) {   // inside: to each edge of what holds it
+        line('x', b.left, a.left, middleY); line('x', a.left + a.width, b.left + b.width, middleY);
+        line('y', b.top, a.top, middleX); line('y', a.top + a.height, b.top + b.height, middleX);
+        return;
+      }
+      // side by side: the gap across and the gap up or down (where they overlap, in the middle of the overlap)
+      const overlapY = [Math.max(a.top, b.top), Math.min(a.top + a.height, b.top + b.height)];
+      const overlapX = [Math.max(a.left, b.left), Math.min(a.left + a.width, b.left + b.width)];
+      const atY = overlapY[1] > overlapY[0] ? (overlapY[0] + overlapY[1]) / 2 : middleY;
+      const atX = overlapX[1] > overlapX[0] ? (overlapX[0] + overlapX[1]) / 2 : middleX;
+      if (a.left + a.width <= b.left) line('x', a.left + a.width, b.left, atY);
+      else if (b.left + b.width <= a.left) line('x', b.left + b.width, a.left, atY);
+      if (a.top + a.height <= b.top) line('y', a.top + a.height, b.top, atX);
+      else if (b.top + b.height <= a.top) line('y', b.top + b.height, a.top, atX);
+    },
+
+    /* ---- Ctrl+drag: a copy stays where the element was ---- */
+    /** Copies in front of the dragged elements (so these stay on top); returned to remove them again when nothing moved. */
+    leaveCopies(list) {
+      return list.map(item => {
+        const copy = item.cloneNode(true);
+        copy.classList.remove('is-editor-selected');
+        copy.removeAttribute('id');
+        copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+        editorReview.stripIds(copy);
+        this.unmark(copy);
+        const space = item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.textContent.trim() ? item.previousSibling.cloneNode() : document.createTextNode('\n');
+        item.before(copy, space);   // on a line of its own in the file
+        return [copy, space];
+      }).flat();
+    },
+
+    /* ======== SLIDES ======== */
+
+    /* ---- Every slide (Slide tab): this slide's transition or background on all slides, one undo step ---- */
+    useOnEverySlide(apply) {
+      // only the slides it really changes (tried on a copy of each <section> tag first): no empty undo step, no 'unsaved' for nothing
+      // (several slides picked in the slide list: only those)
+      const scenes = (editor.pickedSlides() || editor.modelScenes()).filter(scene => {
+        if (scene === editor.selected) return false;
+        const copy = scene.cloneNode(false);
+        apply(copy);
+        return copy.outerHTML !== scene.cloneNode(false).outerHTML;
+      });
+      if (!scenes.length) { showToast(ui('editor.alreadyOnEverySlide')); return; }
+      editor.record();
+      scenes.forEach(scene => { apply(scene); editor.changed(scene); });
+      editor.renderAll();
+      showToast(ui('editor.usedOnEverySlide', { count: scenes.length }));
+    },
+
+    /* ---- Overview: every slide large in one window (the editor's dialog) ---- */
+    /** options.redraw: after a move, undo or redo (keeps the scroll and the keyboard place); otherwise opens it at the open slide. */
+    openOverview(options) {
+      const redraw = !!(options && options.redraw);
+      const card = editor.element.querySelector('.editor-dialog-card');
+      const scrolled = card.scrollTop;
+      const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('.editor-template-grid button[data-name]');
+      const focusName = focused ? focused.dataset.name : options && options.focus;
+      const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '';
+      const assets = editor.modelAssets();
+      editor.modelScenes().forEach((scene, index) => {
+        const item = document.createElement('button');
+        item.dataset.action = 'overview-open';
+        item.dataset.name = scene.getAttribute('data-name');   // by name: a stale picture can never open or move another slide
+        item.draggable = true;
+        item.classList.toggle('is-selected', scene === editor.selected);
+        item.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
+        item.querySelector('span').textContent = (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '');
+        item.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
+        grid.appendChild(item);
+      });
+      scaleThumbnails(grid);
+      const keep = focusName && grid.querySelector('button[data-name="' + CSS.escape(focusName) + '"]');
+      if (redraw) {
+        card.scrollTop = scrolled;
+        if (keep) keep.focus({ preventScroll: true });
+      } else {
+        const current = grid.querySelector('.is-selected');
+        if (current) { current.scrollIntoView({ block: 'nearest' }); current.focus(); }
+      }
+    },
+    sceneNamed(name) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === name) || null; },
+    /** Where a drop goes, from the pointer: before the picture under it or the next one on its row (also in the gaps);
+        null = after the last picture (to the end). */
+    dropTargetAt(grid, x, y) {
+      for (const item of grid.querySelectorAll('button[data-name]')) {
+        const box = item.getBoundingClientRect();
+        if (y < box.top) return item;                       // in the gap above this row
+        if (y <= box.bottom + 12 && x < box.right) return item;   // on this row (or the gap under it), left of its right edge
+      }
+      return null;
+    },
+    /** Drag a slide in the overview to another place (as in the slide list). */
+    setUpOverview() {
+      const grid = editor.element.querySelector('.editor-template-grid');
+      let dragged = null;
+      const clearMarks = () => grid.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
+      grid.addEventListener('dragstart', event => {
+        const item = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');
+        if (!item) return;
+        dragged = this.sceneNamed(item.dataset.name);
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', item.dataset.name);
+      });
+      grid.addEventListener('dragover', event => {
+        if (!dragged) return;
+        event.preventDefault();
+        clearMarks();
+        const target = this.dropTargetAt(grid, event.clientX, event.clientY);
+        const items = grid.querySelectorAll('button[data-name]');
+        if (target) target.classList.add('is-drop-before'); else if (items.length) items[items.length - 1].classList.add('is-drop-after');
+      });
+      grid.addEventListener('drop', event => {
+        clearMarks();
+        if (!dragged) return;
+        event.preventDefault();
+        const targetItem = this.dropTargetAt(grid, event.clientX, event.clientY);
+        const all = editor.modelScenes();
+        const target = targetItem ? this.sceneNamed(targetItem.dataset.name) : null;
+        const staysPut = target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged);
+        const moving = dragged;
+        dragged = null;
+        if (staysPut) return;
+        // moveSlide redraws everything, the overview too (renderAll); the moved slide keeps the keyboard
+        runSafely('editor: overview move', () => {
+          editor.moveSlide(moving, target);
+          const moved = grid.querySelector('button[data-name="' + CSS.escape(moving.getAttribute('data-name')) + '"]');
+          if (moved) moved.focus({ preventScroll: true });
+        });
+      });
+      grid.addEventListener('dragend', () => { dragged = null; clearMarks(); });
+    },
+
+    /* ---- Preview the slide's transition (Slide tab): a playing copy of the slide before it and of this slide ---- */
+    previewTransition() {
+      const scene = editor.selected;
+      if (!scene || !editorCanvas.stageElement) return;
+      if (editorTools.playStep >= 0) editorTools.stopPlaying();
+      this.stopPreview();
+      const scenes = editor.modelScenes();
+      const before = scenes[scenes.indexOf(scene) - 1] || null;
+      const assets = editor.modelAssets();
+      const playingCopy = source => {   // like the canvas copy, but it may move (no still-slide around it)
+        const copy = document.importNode(source, true);
+        copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+        resolveAssets(copy, assets);
+        copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+        copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+        copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
+        const behaviour = slideBehaviours[source.getAttribute('data-name')];   // a slide with its own script draws what it needs (as on the canvas)
+        if (behaviour && behaviour.preparePreview) runSafely('editor preview', () => behaviour.preparePreview(copy));
+        copy.inert = true;
+        return copy;
+      };
+      editorTools.applyModelAnimations();   // the animations made in the editor play too (as in Play slide)
+      const stage = document.createElement('div');
+      stage.className = 'stage editor-transition-preview';
+      stage.setAttribute('style', editor.model.getElementById('deck').getAttribute('style') || '');   // the pace set in the Presentation tab
+      stage.style.transform = editorCanvas.stageElement.style.transform;   // the canvas's scale
+      stage.dataset.direction = 'forward';
+      stage.dataset.transition = scene.getAttribute('data-transition') || '';
+      stage.dataset.transitionSpeed = scene.getAttribute('data-transition-speed') || '';
+      stage.setAttribute('aria-hidden', 'true');
+      stage.dataset.slide = scene.getAttribute('data-name');   // the logo's size and place follow the slide (as in the presentation)
+      const logo = editor.modelStage().querySelector(':scope > .logo');
+      if (logo) { const logoCopy = document.importNode(logo, true); resolveAssets(logoCopy, assets); stage.appendChild(logoCopy); }
+      const incoming = playingCopy(scene);
+      const outgoing = before ? playingCopy(before) : null;
+      if (outgoing) {   // the slide before shows as it ends: everything there (its clicks done, its rise-ins finished)
+        outgoing.classList.add('is-active', 'is-visible');
+        outgoing.querySelectorAll('[data-reveal-step]').forEach(item => item.classList.add('is-revealed'));
+        if (outgoing.hasAttribute('data-end-state')) outgoing.classList.add('is-finished');
+        stage.appendChild(outgoing);
+      }
+      stage.appendChild(incoming);
+      editorCanvas.stageElement.parentElement.appendChild(stage);
+      if (outgoing && ['cover', 'wipe'].includes(stage.dataset.transition)) outgoing.style.clipPath = 'inset(0 0 0 0)';   // Cover, Wipe: its clip starts whole (as leaveScene does)
+      if (outgoing && ['circle', 'split'].includes(stage.dataset.transition)) outgoing.style.setProperty('--scene-hole', '0%');   // Circle: its hole starts closed
+      if (outgoing && stage.dataset.transition === 'cube') Object.assign(outgoing.style, { transition: 'none', transform: CUBE_FACING });   // Cube: from where it faces you (as leaveScene does)
+      void stage.offsetWidth;   // the start positions first, then the change (as goToSlide does)
+      if (outgoing) outgoing.getAnimations({ subtree: true }).forEach(animation => { try { animation.finish(); } catch (e) { /* an endless one */ } });
+      if (outgoing) { outgoing.classList.remove('is-active'); outgoing.classList.add('is-leaving'); outgoing.style.removeProperty('clip-path'); outgoing.style.removeProperty('--scene-hole'); if (stage.dataset.transition === 'cube') { outgoing.style.removeProperty('transform'); outgoing.style.removeProperty('transition'); } }
+      incoming.classList.add('is-active', 'is-visible');
+      stage.addEventListener('pointerdown', () => this.stopPreview());   // a click ends it
+      this.transitionPreview = { stage, timer: setTimeout(() => this.stopPreview(), CONFIG.editor.transitionPreviewMs) };
+    },
+    /** Ends a running preview at once (a new preview, Play slide, a redraw). */
+    stopPreview() {
+      if (this.transitionPreview) {
+        clearTimeout(this.transitionPreview.timer);
+        this.transitionPreview.stage.remove();
+        this.transitionPreview = null;
+        if (editorTools.playStep < 0) { const style = byId('editorAnimationStyles'); if (style) style.remove(); }   // Play slide keeps its own
+      }
+      const preview = this.previewing;
+      if (!preview) return;
+      this.previewing = null;
+      preview.element.classList.remove('is-previewing');
+      preview.animations.forEach(animation => animation.cancel());
+    },
+
+    /* ======== LOGO ======== */
+
+    /** The Logo group of the Presentation tab. */
+    logoPanelHtml() {
+      const logo = editor.modelStage().querySelector(':scope > .logo');
+      if (!logo) return '';
+      const corner = logo.getAttribute('data-corner') || '';
+      const corners = LOGO_CORNERS.map(([value, label]) => '<option value="' + value + '"' + (value === corner ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>').join('');
+      const check = (field, on, label) => '<label class="editor-check"><input type="checkbox" data-logo-field="' + field + '"' + (on ? ' checked' : '') + '><span>' + escapeHtml(ui(label)) + '</span></label>';
+      return '<h4 class="editor-logo-heading" data-ui="editor.sectionLogo"></h4>' +
+        '<div class="editor-buttons"><button data-action="replace-logo" data-ui="editor.replaceLogo"></button></div>' +
+        check('show', !logo.hasAttribute('hidden'), 'editor.logoShow') +
+        '<div class="editor-row">' + editor.field('editor.logoCorner', '<select data-logo-field="corner">' + corners + '</select>') +
+        editor.field('editor.logoSize', '<input type="number" min="10" max="100" step="1" data-logo-field="size" value="' + this.logoSize(logo) + '">') + '</div>' +
+        check('large', logo.getAttribute('data-large') !== 'off', 'editor.logoLarge');
+    },
+    /** Size in the corner, in % of the logo's full size (the CSS default is 37%). */
+    logoSize(logo) {
+      const match = (logo.getAttribute('style') || '').match(/--logo-scale:\s*([\d.]+)/);
+      return match ? Math.round(parseFloat(match[1]) * 100) : 37;
+    },
+    /** A Logo field changed: one undo step. */
+    setLogo(input) {
+      const logo = editor.modelStage().querySelector(':scope > .logo');
+      if (!logo) return;
+      const field = input.dataset.logoField;
+      editor.edit(() => {
+        if (field === 'show') logo.toggleAttribute('hidden', !input.checked);
+        else if (field === 'large') { if (input.checked) logo.removeAttribute('data-large'); else logo.setAttribute('data-large', 'off'); }
+        else if (field === 'corner') { if (input.value) logo.setAttribute('data-corner', input.value); else logo.removeAttribute('data-corner'); }
+        else if (field === 'size') {
+          const typed = parseFloat(input.value);
+          const percent = Number.isFinite(typed) ? clamp(Math.round(typed), 10, 100) : 37;   // empty or not a number: normal size
+          logo.style.removeProperty('--logo-scale');
+          if (percent !== 37) logo.style.setProperty('--logo-scale', String(percent / 100));
+          if (!logo.getAttribute('style')) logo.removeAttribute('style');
+        }
+      }, { node: logo });
+    },
+    /** A click on the logo on the canvas: the Presentation tab, scrolled to the Logo group. */
+    openLogoSettings() {
+      editorCanvas.selectElement(null);
+      editor.panelTab = 'deck';
+      editor.renderPanel();
+      editorCommands.openDock('right');   // a hidden panel: show it (section 20c)
+      const heading = editor.element.querySelector('.editor-logo-heading');
+      const body = editor.element.querySelector('.editor-panel-body');
+      if (heading && body) body.scrollTop += heading.getBoundingClientRect().top - body.getBoundingClientRect().top;   // only the panel scrolls
+    },
+
+    /** A row's name in the Layers tab: its own name; a block that holds several others by what it is and how many
+        ("Cards · 3 items", not all their words run together); else its text or kind (labelOf). Its text is the row's tooltip. */
+    layerName(element) {
+      const own = this.cleanName(element.getAttribute('data-editor-name'));
+      if (own) return '“' + own + '”';
+      const blocks = Array.from(element.children).filter(child => !INLINE_TAGS.has(child.tagName) && !child.matches('.speaker-notes, style, script, svg'));
+      if (blocks.length >= 2) return editorCanvas.partNameOf(element) + ' · ' + ui('editor.layerItems', { count: blocks.length });
+      return editorTools.labelOf(element);
+    },
+
+    /* ======== UNDO HISTORY ======== */
+
+    /* ---- History (▾ next to Undo): the last changes by name ---- */
+    openHistory(button) {
+      const steps = editor.history.slice(-20).reverse();
+      const time = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      this.openList(button, 'editor-history', steps.length ? steps.map((step, i) => '<button role="menuitem" data-action="history-go" data-steps="' + (i + 1) + '">' +
+        '<span>' + escapeHtml(step.label || ui('editor.historyChange')) + '</span><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') :
+        '<p class="editor-note">' + escapeHtml(ui('editor.historyEmpty')) + '</p>');
+    },
+    /* ---- + Insert (bar): what Insert in the Element tab offers, at any time ---- */
+    /* (a grid in groups, as Canva's or PowerPoint's Insert: each kind with a small picture; a shape shows itself;
+        what is placed freely says so on hover; kinds not in a group land in the last group, so none is ever missing) */
+    openInsertMenu(button) {
+      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the menu)
+      const groups = INSERT_GROUPS.map(([label, kinds]) => [label, kinds.filter(kind => INSERT_BLOCKS.includes(kind) || FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind))]);
+      const listed = new Set(groups.flatMap(([, kinds]) => kinds));
+      groups[groups.length - 1][1].push(...INSERT_BLOCKS.concat(FREE_TEXTS, Object.keys(SHAPES)).filter(kind => !listed.has(kind)));
+      const free = kind => FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind);
+      // a tile shows the short name ("Icon", not "Icon (a symbol in a round badge)"; "Eyebrow (small label)" shows "Small label");
+      // the full name is its tooltip
+      const fullName = kind => ui('editor.block' + kind.replace(/^./, c => c.toUpperCase()));
+      const shortName = kind => {
+        const [, main, extra] = fullName(kind).match(/^(.*?)\s*(?:\((.*)\))?\s*…?$/) || [, fullName(kind), ''];
+        return kind === 'eyebrow' && extra ? extra.replace(/^./, c => c.toUpperCase()) : main;
+      };
+      const icon = kind => hasOwn(SHAPES, kind) ? '<svg viewBox="0 0 100 100" aria-hidden="true">' + SHAPES[kind] + '</svg>' : escapeHtml(INSERT_ICONS[kind] || '+');
+      const item = kind => '<button role="menuitem" class="insert-tile" data-action="insert-kind" data-kind="' + kind + '" title="' + escapeHtml(fullName(kind) + (free(kind) ? ' · ' + ui('editor.insertFreeTip') : '')) + '">' +
+        '<span class="insert-icon" aria-hidden="true">' + icon(kind) + '</span><span>' + escapeHtml(shortName(kind)) + '</span></button>';
+      this.openList(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
+        groups.filter(([, kinds]) => kinds.length).map(([label, kinds]) => '<p class="editor-menu-heading">' + escapeHtml(ui(label)) + '</p><div class="insert-grid">' + kinds.map(item).join('') + '</div>').join(''));
+    },
+    /** A pop-up list under a bar button (History, + Insert): one at a time; a second click on its button closes it. */
+    openList(button, className, innerHtml) {
+      if (this.closeHistory()) return;
+      const list = this.historyList = document.createElement('div');
+      this.historyButton = button;   // keyboard: Esc gives it the focus back
+      list.className = 'editor-menu ' + className;
+      list.setAttribute('role', 'menu');
+      list.innerHTML = innerHtml;
+      editor.element.appendChild(list);
+      const box = button.getBoundingClientRect();
+      list.style.left = box.left + 'px';
+      list.style.top = box.bottom + 6 + 'px';
+      const room = window.innerWidth - 8 - list.getBoundingClientRect().right;   // (a wide list stays on the screen)
+      if (room < 0) list.style.left = Math.max(8, box.left + room) + 'px';
+      // (no room below the button but more above, e.g. the selection bar near the bottom: it opens upward)
+      const below = window.innerHeight - box.bottom - 14, above = box.top - 14;
+      if (list.offsetHeight > below && above > below) {
+        list.style.top = Math.max(8, box.top - 6 - Math.min(list.offsetHeight, above)) + 'px';
+        fitMenuOnScreen(list);
+      } else fitMenuOnScreen(list, true);   // (a long list scrolls, under its button)
+      const first = list.querySelector('button');
+      if (first) first.focus();
+      this.historyOutside = event => { if (!list.contains(event.target) && !button.contains(event.target)) this.closeHistory(); };   // ▾ itself toggles it
+      document.addEventListener('pointerdown', this.historyOutside, true);
+    },
+    /** Keys while the list is open: arrows, Home and End move through it, Enter and Space press the item, any other key
+        closes it; nothing reaches the slide. True when the list was open. */
+    onHistoryKey(event) {
+      if (!this.historyList) return false;
+      const items = Array.from(this.historyList.querySelectorAll('button'));
+      const index = items.indexOf(document.activeElement);
+      if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: + Insert is a grid)
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) + items.length) % items.length;
+        if (items[next]) items[next].focus();
+      } else if (event.key !== 'Enter' && event.key !== ' ') {
+        event.preventDefault();
+        const button = this.historyButton;
+        this.closeHistory();
+        if (button && button.isConnected) button.focus();
+      }
+      return true;
+    },
+    /** True when the list was open. */
+    closeHistory() {
+      if (!this.historyList) return false;
+      this.historyList.remove();
+      this.historyList = null;
+      editorMotion.endQuickHover();   // (a quick animation looping under the pointer stops with the list)
+      document.removeEventListener('pointerdown', this.historyOutside, true);
+      return true;
+    },
+  };

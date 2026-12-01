@@ -1,0 +1,329 @@
+/*@ Section 13: editor dialogs and windows (versions, routes, tables, + Slide, export, captions, languages, narration). */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== Talk versions (17 editorRoutes): the Slide tab's ticks, All slides › Talk versions, and its window ==== */
+.editor-route-ticks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.editor-route-ticks > span { color: var(--color-text-muted); font-size: .85rem; }
+.editor-route-summary { margin: 0 0 8px; padding-left: 18px; font-size: .85rem; color: var(--color-text-muted); }
+.editor-route-summary b { color: var(--color-text); }
+.editor-route-summary .is-over, .editor-route-total.is-over, .editor-route-tabs .is-over small { color: var(--color-rose); }
+.editor-routes { grid-column: 1 / -1; display: grid; gap: 12px; }
+.editor-route-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.editor-route-tabs button { display: grid; gap: 2px; text-align: left; }
+.editor-route-tabs button small { color: var(--color-text-muted); font-size: .8rem; }
+.editor-route-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
+.editor-route-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.editor-route-head .editor-field { min-width: 160px; }
+.editor-route-total { font-family: var(--font-mono); padding-bottom: 8px; }
+.editor-route-slides { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.editor-route-slide { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.editor-route-slide label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.editor-route-slide label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-route-slide input { flex: none; width: auto; margin: 0; accent-color: var(--color-accent); }
+.editor-route-slide button { flex: none; min-width: 2.2em; }
+.editor-route-slide label b { min-width: 2.5ch; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); text-align: right; }
+.editor-route-slide small { font-family: var(--font-mono); color: var(--color-text-muted); }
+.editor-route-slide.is-out { opacity: .65; }
+.editor-route-slide[draggable="true"] { cursor: grab; }
+.editor-route-slide.is-dragging { opacity: .4; }
+.editor-route-slide.is-drop-before { box-shadow: 0 -3px 0 var(--color-teal); }
+.editor-route-slide.is-drop-after { box-shadow: 0 3px 0 var(--color-teal); }
+.editor-route-grip { width: 1em; color: var(--color-text-muted); }
+.editor-route-heading { margin-top: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+/* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks; round 19B): their windows ==== */
+.data-box, .block-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.data-box .editor-note, .block-box .editor-note { margin: 0; }
+.data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.data-tabs button { display: grid; gap: 2px; text-align: left; }
+.data-tabs button small { color: var(--color-text-muted); font-size: .8rem; }
+.data-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
+.data-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.data-head .editor-field { min-width: 180px; }
+.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.data-grid { border-collapse: collapse; width: max-content; min-width: 100%; }
+.data-grid th, .data-grid td { padding: 0; border: 1px solid var(--color-line); }
+.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; }
+.data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; }
+.data-grid thead input { font-weight: 600; width: 8em; }
+.data-grid input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.data-colhead { display: flex; align-items: center; }
+.data-colhead input { flex: 1 1 auto; }
+.data-grid th button { min-width: 1.8em; padding: 2px 6px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.data-grid th button:hover, .data-grid th button:focus-visible { color: var(--color-rose); }
+.data-grid .data-rownum { width: 2.4em; text-align: center; }
+.data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.data-uses small { color: var(--color-text-muted); }
+.data-grid input.is-bad-number { outline: 2px solid var(--color-rose); outline-offset: -2px; background: color-mix(in srgb, var(--color-rose) 12%, transparent); }
+.data-paste summary { cursor: pointer; font-weight: 600; }
+.data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
+.block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.block-row > small { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.block-master { display: grid; gap: 6px; }
+/* ==== Fit to a time slot (js 17 editorRoutes.fitHtml; round 17B): the window's block under the versions ==== */
+.editor-fit { margin: 4px 0 0; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--color-line); border-radius: 10px; }
+.editor-fit legend { padding: 0 6px; font-weight: 600; }
+.editor-fit-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
+.editor-fit-head .editor-field { width: 110px; }
+.editor-fit-chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.editor-fit-chapters li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.editor-fit-chapters label { min-width: 0; }
+.editor-fit-chapters label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-fit-chapters small { flex: none; font-family: var(--font-mono); color: var(--color-text-muted); }
+.editor-fit-result { display: grid; gap: 6px; padding: 8px 10px; border-left: 3px solid var(--color-teal); background: var(--color-background); border-radius: 6px; }
+.editor-fit-total { margin: 0; font-family: var(--font-mono); }
+.editor-fit-total.is-over { color: var(--color-rose); }
+.editor-fit-cuts { margin: 0; padding-left: 18px; font-size: .9rem; }
+.editor-fit-result .editor-buttons { align-items: flex-end; }
+/* ==== Save slides as pictures (js 17 slidePictures; round 17B) ==== */
+.picture-options { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0; }
+.picture-options .editor-field { min-width: 210px; }
+.picture-progress { font-family: var(--font-mono); }
+.editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
+.editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
+/* Earlier versions › Compare with now (17 editorVersions.renderCompare): then | now per slide, matched by name */
+.version-compare-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.version-compare-bar .editor-note { flex: 1 1 260px; margin: 0; }
+.version-compare-bar label { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; white-space: nowrap; }
+.version-compare { grid-column: 1 / -1; display: grid; gap: 8px; }
+/* Compare with now: changes to the whole presentation (theme, fonts, custom code), above the slide rows */
+.version-compare-deck { grid-column: 1 / -1; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-accent); border-radius: 8px; font-size: .85rem; }
+.version-compare-deck b { font-family: var(--font-heading); font-size: .9rem; }
+.version-compare-head, .version-compare-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; }
+.version-compare-head { grid-column: 1 / -1; padding: 0 9px; }
+.version-compare-head b { font-family: var(--font-heading); font-size: .9rem; }
+.version-compare-row { padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.version-compare-row[data-status="same"] { padding: 4px 8px; }
+.version-compare-side { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.version-compare-side > span { font-size: .9rem; overflow-wrap: anywhere; }
+.version-compare-side > .is-missing { color: var(--color-text-muted); font-style: italic; }
+.version-compare-side .editor-thumb { width: 100%; max-width: 280px; }
+.version-compare-info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .85rem; }
+.version-compare-status { font: .72rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; color: var(--color-text-muted); }
+[data-status="added"] > .version-compare-info .version-compare-status, [data-status="brought-back"] > .version-compare-info .version-compare-status { color: var(--color-teal); }
+[data-status="removed"] > .version-compare-info .version-compare-status { color: var(--color-rose); }
+[data-status="changed"] > .version-compare-info .version-compare-status { color: var(--color-accent-text, var(--color-accent)); }
+[data-status="moved"] > .version-compare-info .version-compare-status { color: var(--color-violet); }
+.version-compare-words { flex: 1 1 100%; display: grid; gap: 2px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.editor-template-grid .version-compare-row button, .editor-template-grid .version-compare-bar button { display: inline-flex; padding: 6px 14px; }
+.editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
+.editor-template-grid .rehearsal-always input, .version-compare-bar input { width: auto; margin: 0; accent-color: var(--color-accent); }
+/* ==== Preview every route (js 17 editorLessonRoutes, round 33B) ==== */
+.editor-template-grid > .lesson-routes { grid-column: 1 / -1; display: grid; gap: 8px; }
+.lesson-routes p { margin: 0; }
+.lesson-routes ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.lesson-route { all: unset; box-sizing: border-box; display: grid; gap: 3px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); cursor: pointer; }
+.lesson-route:hover { border-color: var(--color-accent); }
+.lesson-route:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.lesson-route-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-weight: 600; }
+.lesson-route-head small { font: .78rem var(--font-mono); color: var(--color-text-muted); font-weight: 400; }
+.lesson-route-answers { font-size: .85rem; color: var(--color-accent-text, var(--color-accent)); }
+.lesson-route-slides { font-size: .82rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.lesson-route-slides b { color: var(--color-text); font-weight: 600; }
+/* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
+.editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
+.editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
+.editor-template-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: the label reads on it in the light theme too) */
+.editor-template-grid button[hidden] { display: none; }
+/* + Slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
+   picture's corners (17 openTemplateDialog). The tools box has the picture's place and size; only its buttons take clicks */
+.layout-tile { position: relative; display: grid; min-width: 0; }
+.layout-tile[hidden] { display: none; }
+.layout-tile-tools { position: absolute; top: 8px; left: 8px; right: 8px; aspect-ratio: 16 / 9; pointer-events: none; }
+.editor-template-grid .layout-tile-tools button { position: absolute; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0; white-space: nowrap; }
+.layout-category-pick { display: none; align-items: center; gap: 8px; min-width: 0; font-size: .9rem; color: var(--color-text-muted); }
+.layout-category-pick select { flex: 1 1 auto; min-width: 0; max-width: 320px; min-height: 40px; font-size: 1rem; }
+.editor.is-narrow .layout-category-pick { display: flex; }
+.editor.is-narrow .layout-finder .editor-template-tabs { display: none; }   /* (a narrow screen: the list instead of a cut-off row) */
+/* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
+.layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }
+.layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
+.editor .editor-template-tabs button[data-tab][hidden] { display: none; }   /* (Favourites, Recent with no layouts: also on touch screens) */
+.layout-find-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.layout-find-row .layout-find { flex: 0 1 420px; min-width: 0; font-size: 1rem; padding: 8px 12px; border-radius: 999px; }
+.layout-find-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
+.layout-find-none { margin: 0; }
+.layout-find-none[hidden] { display: none; }
+.editor .editor-template-grid .layout-fav { top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
+  color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); cursor: pointer; }
+.editor .editor-template-grid .layout-fav.is-on { color: var(--color-accent-text, var(--color-accent)); border-color: currentColor; }
+.editor.is-touch .editor-template-grid .layout-fav { width: 40px; height: 40px; font-size: 1.2rem; }
+.outline-box { grid-column: 1 / -1; display: grid; gap: 12px; }
+.outline-intro { margin: 0; }
+.outline-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+.outline-text { min-height: min(52vh, 460px); resize: vertical; font: .95rem/1.5 var(--font-mono); padding: 10px 12px; box-sizing: border-box; width: 100%; }
+.outline-preview { min-width: 0; max-height: min(52vh, 460px); overflow-y: auto; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.outline-summary { margin: 0 0 6px; font-weight: 700; }
+.outline-list { margin: 0; padding-left: 1.6em; display: grid; gap: 3px; }
+.outline-list li { overflow-wrap: anywhere; }
+.outline-list b { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
+.outline-content { display: block; font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }   /* the slide's words, under its line */
+.outline-warn[hidden] { display: none; }
+.outline-actions { justify-content: flex-end; }
+.editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
+.editor.is-narrow .outline-text { min-height: 34vh; }
+/* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory; round 12A) ==== */
+.reading-box, .media-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.reading-box .editor-note, .media-box .editor-note { margin: 0; }
+/* which slides go in a shared copy (17 exportScope; round 16B) */
+.scope-box { margin: 0; padding: 8px 10px; display: grid; gap: 6px; border: 1px solid var(--color-line); border-radius: 8px; min-width: 0; }
+.scope-box legend { padding: 0 6px; font-weight: 600; }
+.scope-box .editor-check { margin: 0; }
+.scope-count { margin: 4px 0 0; font-weight: 600; }
+.scope-list { margin: 0; padding-left: 1.6em; max-height: 220px; overflow: auto; font-size: .9rem; display: grid; gap: 2px; }
+.scope-tag { font-size: .75rem; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; color: var(--color-text-muted); }
+.media-summary { margin: 0; display: grid; gap: 2px; }
+.media-summary span { color: var(--color-text-muted); font-size: .9rem; }
+.media-actions:empty { display: none; }
+.media-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.media-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.media-thumb { flex: 0 0 72px; width: 72px; height: 48px; display: grid; place-items: center; border-radius: 6px; background: var(--color-surface); overflow: hidden; }
+.media-thumb canvas { width: 72px; height: 48px; display: block; }
+.media-thumb canvas.is-broken { visibility: hidden; }
+.media-icon { font-size: 1.2rem; color: var(--color-text-muted); }
+.media-text { flex: 1 1 220px; display: grid; gap: 3px; min-width: 0; }
+.media-name { font: .85rem var(--font-mono); overflow-wrap: anywhere; }
+.media-meta { font-size: .85rem; color: var(--color-text-muted); }
+.media-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .85rem; }
+.media-place { color: var(--color-text-muted); }
+.media-flag { font-size: .8rem; justify-self: start; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.media-flag.is-unused { color: var(--color-rose); }
+.media-flag.is-same { color: var(--color-accent-text, var(--color-accent)); }
+.media-row.is-missing { border-color: var(--color-rose); }   /* (a file the slides name that is not in the presentation) */
+.media-row.is-missing .media-icon { color: var(--color-rose); }
+.media-flag.is-missing { color: var(--color-rose); }
+/* Links between slides… (round 19A): a row per link, broken ones red, links that leave the chosen version amber */
+.linkmap-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.linkmap-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .9rem; }
+.linkmap-summary { margin: 0; font-weight: 600; font-size: .9rem; }
+.linkmap-summary.has-broken { color: var(--color-rose); }
+.linkmap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.linkmap-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.linkmap-row.is-broken { border-color: var(--color-rose); background: color-mix(in srgb, var(--color-rose) 10%, var(--color-background)); }
+.linkmap-row.is-leaves { border-color: var(--color-accent); }
+.linkmap-row.is-outside { opacity: .6; }
+.editor-template-grid .linkmap-row .linkmap-go { flex: 1 1 260px; display: grid; gap: 1px; text-align: left; min-width: 0; padding: 4px 8px; border-color: transparent; background: none; white-space: normal; overflow-wrap: anywhere; }
+.linkmap-from { font-weight: 700; font-size: .85rem; }
+.linkmap-kind { font-size: .8rem; color: var(--color-text-muted); }
+.linkmap-to { font-size: .85rem; }
+.linkmap-row.is-broken .linkmap-to { color: var(--color-rose); font-weight: 700; }
+.linkmap-flags { display: flex; flex-wrap: wrap; gap: 4px; }
+.linkmap-flag { font-size: .75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; color: var(--color-text-muted); }
+.linkmap-flag.is-broken { color: var(--color-rose); }
+.linkmap-flag.is-leaves { color: var(--color-accent-text, var(--color-accent)); }
+.linkmap-fixer { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px dashed var(--color-line); }
+.linkmap-fixer label { display: flex; align-items: center; gap: 8px; font-size: .85rem; min-width: 0; }
+.linkmap-fixer label span { white-space: nowrap; }
+.linkmap-fixer select { max-width: 100%; }
+.editor.is-touch .editor-template-grid .linkmap-box button { min-height: 44px; }
+/* ==== Edit captions… (js 18 captionEditor, round 23A): the window with one row for each caption ==== */
+.capedit { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.capedit-player { width: 100%; max-height: 200px; border-radius: 8px; background: #000; }
+audio.capedit-player { background: none; max-height: none; }
+.capedit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.capedit-now { font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); }
+.capedit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(46vh, 480px); overflow: auto; }
+.capedit-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.capedit-row.is-bad { border-color: var(--color-rose); }
+.capedit-number { align-self: center; min-width: 2.2em; font-family: var(--font-mono); color: var(--color-text-muted); }
+.capedit-time, .capedit-words { display: grid; gap: 2px; font-size: .8rem; color: var(--color-text-muted); min-width: 0; }
+.capedit-time input { width: 7.6em; font-family: var(--font-mono); }
+.capedit-words { flex: 1 1 240px; }
+.capedit-words textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; min-height: 2.6em; }
+.capedit-actions { display: flex; gap: 6px; }
+.capedit-error { flex: 1 1 100%; margin: 0; font-size: .8rem; color: var(--color-rose); }
+.capedit-error[hidden] { display: none; }
+.capedit-status.is-bad { color: var(--color-rose); font-weight: 600; }
+/* Edit captions: the words over the clip at the play time (the check of what viewers will see), and the warnings of a row */
+.capedit-player-box { position: relative; }
+.capedit-overlay { position: absolute; left: 50%; bottom: 52px; z-index: 1; transform: translateX(-50%); width: max-content; max-width: 90%; box-sizing: border-box; padding: 4px 12px; border-radius: 8px; background: color-mix(in srgb, var(--color-background) 88%, transparent); color: var(--color-text); border: 1px solid var(--color-line); font-size: .95rem; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; }
+.capedit-overlay.is-shown { opacity: 1; }
+.capedit-overlay.is-top { bottom: auto; top: 8px; }
+.capedit-overlay.is-audio { position: static; transform: none; margin: 6px auto 0; }
+.capedit-overlay span { display: block; }
+.capedit-row.has-warn:not(.is-bad) { border-color: var(--color-accent); }
+.capedit-warn { flex: 1 1 100%; margin: 0; display: grid; gap: 2px; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
+.capedit-warn[hidden] { display: none; }
+.editor.is-touch .capedit button, .editor.is-touch .capedit input, .editor.is-touch .capedit textarea { min-height: 44px; }
+@media (max-width: 640px) { .capedit-time input { width: 6.8em; } .capedit-actions { flex: 1 1 100%; } .capedit-actions button { flex: 1 1 0; } .capedit-list { max-height: none; overflow: visible; } }
+/* ==== Languages of the slides (js 17 editorLanguages, round 25A): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
+.editor-lang-select { width: auto; max-width: 11em; font-size: .88rem; padding: 4px 6px; }
+.editor-lang-note { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .82rem; text-align: center; pointer-events: none; }
+.editor-lang-note[hidden] { display: none; }
+.editor-stage .is-untranslated { opacity: .55 !important; outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent); outline-offset: 2px; }
+.trans { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.trans .editor-note { margin: 0; }
+.trans-bar, .trans-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.trans-add[hidden] { display: none; }
+.trans-pick { display: grid; gap: 2px; font-size: .8rem; color: var(--color-text-muted); }
+.trans-pick select, .trans-pick input { width: auto; min-width: 12em; }
+.trans-only { margin: 0; align-self: center; }
+.trans-only input { width: auto; }
+.trans-progress { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.trans-progress li { display: grid; grid-template-columns: minmax(7em, 14em) minmax(80px, 1fr) auto; align-items: center; gap: 10px; font-size: .88rem; }
+.trans-progress li.is-current b { color: var(--color-accent-text, var(--color-accent)); }
+.trans-progress meter { width: 100%; height: 10px; }
+.trans-progress span { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.trans-head, .trans-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) minmax(0, 1fr) 8.5em; gap: 8px; align-items: start; }
+.trans-head { font-size: .8rem; color: var(--color-text-muted); padding: 0 8px; }
+.trans-table { display: grid; gap: 12px; max-height: min(52vh, 560px); overflow: auto; padding-right: 4px; }
+.trans-slide { display: grid; gap: 6px; }
+.trans-slide h4 { margin: 0; position: sticky; top: 0; z-index: 1; padding: 4px 8px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); font-size: .9rem; }
+.trans-row { padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.trans-row[hidden], .trans-slide[hidden] { display: none; }
+.trans-row.is-missing { border-left: 3px solid var(--color-accent); }
+.trans-kind { font-size: .75rem; color: var(--color-text-muted); padding-top: 6px; }
+.trans-original { white-space: pre-wrap; overflow-wrap: anywhere; padding: 4px 0; color: var(--color-text-muted); }
+.trans-row textarea { min-height: 2.6em; }
+.trans-buttons { margin: 0; }
+.trans-status { min-height: 1.3em; }
+.editor-check-item.is-translation { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* texts not translated yet (quiet) */
+.editor.is-touch .trans :is(button, input, select, textarea) { min-height: 44px; }
+@media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
+/* ==== Narration of a slide (js 17 editorNarration, round 24B): the recording window ==== */
+.narr { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.narr-status { margin: 0; font-weight: 600; }
+.narr-steps, .narr-captions { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
+.narr-buttons { flex-wrap: wrap; }
+.editor.is-touch .narr button { min-height: 44px; }
+.editor-check-item.is-narration { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* slides without narration (quiet) */
+.editor-template-grid .media-row .media-relink { margin-left: auto; }
+.editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
+.editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: .8rem; overflow-wrap: anywhere; }
+.editor-template-grid .media-row .media-replace { margin-left: auto; }
+.editor.is-touch .editor-template-grid .media-box button { min-height: 44px; }
+/* Make pictures smaller (round 23B; js 17 mediaShrink) */
+.media-shrink-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.media-shrink-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
+.media-shrink-options label { display: grid; gap: 2px; font-size: .85rem; min-width: 0; }
+.media-shrink-options input[type="range"] { width: 160px; }
+.media-shrink-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.media-shrink-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.media-shrink-list .media-name { overflow-wrap: anywhere; }
+.media-shrink-list small { grid-column: 1 / -1; color: var(--color-text-muted); }
+.media-shrink-list .is-gain { color: var(--color-teal); font-weight: 600; }
+.media-shrink-total { margin: 0; font-weight: 600; }
+/* Compare talk versions (round 23B; js 17 editorRoutes.compareHtml) */
+.editor-compare { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid var(--color-line); border-radius: 10px; min-width: 0; }
+.editor-compare h4, .editor-compare h5 { margin: 0; }
+.editor-compare-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+.editor-compare-pick label { display: grid; gap: 2px; font-size: .85rem; }
+.editor-compare-times { margin: 0; display: grid; gap: 2px; font-size: .9rem; }
+.editor-compare-times .is-over { color: var(--color-rose); font-weight: 600; }
+.editor-compare-group { display: grid; gap: 3px; min-width: 0; }
+.editor-compare-group h5 { font-size: .85rem; color: var(--color-text-muted); }
+.editor-compare-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.editor-compare-list button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 4.5em; gap: 8px; align-items: center; text-align: left; padding: 4px 8px; }
+.editor-compare-list button span:nth-child(n+2) { text-align: center; color: var(--color-text-muted); font-size: .85rem; }
+.editor-compare-list .is-moved button { border-color: var(--color-accent); }
+.editor-compare-cols { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 4.5em; gap: 8px; padding: 0 8px; font-size: .8rem; color: var(--color-text-muted); }
+.editor-compare-cols span:nth-child(n+2) { text-align: center; }
+/* + Slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
+.editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
+.editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
+/* + Slide: the live preview of a layout (17 layoutPreview): nothing to adjust or click on it */
+.editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
+/* New presentation: the starters (17 openNewDialog): the line under a name */
+.editor-template-grid .editor-starter-info { opacity: .7; font-size: .85em; }
+

@@ -1,0 +1,404 @@
+//@ Section 19c: editorBlocks (reusable blocks).
+//@ uses: editor, editorCanvas, escapeHtml, showToast, editorLayers, root, scenes, editorTools (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 02-state, 19-tools-animations)
+//@ where: editor-only
+  const editorBlocks = {
+    OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
+    OWN_ATTRIBUTES: ['id', 'data-morph', 'data-reveal-effect', 'data-reveal-step', 'data-editor-locked', 'data-editor-hidden', 'data-editor-name'],   // … its id, glide name, click effect and step, and layer marks
+    opened: '',        // the block whose master is being edited in the window ('' none)
+
+    /** The blocks of the file: [{ name, html, own }]. */
+    list(documentNode) {
+      const block = (documentNode || editor.model).getElementById('deckBlocks');
+      const data = parseJsonOr(block && block.textContent, {});
+      const list = data && Array.isArray(data.blocks) ? data.blocks : [];
+      return list.filter(entry => entry && typeof entry.name === 'string' && typeof entry.html === 'string').map(entry => ({ name: entry.name, html: entry.html, own: entry.own && typeof entry.own === 'object' ? entry.own : {} }));
+    },
+    /** Writes the blocks into the model (the caller makes the undo step). */
+    save(list) {
+      writeDataBlock('deckBlocks', '\n{"blocks": [' + (list.length ? '\n' + list.map(entry => '  ' + dataJson({ name: entry.name, own: entry.own, html: entry.html })).join(',\n') + '\n' : '') + ']}\n');
+    },
+    /** The instances of the block `name` on the slides. */
+    usesOf(name) { return Array.from(editor.modelStage().querySelectorAll('[data-block]')).filter(element => element.getAttribute('data-block') === name); },
+    /** The instance for the selection: the selected element or the one around it that has data-block. */
+    instanceOf(element) {
+      const scene = editorCanvas.scene;
+      const node = element && scene && scene.contains(element) ? element.closest('[data-block]') : null;
+      return node && node !== scene ? node : null;
+    },
+    /** A model-ready copy of a canvas element (the editor's marks and what the script draws taken out). */
+    cleanOf(element) {
+      element.setAttribute('data-editor-pick', '');
+      let copy = null;
+      try { copy = editorCanvas.cleanCopy().querySelector('[data-editor-pick]'); } finally { element.removeAttribute('data-editor-pick'); }
+      if (copy) copy.removeAttribute('data-editor-pick');
+      return copy;
+    },
+    /** The master of an element: { html, own } with no ids, no glide name and nothing of its own place. */
+    masterOf(element, name) {
+      const copy = this.cleanOf(element);
+      if (!copy) return null;
+      copy.classList.remove('is-editor-selected');
+      editorCode.carryRules(copy);   // the element's own rules (Code tab) ride along in the master as <style data-carried-css>
+      editorLayers.unmark(copy);
+      const own = {};
+      ['--x', '--y'].forEach(property => { if (copy.style.getPropertyValue(property)) own[property] = copy.style.getPropertyValue(property); });
+      this.stripOwn(copy);
+      if (!copy.getAttribute('style')) copy.removeAttribute('style');
+      if (!copy.getAttribute('class')) copy.removeAttribute('class');
+      copy.setAttribute('data-block', name);
+      return { html: copy.outerHTML, own };
+    },
+    /** Takes out of a master what belongs to each use: ids and glide names (inside too), and on the element itself its place,
+        order, click and layer marks (the master keeps no id: two uses on one slide would share it). */
+    stripOwn(copy) {
+      [copy].concat(Array.from(copy.querySelectorAll('[id]'))).forEach(node => node.removeAttribute('id'));
+      [copy].concat(Array.from(copy.querySelectorAll('[data-morph]'))).forEach(node => node.removeAttribute('data-morph'));
+      editorReview.stripIds(copy);   // (a master carries no review ids)
+      this.OWN_STYLE.forEach(property => copy.style.removeProperty(property));
+      this.OWN_ATTRIBUTES.forEach(attribute => copy.removeAttribute(attribute));
+    },
+    /** The markup of a master changed through the DOM (never by text replacing: a name may hold $ or quotes). `work(content)` gets
+        the parsed markup and says whether it changed anything; gives the new markup (the same text when nothing changed). */
+    markupEdit(html, work) {
+      const holder = editor.model.createElement('template');
+      holder.innerHTML = html;
+      return work(holder.content) ? holder.innerHTML : html;
+    },
+    /** A new element from a block's master. `old`: the instance it takes the place of (its own place, order and marks carry over);
+        none: a new instance (the place of the original, the order after the others). */
+    instantiate(entry, old) {
+      const holder = (old ? old.ownerDocument : document).createElement('template');
+      holder.innerHTML = entry.html;
+      const element = holder.content.firstElementChild;
+      if (!element) return null;
+      element.setAttribute('data-block', entry.name);
+      editorReview.stripIds(element);   // (a use written from the master gets new review ids)
+      if (old) {
+        this.OWN_STYLE.forEach(property => { if (old.style.getPropertyValue(property)) element.style.setProperty(property, old.style.getPropertyValue(property)); else element.style.removeProperty(property); });
+        this.OWN_ATTRIBUTES.forEach(attribute => { if (old.hasAttribute(attribute)) element.setAttribute(attribute, old.getAttribute(attribute)); else element.removeAttribute(attribute); });
+        element.classList.toggle('reveal', old.classList.contains('reveal'));   // (each use keeps its own way of appearing: with the slide, on a click, or always)
+        if (element.hasAttribute('data-reveal-step')) { element.classList.remove('reveal'); element.style.removeProperty('--order'); }   // (a click and the rise-in never both)
+        if (!element.getAttribute('class')) element.removeAttribute('class');
+        if (!element.getAttribute('style')) element.removeAttribute('style');
+      } else {
+        Object.keys(entry.own).forEach(property => element.style.setProperty(property, entry.own[property]));
+      }
+      return element;
+    },
+    /** Every instance of the block is written again from its master (in the model); gives how many. */
+    rewrite(entry) {
+      let count = 0;
+      const scenes = new Set();
+      this.usesOf(entry.name).forEach(old => {
+        if (!old.isConnected) return;   // (inside an instance that was replaced just before)
+        const fresh = this.instantiate(entry, old);
+        if (!fresh) return;
+        old.replaceWith(fresh);
+        const scene = fresh.closest('section.scene');
+        if (scene) { editor.changedNodes.add(scene); scenes.add(scene); this.adoptRules(fresh, scene, entry.name); }   // (its rules become the slide's own)
+        this.keepInnerMarks(old, fresh);
+        count++;
+      });
+      scenes.forEach(scene => this.dropUnusedRules(scene));
+      return count;
+    },
+    /** The ids and glide names inside a use stay with it: the same place in the new element takes them (when its parts are the same tags). */
+    keepInnerMarks(old, fresh) {
+      const was = Array.from(old.querySelectorAll('*')), now = Array.from(fresh.querySelectorAll('*'));
+      this.keepReviewIds(old, fresh, was, now);
+      if (was.length !== now.length || was.some((node, at) => node.tagName !== now[at].tagName)) return;
+      was.forEach((node, at) => ['id', 'data-morph'].forEach(attribute => { if (node.hasAttribute(attribute)) now[at].setAttribute(attribute, node.getAttribute(attribute)); }));
+    },
+    /** The review ids (data-rid) of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
+        parts are the same tags, else the same tag with the same words, in order (a part the master added or dropped does not shift the others). */
+    keepReviewIds(old, fresh, was, now) {
+      if (old.hasAttribute('data-rid')) fresh.setAttribute('data-rid', old.getAttribute('data-rid'));
+      const words = node => (node.textContent || '').replace(/\s+/g, ' ').trim() + '|' + (node.getAttribute('data-asset') || node.getAttribute('src') || '');
+      const same = was.length === now.length && was.every((node, at) => node.tagName === now[at].tagName);
+      let from = 0;
+      now.forEach((node, at) => {
+        let found = -1;
+        if (same) found = at;
+        else for (let index = from; index < was.length; index++) if (was[index].tagName === node.tagName && words(was[index]) === words(node)) { found = index; break; }
+        if (found < 0) return;
+        from = found + 1;
+        if (was[found].hasAttribute('data-rid')) node.setAttribute('data-rid', was[found].getAttribute('data-rid'));
+      });
+    },
+    /** The rules a master carries (<style data-carried-css>) become the slide's own rules block under the same name (the uses of a block
+        on one slide share it); a name the slide already uses for something else gets a new one. */
+    adoptRules(node, scene, blockName) {
+      Array.from(node.querySelectorAll('style[data-carried-css]')).forEach(carried => {
+        const id = carried.getAttribute('data-carried-css');
+        const sameBlock = '[data-block="' + CSS.escape(blockName) + '"]';
+        const taken = Array.from(scene.querySelectorAll('[data-css]')).some(element => element.getAttribute('data-css') === id && !node.contains(element) && !element.closest(sameBlock));
+        let name = id, text = carried.textContent;
+        if (taken) {
+          name = editorCode.newCssId();
+          [node].concat(Array.from(node.querySelectorAll('[data-css]'))).forEach(element => { if (element.getAttribute('data-css') === id) element.setAttribute('data-css', name); });
+          text = text.split('[data-css="' + id + '"]').join('[data-css="' + name + '"]');
+        }
+        carried.remove();
+        let block = Array.from(scene.querySelectorAll(':scope > style[data-element-css]')).find(item => item.getAttribute('data-element-css') === name);
+        if (!block) { block = scene.ownerDocument.createElement('style'); block.setAttribute('data-element-css', name); scene.appendChild(block); }
+        block.textContent = text;
+      });
+    },
+    /** The rules blocks of a slide whose element is gone (the use was written again under a new name) go too. */
+    dropUnusedRules(scene) {
+      scene.querySelectorAll(':scope > style[data-element-css]').forEach(block => { if (!scene.querySelector('[data-css="' + CSS.escape(block.getAttribute('data-element-css')) + '"]')) block.remove(); });
+    },
+    /** Masters that hold a use of the block `entry` (a block inside a block) are written again from it. */
+    rewriteMasters(entry, list) {
+      list.forEach(other => {
+        if (other === entry || !other.html.includes('data-block')) return;
+        other.html = this.markupEdit(other.html, content => {
+          let changed = false;
+          content.querySelectorAll('[data-block]').forEach(node => {
+            if (node.getAttribute('data-block') !== entry.name || node === content.firstElementChild) return;
+            const fresh = this.instantiate(entry, node);
+            if (!fresh) return;
+            node.replaceWith(fresh);
+            this.keepInnerMarks(node, fresh);
+            changed = true;
+          });
+          if (changed) this.dropCarriedRules(content.firstElementChild);
+          return changed;
+        });
+      });
+    },
+    /** In a master: the carried rules of an element that is not in it any more go. */
+    dropCarriedRules(root) {
+      if (!root) return;
+      root.querySelectorAll('style[data-carried-css]').forEach(block => {
+        const id = block.getAttribute('data-carried-css');
+        const holder = [root].concat(Array.from(root.querySelectorAll('[data-css]'))).some(node => node.getAttribute('data-css') === id);
+        if (!holder) block.remove();
+      });
+    },
+    /** A picture the masters use is now under another name (Pictures and media: merge, replace everywhere); gives how many masters changed. */
+    repointAssets(from, to) {
+      if (from === to) return 0;
+      const list = this.list();
+      let count = 0;
+      list.forEach(entry => {
+        if (!entry.html.includes(from)) return;
+        entry.html = this.markupEdit(entry.html, content => {
+          let changed = false;
+          content.querySelectorAll('[data-asset], [data-asset-poster], [data-asset-background]').forEach(node => ['data-asset', 'data-asset-poster', 'data-asset-background'].forEach(attribute => {
+            if (node.getAttribute(attribute) === from) { node.setAttribute(attribute, to); changed = true; }
+          }));
+          if (changed) count++;
+          return changed;
+        });
+      });
+      if (count) this.save(list);
+      return count;
+    },
+    /** ONE undo step on the model named `labelKey`: `work` changes the blocks and the slides; the slide is drawn again with the same element selected. */
+    edit(labelKey, vars, work) {
+      editorCanvas.finishTyping();
+      const instance = this.instanceOf(editorCanvas.selected);
+      editorCanvas.selectedPath = instance ? editorCanvas.pathOf(instance) : (editorCanvas.selected ? editorCanvas.pathOf(editorCanvas.selected) : null);
+      editor.nextLabel = ui(labelKey, vars);
+      try { editor.edit(work); } finally { editor.nextLabel = null; }
+    },
+
+    /* ---- The commands ---- */
+    /** Make reusable: the selected element becomes the master of a new block and its first instance. */
+    make() {
+      const element = editorCanvas.selected;
+      if (!element || editorCanvas.locked() || editorLayers.refuses([element])) return;
+      if (this.instanceOf(element)) { showToast(ui('block.alreadyOne')); return; }
+      if (editorTools.group.length > 1) { showToast(ui('block.groupFirst')); return; }
+      editorCanvas.finishTyping();
+      const list = this.list();
+      const own = editorLayers.cleanName(element.getAttribute('data-editor-name')) || editorTools.labelOf(element).replace(/[“”]/g, '');
+      const name = editorTables.freshName(own.length > 24 ? own.slice(0, 24) : own || ui('block.newName'), list.map(entry => entry.name));
+      const master = this.masterOf(element, name);
+      if (!master) return;
+      editor.nextLabel = ui('block.historyMake', { name });
+      try {
+        editorCanvas.change(() => {
+          list.push({ name, html: master.html, own: master.own });
+          this.save(list);
+          element.setAttribute('data-block', name);
+          editorCanvas.selected = element;
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+      editor.panelTab = 'element';
+      editor.renderPanel();
+      showToast(ui('block.made', { name }));
+    },
+    /** Update all: the selected instance (with the changes made to it) becomes the master; every other instance follows. */
+    updateAll() {
+      editorCanvas.finishTyping();
+      const instance = this.instanceOf(editorCanvas.selected);
+      if (!instance) { showToast(ui('block.notOne')); return; }
+      if (editorCanvas.locked()) return;
+      const name = instance.getAttribute('data-block'), list = this.list(), entry = list.find(other => other.name === name);
+      const master = this.masterOf(instance, name);
+      if (!master) return;
+      if (entry) { entry.html = master.html; } else list.push({ name, html: master.html, own: master.own });
+      const target = entry || list[list.length - 1];
+      let count = 0;
+      this.edit('block.historyUpdate', { name }, () => { this.rewriteMasters(target, list); this.save(list); count = this.rewrite(target); });
+      showToast(ui('block.updated', { name, count }));
+    },
+    /** Detach: the selected instance is an ordinary element again. */
+    detach() {
+      const instance = this.instanceOf(editorCanvas.selected);
+      if (!instance) { showToast(ui('block.notOne')); return; }
+      if (editorCanvas.locked() || editorLayers.refuses([instance])) return;
+      const name = instance.getAttribute('data-block');
+      editor.nextLabel = ui('block.historyDetach', { name });
+      try { editorCanvas.change(() => { instance.removeAttribute('data-block'); editorCanvas.selected = instance; }, { rerender: true }); } finally { editor.nextLabel = null; }
+    },
+    /** Insert: a new instance of the block `name` on the slide (after the selected element, or free where the master was). */
+    insert(name) {
+      const entry = this.list().find(other => other.name === name);
+      if (!entry || editorCanvas.locked()) return;
+      const probe = this.instantiate(entry, null);
+      if (!probe) return;
+      const free = probe.classList.contains('is-free');
+      const anchor = free ? null : editorCanvas.insertAnchor();
+      if (!free && editorLayers.refusesInto(anchor, false)) return;
+      editor.closeDialog();
+      editor.nextLabel = ui('block.historyInsert', { name });
+      try {
+        editorCanvas.change(() => {
+          const block = this.instantiate(entry, null);
+          if (block.classList.contains('reveal')) block.style.setProperty('--order', String(editorCanvas.nextOrder()));
+          editorCanvas.placeBlock(block, free ? null : editorCanvas.insertAnchor());
+          this.adoptRules(block, editorCanvas.scene, entry.name);   // (the master's own rules become this slide's)
+          resolveAssets(block, editor.modelAssets());
+          if (free) editorTools.moveOffOthers(block);
+          editorCanvas.selected = block;
+        }, { rerender: true });
+      } finally { editor.nextLabel = null; }
+      editor.panelTab = 'element';
+      editor.renderPanel();
+    },
+
+    /* ---- The Element tab ---- */
+    /** The "Reusable block" section: the block's name and uses, Update all and Detach; or the Make reusable button. */
+    sectionHtml(element, disabled) {
+      if (!element || element === editorCanvas.scene) return '';
+      const instance = this.instanceOf(element);
+      const button = (action, label, tip) => '<button data-action="' + action + '"' + disabled + ' data-ui="' + label + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + '></button>';
+      if (!instance) return '<h4 data-ui="block.section"></h4><div class="editor-buttons">' + button('block-make', 'block.make', 'block.makeTip') + '</div>';
+      const name = instance.getAttribute('data-block'), known = this.list().some(entry => entry.name === name);
+      return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, count: this.usesOf(name).length })) + '</p>' +
+        (instance !== element ? '<p class="editor-note is-tip">' + escapeHtml(ui('block.partOf')) + '</p>' : '') +
+        '<div class="editor-buttons">' + button('block-update', 'block.update', 'block.updateTip') + button('block-detach', 'block.detach', 'block.detachTip') + button('block-window', 'block.manage') + '</div>';
+    },
+
+    /* ---- The window ---- */
+    isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .block-box'); },
+    open() {
+      editorCanvas.finishTyping();
+      this.opened = '';
+      editor.openDialog(ui('block.title'), { done: true });
+      this.render();
+    },
+    /** The words of a master, for its line in the window. */
+    excerptOf(entry) {
+      const holder = document.createElement('template');
+      holder.innerHTML = entry.html;
+      holder.content.querySelectorAll('style').forEach(rules => rules.remove());   // (carried rules are no words)
+      const text = (holder.content.textContent || '').replace(/\s+/g, ' ').trim();
+      return text.length > 70 ? text.slice(0, 69) + '…' : text;
+    },
+    /** Draws the window: a line per block (uses, Insert here, Edit master, Rename, Delete), and the master's HTML when it is being edited. */
+    render() {
+      const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
+      const list = this.list();
+      const row = entry => {
+        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name);
+        return '<li class="block-row" data-block-name="' + nameAttribute + '"><label class="editor-field"><span>' + escapeHtml(ui('block.name')) + '</span><input data-bl-name maxlength="40" value="' + nameAttribute + '"></label>' +
+          '<small>' + escapeHtml(ui(uses === 1 ? 'block.useOne' : 'block.useMany', { count: uses })) + (this.excerptOf(entry) ? ' · ' + escapeHtml(this.excerptOf(entry)) : '') + '</small>' +
+          '<span class="editor-buttons"><button type="button" data-bl-act="insert">' + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master">' + escapeHtml(ui('block.editMaster')) + '</button>' +
+          '<button type="button" data-bl-act="delete">' + escapeHtml(ui('block.delete')) + '</button></span>' +
+          (this.opened === entry.name ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
+            '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>' : '') + '</li>';
+      };
+      const box = document.createElement('div');
+      box.className = 'block-box';
+      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : '<p class="editor-note is-tip">' + escapeHtml(ui('block.empty')) + '</p>');
+      box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
+      box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
+      grid.replaceChildren(box);
+    },
+    onClick(event) {
+      const act = event.target.closest('[data-bl-act]');
+      if (!act) return;
+      const name = act.closest('[data-block-name]').getAttribute('data-block-name'), kind = act.dataset.blAct;
+      if (kind === 'insert') this.insert(name);
+      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.render(); }
+      else if (kind === 'cancel') { this.opened = ''; this.render(); }
+      else if (kind === 'apply') this.applyMaster(name, act.closest('.block-row').querySelector('[data-bl-html]').value);
+      else if (kind === 'delete') {
+        const uses = this.usesOf(name).length;
+        if (!askToConfirm(ui('block.confirmDelete', { name, count: uses }))) return;
+        this.edit('block.historyDelete', { name }, () => {
+          this.usesOf(name).forEach(element => { element.removeAttribute('data-block'); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
+          this.save(this.list().filter(entry => entry.name !== name).map(entry => Object.assign(entry, { html: this.markupEdit(entry.html, content => {   // (a block inside another master is an ordinary element now)
+            const inside = Array.from(content.querySelectorAll('[data-block]')).filter(node => node.getAttribute('data-block') === name);
+            inside.forEach(node => node.removeAttribute('data-block'));
+            return inside.length > 0;
+          }) })));
+        });
+        this.render();
+      }
+    },
+    onChange(event) {
+      const input = event.target;
+      if (!input.matches('[data-bl-name]')) return;
+      const name = input.closest('[data-block-name]').getAttribute('data-block-name');
+      const wanted = editorTables.cleanName(input.value);
+      const list = this.list();
+      if (!wanted || list.some(entry => entry.name !== name && entry.name.toLowerCase() === wanted.toLowerCase())) { showToast(ui(wanted ? 'data.nameTaken' : 'data.nameEmpty', { name: wanted })); input.value = name; return; }
+      if (wanted === name) return;
+      this.edit('block.historyRename', { name, to: wanted }, () => {
+        const all = this.list();
+        all.forEach(other => {   // (the master's own name, and the name of a block inside another master: through the DOM, so a $ or quote in a name is safe)
+          if (other.name === name) other.name = wanted;
+          other.html = this.markupEdit(other.html, content => {
+            const named = Array.from(content.querySelectorAll('[data-block]')).filter(node => node.getAttribute('data-block') === name);
+            named.forEach(node => node.setAttribute('data-block', wanted));
+            return named.length > 0;
+          });
+        });
+        this.usesOf(name).forEach(element => { element.setAttribute('data-block', wanted); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
+        this.save(all);
+      });
+      this.render();
+    },
+    /** The master's HTML from the window: one element; every instance is written again from it (one undo step). */
+    applyMaster(name, html) {
+      const holder = editor.model.createElement('template');
+      holder.innerHTML = html;
+      if (holder.content.children.length !== 1 || holder.content.firstElementChild.matches('section, script, style')) { showToast(ui('block.masterOne')); return; }
+      const element = holder.content.firstElementChild;
+      element.setAttribute('data-block', name);
+      const own = {};
+      ['--x', '--y'].forEach(property => { if (element.style.getPropertyValue(property)) own[property] = element.style.getPropertyValue(property); });
+      this.stripOwn(element);   // (no ids or glide names in a master, as in Make reusable)
+      if (!element.getAttribute('style')) element.removeAttribute('style');
+      let count = 0;
+      this.edit('block.historyMaster', { name }, () => {
+        const list = this.list();
+        const entry = list.find(other => other.name === name);
+        if (!entry) return;
+        entry.html = element.outerHTML;
+        if (Object.keys(own).length) entry.own = own;
+        this.rewriteMasters(entry, list);
+        this.save(list);
+        count = this.rewrite(entry);
+      });
+      this.opened = '';
+      this.render();
+      showToast(ui('block.updated', { name, count }));
+    },
+  };
+

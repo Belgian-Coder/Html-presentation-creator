@@ -1,3 +1,6 @@
+/*@ Section 5: shared text and components (charts, tables, quotes, code, ...). */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: shared */
 /* ===========================================================================
    5. SHARED TEXT AND COMPONENTS
    Used on several slides.

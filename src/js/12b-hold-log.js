@@ -1,3 +1,6 @@
+//@ Section 12b: hold screen and event log.
+//@ uses: presenter, showToast, sendToPeer, sync, peerWindow, sendSnapshot, stage, deck (from 10-timer-rehearsals, 03-helpers, 05-sync, 02-state, 10-timer-routes-stills, 10-timer-rehearsal-audio)
+//@ where: presenter-only
   /* ===========================================================================
      12b. HOLD SCREEN AND EVENT LOG (round 23A)
      Shift+H, or the Hold audience button, puts the audience window on a hold screen: the title of the talk and a short

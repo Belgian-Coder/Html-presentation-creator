@@ -1,3 +1,6 @@
+//@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
+//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast (from 02-state, 03-helpers, 10-timer-rehearsals, 05-sync, 14-texts, 10-timer-rehearsal-audio)
+//@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE
      In the presenter view, drop an image file onto an image of the large slide,
