@@ -26,6 +26,7 @@ On `<section class="scene" ...>`. `deck.py set-slide` writes them.
 | Slide pace | `style="--reveal-stagger: 70ms"` | 0-2000 ms (calm 240, brisk 70, at once 0). Absent = deck value. |
 | Script steps, end state | `data-steps="3"`, `data-end-state` | Extra Next clicks for slide JS; Back shows `.is-finished` at once. Not set by the editor UI. |
 | Narration | `data-narration="img/narration-intro.webm"`, `data-narration-length="12.4"`, `data-narration-steps="1.2,4.8"`, `data-narration-captions="img/narration-intro-captions.vtt"` | A recorded voice: a sound (and a WebVTT file) in the assets block. Steps: seconds at which click 1, 2, … appear. Play narrated and File › Save a narrated copy (`data-narrated` on `#deck`) play it; `validate` checks the names. |
+| Lesson quiz, transcript | `data-feedback="Not quite: …"` on a `.quiz-answers` answer, `data-transcript="line 1\n@2 line for click 2"` on a slide | In a narrated copy a quiz slide waits for an answer, shows the chosen answer's feedback and keeps progress in the browser; the Transcript panel lists captions (else `data-transcript`, else notes). The editor writes `data-feedback` (Element › Quiz in a narrated copy) and `data-transcript` (Save a narrated copy, from the notes of a slide with a narration and no captions). |
 
 Gradient presets: Warm `radial-gradient(ellipse at 15% 10%, color-mix(in srgb, var(--color-accent) 26%, transparent), transparent 60%)`;
 Teal the same at `85% 90%` with `--color-teal 24%`; Vignette `radial-gradient(ellipse at center, transparent 45%, rgb(0 0 0 / .55))`;
