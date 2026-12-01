@@ -321,39 +321,6 @@
         const head = event.target.closest('.editor-section-head');
         if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }
       });
-      // a tile of the transition picker (Slide tab): chooses that transition through the list, so it is one change
-      // with the same undo step and preview
-      // a theme of the gallery (All slides tab): used for the whole presentation at once
-      element.querySelector('.editor-panel-body').addEventListener('click', event => {
-        const theme = event.target.closest('[data-pick-theme]');
-        if (!theme || !themeLibrary.colorsOf(theme.dataset.pickTheme)) return;
-        const before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
-        // (an undo step of its own: Ctrl+Z gives the theme before again)
-        this.nextLabel = ui('editor.historyTheme', { name: theme.dataset.pickTheme });
-        this.nextThemeChange = true;
-        this.record();
-        this.nextLabel = null;
-        this.nextThemeChange = false;
-        colorSettings.useTheme(theme.dataset.pickTheme);
-        this.changed();   // (the file gets it when it is saved)
-        this.renderPanel();
-        const again = element.querySelector('.editor-panel-body [data-pick-theme="' + CSS.escape(theme.dataset.pickTheme) + '"]');
-        if (again) again.focus({ preventScroll: true });
-        showToast(ui('editor.themeUsed', { name: theme.dataset.pickTheme }) + (before && before !== theme.dataset.pickTheme ? ' ' + ui('editor.themeBack', { name: before }) : ''));
-      });
-      element.querySelector('.editor-panel-body').addEventListener('click', event => {
-        const tile = event.target.closest('[data-pick-transition]');
-        const list = tile && element.querySelector('.editor-panel-body [data-slide-field="transition"]');
-        if (!list) return;
-        const value = tile.dataset.pickTransition, focused = document.activeElement === tile;
-        if (list.value === value) { editorLayers.previewTransition(); return; }   // (already chosen: no change, no undo step)
-        list.value = value;
-        list.dispatchEvent(new Event('change', { bubbles: true }));
-        if (focused) {   // the panel is drawn again: the keyboard stays on the tiles
-          const again = element.querySelector('.editor-panel-body [data-pick-transition="' + CSS.escape(value) + '"]');
-          if (again) again.focus({ preventScroll: true });
-        }
-      });
       // leaving or reloading the page: a draft not written yet starts now; while it is still being written (the page
       // would end before the browser database finishes) the browser asks "Leave site?", also with the editor closed.
       // With the editor open and changes unsaved it always asks; with it closed a written draft keeps the changes.

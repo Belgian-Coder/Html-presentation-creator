@@ -160,12 +160,9 @@
         'copy-appear': () => this.copyAppear(),
         'preview-appear': () => this.previewAppear(editorCanvas.selected),
         'preview-transition': () => this.previewTransition(),
-        'transition-gallery': () => {   // the pictures of all transitions (Slide tab): shown or hidden, the keyboard stays on the button
-          editor.transitionGallery = !editor.transitionGallery;
-          editor.renderPanel();
-          const again = editor.element.querySelector('.editor-panel-body [data-action="transition-gallery"]');
-          if (again) again.focus({ preventScroll: true });
-        },
+        'pick-gradient': () => { this.closeHistory(); editorTools.setBackgroundGradient(button.dataset.value); },
+        'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
+        'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
         'paste-appear': () => this.pasteAppear(),
         'view-grid': () => { this.setView({ grid: !this.grid }); showToast(ui(this.grid ? 'editor.gridOn' : 'editor.gridOff')); },   // (the small button says what it did)
         overview: () => this.openOverview(),

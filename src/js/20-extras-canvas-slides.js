@@ -235,7 +235,7 @@
     },
 
     /* ---- Preview the slide's transition (Slide tab): a playing copy of the slide before it and of this slide ---- */
-    previewTransition() {
+    previewTransition(kind) {   // (kind: another one than the slide's own, for the pointer on a tile of the pane)
       const scene = editor.selected;
       if (!scene || !editorCanvas.stageElement) return;
       if (editorTools.playStep >= 0) editorTools.stopPlaying();
@@ -259,7 +259,7 @@
       stage.setAttribute('style', editor.model.getElementById('deck').getAttribute('style') || '');   // the pace set in the Presentation tab
       stage.style.transform = editorCanvas.stageElement.style.transform;   // the canvas's scale
       stage.dataset.direction = 'forward';
-      stage.dataset.transition = scene.getAttribute('data-transition') || '';
+      stage.dataset.transition = kind === undefined ? scene.getAttribute('data-transition') || '' : kind;
       stage.dataset.transitionSpeed = scene.getAttribute('data-transition-speed') || '';
       stage.setAttribute('aria-hidden', 'true');
       stage.dataset.slide = scene.getAttribute('data-name');   // the logo's size and place follow the slide (as in the presentation)
@@ -412,7 +412,7 @@
         list.style.top = Math.max(8, box.top - 6 - Math.min(list.offsetHeight, above)) + 'px';
         fitMenuOnScreen(list);
       } else fitMenuOnScreen(list, true);   // (a long list scrolls, under its button)
-      const first = list.querySelector('button');
+      const first = list.querySelector('.gallery-tile.is-current:not(:disabled)') || list.querySelector('button');   // (a gallery: on the current choice)
       if (first) first.focus();
       this.historyOutside = event => { if (!list.contains(event.target) && !button.contains(event.target)) this.closeHistory(); };   // ▾ itself toggles it
       document.addEventListener('pointerdown', this.historyOutside, true);
@@ -440,7 +440,7 @@
       if (!this.historyList) return false;
       this.historyList.remove();
       this.historyList = null;
-      editorMotion.endQuickHover();   // (a quick animation looping under the pointer stops with the list)
+      editorGallery.stopHover();   // (a preview under the pointer stops with the list)
       document.removeEventListener('pointerdown', this.historyOutside, true);
       return true;
     },

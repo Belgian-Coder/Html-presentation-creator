@@ -177,8 +177,6 @@
         const pixels = event.deltaY * (event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? 800 : 1);   // lines or pages: in pixels
         this.setZoom(editorCanvas.zoom * clamp(Math.exp(-pixels * 0.0015), 0.8, 1.25), { x: event.clientX, y: event.clientY });   // a pinch sends many small steps
       }, { passive: false });
-      editor.element.querySelector('.editor-panel-body').addEventListener('pointerover', event => editorMotion.onQuickHover(event));   // a preset under the pointer plays in a loop (section 20b)
-      editor.element.querySelector('.editor-panel-body').addEventListener('pointerleave', () => editorMotion.endQuickHover());   // …until the pointer leaves
       editor.element.querySelector('.editor-panel-body').addEventListener('pointerdown', event => { if (!editorCommands.startScrub(event) && !editorMotion.onPanelPointerDown(event)) this.startTimelineDrag(event); });   // number labels (20c), the timeline (20b), the bars   // the ruler and the keyframes first (section 20b)
       editor.element.addEventListener('click', event => {
         const entry = event.target.closest('.editor-menu button[data-menu]');

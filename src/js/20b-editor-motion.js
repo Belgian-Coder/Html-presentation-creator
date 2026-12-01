@@ -191,8 +191,7 @@
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) return '<p class="editor-note">' + escapeHtml(ui('editor.quickPick')) + '</p>';
       const current = element.getAttribute('data-animation') || '';
-      return '<div class="anim-choose"><span>' + escapeHtml(current ? animationLabel(current) : ui('editor.quickNoneYet')) + '</span>' +
-        '<button data-action="bar-animate"' + (editorLayers.isLocked(element) ? ' disabled' : '') + '>' + escapeHtml(ui('editor.chooseAnimation')) + '</button></div>';
+      return editorGallery.summary(escapeHtml(current ? animationLabel(current) : ui('editor.quickNoneYet')), 'bar-animate', 'editor.chooseAnimation', editorLayers.isLocked(element));
     },
     /** The list of animations for the selected element (the Animate list; the pointer over one plays it). */
     quickHtml() {
@@ -205,15 +204,15 @@
       const recent = this.recentQuick().filter(name => labels.has(name));
       // When it plays, right where the animation is chosen (a first-time user looked for "on a click" here, not in the panel)
       const onClick = current && hasOwn(editor.animations(), current) ? editor.animations()[current].trigger === 'click' : element.hasAttribute('data-reveal-step');
-      const when = '<div class="anim-quick-group anim-quick-when"><span>' + escapeHtml(ui('editor.quickWhen')) + '</span>' +
+      const when = '<div class="gallery-group anim-quick-when"><span>' + escapeHtml(ui('editor.quickWhen')) + '</span>' +
         [['slide', 'editor.animWithSlide', !onClick], ['click', 'editor.animOnClick', onClick]].map(([value, label, on]) => '<button data-action="motion-quick-when" data-when="' + value + '"' + locked + ' aria-pressed="' + on + '"' + (on ? ' class="is-current"' : '') + '>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>';
-      return '<div class="anim-quick">' + when + (recent.length ? [['editor.quickRecent', recent.map(name => [name, labels.get(name)])]] : []).concat(QUICK_ANIMATIONS).map(([group, presets]) => '<div class="anim-quick-group"><span>' + escapeHtml(ui(group)) + '</span>' +
-        presets.map(([name, label]) => '<button data-action="motion-quick" data-preset="' + name + '" title="' + escapeHtml(ui(label)) + '"' + locked + (name === current ? ' class="is-current"' : '') + '><span class="anim-demo" aria-hidden="true"><b><i>Aa</i></b></span>' + escapeHtml(ui(label)) + '</button>').join('') + '</div>').join('') +
+      return '<div class="anim-quick">' + when + (recent.length ? [['editor.quickRecent', recent.map(name => [name, labels.get(name)])]] : []).concat(QUICK_ANIMATIONS).map(([group, presets]) => editorGallery.group(ui(group),
+        presets.map(([name, label]) => editorGallery.tile({ attrs: 'data-action="motion-quick" data-preset="' + name + '"', demo: '<span class="gallery-demo" aria-hidden="true"><b><i>Aa</i></b></span>', name: ui(label), current: name === current, disabled: locked, preview: name })).join(''))).join('') +
         this.mineHtml(locked) +
-        '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.quickPath')) + '</span><button data-action="motion-draw"' + oneOnly + (this.drawing ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.drawPathTooltip')) + '">' + escapeHtml(ui('editor.drawPath')) + '</button>' +
+        '<div class="gallery-group"><span>' + escapeHtml(ui('editor.quickPath')) + '</span><button data-action="motion-draw"' + oneOnly + (this.drawing ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.drawPathTooltip')) + '">' + escapeHtml(ui('editor.drawPath')) + '</button>' +
           '<button data-action="motion-orient" aria-pressed="' + this.orientPath + '"' + (this.orientPath ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.orientPathTooltip')) + '">' + escapeHtml(ui('editor.orientPath')) + '</button>' +
           '<button data-action="motion-timed" aria-pressed="' + this.timedPath + '"' + (this.timedPath ? ' class="is-current"' : '') + ' title="' + escapeHtml(ui('editor.timedPathTooltip')) + '">' + escapeHtml(ui('editor.timedPath')) + '</button></div>' +
-        '<div class="anim-quick-group"><span>' + escapeHtml(ui('editor.quickShape')) + '</span>' + PATH_SHAPES.map(shape => '<button data-action="motion-shape" data-shape="' + shape + '"' + oneOnly + ' title="' + escapeHtml(ui('editor.shape_' + shape + 'Tooltip')) + '">' + escapeHtml(ui('editor.shape_' + shape)) + '</button>').join('') +
+        '<div class="gallery-group"><span>' + escapeHtml(ui('editor.quickShape')) + '</span>' + PATH_SHAPES.map(shape => '<button data-action="motion-shape" data-shape="' + shape + '"' + oneOnly + ' title="' + escapeHtml(ui('editor.shape_' + shape + 'Tooltip')) + '">' + escapeHtml(ui('editor.shape_' + shape)) + '</button>').join('') +
           (current ? '<button data-action="motion-reverse"' + locked + ' title="' + escapeHtml(ui('editor.reverseTooltip')) + '">' + escapeHtml(ui('editor.reverse')) + '</button>' : '') +
           (this.hasPath(element) ? '<button data-action="motion-smooth"' + oneOnly + ' title="' + escapeHtml(ui('editor.pathSmoothTooltip')) + '">' + escapeHtml(ui('editor.pathSmooth')) + '</button>' : '') + '</div>' +
         (current ? '<button class="anim-quick-none" data-action="motion-quick" data-preset=""' + locked + '>' + escapeHtml(ui('editor.quickNone')) + '</button>' : '') + '</div>';
@@ -291,7 +290,7 @@
       if (!hasOwn(list, name) || !askToConfirm(ui('editor.mineRemove', { name }))) return;
       delete list[name];
       this.saveMyAnimations(list);
-      if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-quick-menu')) { editorLayers.historyList.innerHTML = this.quickHtml(); this.playDemos(editorLayers.historyList); }   // the Animate popover too
+      if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-quick-menu')) { editorLayers.historyList.innerHTML = this.quickHtml(); editorGallery.playDemos(editorLayers.historyList); }   // the Animate popover too
       editor.renderPanel();
     },
     exportMine() {
@@ -333,7 +332,7 @@
     mineHtml(locked) {
       const names = Object.keys(this.myAnimations()).sort();
       const current = editorCanvas.selected ? editorCanvas.selected.getAttribute('data-animation') || '' : '';
-      return '<div class="anim-quick-group anim-mine"><span>' + escapeHtml(ui('editor.quickMine')) + '</span>' +
+      return '<div class="gallery-group anim-mine"><span>' + escapeHtml(ui('editor.quickMine')) + '</span>' +
         (names.length ? names.map(name => '<span class="anim-mine-item"><button data-action="motion-mine" data-mine="' + escapeHtml(name) + '"' + locked + (current === name || new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-\\d+$').test(current) ? ' class="is-current"' : '') + '>' + escapeHtml(name) + '</button>' +
           '<button class="anim-mine-remove" data-action="motion-mine-remove" data-mine="' + escapeHtml(name) + '" title="' + escapeHtml(ui('editor.mineRemoveTooltip', { name })) + '" aria-label="' + escapeHtml(ui('editor.mineRemoveTooltip', { name })) + '">×</button></span>').join('')
           : '<em class="editor-note">' + escapeHtml(ui('editor.mineNone')) + '</em>') +
@@ -341,35 +340,15 @@
         '<button data-action="motion-mine-import" title="' + escapeHtml(ui('editor.mineImportTooltip')) + '">' + escapeHtml(ui('editor.mineImport')) + '</button></div>';
     },
 
-    /** The animation list's tiles play their own animation on a small sample, again and again (not with reduced motion). */
-    playDemos(list) {
-      if (!list || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      list.querySelectorAll('[data-preset] .anim-demo i').forEach(sample => {
-        const definition = ANIMATION_PRESETS[sample.closest('[data-preset]').dataset.preset];
-        if (!definition) return;
-        const { keyframes, timing } = webAnimation(definition);
-        sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs }));
-      });
-    },
-    /** The pointer over a quick animation (Animations tab, the Animate list) or one of Mine: it plays on the selected
-        element again and again while the pointer stays on it, and stops when it leaves (the file does not change). */
-    onQuickHover(event) {
-      const mine = event.target.closest && event.target.closest('[data-action="motion-mine"][data-mine]');
-      const button = !mine && event.target.closest && event.target.closest('[data-action="motion-quick"][data-preset]');
-      const key = mine ? 'mine:' + mine.dataset.mine : button ? button.dataset.preset : '';
-      if (key && key === this.lastQuickHover) return;   // (still on the same one: it keeps looping)
-      this.endQuickHover();
-      if (!key || (mine || button).disabled || editorTools.playStep >= 0) return;
-      const definition = mine ? this.cleanDefinition(this.myAnimations()[mine.dataset.mine]) : ANIMATION_PRESETS[key];
+    /** The pointer on a quick animation or one of Mine (the Animate list): it plays on the selected element again and again.
+        Returns what stops it (the file does not change). */
+    previewQuick(tile) {
+      if (editorTools.playStep >= 0) return;
+      const key = tile.dataset.preview;
+      const definition = key.startsWith('mine:') ? this.cleanDefinition(this.myAnimations()[key.slice(5)]) : ANIMATION_PRESETS[key];
       if (!definition) return;
-      this.lastQuickHover = key;
-      runSafely('quick preview', () => editorCanvas.previewAnimation(definition, { loop: true }));
-    },
-    /** The pointer left the quick animations: the looping preview stops (the element is as it was). */
-    endQuickHover() {
-      if (!this.lastQuickHover) return;
-      this.lastQuickHover = null;
-      if (editorCanvas.previewRun && editorCanvas.previewRun.loop) editorCanvas.stopPreview();
+      editorCanvas.previewAnimation(definition, { loop: true });
+      return () => { if (editorCanvas.previewRun && editorCanvas.previewRun.loop) editorCanvas.stopPreview(); };
     },
     /** A quick animation (or none) for the selected element: one undo step. */
     applyQuick(name) {

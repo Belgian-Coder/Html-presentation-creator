@@ -70,13 +70,16 @@ try {
       await evaluate(`document.querySelector('.editor-tabs [data-tab="deck"]').click(); true`);   // (the All slides tab: the theme gallery and Check my slides)
       await sleep(400);
       const slideCount = await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`);
-      const names = (await evaluate(`[...document.querySelectorAll('[data-pick-theme]')].map(tile => tile.dataset.pickTheme)`)) || [];
+      const openThemes = `document.querySelector('[data-action="pick-theme"]') || document.querySelector('[data-action="bar-theme"]').click(); true`;   // (the theme pane opens from its button and closes after a pick)
+      await evaluate(openThemes);
+      const names = (await evaluate(`[...document.querySelectorAll('[data-action="pick-theme"]')].map(tile => tile.dataset.name)`)) || [];
       if (!names.length) { console.error('The theme gallery has no themes.'); process.exitCode = 2; }
       console.log(`${slideCount} slides${withTemplates && target !== page ? ' (with the layouts)' : ''}, ${names.length} themes.`);
       for (const name of names) {
         if (onlyThemeNames && !onlyThemeNames.has(name)) continue;
         const before = errors.length;
-        await evaluate(`document.querySelector('[data-pick-theme="' + CSS.escape(${JSON.stringify(name)}) + '"]').click(); true`);
+        await evaluate(openThemes);
+        await evaluate(`document.querySelector('[data-action="pick-theme"][data-name="' + CSS.escape(${JSON.stringify(name)}) + '"]').click(); true`);
         await sleep(400);
         await evaluate(`document.querySelector('[data-action="check-deck"]').click(); true`);
         await sleep(300);

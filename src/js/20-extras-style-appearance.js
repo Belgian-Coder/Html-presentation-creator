@@ -111,18 +111,25 @@
       editor.nextLabel = null;
       editorCommands.placeBar();
     },
-    /** The style chips, each written in its own look. */
+    /** The text styles. In the panel (Style section): the style of the selection and the button of the pane, or the name field of
+        "+ Save as style". In the pane (inPopover): each style as a tile with a sample in its own look. */
     textStylesHtml(element, inPopover) {
       const current = element ? this.textStyleOf(element) : '';
-      const chips = this.allTextStyles().map(([id, label, values, size]) => {
+      const styles = this.allTextStyles();
+      const locked = !element || this.isLocked(element);   // (nothing to apply it to: the tiles are greyed out)
+      if (!inPopover) {
+        const entry = styles.find(([id]) => id === current);
+        return '<div class="editor-text-styles" role="group" aria-label="' + escapeHtml(ui('editor.textStyles')) + '">' + (this.namingStyle
+          ? '<span class="text-style-naming"><input data-tool-field="newTextStyle" maxlength="40" placeholder="' + escapeHtml(ui('editor.styleNamePlaceholder')) + '"><button data-action="text-style-cancel" data-ui="editor.cancel"></button></span>'
+          : editorGallery.summary(escapeHtml(entry ? entry[1] : ui('editor.styleNoneYet')), 'bar-styles', 'editor.chooseStyle', locked)) + '</div>';
+      }
+      const tiles = styles.map(([id, label, values, size]) => {
         const look = ['font-family', 'font-weight', 'font-style', 'text-transform', 'color'].filter(name => values[name]).map(name => name + ': ' + values[name]).join('; ');
-        const chip = '<button class="text-style-chip' + (id === current ? ' is-current' : '') + '" data-action="text-style" data-style="' + escapeHtml(id) + '" style="' + escapeHtml('font-size: max(var(--chip-min, 0px), ' + size + ')' + (look ? '; ' + look : '')) + '">' + escapeHtml(label) + '</button>';
-        return id.startsWith('own:') ? '<span class="text-style-own">' + chip + '<button class="text-style-remove" data-action="text-style-remove" data-style="' + escapeHtml(id) + '" title="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '" aria-label="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '">×</button></span>' : chip;
+        const tile = editorGallery.tile({ attrs: 'data-action="text-style" data-style="' + escapeHtml(id) + '"', name: label, current: id === current, disabled: locked,
+          demo: '<span class="gallery-demo gallery-text" aria-hidden="true"><span style="' + escapeHtml('font-size: ' + size + (look ? '; ' + look : '')) + '">Aa Bb</span></span>' });
+        return id.startsWith('own:') ? '<span class="gallery-own">' + tile + '<button class="gallery-remove" data-action="text-style-remove" data-style="' + escapeHtml(id) + '" title="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '" aria-label="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '">×</button></span>' : tile;
       }).join('');
-      const naming = this.namingStyle && !inPopover;   // the name field only in the panel
-      const add = naming ? '<span class="text-style-naming"><input data-tool-field="newTextStyle" maxlength="40" placeholder="' + escapeHtml(ui('editor.styleNamePlaceholder')) + '"><button data-action="text-style-cancel" data-ui="editor.cancel"></button></span>'
-        : '<button class="text-style-add" data-action="text-style-new" title="' + escapeHtml(ui('editor.styleSaveTooltip')) + '">' + escapeHtml(ui('editor.styleSave')) + '</button>';
-      return '<div class="editor-text-styles" role="group" aria-label="' + escapeHtml(ui('editor.textStyles')) + '">' + chips + add + '</div>';
+      return editorGallery.group(ui('editor.textStyles'), tiles) + '<button class="text-style-add" data-action="text-style-new" title="' + escapeHtml(ui('editor.styleSaveTooltip')) + '">' + escapeHtml(ui('editor.styleSave')) + '</button>';
     },
     styleButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-style" data-ui="editor.copyStyle" data-ui-title="editor.copyStyleTooltip"></button>' +

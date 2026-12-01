@@ -434,13 +434,26 @@
         return true;
       }
       if (action === 'bar-styles') {   // the text styles under the button
-        editorLayers.openList(button, 'editor-styles-menu', editorLayers.textStylesHtml(editorCanvas.selected, true));
+        editorGallery.open(button, 'editor-styles-menu', editorLayers.textStylesHtml(editorCanvas.selected, true));
+        return true;
+      }
+      if (action === 'bar-transition') {   // the slide's transitions (the pointer on one plays it on the canvas)
+        editorGallery.open(button, 'editor-transition-menu', editor.transitionGalleryHtml(), tile => {
+          editorLayers.previewTransition(tile.dataset.preview.slice(2));
+          return () => editorLayers.stopPreview();
+        });
+        return true;
+      }
+      if (action === 'bar-gradient') {   // the slide's background gradients
+        editorGallery.open(button, 'editor-gradient-menu', editorTools.gradientGalleryHtml());
+        return true;
+      }
+      if (action === 'bar-theme') {   // the themes (the pointer on one shows it on the slides until it leaves)
+        editorGallery.open(button, 'editor-theme-menu', editor.themePaneHtml(), tile => colorSettings.preview(tile.dataset.preview));
         return true;
       }
       if (action === 'bar-animate') {   // the quick animations under the button (the pointer over one plays it)
-        editorLayers.openList(button, 'editor-quick-menu', editorMotion.quickHtml());
-        editorMotion.playDemos(editorLayers.historyList);
-        if (editorLayers.historyList) { editorLayers.historyList.addEventListener('pointerover', event => editorMotion.onQuickHover(event)); editorLayers.historyList.addEventListener('pointerleave', () => editorMotion.endQuickHover()); }
+        editorGallery.open(button, 'editor-quick-menu', editorMotion.quickHtml(), tile => editorMotion.previewQuick(tile));
         return true;
       }
       if (action === 'bar-more') {   // the full right-click menu, at the bar

@@ -231,24 +231,7 @@
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
-/* Slide tab: the transition, its speed and ▶ Preview in one row (the pictures of all transitions open on demand) */
-.editor-transition-compact { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-.editor-transition-compact > .editor-field { flex: 2 1 140px; min-width: 0; margin: 0; }
-.editor-transition-compact > .editor-field + .editor-field { flex: 1 1 96px; }
-.editor-transition-compact > button { flex: none; }
-.editor-transition-compact select { width: 100%; min-width: 0; }
-.editor-transition-compact > button { white-space: nowrap; }
-/* ▶ Preview is part of the transition list: a small button joined to its right end (its words stay for screen readers and the tooltip) */
-.inline-control { display: flex; min-width: 0; }
-.inline-control > select { flex: 1 1 auto; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.inline-control > button { flex: none; font-size: 0; width: 38px; padding: 0; margin-left: -1px; border-radius: 0 6px 6px 0; display: inline-flex; align-items: center; justify-content: center; color: var(--color-teal); }
-.inline-control > button::before { content: "▶"; font-size: .95rem; }
-.editor.is-touch .inline-control > button { width: 44px; min-height: 44px; }
 .editor-apply-menu { width: min(300px, calc(100vw - 16px)); }
-.editor-panel-body .editor-transition-compact + .editor-buttons { margin-top: 2px; }
-/* ==== Phones: the transition row stays one row ==== */
-.editor.is-phone .editor-transition-compact { flex-wrap: nowrap; }
-.editor.is-phone .editor-transition-compact > .editor-field { flex-basis: 0; }
 .editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: .85rem; color: var(--color-text-muted); }

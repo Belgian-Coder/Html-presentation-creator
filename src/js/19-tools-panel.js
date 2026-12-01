@@ -92,13 +92,26 @@
       return '<h4 data-ui="editor.sectionAuthorNotes"></h4><div class="editor-author-notes">' + noted.map(element => '<button data-action="select-note" data-path="' + editorCanvas.pathOf(element).join('/') + '"><b>' +
         escapeHtml(this.labelOf(element)) + '</b> ' + escapeHtml(element.getAttribute('data-editor-note')) + '</button>').join('') + '</div>';
     },
+    /** The pane of the slide's background gradients and patterns: each on the slide's own colour. */
+    gradientGalleryHtml() {
+      const current = editor.selected.style.getPropertyValue('--background-gradient').trim();
+      return editorGallery.group(ui('editor.backgroundGradient'), BACKGROUND_GRADIENTS.map(([value, label]) => editorGallery.tile({
+        attrs: 'data-action="pick-gradient" data-value="' + escapeHtml(value) + '"', name: ui(label), current: value === current,
+        demo: '<span class="gallery-demo" aria-hidden="true" style="background: ' + escapeHtml(value ? value + ', ' : '') + 'var(--color-background)"></span>' })).join(''));
+    },
+    /** A background gradient (or none) over the slide's colour and image: --background-gradient (css/05); one undo step. */
+    setBackgroundGradient(value) {
+      const scene = editor.selected;
+      if (!scene || !BACKGROUND_GRADIENTS.some(([known]) => known === value)) return;
+      editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
+    },
     slideSectionHtml(scene) {
       const colour = scene.style.backgroundColor ? this.toHex(scene.style.backgroundColor) : '';
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
       const gradient = scene.style.getPropertyValue('--background-gradient').trim();
       return '<h4 data-ui="editor.sectionBackground"></h4>' +
-        '<div class="editor-row">' + editor.field('editor.backgroundColour', '<input type="color" data-tool-field="backgroundColor" value="' + (colour || '#000000') + '">') +
-          editor.field('editor.backgroundGradient', '<select data-tool-field="backgroundGradient">' + BACKGROUND_GRADIENTS.map(([value, label]) => '<option value="' + escapeHtml(value) + '"' + (value === gradient ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>').join('') + '</select>') + '</div>' +
+        editor.field('editor.backgroundColour', '<input type="color" data-tool-field="backgroundColor" value="' + (colour || '#000000') + '">') +
+        '<div class="editor-field"><span>' + escapeHtml(ui('editor.backgroundGradient')) + '</span>' + editorGallery.summary(escapeHtml(ui(BACKGROUND_GRADIENTS.find(([value]) => value === gradient)?.[1] || 'editor.gradientNone')), 'bar-gradient', 'editor.chooseGradient') + '</div>' +
         (gradient && !scene.hasAttribute('data-asset-background') ? '<label class="editor-check"><input type="checkbox" data-tool-field="backgroundDrift"' + (scene.hasAttribute('data-background-drift') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.backgroundDrift')) + '</span></label>' : '') +
         '<div class="editor-buttons">' + (colour ? '<button data-action="background-colour-off" data-ui="editor.backgroundColourOff"></button>' : '') +
         (window.EyeDropper ? '<button data-action="pick-background" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button>' : '') +
@@ -183,11 +196,6 @@
       if (field === 'backgroundDrift') {   // the gradient moves slowly while the slide is shown (css/05)
         const scene = editor.selected;
         editor.edit(() => scene.toggleAttribute('data-background-drift', input.checked), { node: scene });
-        return true;
-      }
-      if (field === 'backgroundGradient') {   // over the slide's colour (and image): --background-gradient (css/05)
-        const scene = editor.selected, value = BACKGROUND_GRADIENTS.some(([known]) => known === input.value) ? input.value : '';
-        editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
         return true;
       }
       if (['backgroundColor', 'backgroundDim'].includes(field)) {

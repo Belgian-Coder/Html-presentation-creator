@@ -392,18 +392,28 @@
     field(label, inputHtml, note) {
       return '<label class="editor-field"' + (note ? ' title="' + escapeHtml(note) + '"' : '') + '><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</label>';
     },
+    transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
+    /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */
+    transitionGalleryHtml() {
+      const current = this.selected.getAttribute('data-transition') || '';
+      return editorGallery.group(ui('editor.slideTransition'), TRANSITION_KINDS.map(value => editorGallery.tile({
+        attrs: 'data-action="pick-transition" data-value="' + value + '" data-kind="' + (value || 'slide') + '"',
+        demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old">A</i><i class="tile-new">B</i></span>',
+        name: this.transitionLabel(value).replace(/\s*\(.*$/, ''), current: value === current, preview: 't:' + value })).join(''));
+    },
+    /** The slide's transition (one undo step); the one it has already: it plays again. */
+    setTransition(value) {
+      const scene = this.selected;
+      if (!scene) return;
+      if ((scene.getAttribute('data-transition') || '') === value) { editorLayers.previewTransition(); return; }
+      this.nextLabel = ui('editor.transitionPick');
+      this.edit(() => { if (value) scene.setAttribute('data-transition', value); else scene.removeAttribute('data-transition'); }, { node: scene });
+      editorLayers.previewTransition();   // you see it at once (section 20)
+    },
     slidePanelHtml() {
       const scene = this.selected;
       if (!scene) return '';
       const transition = scene.getAttribute('data-transition') || '';
-      const kinds = ['', 'fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'none'];
-      const labelOf = value => ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase()));
-      const options = kinds.map(value => '<option value="' + value + '"' + (value === transition ? ' selected' : '') + '>' + escapeHtml(labelOf(value)) + '</option>').join('');
-      // the transition picker: a small picture of each transition (an old slide A, a new slide B) that plays it while
-      // the pointer is on it (css/13); a click chooses it, as the list above does
-      const tiles = '<div class="transition-tiles" role="group" aria-label="' + escapeHtml(ui('editor.slideTransition')) + '">' + kinds.map(value =>
-        '<button type="button" class="transition-tile" data-pick-transition="' + value + '" data-kind="' + (value || 'slide') + '" aria-pressed="' + (value === transition) + '" title="' + escapeHtml(labelOf(value)) + '">' +
-        '<span class="tile-demo" aria-hidden="true"><i class="tile-old">A</i><i class="tile-new">B</i></span><span class="tile-name">' + escapeHtml(labelOf(value).replace(/\s*\(.*$/, '')) + '</span></button>').join('') + '</div>';
       return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(editorLanguages.titleOf(scene)) + '">') +
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         // Layout: the layout and what the slide shows besides its own content
@@ -416,12 +426,10 @@
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
         this.field('editor.slideTime', '<input data-slide-field="estimate" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
-        '<div class="editor-transition-compact"><div class="editor-field editor-inline-pick"><span>' + escapeHtml(ui('editor.transitionPick')) + '</span><span class="inline-control"><select data-slide-field="transition" aria-label="' + escapeHtml(ui('editor.transitionPick')) + '">' + options + '</select>' +
-        '<button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button></span></div>' +
-        this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') + '</div>' +
-        '<div class="editor-buttons"><button data-action="transition-gallery" aria-expanded="' + !!this.transitionGallery + '">' + escapeHtml(ui(this.transitionGallery ? 'editor.transitionGalleryHide' : 'editor.transitionGalleryShow')) + '</button>' +
+        editorGallery.summary(escapeHtml(this.transitionLabel(transition)), 'bar-transition', 'editor.chooseTransition') +   // (the pictures of all transitions are in its pane)
+        this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
+        '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
         '<button data-action="apply-all-menu" aria-haspopup="menu" title="' + escapeHtml(ui('editor.applyToAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.applyToPicked', { count: this.pickedSlides().length }) : ui('editor.applyToAll')) + ' ▾</button></div>' +
-        (this.transitionGallery ? tiles + '<p class="editor-note is-tip">' + escapeHtml(ui('editor.transitionTilesNote')) + '</p>' : '') +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
@@ -447,20 +455,44 @@
       const picked = this.pickedSlides();
       return picked ? ui('editor.useOnPicked', { count: picked.length }) : ui(everyKey || 'editor.useOnEverySlide');
     },
+    /** The names of the themes that can be shown (a broken saved theme has none). */
+    themeNames() { return themeLibrary.names().filter(name => name && themeLibrary.colorsOf(name) && !Array.isArray(themeLibrary.colorsOf(name))); },
+    /** The Theme line of the All slides tab: the theme in use and the button of the pane with all of them. */
     themeGalleryHtml() {
-      const names = themeLibrary.names().filter(name => name && themeLibrary.colorsOf(name) && !Array.isArray(themeLibrary.colorsOf(name)));   // (a broken saved theme: no tile)
-      if (!names.length) return '';
+      if (!this.themeNames().length) return '';
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
-      const tile = name => {
+      return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
+        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>';
+    },
+    /** The pane of the themes: each a small slide in its colours and fonts (its background, "Aa" in its heading font, its accent and four other colours). */
+    themePaneHtml() {
+      const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
+      return editorGallery.group(ui('editor.sectionTheme'), this.themeNames().map(name => {
         const colors = Object.assign({}, colorSettings.cssDefaults, themeLibrary.colorsOf(name) || {});
         const colour = token => (isHexColor(colors[token]) ? colors[token] : colorSettings.cssDefaults[token]) || 'transparent';
-        return '<button type="button" class="theme-tile" data-pick-theme="' + escapeHtml(name) + '" aria-pressed="' + (name === active) + '" title="' + escapeHtml(name) + '">' +
-          '<span class="theme-swatch" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '">' +
-          '<b' + (typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '') + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
-          ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span>' +
-          '<span class="theme-name">' + escapeHtml(name) + '</span></button>';
-      };
-      return '<h4 data-ui="editor.sectionTheme"></h4><div class="theme-gallery">' + names.map(tile).join('') + '</div><p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>';
+        const font = typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '';
+        const line = '<s style="background: ' + colour('--color-text') + '"></s>';
+        return editorGallery.tile({ attrs: 'data-action="pick-theme" data-name="' + escapeHtml(name) + '"', name, current: name === active, preview: name,
+          demo: '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
+            '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>' });
+      }).join(''));
+    },
+    /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
+    pickTheme(name) {
+      if (!themeLibrary.colorsOf(name)) return;
+      editorGallery.stopHover();   // (the theme shown by the pointer goes back first: the step starts from the real one)
+      const before = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();   // (named in the message: a click on it goes back)
+      this.nextLabel = ui('editor.historyTheme', { name });
+      this.nextThemeChange = true;
+      this.record();
+      this.nextLabel = null;
+      this.nextThemeChange = false;
+      colorSettings.useTheme(name);
+      this.changed();   // (the file gets it when it is saved)
+      this.renderPanel();
+      const again = this.element.querySelector('.editor-panel-body [data-action="bar-theme"]');
+      if (again) again.focus({ preventScroll: true });
+      showToast(ui('editor.themeUsed', { name }) + (before && before !== name ? ' ' + ui('editor.themeBack', { name: before }) : ''));
     },
     deckPanelHtml() {
       const deckElement = this.model.getElementById('deck');
@@ -562,9 +594,6 @@
         } else if (field === 'title') this.edit(() => editorLanguages.writeTitle(scene, value), { node: scene });
         else if (field === 'transitionSpeed') {
           this.edit(() => { if (['fast', 'slow'].includes(value)) scene.setAttribute('data-transition-speed', value); else scene.removeAttribute('data-transition-speed'); }, { node: scene });
-          editorLayers.previewTransition();   // you see it at once (section 20)
-        } else if (field === 'transition') {
-          this.edit(() => { if (value) scene.setAttribute('data-transition', value); else scene.removeAttribute('data-transition'); }, { node: scene });
           editorLayers.previewTransition();   // you see it at once (section 20)
         }
         else if (field === 'advance') {   // Moves on by itself after … seconds (section 8)

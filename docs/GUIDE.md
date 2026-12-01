@@ -228,7 +228,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Animations tab and timeline](editor-animations.png)
 
-**Slide tab.** It has three groups: *Layout* (**Change layout…**, footer and logo), *Timing and transition* (planned time, move on by itself, transition) and *In the talk* (hide, backup, talk versions, speaker, cues, notes, background). The transition list has **▶** to play it. **All transitions as pictures…** shows each one as a small moving picture. **Apply to all slides** copies this slide's transition or timing to every other slide (or those you pick), as one undo step.
+**Slide tab.** It has three groups: *Layout* (**Change layout…**, footer and logo), *Timing and transition* (planned time, move on by itself, transition) and *In the talk* (hide, backup, talk versions, speaker, cues, notes, background). **Choose transition…** opens a gallery of small moving pictures; point at one to see it on the slide, click it to choose it (**▶ Preview** plays the chosen one). The same kind of gallery opens from **Choose style…** (text styles), **Choose theme…** (All slides tab: point at a theme to see the whole deck in it) and **Choose background…** (gradients). **Apply to all slides** copies this slide's transition or timing to every other slide (or those you pick), as one undo step.
 
 ![Slide tab](editor-slide.png)
 

@@ -69,18 +69,46 @@
 .quickbar-gap { width: 1px; margin: 4px 3px; background: var(--color-line); }
 .editor-quickbar { transition: opacity .12s; }
 .editor-quickbar.is-faded { pointer-events: none; }
-.editor-quick-menu { width: 520px; max-width: calc(100vw - 16px); }
-.editor-quick-menu .anim-quick-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* (tidy columns, not a wall of chips) */
-.editor-quick-menu .anim-quick-group > span:first-child { grid-column: 1 / -1; width: auto; margin-top: 4px; }
-.editor-quick-menu .anim-quick button { border-radius: 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-quick-menu .anim-quick-group > em { grid-column: 1 / -1; }
-.editor-quick-menu .anim-quick [data-preset] { display: grid; gap: 4px; padding: 6px; text-align: center; }   /* a gallery tile: the demo over its name */
-.anim-demo { position: relative; height: 46px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--color-text) 6%, transparent); }
-.anim-demo b { position: absolute; left: 50%; top: 50%; width: 120px; height: 80px; margin: -40px 0 0 -60px; transform: scale(.4); }   /* (the slide's px, made small) */
-.anim-demo i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 14px; background: var(--color-accent); color: var(--color-bg, #000); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
-.editor-quick-menu .anim-quick button:disabled { opacity: .4; }
-.anim-choose { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.anim-choose > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
+   demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
+.editor-gallery-menu { width: 520px; max-width: calc(100vw - 16px); }
+.gallery-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 6px; }
+.gallery-group > span:first-child { grid-column: 1 / -1; margin-top: 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.gallery-group > em { grid-column: 1 / -1; }
+.editor-gallery-menu .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }
+.editor-gallery-menu .gallery-tile:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 26%, transparent); }
+.editor-gallery-menu .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
+.gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.editor-gallery-menu .gallery-tile:disabled { opacity: .4; }
+.gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
+.gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.gallery-demo b { position: absolute; left: 50%; top: 50%; width: 120px; height: 80px; margin: -40px 0 0 -60px; transform: scale(.5); }   /* (an animation sample: the slide's px, made small) */
+.gallery-demo b > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 14px; background: var(--color-accent); color: var(--color-background, #000); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
+.gallery-text { display: grid; place-items: center; background: var(--color-background); color: var(--color-text); font-size: 1.5rem; }   /* a text style: its own look on a slide's background */
+.gallery-text > span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; }   /* a theme: a small slide in its colours and fonts */
+.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
+.gallery-theme > u { width: 38%; height: 4px; border-radius: 2px; }
+.gallery-theme > s { width: 80%; height: 3px; border-radius: 2px; opacity: .4; text-decoration: none; }
+.gallery-theme > s + s { width: 55%; }
+.gallery-theme > span { position: absolute; right: 8px; bottom: 7px; display: flex; gap: 3px; }
+.gallery-theme > span > i { width: 8px; height: 8px; border-radius: 50%; }
+.gallery-own { position: relative; display: grid; }
+.editor-gallery-menu .gallery-own > .gallery-remove { position: absolute; left: 10px; top: 10px; z-index: 1; width: 22px; height: 22px; padding: 0; text-align: center; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-presenter-background); font-size: .8rem; opacity: 0; transition: opacity .15s; }
+.gallery-own:is(:hover, :focus-within) > .gallery-remove { opacity: 1; }
+.gallery-choose { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.gallery-choose > span { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-choose .gallery-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-line); }
+/* a transition tile: an old slide A and a new slide B; B comes in from --from-* (tile-in), A goes to --to-* (tile-out); each kind only sets these variables */
+.gallery-transition { perspective: 160px; background: #0b0f14; }
+.gallery-transition, .gallery-theme { aspect-ratio: 16 / 9; }
+.gallery-transition i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .95rem; backface-visibility: hidden; }
+.tile-old { background: #3a4452; color: #d7dde5; }
+.tile-new { background: var(--color-accent); color: #1a1205; }
+.gallery-transition .tile-new { animation: tile-in 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; }
+.gallery-transition .tile-old { animation: tile-out 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; z-index: var(--old-z, 0); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-transition :is(.tile-new, .tile-old) { animation-duration: 1.8s !important; animation-delay: -.77s !important; animation-play-state: paused !important; } }   /* (still: each halfway, so they differ at a glance) */
 /* number labels you can drag */
 .editor-field:has(> input[type="number"]:not([disabled])) > span { cursor: ew-resize; user-select: none; }
 body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-select: none !important; }
@@ -151,8 +179,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .keyframe-ease { padding: 2px 6px; font-size: .72rem; white-space: nowrap; }
 /* quick animations (section 20b): In / Emphasis / Out for the selected element */
 .anim-quick { display: grid; gap: 6px; margin-bottom: 10px; }
-.anim-quick-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.anim-quick-group > span { width: 74px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .anim-quick button { padding: 3px 9px; font-size: .78rem; border-radius: 999px; }
 .anim-quick button.is-current { background: color-mix(in srgb, var(--color-accent) 24%, transparent); border-color: var(--color-accent); }
 .anim-quick-none { justify-self: start; }
@@ -182,17 +208,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-path-drawing polyline { fill: none; stroke: var(--color-teal); stroke-linecap: round; stroke-linejoin: round; }
 /* Text styles (section 20): chips written in their own look */
 .editor-text-styles { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
-.editor .text-style-chip { padding: 3px 10px; border-radius: 999px; line-height: 1.3; }
-.editor .text-style-chip.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.editor-styles-menu { width: auto; max-width: 280px; }
-.text-style-own { display: inline-flex; align-items: center; }
-.editor .text-style-own .text-style-chip { border-radius: 999px 0 0 999px; }
-.editor .text-style-remove { padding: 3px 7px; border-left: 0; border-radius: 0 999px 999px 0; font-size: .8rem; color: var(--color-text-muted); }
-.editor .text-style-add { padding: 3px 10px; border-radius: 999px; border-style: dashed; font-size: .8rem; color: var(--color-text-muted); }
+.editor .text-style-add { margin-top: 4px; justify-self: start; padding: 3px 10px; border-radius: 999px; border-style: dashed; font-size: .8rem; color: var(--color-text-muted); }
 .text-style-naming { display: flex; gap: 4px; flex-basis: 100%; }
 .text-style-naming input { flex: 1; }
-.editor-styles-menu .editor-text-styles { display: grid; margin: 0; }
-.editor-styles-menu .text-style-chip { text-align: left; border-radius: 6px; }
 /* Morph pairing (section 20b): the next slide's elements */
 .editor-morph-menu { width: 300px; max-height: 60vh; overflow: auto; }
 .editor-morph-menu button.is-current { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
@@ -333,7 +351,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-code-hints[hidden] { display: none; }
 .editor-code-hints div { padding: 3px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .editor-code-hints div.is-current { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
-.anim-quick-group > .anim-mine-item { display: inline-flex; width: auto; font-size: inherit; letter-spacing: normal; text-transform: none; color: inherit; }   /* (not the row's name) */
+.gallery-group > .anim-mine-item { display: inline-flex; width: auto; font-size: inherit; letter-spacing: normal; text-transform: none; color: inherit; }   /* (not the row's name) */
 .editor .anim-mine-item [data-action="motion-mine"] { border-radius: 999px 0 0 999px; }
 .editor .anim-quick .anim-mine-remove { border-left: 0; border-radius: 0 999px 999px 0; padding: 3px 7px; color: var(--color-text-muted); }
 .anim-mine em { font-size: .74rem; }
@@ -417,21 +435,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* picked with Ctrl/Shift+click (several slides): a teal edge */
 .editor-slide-list .is-picked .editor-thumb { outline: 3px solid var(--color-teal); outline-offset: 2px; }
 
-/* The transition picker (Slide tab): one tile per transition, an old slide A and a new slide B. With the pointer on a
-   tile (or the keyboard's focus) it plays that transition over and over: B comes in from --from-* (tile-in), A goes
-   to --to-* (tile-out). Each kind only sets these variables. */
-.transition-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
-.editor .transition-tile { display: grid; gap: 4px; padding: 5px; justify-items: stretch; text-align: center; font-size: .72rem; line-height: 1.15; }
-.editor .transition-tile[aria-pressed="true"] { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-.tile-demo { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; perspective: 160px; background: #0b0f14; }
-.tile-demo i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .95rem; backface-visibility: hidden; }
-.tile-old { background: #3a4452; color: #d7dde5; }
-.tile-new { background: var(--color-accent); color: #1a1205; }
-.tile-name { white-space: normal; overflow-wrap: anywhere; }   /* (a long name takes two lines, never cut) */
-/* still, each tile shows its transition paused halfway (so they look different at a glance); pointer or focus: it plays */
-.transition-tile .tile-new { animation: tile-in 1.8s var(--ease-in-out, ease-in-out) -.77s infinite paused; }
-.transition-tile .tile-old { animation: tile-out 1.8s var(--ease-in-out, ease-in-out) -.77s infinite paused; z-index: var(--old-z, 0); }
-.transition-tile:is(:hover, :focus-visible) :is(.tile-new, .tile-old) { animation-play-state: running; animation-delay: 0s; }
 @keyframes tile-in {
   0%, 18% { transform: var(--from-t, none); opacity: var(--from-o, 1); clip-path: var(--from-c, inset(0)); filter: var(--from-f, none); }
   68%, 100% { transform: none; opacity: 1; clip-path: var(--end-c, inset(0)); filter: none; }
@@ -440,21 +443,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   0%, 18% { transform: none; opacity: 1; }
   68%, 100% { transform: var(--to-t, none); opacity: var(--to-o, 1); }
 }
-.transition-tile[data-kind="slide"] { --from-t: translateX(100%); --to-t: translateX(-35%); --to-o: 0; }
-.transition-tile[data-kind="fade"] { --from-o: 0; }
-.transition-tile[data-kind="zoom"] { --from-t: scale(.55); --from-o: 0; }
-.transition-tile[data-kind="rise"] { --from-t: translateY(70%); --from-o: 0; }
-.transition-tile[data-kind="blur"] { --from-f: blur(5px); --from-o: 0; }
-.transition-tile[data-kind="flip"] { --from-t: rotateY(-90deg); --to-t: rotateY(90deg); }
-.transition-tile[data-kind="push"] { --from-t: translateX(100%); --to-t: translateX(-100%); }
-.transition-tile[data-kind="cover"] { --from-t: translateX(100%); }
-.transition-tile[data-kind="uncover"] { --to-t: translateX(-100%); --old-z: 2; }
-.transition-tile[data-kind="wipe"] { --from-c: inset(0 100% 0 0); }
-.transition-tile[data-kind="circle"] { --from-c: circle(0% at 50% 50%); --end-c: circle(75% at 50% 50%); }
-.transition-tile[data-kind="split"] { --from-c: inset(0 50%); }
-.transition-tile[data-kind="cube"] { --from-t: translateX(50%) rotateY(90deg) translateX(50%); --to-t: translateX(-50%) rotateY(-90deg) translateX(-50%); }
-.transition-tile[data-kind="none"] .tile-new { animation-timing-function: steps(1, jump-end); }
-.transition-tile[data-kind="none"] { --from-o: 0; }
+.gallery-tile[data-kind="slide"] { --from-t: translateX(100%); --to-t: translateX(-35%); --to-o: 0; }
+.gallery-tile[data-kind="fade"] { --from-o: 0; }
+.gallery-tile[data-kind="zoom"] { --from-t: scale(.55); --from-o: 0; }
+.gallery-tile[data-kind="rise"] { --from-t: translateY(70%); --from-o: 0; }
+.gallery-tile[data-kind="blur"] { --from-f: blur(5px); --from-o: 0; }
+.gallery-tile[data-kind="flip"] { --from-t: rotateY(-90deg); --to-t: rotateY(90deg); }
+.gallery-tile[data-kind="push"] { --from-t: translateX(100%); --to-t: translateX(-100%); }
+.gallery-tile[data-kind="cover"] { --from-t: translateX(100%); }
+.gallery-tile[data-kind="uncover"] { --to-t: translateX(-100%); --old-z: 2; }
+.gallery-tile[data-kind="wipe"] { --from-c: inset(0 100% 0 0); }
+.gallery-tile[data-kind="circle"] { --from-c: circle(0% at 50% 50%); --end-c: circle(75% at 50% 50%); }
+.gallery-tile[data-kind="split"] { --from-c: inset(0 50%); }
+.gallery-tile[data-kind="cube"] { --from-t: translateX(50%) rotateY(90deg) translateX(50%); --to-t: translateX(-50%) rotateY(-90deg) translateX(-50%); }
+.gallery-tile[data-kind="none"] .tile-new { animation-timing-function: steps(1, jump-end); }
+.gallery-tile[data-kind="none"] { --from-o: 0; }
 
 /* ---- v216: a calmer panel ---- */
 /* the tabs: one row of words, the open one underlined */
