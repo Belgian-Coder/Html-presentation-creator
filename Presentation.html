@@ -4018,6 +4018,11 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: var(--color-background); border: 1px solid var(--color-line); }
 .editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
 .editor-slide-list .editor-thumb-stage { --thumb-scale: .1125; }
+/* ==== Speed (round 30A): the editor styles and lays out only what is on screen ====
+   A line of the slide list that is scrolled out of view is skipped by the browser (it keeps the height of a line, 128 px, until it has been shown once).
+   The presenting slides behind the editor are skipped while it is open: any change in the editor would otherwise style all of them again. */
+.editor-slide-list > li { content-visibility: auto; contain-intrinsic-block-size: auto 128px; }
+.deck.is-editing > .stage { content-visibility: hidden; }
 
 /* canvas */
 .editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
@@ -30896,19 +30901,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
       const assetsBlock = this.model.getElementById('deckAssets'), assetsText = assetsBlock ? assetsBlock.textContent : '';
       if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; }
-      const livePictures = new Set(), items = [];
+      const livePictures = new Set(), items = [], freshStages = [];
       this.modelScenes().forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
         const markup = scene.outerHTML;
-        let picture = this.listPictures.get(scene);
-        livePictures.add(scene);
+        // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
+        const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
+        let picture = repeated ? null : this.listPictures.get(pictureKey);
+        livePictures.add(pictureKey);
         // nothing changed in this slide's line (its slide, its number, selected or picked): the same line stays in the list
         if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked) {
           picture.item.classList.remove('is-drop-before', 'is-lifted');   // (marks of a drag that is over)
           items.push(picture.item);
           return;
         }
-        if (!picture || picture.markup !== markup) { picture = { markup, copy: editorCanvas.stillCopyOf(scene, assets) }; this.listPictures.set(scene, picture); }
+        const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
+        if (newCopy) { picture = { markup, copy: editorCanvas.stillCopyOf(scene, assets) }; if (!repeated) this.listPictures.set(pictureKey, picture); }
         const item = document.createElement('li');
         item.dataset.index = index;
         item.draggable = true;
@@ -30924,16 +30932,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (isScriptedSlide(scene) ? '<span class="editor-badge" data-ui="editor.badgeScripted"></span>' : '');
         item.innerHTML = '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
-        item.querySelector('.editor-thumb-stage').appendChild(picture.copy);
+        const pictureStage = item.querySelector('.editor-thumb-stage');
+        pictureStage.appendChild(picture.copy);
+        freshStages.push(pictureStage);
+        if (newCopy) unfittedPictures.add(pictureStage);
+        item.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped) fitListPicture(item); });   // (the cover title is fitted when the line comes into view)
         Object.assign(picture, { item, index, selected, picked });
         items.push(item);
       });
       // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
       items.forEach((item, position) => { if (list.children[position] !== item) list.insertBefore(item, list.children[position] || null); });
       while (list.children.length > items.length) list.lastElementChild.remove();
-      this.listPictures.forEach((picture, scene) => { if (!livePictures.has(scene)) this.listPictures.delete(scene); });
+      this.listPictures.forEach((picture, pictureKey) => { if (!livePictures.has(pictureKey)) this.listPictures.delete(pictureKey); });
       applyInterfaceTexts(list);
-      scaleThumbnails(list);
+      scaleSlideList(list, freshStages);
       const selectedItem = list.querySelector('.is-selected');
       if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest' });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
@@ -31145,8 +31157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layoutFinder.load();   // (Favourites and Recent: layoutFinder)
       this.addCategoryTabs(grid);
       layoutFinder.setUp(grid);   // the search box and the stars
-      scaleThumbnails(grid);
-      layoutPreview.watch(grid, assets);
+      layoutPreview.watch(grid, assets);   // (the tiles were scaled by the tabs just above and are again as they are built: mountPictures)
       this.mountPictures(grid, pictures);
     },
     /** + Slide: a layout's picture is built when its tile comes near the visible part of the list (the first ones at once),
@@ -31154,25 +31165,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mountPictures(grid, pictures) {
       if (grid.pictureWatch) grid.pictureWatch.disconnect();
       grid.pictureWatch = null;
-      const mount = button => {
+      const mount = (button, scaleLater) => {
         const wanted = pictures.get(button);
         if (!wanted) return;
         pictures.delete(button);
         const stage = button.querySelector('.editor-thumb-stage');
         stage.appendChild(editorCanvas.stillCopyOf(wanted.scene, wanted.assets));
-        scaleThumbnailsNow(button);
+        if (!scaleLater) scaleThumbnailsNow(button);   // (the tiles built together are scaled together by the caller: one layout, not one each)
       };
       grid.mountPicture = mount;   // (a live preview needs its picture too: layoutPreview.start)
       const tileOf = button => button.closest('.layout-tile') || button;
       const buttons = Array.from(pictures.keys());
       if (typeof IntersectionObserver !== 'function') { buttons.forEach(mount); return; }
-      buttons.filter(button => !button.hidden).slice(0, 12).forEach(mount);
-      const watch = grid.pictureWatch = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const button = entry.target.matches('button') ? entry.target : entry.target.querySelector('button[data-action="add-template"]');
-        watch.unobserve(entry.target);
-        if (button) mount(button);
-      }), { root: grid, rootMargin: '300px 0px' });
+      const firstTiles = buttons.filter(button => !button.hidden).slice(0, 12);
+      firstTiles.forEach(button => mount(button, true));
+      if (firstTiles.length) scaleThumbnailsNow(firstTiles);
+      const watch = grid.pictureWatch = new IntersectionObserver(entries => {
+        const built = [];
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const button = entry.target.matches('button') ? entry.target : entry.target.querySelector('button[data-action="add-template"]');
+          watch.unobserve(entry.target);
+          if (button && pictures.has(button)) { mount(button, true); built.push(button); }
+        });
+        if (built.length) scaleThumbnailsNow(built);
+      }, { root: grid, rootMargin: '300px 0px' });
       buttons.filter(button => pictures.has(button)).forEach(button => watch.observe(tileOf(button)));
     },
     /** The tabs over the layouts: All, then each category that has layouts (TEMPLATE_CATEGORIES); the last one chosen stays. */
@@ -31720,14 +31737,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* (the scale is set on the picture's stage itself: a fixed --thumb-scale in the CSS for that stage would win over one
      inherited from its box, and the slide would be cut off on the right instead of shrunk, e.g. in two columns on a phone.
      A list or grid that changes width, a drawer opening, a tab shown, a phone turned, scales its pictures again) */
-  const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => scaleThumbnailsNow(entry.target))) : null;
+  const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => { if (entry.target.matches('.editor-slide-list')) scaleSlideList(entry.target, []); else scaleThumbnailsNow(entry.target); })) : null;
   const watchedThumbnailLists = new WeakSet();
   function scaleThumbnailsNow(container) {
     const boxes = [];
-    container.querySelectorAll('.editor-thumb').forEach(box => {
+    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass, round 30A)
       const stage = box.querySelector(':scope > .editor-thumb-stage');
       if (stage) boxes.push([stage, box.clientWidth]);   // (every width first, then the writes: the page is laid out once, not once a picture)
-    });
+    }));
     boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
     boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
   }
@@ -31735,6 +31752,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!container) return;
     scaleThumbnailsNow(container);
     if (thumbnailResize && !watchedThumbnailLists.has(container)) { watchedThumbnailLists.add(container); thumbnailResize.observe(container); }
+  }
+
+  /* ---- The pictures of the slide list (round 30A) ----
+     All boxes of the list have one width, so ONE box is measured (reading every box would make the browser lay out the lines it
+     skips while they are out of view: content-visibility in the editor CSS). Only the pictures built now are scaled; a changed
+     width scales all again. A cover title is fitted when its line is first shown (contentvisibilityautostatechange). */
+  const slideListWidths = new WeakMap();   // the list -> the box width its pictures were scaled for
+  const unfittedPictures = new WeakSet();   // pictures of the list whose cover title is not fitted yet
+  /** Scales the pictures in the slide list: `freshStages` are the ones built just now (all of them when the width changed). */
+  function scaleSlideList(list, freshStages) {
+    if (!list) return;
+    const box = list.querySelector('li.is-selected .editor-thumb') || list.querySelector('.editor-thumb');
+    const width = box ? box.clientWidth : 0;   // (hidden: 0 wide; scaled once it shows)
+    if (width > 0) {
+      const stages = width !== slideListWidths.get(list) ? list.querySelectorAll('.editor-thumb-stage') : freshStages;
+      stages.forEach(stage => stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width));
+      slideListWidths.set(list, width);
+    }
+    if (thumbnailResize && !watchedThumbnailLists.has(list)) { watchedThumbnailLists.add(list); thumbnailResize.observe(list); }
+  }
+  /** Fits the cover title of a slide-list line's picture, once, when the line is on screen. */
+  function fitListPicture(item) {
+    const stage = item.querySelector('.editor-thumb-stage');
+    if (stage && unfittedPictures.has(stage) && item.querySelector('.editor-thumb').clientWidth > 0) {
+      unfittedPictures.delete(stage);
+      fitHeroTitles(stage);
+    }
   }
 
   /** Writes "SLIDE 03 · name" in the banner comment before every slide, so the numbers match the order. */
@@ -36329,9 +36373,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       outline.style.setProperty('--off-top', Math.max(0, -box.top) + 'px');
       outline.style.setProperty('--off-right', Math.max(0, box.left + box.width - CONFIG.stage.width) + 'px');
       outline.style.setProperty('--off-bottom', Math.max(0, box.top + box.height - CONFIG.stage.height) + 'px');
-      editorTools.drawGroup();
       editorMotion.drawPath();   // its way over the slide (section 20b)
-      editorCommands.placeBar();   // the bar above it (section 20c)
+      editorTools.drawGroup();   // the boxes of several selected elements, then the bar above the selection (drawGroup places it, section 20c; once: round 30A)
     },
     /** Effects never run on the editable canvas, so it shows only their texts as written (a gauge: "72%"). Each effect
         that plays gets a faint outline and a small label ("Gauge · plays when presenting", or for one that waits for a
@@ -46224,7 +46267,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Once per editor: names the fields now and again whenever something is drawn. */
     watch(root) {
       this.nameFields(root);
-      new MutationObserver(() => { cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.nameFields(root)); }).observe(root, { childList: true, subtree: true });
+      // (typing and the selection outline redraw the canvas, the bar and the status line on every key: they hold no fields to name, so they do not start a pass; the slide list does: its new pictures are taken out of the Tab order; round 30A)
+      const quiet = node => { const place = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement; return !!place && !!place.closest('.editor-stage, .editor-quickbar, .status-slide, .status-selection'); };
+      new MutationObserver(records => { if (records.every(record => quiet(record.target))) return; cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.nameFields(root)); }).observe(root, { childList: true, subtree: true });
     },
     /** Gives every field without a name an aria-label; takes the pictures of slides (thumbnails, layout tiles) out of the Tab order and out of the reading. */
     nameFields(root) {
@@ -47139,17 +47184,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grip = free || outline.classList.contains('can-reorder') || !!members;   // a layout block's move grip sits below it
       const width = bar.offsetWidth, height = bar.offsetHeight;
       const left = clamp(box.left + box.width / 2 - width / 2, area.left + 4, area.right - width - 4);
-      const coversOthers = top => {
-        bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself
-        const others = [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].some(([x, y]) => document.elementsFromPoint(left + width * x, top + height * y).some(node =>
+      const coversOthers = top => [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].some(([x, y]) => document.elementsFromPoint(left + width * x, top + height * y).some(node =>
           editorCanvas.scene.contains(node) && node !== editorCanvas.scene && !node.matches('.content') && !ours.some(item => node.contains(item) || item.contains(node))));
-        bar.style.visibility = '';
-        return others;
-      };
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
       const candidates = [box.top - height - (free ? handle * 3.6 : 10), box.bottom + (grip ? handle * 3 : 10)].filter(fits);
       // (never over another element: it would take the clicks meant for that one, e.g. a right-click; tried in v186)
+      bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried: round 30A)
       const top = candidates.find(candidate => !coversOthers(candidate)) ?? area.top + 4;
+      bar.style.visibility = '';
       bar.style.left = left + 'px';
       bar.style.top = top + 'px';
       this.fadeBar();
@@ -50874,7 +50916,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
-    if (hasEditor()) readDrafts().then(drafts => { if (drafts.length) showToast(ui('editor.draftWaiting')); });
+    // (looked for a moment after the first slide is shown: reading the drafts fingerprints the whole file, which the first paint need not wait for; round 30A)
+    if (hasEditor()) setTimeout(() => readDrafts().then(drafts => { if (drafts.length) showToast(ui('editor.draftWaiting')); }), 1500);
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
