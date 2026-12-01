@@ -3752,6 +3752,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .pt-body ul, .pt-body ol { margin: 0 0 .6em; padding-left: 1.2em; }
 .pt-body .pt-empty { color: #9a9a9a; font-weight: 400; }
 .pt-line { position: absolute; left: 0; top: 38vh; width: 2.4vmin; height: 0; border-top: 1.4vmin solid transparent; border-bottom: 1.4vmin solid transparent; border-left: 2.2vmin solid #ffd84a; transform: translateY(-1.4vmin); pointer-events: none; }
+.prompter.is-mirrored .pt-top, .prompter.is-mirrored .pt-help { transform: scaleX(-1); }
 .prompter.is-mirrored .pt-line { left: auto; right: 0; border-left: 0; border-right: 2.2vmin solid #ffd84a; }
 .pt-top { position: absolute; left: 3vmin; right: 3vmin; top: 1.6vmin; display: flex; flex-wrap: wrap; align-items: center; gap: 1vmin 2vmin; font: 700 clamp(.8rem, 2vmin, 1.3rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: #bdbdbd; pointer-events: none; }
 .pt-pace { margin-left: auto; }
@@ -8391,6 +8392,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "prompter.lost": "Connection lost",
   "prompter.where": "Slide {number} of {total}",
   "prompter.whereClick": "Slide {number} of {total} · click {step}",
+  "prompter.whereStart": "Slide {number} of {total} · start",
   "prompter.paceRehearsed": "Rehearsed pace · {time}",
   "prompter.pacePlanned": "Planned time · {time}",
   "prompter.paceReading": "Reading pace · {time}",
@@ -8425,6 +8427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pack.mediaTotal": "Total: {count} files, {size}.",
   "editor.pack.mediaMissing": "FILE MISSING",
   "editor.pack.mediaSlide": "slide {number} \"{title}\"",
+  "editor.pack.mediaSlideSkipped": "skipped slide \"{title}\"",
   "editor.pack.mediaLogo": "the logo, on every slide",
   "editor.pack.readmeTitle": "{title}: show pack",
   "editor.pack.readmeMade": "Made on {date} at {time} from {file}.",
@@ -12630,9 +12633,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // the audience window, while it loads (its first slide), says nothing until its hello: a Next pressed in the
     // presenter meanwhile would be undone (the hello puts both windows on the presenter's slide)
     if (sync.isAudience && !sync.helloSent) { if (type !== 'hello') return; sync.helloSent = true; }
-    if (sync.view && type !== 'hello' && type !== 'presence' && type !== 'pong') return;   // (an extra window only follows the presenter: it says nothing about its own slide)
-    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'techcheck-ack') return;   // (the hold screen is up: this window says nothing about its own slide)
-    if (sync.isAudience && (type === 'hello' || type === 'presence' || type === 'pong')) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
+    if (sync.view && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'prompter-ack') return;   // (an extra window only follows the presenter: it says nothing about its own slide)
+    if (audienceIsHeld() && type !== 'hello' && type !== 'presence' && type !== 'pong' && type !== 'techcheck-ack' && type !== 'prompter-ack') return;   // (the hold screen is up: this window says nothing about its own slide)
+    if (sync.isAudience && (type === 'hello' || type === 'presence' || type === 'pong' || type === 'prompter-ack')) payload = Object.assign({ view: sync.view, code: EXTRA_CODE }, payload);   // (the presenter tells the audience window from the extra windows)
     const message = { source: MESSAGE_SOURCE, type, payload };
     const other = peerWindow();
     if (other) { try { other.postMessage(message, '*'); } catch (e) { /* window just closed */ } }
@@ -12647,7 +12650,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   // messages from the audience window that the presenter does not pass on to the extra windows (window-specific, or answers)
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation (round 32A)
   let sharedStageScale = 0;
-  const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang'];
+  const NOT_FORWARDED = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'hold', 'confidence', 'lang', 'prompter-ack'];
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
   function handlePeerMessage(event) {
@@ -14138,6 +14141,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A short, typeable form of a QR address: no scheme, no www., no query or trailing slash ("https://www.example.com/feedback/?x=1" gives "example.com/feedback"). */
   function qrShortLink(link) {
     return String(link || '').trim().replace(/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:)/i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  }
+
+  /** The link written beside a QR code follows a new address (the editor's field and the Texts drawer): only while it still shows what the old address gave, so words typed on purpose stay. */
+  function followQrLink(element, oldAddress, newAddress) {
+    const group = element.closest('.thanks-qr, .qr-block'), written = group && group.querySelector('.qr-link');
+    if (!written) return;
+    const shown = written.textContent.trim(), old = String(oldAddress || '');
+    if (shown !== '' && shown !== qrShortLink(old) && shown !== old.trim()) return;
+    const node = written.firstChild;
+    if (node && node.nodeType === Node.TEXT_NODE && written.childNodes.length === 1) node.nodeValue = qrShortLink(newAddress);   // (the same text node: the Texts drawer's item keeps it)
+    else written.textContent = qrShortLink(newAddress);
   }
 
   /** Draws the QR code of data-qr into the element, as an SVG (dark modules on a white square). */
@@ -23472,9 +23486,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       const main = audienceConnection.status();
       if (main !== 'closed') return states[main];
-      const trouble = extraWindows.trouble();
+      const trouble = extraWindows.trouble(true);   // (only windows the audience sees: the confidence monitor and the teleprompter are not an audience output)
       if (trouble.length) return { level: 'bad', text: ui(trouble[0].status === 'lost' ? 'checks.audienceNotResponding' : 'checks.audienceOtherSlide') };
-      return extraWindows.alive().length ? states.connected : null;
+      return extraWindows.alive().some(item => item.view !== 'confidence' && item.view !== 'prompter') ? states.connected : null;
     },
     /** Shows or hides Hold and the state beside Back and Next (only touches the page when something changed). */
     render(panel) {
@@ -25025,6 +25039,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const payload = message.payload || {};
       if (!payload.view) return false;   // the audience window: the usual way
       let item = this.find(event.source);
+      if (item && message.type === 'prompter-ack') { item.prompterPaused = !!payload.paused; this.renderPrompterRow(); }   // (the teleprompter paused or resumed: round 32)
       if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
       if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
         if (message.type === 'presence') item.answeredAt = performance.now();
@@ -25060,6 +25075,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onAnswer(item, payload) {
       item.answeredAt = performance.now();
       item.answer = payload;
+      if (payload.prompter) item.prompterPaused = !!payload.prompter.paused;   // (the teleprompter's own state)
       item.seq = payload.seq;
       const same = answer => !answer || answer.held === true || (answer.slideIndex === state.currentIndex && (typeof answer.step !== 'number' || answer.step === state.step) &&
         (typeof answer.blank !== 'boolean' || answer.blank === isBlank()) && !answer.waiting);   // (a held window waits on its slide on purpose)
@@ -25082,9 +25098,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (item.view === 'split') return ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) });
       return ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
     },
-    /** The extra windows that do not answer or are on another slide, for the check row: [{ item, status }]. */
-    trouble() {
-      return this.alive().map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');
+    /** The extra windows that do not answer or are on another slide, for the check row: [{ item, status }]; audienceOnly leaves out the confidence monitor and the teleprompter. */
+    trouble(audienceOnly) {
+      return this.alive().filter(item => !audienceOnly || (item.view !== 'confidence' && item.view !== 'prompter')).map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');
     },
     /** Presenter window: every extra window gets the snapshot again (Resync in the check row). */
     resyncAll() {
@@ -25156,14 +25172,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (open) { try { open.win.focus(); } catch (e) { /* not allowed */ } return; }
       this.open('prompter', '');
     },
-    /** Presenter window: tells the teleprompter to pause or resume (answer: its pause comes back with the next ping; it shows at once here). */
+    /** Presenter window: tells the teleprompter to pause or resume (a toggle in its window; its answer says what it did). */
     pausePrompter() {
       const item = this.alive().find(other => other.view === 'prompter');
       if (!item) return;
-      const paused = !!(item.answer && item.answer.prompter && item.answer.prompter.paused);
-      item.answer = Object.assign({}, item.answer, { prompter: { paused: !paused } });
-      postToWindow(item.win, 'prompter', { command: paused ? 'resume' : 'pause' });
-      this.renderPrompterRow();
+      postToWindow(item.win, 'prompter', { command: 'toggle' });   // (the window answers with its real state, 'prompter-ack'; the label changes then)
     },
     /** Presenter window: the teleprompter row (its pause button) and the mark on the More item. */
     renderPrompterRow() {
@@ -25175,7 +25188,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       row.hidden = !item;
       if (button.classList.contains('is-on') !== !!item) { button.classList.toggle('is-on', !!item); presenterMore.markBusy(); }
       if (!item) return;
-      const label = ui(item.answer && item.answer.prompter && item.answer.prompter.paused ? 'prompter.resumeButton' : 'prompter.pauseButton');
+      const label = ui(item.prompterPaused ? 'prompter.resumeButton' : 'prompter.pauseButton');
       const pause = panel.querySelector('.presenter-prompter-pause');
       if (pause.textContent !== label) pause.textContent = label;
     },
@@ -25654,6 +25667,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     toggle() { this.setPaused(!this.paused); },
     setPaused(paused) {
       this.paused = !!paused;
+      setTimeout(() => sendToPeer('prompter-ack', { paused: this.paused }), 0);   // (the presenter's button follows this answer; after the message that asked has been handled)
       this.box.querySelector('.pt-flag-paused').hidden = !this.paused;
       this.box.classList.toggle('is-paused', this.paused);
     },
@@ -25750,7 +25764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (changed || resized) this.measure();
       this.put('where', index + '|' + step, () => {
         const total = stepsOf(scene);
-        box.querySelector('.pt-where').textContent = ui(total ? 'prompter.whereClick' : 'prompter.where', { number: slideNumberText(index), total: mainSlideCount, step });
+        box.querySelector('.pt-where').textContent = ui(total ? (step ? 'prompter.whereClick' : 'prompter.whereStart') : 'prompter.where', { number: slideNumberText(index), total: mainSlideCount, step });
       });
       const pace = this.settings.auto ? ui(this.paceKey, { time: formatMinutesSeconds(Math.round(this.budget)) }) : ui('prompter.paceManual', { level: this.settings.level });
       this.put('pace', pace + '|' + this.settings.mirror, () => { box.querySelector('.pt-pace').textContent = pace + (this.settings.mirror ? ' · ' + ui('prompter.mirrored') : ''); });
@@ -25774,11 +25788,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paceKey = budget.key;
       this.shown.pace = null;
     },
-    /** How far the text can move (its height less one line); the place is kept by proportion when the type or the window changed. */
+    /** How far the text can move (the height of the lines, without the padding, less one line); the place is kept by proportion when the type or the window changed. */
     measure() {
       const before = this.range > 0 ? this.position / this.range : 0;
       this.lineHeight = parseFloat(getComputedStyle(this.body).lineHeight) || 100;
-      this.range = Math.max(0, this.body.offsetHeight - this.lineHeight);
+      const style = getComputedStyle(this.body), last = this.body.lastElementChild;   // (the padding above and below is not text: only the lines count)
+      const textHeight = last ? last.offsetTop + last.offsetHeight - (parseFloat(style.paddingTop) || 0) : 0;
+      this.range = Math.max(0, textHeight - this.lineHeight);
       this.position = clamp(before * this.range, 0, this.range);
       this.paint();
     },
@@ -26886,7 +26902,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       item.element.countUpRun = (item.element.countUpRun || 0) + 1;   // a count that is still running stops (section 5)
       item.element.textContent = countUpText(item.element, Number(value));
     } else if (item.kind === 'attribute') {
+      const oldValue = item.element.getAttribute(item.attribute);
       item.element.setAttribute(item.attribute, value);
+      if (item.attribute === 'data-qr') followQrLink(item.element, oldValue, value);   // (the link written beside the code follows, unless it was typed over)
       // the still copies and the saved copy show the words too (not while slide 9 is typing them: it finishes with the old words)
       if (item.attribute === 'aria-label' && !item.element.querySelector('.typing-caret')) item.element.textContent = value;
     } else {
@@ -30735,7 +30753,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The model as an HTML file: themes, spotlight and interface texts of this browser written in,
         numbered slide banners, unused assets dropped. */
     serialize(options) {
-      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope, review, narrated, notesTranscript } = options || {};
+      const { newFile, savedAt, previewCopy, withoutEditor, withoutPresenter, withoutNotes, scope, review, narrated, notesTranscript, showPack } = options || {};
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown: round 25A)
       const asNewFile = newFile || previewCopy;
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
@@ -30777,6 +30795,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const table = texts && parseJsonOr(texts.textContent, null);
         if (table) texts.textContent = '\n' + JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key]) => !/^(editor\.|cmd\.|fx\.set\.|fx\.hint\.)/.test(key))), null, 2) + '\n';
       }
+      if (withoutEditor && showPack) copy.getElementById('deck').setAttribute('data-show-pack', '');   // (the audience copy of a show pack: only this copy prints itself at #print-pdf)
       if (withoutEditor) copy.querySelectorAll('[data-editor-note]').forEach(element => element.removeAttribute('data-editor-note'));
       if (withoutEditor && !review) { copy.querySelectorAll('[data-rid]').forEach(element => element.removeAttribute('data-rid')); copy.getElementById('deck').removeAttribute('data-rid-next'); }   // (the ids that tie a review comment to its element: only a copy for review carries them)
       if (withoutEditor) copy.querySelectorAll('[data-review-ids]').forEach(element => element.removeAttribute('data-review-ids'));   // (the comments imported from reviewers)
@@ -32811,7 +32830,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Only the layout's ▶ Preview button plays it (round 32A: moving over the tiles keeps them still): its thumbnail plays a live copy with the
      entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
      holds 2 s and starts again. ■ Stop (or leaving the tile with the keyboard) puts the still thumbnail back. One at a time. The copy is a clone of
-     the layout: the deck's own slides, the editor's model and the saved file are never touched; none with reduced motion. */
+     the layout: the deck's own slides, the editor's model and the saved file are never touched. With reduced motion ▶ Preview shows the
+     end state (every click shown) and does not play. */
   const layoutPreview = {
     scenes: new WeakMap(),   // layout button -> its slide in the editor's model
     button: null, box: null, holder: null, still: null, copy: null,
@@ -32869,6 +32889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runEffects(copy, 'enter', copy, effectInfo(false));
       this.step = 0;
       this.total = stepsOf(copy);
+      if (motion.reduced) { this.show(this.total); return; }   // (reduced motion: the end state, all clicks shown, and nothing moves; ■ Stop puts the still back)
       this.show(0);
       this.timer = setTimeout(() => this.advance(), this.total ? 1800 : 3600);
     },
@@ -33939,7 +33960,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         const audience = base + '-audience.html';
         const files = [
-          { name: audience, text: editor.serialize({ withoutEditor: true, scope }), type: 'text/html;charset=utf-8' },
+          { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true }), type: 'text/html;charset=utf-8' },
           { name: base + '-print.html', text: this.printLauncher(audience), type: 'text/html;charset=utf-8' },
           { name: base + '-cue-sheet.html', text: this.cueSheet(picked, now), type: 'text/html;charset=utf-8' },
           { name: base + '-media-checklist.txt', text: this.mediaChecklist(picked, now), type: 'text/plain;charset=utf-8' },
@@ -33976,10 +33997,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!hasPresenterView()) return plain;
       return runSafely('show pack cue', () => stepClickCue(scene, step), plain) || plain;
     },
+    /** The slides of a version in three lists: the talk (no backup, none marked Skip; numbered 1, 2, …), the backup slides (B1, B2, …) and the skipped ones. The cue sheet, the media checklist and the README all count from these. */
+    slideLists(picked) {
+      const backups = picked.scenes.filter(scene => scene.hasAttribute('data-backup'));
+      const talk = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip'));
+      const skipped = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && scene.hasAttribute('data-skip'));
+      return { talk, backups, skipped };
+    },
     /** The cue sheet as a page of its own: one row per slide of the version (no backup slides, none marked Skip), then the backup slides. */
     cueSheet(picked, now) {
-      const talk = picked.scenes.filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip'));
-      const backups = picked.scenes.filter(scene => scene.hasAttribute('data-backup'));
+      const { talk, backups } = this.slideLists(picked);
       const slideTitle = scene => scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
       let done = 0, speaker = '';
       const rows = talk.map((scene, at) => {
@@ -34028,8 +34055,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const places = found.get(name).places;
         if (!places.includes(place)) places.push(place);
       });
-      picked.scenes.forEach((scene, at) => {
-        const place = ui('editor.pack.mediaSlide', { number: at + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '' });
+      const lists = this.slideLists(picked);
+      picked.scenes.forEach(scene => {   // (numbered as the cue sheet does: the talk 1, 2, …, the backup slides B1, B2, …)
+        const title = scene.getAttribute('data-title') || scene.getAttribute('data-name') || '';
+        const talkAt = lists.talk.indexOf(scene), backupAt = lists.backups.indexOf(scene);
+        const place = talkAt >= 0 ? ui('editor.pack.mediaSlide', { number: talkAt + 1, title }) : backupAt >= 0 ? ui('editor.pack.mediaSlide', { number: 'B' + (backupAt + 1), title }) : ui('editor.pack.mediaSlideSkipped', { title });
         add(scene, place);
         scene.querySelectorAll(selector).forEach(element => add(element, place));
       });
@@ -34062,7 +34092,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     readme(picked, now, files) {
       const stamp = deck.getAttribute('data-saved-at');
       const saved = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : null;
-      const talk = picked.scenes.filter(scene => !scene.hasAttribute('data-backup')).length, backups = picked.scenes.length - talk;
+      const lists = this.slideLists(picked), talk = lists.talk.length, backups = lists.backups.length;
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
         ui('editor.pack.readmeTitle', { title: DEFAULT_TITLE }), '',
@@ -38547,9 +38577,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';
           element.setAttribute('data-qr', value.trim());
-          const group = element.closest('.thanks-qr, .qr-block'), written = group && group.querySelector('.qr-link');
-          const shown = written ? written.textContent.trim() : null;
-          if (written && (shown === '' || shown === qrShortLink(old) || shown === old.trim())) written.textContent = qrShortLink(value);
+          followQrLink(element, old, value);
         },
         tableHeader: () => { const table = element.closest('table.data-table'); if (table) table.toggleAttribute('data-table-header', !!value); },   // the header row in the accent colour (css/05)
         tableStyle: () => { const table = element.closest('table.data-table'); if (table) { if (['striped', 'grid'].includes(value)) table.setAttribute('data-table-style', value); else table.removeAttribute('data-table-style'); } },   // lines (the default), striped rows, a full grid (css/05)
@@ -52073,7 +52101,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpErrorReporting();
     // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
-    if ((deck.hasAttribute('data-preview-copy') || deck.hasAttribute('data-no-editor')) && /^#print-(pdf|handout)$/.test(location.hash)) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)$/.test(location.hash)) || (deck.hasAttribute('data-show-pack') && location.hash === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(location.hash === '#print-handout')), 600));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf, round 32B)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(location.hash) && hasPresenterView()) {   // (the editor's cue sheet, round 17B; the address is read now: the first slide changes it)
       const cueAddress = location.hash;
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(cueAddress)), 600));
