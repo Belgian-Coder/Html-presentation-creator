@@ -86,12 +86,28 @@
 .editor-template-grid .rehearsal-always input { width: auto; margin: 0; accent-color: var(--color-accent); }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
-.editor-template-tabs button { padding: 6px 12px; border-radius: 999px; }
+.editor-template-tabs button { position: relative; padding: 6px 12px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: the label reads on it in the light theme too) */
+/* the tabs are a segmented control: a track, and one mark that slides to the chosen tab (placeSegmentMark, js/17); without the mark the chosen tab fills itself */
+.editor-segments { position: relative; display: flex; flex: none; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor-segments::before { content: ""; position: absolute; left: 0; top: 0; width: var(--seg-w, 0px); height: var(--seg-h, 0px); translate: var(--seg-x, 0px) var(--seg-y, 0px); border-radius: 999px; background: var(--color-accent-text, var(--color-accent)); box-shadow: 0 2px 10px color-mix(in srgb, var(--color-accent) 40%, transparent); opacity: 0; pointer-events: none; }
+.editor-segments.has-line::before { opacity: 1; }
+.editor-segments.is-placed::before { transition: translate var(--motion-slow) var(--ease-out), width var(--motion-slow) var(--ease-out), height var(--motion-slow) var(--ease-out); }
+.editor-segments.has-line button { border-color: transparent; background: none; }
+.editor-segments.has-line button[aria-selected="true"] { color: var(--color-background); }
+.editor-segments.has-line button[aria-selected="false"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
 .editor-template-grid button[hidden] { display: none; }
 /* + Slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
    picture's corners (17 openTemplateDialog). The tools box has the picture's place and size; only its buttons take clicks */
 .layout-tile { position: relative; display: grid; min-width: 0; }
+/* a tile lifts and glows under the pointer, like the galleries' tiles, and its picture grows a little (round 47B; the live preview is still only ▶ Preview's) */
+.layout-tile { transition: translate var(--motion-base) var(--ease-out); }
+.layout-tile::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 4px; }   /* (the pointer stays on the tile that lifted from under it) */
+.layout-tile > button { transition: var(--state-transition); }
+.layout-tile .editor-thumb { transition: scale var(--motion-slow) var(--ease-out), box-shadow var(--motion-slow) var(--ease-out); }
+.layout-tile:is(:hover, :focus-within) { translate: 0 -3px; }
+.layout-tile:is(:hover, :focus-within) > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); box-shadow: 0 10px 24px color-mix(in srgb, var(--color-accent) 26%, transparent); }
+.layout-tile:is(:hover, :focus-within) .editor-thumb { scale: 1.03; box-shadow: 0 6px 16px rgb(0 0 0 / .35); }
 .layout-tile[hidden] { display: none; }
 .layout-tile-tools { position: absolute; top: 8px; left: 8px; right: 8px; aspect-ratio: 16 / 9; pointer-events: none; }
 .editor-template-grid .layout-tile-tools button { position: absolute; pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0; white-space: nowrap; }

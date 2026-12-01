@@ -31,12 +31,12 @@
    10. SETTINGS PANEL (gear button or S): theme, times, spotlight, export, print
    Colour pickers and the estimated time per slide. Saved in this browser.
    =========================================================================== */
-.settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); user-select: text; -webkit-user-select: text; }
+.settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(4px); user-select: text; -webkit-user-select: text; }
 .settings-panel[hidden] { display: none; opacity: 0; pointer-events: none; }
 .settings-panel, .settings-card { transition: var(--exit-transition); }
 .settings-panel[hidden] .settings-card { translate: 0 10px; scale: .98; }
 .settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
-.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
+.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
 :where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); }
 .settings-header { display: flex; justify-content: space-between; align-items: center; }
 .settings-header h2 { font-size: 1.8rem; }

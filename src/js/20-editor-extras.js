@@ -202,7 +202,7 @@
           scene.toggleAttribute('data-background-drift', source.hasAttribute('data-background-drift'));   // (it moves slowly there too, or not)
           if (!scene.getAttribute('style')) scene.removeAttribute('style');
         }),
-        'overview-open': () => { const scene = this.sceneNamed(button.dataset.name); editor.closeDialog(); if (scene) editor.select(scene); },
+        'overview-open': () => { const scene = this.sceneNamed(button.dataset.name); this.flyOverviewPicture(button, false); editor.closeDialog(); if (scene) editor.select(scene); },
         'view-snap': () => { this.setView({ snapping: !this.snapping }); showToast(ui(this.snapping ? 'editor.snapOn' : 'editor.snapOff')); },
         'line-up-left': () => this.lineUp('left'), 'line-up-centre': () => this.lineUp('centre'), 'line-up-right': () => this.lineUp('right'),
         'line-up-top': () => this.lineUp('top'), 'line-up-middle': () => this.lineUp('middle'), 'line-up-bottom': () => this.lineUp('bottom'),
