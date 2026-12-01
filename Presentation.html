@@ -20781,13 +20781,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const focusReturn = {
     pressed: null,   // the control just pressed with the keyboard
     pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
+    origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button; round 29B)
     /** Notes a pressed control, when the keyboard pressed it (a mouse click shows no focus ring). */
     note(button) { this.pressed = button && button.matches(':focus-visible') ? button : null; this.pressedAt = performance.now(); },
     /** The control to go back to later: the focused one (outside `inside`), else the one just noted. */
     take(inside) {
       const active = document.activeElement;
       const recent = performance.now() - this.pressedAt < 1000 ? this.pressed : null;   // (the press that opened it, not one from earlier)
-      const target = active && active !== document.body && !(inside && inside.contains(active)) ? active : recent;
+      const target = active && active !== document.body && !(inside && inside.contains(active)) ? active : ((this.origin && this.origin.isConnected && this.origin.getClientRects().length ? this.origin : null) || recent);
       this.pressed = null;
       return target;
     },
@@ -23803,6 +23804,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'techCheckTitle');
+      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
       element.innerHTML =
         '<div class="tech-check-card" tabindex="-1">' +
           '<div class="tech-check-bar"><h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
@@ -24479,6 +24481,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'secondWindowTitle');
+      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
           '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close" data-ui="second.close"></button></div>' +
@@ -25631,6 +25634,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
       element.setAttribute('aria-labelledby', 'projectorCheckTitle');
+      element.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(element, event); });   // (the keyboard stays in the window, round 29B)
       element.innerHTML =
         '<div class="projector-check-bar"><h2 id="projectorCheckTitle" data-ui="projector.title"></h2>' +
           '<span class="projector-check-note" data-ui="projector.note"></span>' +
@@ -30509,7 +30513,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideAddX">+ ┃ ' + escapeHtml(ui('editor.guideWord')) + '</button><button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">+ ━ ' + escapeHtml(ui('editor.guideWord')) + '</button>' +
           '<button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui="editor.tlTitle" data-ui-title="editor.tlToggleTooltip"></button></span>' +
         '</footer>' +
-        '<div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><b id="editorDialogTitle" data-ui="editor.chooseTemplate"></b>' +
+        '<div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
       deck.appendChild(element);
       applyInterfaceTexts(element);
@@ -31086,7 +31090,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
-      dialog.querySelector('.editor-dialog-head b').textContent = title;
+      dialog.querySelector('#editorDialogTitle').textContent = title;
+      if (!dialog.trapsTab) { dialog.trapsTab = true; dialog.addEventListener('keydown', event => { if (event.key === 'Tab') trapTab(dialog, event); }); }   // (Tab stays in the window, round 29B)
       const button = dialog.querySelector('[data-action="close-dialog"]');
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
@@ -31095,14 +31100,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;
       dialog.querySelector('.editor-template-grid').scrollTop = 0;
-      if (dialog.hidden) this.dialogReturn = document.activeElement;   // (where the keyboard goes back to)
+      if (dialog.hidden) this.dialogReturn = focusReturn.take(dialog) || document.activeElement;   // (where the keyboard goes back to: the menu button when a menu command opened it)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       dialog.hidden = false;
       Array.from(this.element.children).forEach(child => { if (child !== dialog) child.inert = true; });
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
-        if (editorTouch.on) return;   // (a tablet: no keyboard coming up by itself)
+        if (editorTouch.on) { button.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window's button takes the focus, so a screen reader goes in)
         const first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
         first.focus({ preventScroll: true });
       }, 0);
@@ -31118,8 +31123,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Array.from(this.element.children).forEach(child => { child.inert = false; });
       const back = this.dialogReturn;
       this.dialogReturn = null;
-      if (back && back.isConnected && back !== document.body && dialog.contains(document.activeElement)) back.focus({ preventScroll: true });
-      else if (dialog.contains(document.activeElement)) document.activeElement.blur();
+      const active = document.activeElement, lost = !active || active === document.body || dialog.contains(active);   // (Tab past the last control leaves the keyboard on the page: it comes back too)
+      if (back && back.isConnected && back !== document.body && lost) back.focus({ preventScroll: true });
+      else if (dialog.contains(active)) active.blur();
     },
     /** True while the overview (section 20) is open. */
     overviewOpen() { return !!this.element && !this.element.querySelector('.editor-dialog').hidden && this.element.querySelector('.editor-template-grid').classList.contains('is-overview'); },
@@ -46071,6 +46077,59 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Names for the editor's fields (round 29B): a field a panel or window draws without a label gets one ----
+     The panels and windows are built as HTML text, so one observer names what they draw: from its placeholder or title, the
+     first choice of a list ("Add a snippet…"), the summary of its section, the text just before it, else the heading above. */
+  const editorA11y = {
+    frame: 0,
+    /** Once per editor: names the fields now and again whenever something is drawn. */
+    watch(root) {
+      this.nameFields(root);
+      new MutationObserver(() => { cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.nameFields(root)); }).observe(root, { childList: true, subtree: true });
+    },
+    /** Gives every field without a name an aria-label; takes the pictures of slides (thumbnails, layout tiles) out of the Tab order and out of the reading. */
+    nameFields(root) {
+      root.querySelectorAll('input:not([type="hidden"]):not([aria-label]):not([aria-labelledby]), select:not([aria-label]):not([aria-labelledby]), textarea:not([aria-label]):not([aria-labelledby])').forEach(field => {
+        if ((field.labels && field.labels.length) || field.closest('.editor-stage, .editor-thumb, [contenteditable]')) return;
+        const name = this.nameOf(field);
+        if (name) field.setAttribute('aria-label', name);
+      });
+      root.querySelectorAll(':is(.editor-thumb, .editor button) :is(button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]))').forEach(element => { element.tabIndex = -1; });   // (a slide's picture, in a thumbnail or a layout tile, is not a control)
+      const dialog = root.querySelector('.editor-dialog');
+      if (dialog) this.fixHeadingLevels(dialog);
+      root.querySelectorAll('.editor-thumb section.scene:not([aria-hidden]), .editor-template-grid button section.scene:not([aria-hidden])').forEach(element => element.setAttribute('aria-hidden', 'true'));   // (the tile's own words name it)
+    },
+    /** The headings of the editor's window follow its title (level 2) without a gap: an h4 under the title reads as level 3. */
+    fixHeadingLevels(dialog) {
+      let previous = 2;
+      dialog.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(heading => {
+        if (heading.id === 'editorDialogTitle' || heading.closest('[aria-hidden="true"]')) return;
+        const natural = Number(heading.tagName[1]), level = Math.min(Math.max(natural, 3), previous + 1);
+        if (level !== natural && heading.getAttribute('aria-level') !== String(level)) heading.setAttribute('aria-level', String(level));
+        previous = level;
+      });
+    },
+    /** The words naming a field, '' when nothing near it does. */
+    nameOf(field) {
+      const words = element => (element && element.textContent || '').replace(/\s+/g, ' ').trim();
+      const short = text => (text && text.length <= 80 ? text : '');
+      let name = field.getAttribute('placeholder') || field.getAttribute('title') || '';
+      if (!name && field.matches('select') && field.options.length && !field.options[0].value) name = words(field.options[0]);
+      if (!name) { const details = field.closest('details'); name = details ? short(words(details.querySelector(':scope > summary'))) : ''; }
+      if (!name) { const before = field.previousElementSibling; name = before && !before.matches('input, select, textarea, button, textarea') ? short(words(before)) : ''; }
+      if (!name && field.parentElement) name = short(words(field.parentElement.querySelector(':scope > :is(span, b, strong, label, small, h4, h5)')));
+      if (!name) {
+        for (let node = field; node && !name && node !== editor.element; node = node.parentElement) {
+          for (let before = node.previousElementSibling; before && !name; before = before.previousElementSibling) {
+            const heading = before.matches('h3, h4, h5, summary, legend') ? before : before.querySelector('h3, h4, h5');
+            if (heading) name = short(words(heading));
+          }
+        }
+      }
+      return name;
+    },
+  };
+
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
@@ -46081,6 +46140,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
       const element = editor.element;
+      editorA11y.watch(element);   // (names for the fields the panels and windows draw, round 29B)
       this.setUpDropping(element.querySelector('.editor-canvas'));
       // ⚠ Content runs off the slide: a click selects the block that does it
       element.querySelector('.status-overflow').addEventListener('click', () => this.selectOverflowing());
@@ -46323,8 +46383,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     runFromMenu(item) {
       if (item.getAttribute('aria-disabled') === 'true') { showToast(item.title); return; }
       const id = item.dataset.command;
+      focusReturn.origin = this.menu ? this.menu.button : null;   // (a window the command opens gives the keyboard back to this button, round 29B)
       this.closeMenu();
       this.runCommand(id);
+      setTimeout(() => { focusReturn.origin = null; }, 400);   // (a window that opens a moment later still finds it)
     },
     /** Runs a command by its id (the menus and "find an action" share this). */
     runCommand(id) {
@@ -46779,7 +46841,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-label', ui('cmd.title'));
-      box.innerHTML = '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '">' +
+      box.innerHTML = '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '">' +
         '<div class="palette-list" id="editorPaletteList" role="listbox"></div>';
       editor.element.appendChild(box);
       const input = box.querySelector('.palette-input');
