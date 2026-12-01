@@ -2575,6 +2575,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-multiples > ol > li { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 20px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: background-color .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out); }
 .scene .fx-multiples > ol > li[data-reveal-step] { opacity: 1; transform: none; }   /* (the strip is the axis: always there; the click only lights one) */
 .fx-multiples > ol > li.is-now { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+/* live: the lit period shows its value at the dot; the written numbers stay for screen readers only (round 31B) */
+.fx-multiples.fx-live > ul > li > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* a still copy and the canvas: finished charts, no period lit */
 .fx-multiples:not(.fx-live) :is(.mband, .mdot, .mval) { display: none; }
 /* live: the lines wipe in, the bars grow; a lit period shows its band, dots and values */
@@ -3676,6 +3678,10 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .conf-speaker b { font-size: clamp(1.6rem, 5.4vmin, 4.2rem); line-height: 1.1; color: var(--conf-accent); }
 .conf-flags { display: flex; flex-wrap: wrap; gap: 1vmin; align-self: center; }
 .conf-flag { padding: .4vmin 1.8vmin; border: .35vmin solid var(--conf-accent); border-radius: 99px; font-size: clamp(.9rem, 2.4vmin, 1.7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--conf-accent); }
+.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum) { display: none; }   /* (a total that differs from the bars: the sum shows, round 31B) */
+.conf-flag-lost { border-color: var(--conf-rose); color: var(--conf-rose); }   /* (the presenter stopped sending: the clocks stand still, round 31B) */
+.confidence.is-stale .conf-clock { opacity: .55; }
+.second-state { color: var(--color-rose); font-style: normal; font-weight: 600; }
 .conf-clock { display: flex; align-items: flex-end; gap: 4vmin; margin-left: auto; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .conf-clock b { display: block; font-size: clamp(2.8rem, 12vmin, 10rem); line-height: 1; font-weight: 700; }
 .conf-clock small { display: block; margin-top: .6vmin; font-size: clamp(.8rem, 2.2vmin, 1.6rem); letter-spacing: .12em; text-transform: uppercase; color: var(--conf-muted); }
@@ -9225,6 +9231,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.previewTransition": "Preview the slide's transition",
   "cmd.replaceLogo": "Replace the logo…",
   "cmd.save": "Save",
+  "fx.set.sankeyEstimate": "The amounts marked ≈ are estimates: only the flows between two stages are written, so each source's share of a later stage is worked out in proportion. To count them, write the whole path (Search > Trial > Paying: 30).",
+  "fx.set.waterfallTotal": "The total line says {written}, but the bars add up to {sum}. The slide shows {sum}. Change the total line to {sum}, or fix a bar.",
+  "editor.checkWaterfallTotal": "\"{label}\" says {written}, but the bars of the waterfall add up to {sum}. The slide shows {sum}. Change the written total or fix a bar",
+  "editor.checkGroupTotal": "{count} waterfalls whose written total is not what the bars add up to",
+  "reading.colChange": "Change",
+  "reading.colRunning": "Running total",
+  "conf.lost": "Connection lost",
+  "checks.extraLost": "{name}: not answering",
+  "checks.extraLostTip": "{name} has not answered for a few seconds. It may be frozen or closed. Resync sends it the slide again.",
+  "checks.extraOut": "{name}: on another slide",
+  "checks.extraOutTip": "{name} shows another slide or click than this window. Resync puts it right.",
+  "second.stateLost": "not answering",
+  "second.stateOut": "on another slide",
   "second.button": "Second audience window…",
   "second.tooltip": "Open an extra audience window in another language of the talk, or with the original and the translation side by side.",
   "second.title": "Second audience window",
@@ -12092,21 +12111,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function editorIsOpen() { return hasEditor() && editor.isOpen(); }
 
   /** Shows a short message at the top of the window. */
+  /** The interface texts are English: a part made at run time says so (lang="en"), so a screen reader does not read it in the language
+      the slides are shown in (round 31B). Nothing when the page itself is English. */
+  function markInterface(element) {
+    if (element && !element.hasAttribute('lang') && !/^en(-|$)/i.test(document.documentElement.getAttribute('lang') || '')) element.setAttribute('lang', 'en');
+    return element;
+  }
   function showToast(message) {
     deck.querySelectorAll('.toast').forEach(old => old.remove());
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
     toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
+    markInterface(toast);
     deck.appendChild(toast);
-    announce(message);
+    announce(message, true);
     setTimeout(() => toast.remove(), CONFIG.toastMs);
   }
 
   /** The visually hidden live region (polite) that screen readers listen to: a message, a new slide, a click step. */
   const announcer = { region: null, timer: 0 };
   /** Says `message` once through the live region (the same words twice in a row are said twice: the region is emptied first). */
-  function announce(message) {
+  function announce(message, interfaceText) {
     if (!announcer.region) {
       const region = document.createElement('div');
       region.id = 'srAnnouncer';
@@ -12118,6 +12144,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       announcer.region = region;
     }
     clearTimeout(announcer.timer);
+    if (interfaceText) markInterface(announcer.region); else announcer.region.removeAttribute('lang');   // (an interface message: English; a slide's words: the page's language)
     announcer.region.textContent = '';
     announcer.timer = setTimeout(() => { announcer.region.textContent = message; }, 80);   // (a quick run of messages: the last one is said)
   }
@@ -12218,6 +12245,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };
     container.querySelectorAll('[data-ui], [data-ui-title], [data-ui-aria-label], [data-ui-placeholder]').forEach(element => {
       if (element.dataset.ui) element.textContent = ui(element.dataset.ui);
+      if (!element.closest('#stage, .scene')) markInterface(element);   // (the interface is English whatever language the slides show)
       Object.keys(attributes).forEach(name => {
         if (element.dataset[name]) element.setAttribute(attributes[name], ui(element.dataset[name]));
       });
@@ -12510,7 +12538,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     if (message.type === 'ping') {   // the audience window answers where it is
-      if (sync.isAudience) sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow() });
+      if (sync.isAudience) {
+        pingFrames();   // (a side-by-side window asks its translation too, and tells what it answered)
+        sendToPeer('pong', { slideIndex: state.currentIndex, step: state.step, blank: isBlank(), held: audienceIsHeld(), waiting: !sync.snapshotApplied, isFullscreen: isFullscreenWindow(), seq: (message.payload || {}).seq, frame: frameAnswer() });
+      }
       return;
     }
     if (message.type === 'pong') {
@@ -12599,6 +12630,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           break;
         case 'media':   // a video or sound played, paused or moved in the presenter window
           mediaSync.apply(payload);
+          break;
+        case 'narrationmix':   // the voice of Play narrated speaks in the other window: the clips here go quiet (round 31B)
+          narrationMix.apply(payload);
           break;
         case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
           mediaCaptions.setOn(!!payload.on, true);
@@ -13598,7 +13632,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!newlyShown.size) return;
     scene.querySelectorAll('[data-confetti]').forEach(element => {
       const opener = clickItemsAround(element).find(item => newlyShown.has(item));
-      if (opener) burstConfetti(element, opener);
+      if (opener && narratedLesson.allowsCelebration(element)) burstConfetti(element, opener);   // (a narrated quiz: only for the right answer)
     });
   }
   /** The click items an element appears with: itself (if it is one), then each one around it, nearest first. */
@@ -13633,7 +13667,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const stagger = cssMs('--reveal-stagger'), enter = cssMs('--scene-enter-delay');
       const wait = revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : 130) + (Number.isFinite(enter) ? enter : 300) + CONFIG.confetti.withSlideMs;
       const planned = slideDecoration.track(wait + CONFIG.confetti.durationMs * 1.3);
-      slideTimeout(() => { slideDecoration.release(planned); if (scene.classList.contains('is-active') && scene.classList.contains('is-visible')) burstConfettiNow(element); }, wait);   // (cleared when the slide changes: no burst from an earlier visit)
+      slideTimeout(() => { slideDecoration.release(planned); if (scene.classList.contains('is-active') && scene.classList.contains('is-visible') && narratedLesson.allowsCelebration(element)) burstConfettiNow(element); }, wait);   // (cleared when the slide changes: no burst from an earlier visit)
     });
   }
   function burstConfettiNow(element) {
@@ -14305,6 +14339,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const playing = video.play();
         if (playing && playing.catch) playing.catch(() => { video.playRequested = false; });
       } else if (!payload.playing && !video.paused) video.pause();
+    },
+  };
+
+  /* ---- The voice of Play narrated and the clips of the audience window (round 31B) ----
+     The presenter window plays the voice, the audience window (when open) plays the sound of the slide's own videos and sounds. So the
+     "goes quiet while the voice speaks" policy is applied there too: the presenter says "narrationmix" with a volume (or none: back to normal). */
+  const narrationMix = {
+    ducked: new Map(),   // clip -> its volume before
+    timer: 0,            // lets go by itself when the presenter stops saying it (its window closed, a stop that was lost)
+    apply(payload) {
+      if (!sync.isAudience || sync.view) return;   // (only the audience window plays clip sound; an extra window is always quiet)
+      clearTimeout(this.timer);
+      const scene = currentScene();
+      if (Number.isFinite(payload.level) && scene && scene.dataset.name === payload.slideName) {
+        scene.querySelectorAll(MEDIA_PLAYED).forEach(media => {
+          if (!this.ducked.has(media)) this.ducked.set(media, media.volume);
+          media.volume = Math.min(this.ducked.get(media), Math.max(0, Math.min(1, payload.level)));
+        });
+        this.timer = setTimeout(() => this.release(), 3000);
+      } else this.release();
+    },
+    /** The clips get their own volume back. */
+    release() {
+      clearTimeout(this.timer);
+      this.ducked.forEach((volume, media) => { media.volume = volume; });
+      this.ducked.clear();
     },
   };
 
@@ -18940,18 +19000,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const value = parseWrittenNumber(text).value;
       let kind, from, to;
       if (index === 0) { kind = 'start'; from = 0; to = value; running = value; }
-      else if (index === items.length - 1 && (item.hasAttribute('data-total') || !/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]/.test(text))) { kind = 'total'; from = 0; to = running; }   // (marked data-total by the Bars field, so a negative total stays one; else the last line without a sign)
+      else if (index === items.length - 1 && (item.hasAttribute('data-total') || !/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]/.test(text))) { kind = 'total'; from = 0; to = running; return { item, kind, from, to, step: revealStepOf(item), written: value, differs: Math.abs(value - running) > 0.005 }; }   // (marked data-total by the Bars field, so a negative total stays one; else the last line without a sign)
       else { kind = value < 0 ? 'down' : 'up'; from = running; running += value; to = running; }
       return { item, kind, from, to, step: revealStepOf(item) };
     });
+  }
+  /** The one total of a waterfall: what the bars add up to (the chart, the printed total, the previews, the exports and the reading version all use it).
+      { sum, written (the number typed on the total line), differs, label } or null (no total line). */
+  function waterfallTotal(el) {
+    const total = waterfallRows(el).find(row => row.kind === 'total');
+    return total ? { sum: total.to, written: total.written, differs: total.differs, label: chartText(total.item.querySelector('b')), item: total.item } : null;
   }
   effects.push({
     name: 'waterfall',
     selector: '.fx-waterfall',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
-    /** Draws the bars and the dashed links between them from the list (the end state), and colours the numbers. */
+    /** Draws the bars and the dashed links between them from the list (the end state), and colours the numbers.
+        A total line whose written number is not what the bars add up to shows the sum instead (a run-time number beside the written one,
+        which is hidden: the written text itself is never changed); the Element tab and Check my slides say it. */
     build(el) {
       const rows = waterfallRows(el);
+      rows.forEach(row => row.item.classList.remove('is-total-fixed'));
+      const wrong = rows.find(row => row.kind === 'total' && row.differs);
+      if (wrong) {
+        const written = wrong.item.querySelector('span'), shown = document.createElement('span');
+        shown.className = 'fx-waterfall-sum';
+        shown.setAttribute('data-fx-runtime', '');
+        shown.textContent = chartNumber(wrong.to);
+        if (written) written.after(shown);
+        wrong.item.classList.add('is-total-fixed');
+      }
       if (rows.length < 2) return;
       let low = 0, high = 0;
       rows.forEach(row => { low = Math.min(low, row.from, row.to); high = Math.max(high, row.from, row.to); });
@@ -19010,11 +19088,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   });
 
   /* ---- fx-multiples: small multiples (4 to 6 mini line or bar charts on one shared scale); each click lights up the same period in all ---- */
-  /** The panels of a small-multiples list: [{ title, tokens (the numbers as written), values }]. */
+  /** One panel's numbers by period: { tokens, values } with one place for every period; a blank period stays a gap ('' and null) and never
+      shifts the numbers after it. Written as "12 15 18", "12; 15; 18", "12, 15, 18", with a dash or an empty place for a gap ("12 – 18",
+      "12; ; 18"), or keyed by the period ("Jan: 12; Mar: 18" leaves February blank). Words with no number in them (a unit) are left out. */
+  function multiplesCells(text, labels) {
+    const raw = String(text || '').trim(), tokens = [], values = [];
+    const parts = raw ? (raw.includes(';') ? raw.split(/\s*;\s*/) : raw.split(/\s*,\s+|\s+/)) : [];
+    const known = (labels || []).map(label => label.toLowerCase());
+    let at = 0;
+    parts.forEach(part => {
+      let word = part.trim(), place = at;
+      const keyed = /^([^:=]+?)\s*[:=]\s*(.*)$/.exec(word), found = keyed ? known.indexOf(keyed[1].trim().toLowerCase()) : -1;
+      if (keyed && found >= 0) { place = found; word = keyed[2].trim(); }
+      else if (keyed && /\d/.test(keyed[2]) && !/\d/.test(keyed[1])) word = keyed[2].trim();   // ("Q1: 12" with a name that is not a period: the number counts, in its turn)
+      const gap = !word || /^(?:[-\u2010-\u2015\u2212\u00b7\u2022?_]+|n\/?a|null|none|gap)$/i.test(word);
+      if (!gap && !/\d/.test(word)) return;   // (a unit or a word: not a place)
+      while (tokens.length < place) { tokens.push(''); values.push(null); }
+      tokens[place] = gap ? '' : word;
+      values[place] = gap ? null : parseWrittenNumber(word).value;
+      at = place + 1;
+    });
+    return { tokens, values };
+  }
+  /** The labels of the periods of a small-multiples list (the strip below the panels). */
+  function multiplesLabels(el) { return Array.from(el.querySelectorAll(':scope > ol > li')).map(item => chartText(item)); }
+  /** The panels of a small-multiples list: [{ item, title, tokens (the numbers as written, '' for a gap), values (null for a gap) }]. */
   function multiplesPanels(el) {
+    const labels = multiplesLabels(el);
     return Array.from(el.querySelectorAll(':scope > ul > li')).map(item => {
-      const tokens = chartText(item.querySelector('span')).split(/\s*;\s*|\s*,\s+|\s+/).filter(token => /\d/.test(token));
-      return { item, title: chartText(item.querySelector('b')), tokens, values: tokens.map(token => parseWrittenNumber(token).value) };
+      const cells = multiplesCells(chartText(item.querySelector('span')), labels);
+      return { item, title: chartText(item.querySelector('b')), tokens: cells.tokens, values: cells.values };
     });
   }
   effects.push({
@@ -19027,7 +19130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const periods = el.querySelectorAll(':scope > ol > li').length;
       const count = Math.max(periods, ...panels.map(panel => panel.values.length));
       if (!panels.length || count < 2) return;
-      const every = [].concat(...panels.map(panel => panel.values));
+      const every = [].concat(...panels.map(panel => panel.values)).filter(value => value !== null);
       const low = Math.min(0, ...every), high = Math.max(low + 1, chartNiceMax(Math.max(...every, 1)));
       const at = value => (high - value) / (high - low) * 100;   // per cent from the top, the same in every panel
       const bars = el.getAttribute('data-kind') === 'bar';
@@ -19035,11 +19138,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const plot = chartPart('div', 'fx-mul-plot', '--i:' + panelIndex);
         const svg = chartSvg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' });
         [0, 50, 100].forEach(y => svg.appendChild(chartSvg('line', { class: 'grid', x1: 0, x2: 100, y1: y, y2: y })));
-        const xs = panel.values.slice(0, count).map((value, index) => (index + 0.5) / count * 100);
-        if (!bars && panel.values.length > 1) {
-          const line = 'M' + xs.map((x, index) => x.toFixed(2) + ' ' + at(panel.values[index]).toFixed(2)).join(' L');
-          svg.appendChild(chartSvg('path', { class: 'area', d: line + ' L' + xs[xs.length - 1].toFixed(2) + ' ' + at(Math.max(0, low)).toFixed(2) + ' L' + xs[0].toFixed(2) + ' ' + at(Math.max(0, low)).toFixed(2) + ' Z' }));
-          svg.appendChild(chartSvg('path', { class: 'line', d: line }));
+        const xs = Array.from({ length: count }, (value, index) => (index + 0.5) / count * 100);
+        if (!bars) {   // (a line is cut at a gap: a blank period is not joined over)
+          const runs = [];
+          let run = [];
+          panel.values.slice(0, count).forEach((value, index) => { if (value === null) { if (run.length) runs.push(run); run = []; } else run.push(index); });
+          if (run.length) runs.push(run);
+          runs.filter(part => part.length > 1).forEach(part => {
+            const line = 'M' + part.map(index => xs[index].toFixed(2) + ' ' + at(panel.values[index]).toFixed(2)).join(' L');
+            svg.appendChild(chartSvg('path', { class: 'area', d: line + ' L' + xs[part[part.length - 1]].toFixed(2) + ' ' + at(Math.max(0, low)).toFixed(2) + ' L' + xs[part[0]].toFixed(2) + ' ' + at(Math.max(0, low)).toFixed(2) + ' Z' }));
+            svg.appendChild(chartSvg('path', { class: 'line', d: line }));
+          });
         }
         svg.classList.add('curve');
         plot.appendChild(svg);
@@ -19048,10 +19157,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         plot.appendChild(chartPart('i', 'tick base', ''));
         plot.lastChild.textContent = chartNumber(low);
         xs.forEach((x, index) => {
-          const y = at(panel.values[index]);
+          const y = at(panel.values[index] === undefined || panel.values[index] === null ? 0 : panel.values[index]);
+          const gap = panel.values[index] === undefined || panel.values[index] === null;
           const band = chartPart('i', 'mband', 'left:' + (index / count * 100).toFixed(2) + '%; width:' + (100 / count).toFixed(2) + '%');
           band.setAttribute('data-p', index);
           plot.appendChild(band);
+          if (gap) return;   // (a blank period: its band lights, nothing else)
           if (bars) {
             const bar = chartPart('i', 'mbar', 'left:' + x.toFixed(2) + '%; width:' + Math.min(60 / count, 9).toFixed(2) + '%; top:' + Math.min(y, at(0)).toFixed(2) + '%; bottom:' + (100 - Math.max(y, at(0))).toFixed(2) + '%; --j:' + index);
             bar.setAttribute('data-p', index);
@@ -19099,21 +19210,65 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   });
 
   /* ---- fx-sankey: proportional bands from sources through stages to outcomes; each click traces one source's share to the end ---- */
-  /** The flows of a sankey text: [{ from, to, value }]. Lines "A > B: 40" or "A > B > C: 40" (a chain), cut at ; or a line break. */
-  function sankeyFlows(text) {
-    const merged = new Map();
+  /** The lines of a sankey text: [{ names: [A, B, C], value }] ("A > B: 40" or "A > B > C: 40"), cut at ; or a line break; bad lines are left out. */
+  function sankeyLines(text) {
+    const lines = [];
     String(text || '').split(/[;\n]+/).forEach(line => {
       const cut = line.lastIndexOf(':');
       if (cut < 0) return;
       const names = line.slice(0, cut).split(/\s*(?:->|→|>)\s*/).map(name => name.trim());
       const value = parseWrittenNumber(line.slice(cut + 1)).value;
       if (names.length < 2 || names.some(name => !name) || !(value > 0)) return;
+      lines.push({ names, value });
+    });
+    return lines;
+  }
+  /** The flows of a sankey text: [{ from, to, value }]. A chain (A > B > C: 40) counts for each of its steps; the same step twice adds up. */
+  function sankeyFlows(text) {
+    const merged = new Map();
+    sankeyLines(text).forEach(({ names, value }) => {
       for (let i = 0; i + 1 < names.length; i++) {
         const key = names[i] + '\u0000' + names[i + 1];
         if (merged.has(key)) merged.get(key).value += value; else merged.set(key, { from: names[i], to: names[i + 1], value });
       }
     });
     return Array.from(merged.values());
+  }
+  /** The explicit paths of a sankey text (lines with three names or more): [{ names, value }]. Only these say where a customer really went. */
+  function sankeyPaths(text) {
+    return sankeyLines(text).filter(line => line.names.length > 2);
+  }
+  /** How much of every band belongs to each source: { share: [Map(link -> amount) per source], estimated: [Set(link) per source] }.
+      An explicit path (A > B > C: 12) is followed exactly. What the paths do not cover of a band is shared in proportion to what came in
+      (an estimate, kept apart so the slide can say so); a band out of a stage fed by one source only is exact too. */
+  function sankeyShares(sources, links, paths) {
+    const share = [], estimated = [];
+    const reached = sources.map(source => {   // the nodes each source can reach
+      const seen = new Set([source]);
+      for (let pass = 0; pass < links.length; pass++) links.forEach(link => { if (seen.has(link.a)) seen.add(link.b); });
+      return seen;
+    });
+    const feeding = node => reached.filter(seen => seen.has(node)).length;
+    sources.forEach(source => {
+      const amounts = new Map(), guessed = new Set();
+      const follows = paths.filter(path => path.names[0] === source.name);
+      links.slice().sort((p, q) => p.a.depth - q.a.depth).forEach(link => {
+        if (link.a === source) { amounts.set(link, link.value); return; }
+        const walked = follows.reduce((sum, path) => sum + (path.names.some((name, at) => name === link.a.name && path.names[at + 1] === link.b.name) ? path.value : 0), 0);
+        const walkedByAll = paths.reduce((sum, path) => sum + (path.names.some((name, at) => name === link.a.name && path.names[at + 1] === link.b.name) ? path.value : 0), 0);
+        const rest = Math.max(0, link.value - walkedByAll);
+        let part = 0;
+        if (rest > 0.0001) {
+          const total = link.a.in.reduce((sum, incoming) => sum + incoming.value, 0);
+          const came = link.a.in.reduce((sum, incoming) => sum + (amounts.get(incoming) || 0), 0);
+          part = total > 0 ? rest * came / total : 0;
+          if (part > 0.0001 && feeding(link.a) > 1) guessed.add(link);   // (more than one source feeds this stage: a guess)
+        }
+        amounts.set(link, Math.min(link.value, walked + part));
+      });
+      share.push(amounts); estimated.push(guessed);
+    });
+    return { share, estimated };
   }
   /** The sources of a sankey (names that nothing flows into), in the order they are written. */
   function sankeySources(flows) {
@@ -19190,7 +19345,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function sankeyLabelRoom(el, probe) {
     const measure = sankeyMeasurer(el), last = probe.columns.length - 1;
     const widthOf = node => {
-      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('+' + chartNumber(node.total)).length;   // (the amount a click adds after the label)
+      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('≈+' + chartNumber(node.total)).length;   // (the amount a click adds after the label)
       const value = measure.value(String(Math.round(node.total * 100) / 100));
       return { name: measure.name(node.name), extra: 8 + value + tail };
     };
@@ -19205,7 +19360,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
       if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs (round 30B)
-        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('+' + chartNumber(node.total)).length);
+        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + chartNumber(node.total)).length);
         if (size.name + size.extra > middleRoom) {
           const words = node.name.split(/\s+/), rows = [];
           let row = '';
@@ -19244,6 +19399,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     measure.done();
     return { left, right, lines, middleWidth };
   }
+  /** The Element tab's note for a sankey whose traced shares are partly estimated ([] when every share is counted). */
+  function sankeyEstimateNote(el) {
+    const flows = sankeyFlows(el.getAttribute('data-flows')), layout = flows.length ? sankeyLayout(flows, 1280, 440) : null;
+    if (!layout) return [];
+    const { estimated } = sankeyShares(layout.columns[0], layout.links, sankeyPaths(el.getAttribute('data-flows')));
+    return estimated.some(set => set.size) ? [ui('fx.set.sankeyEstimate')] : [];
+  }
   /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
   function sankeyRibbon(x0, y0, x1, y1, thick) {
     const mid = (x0 + x1) / 2, n = value => value.toFixed(1);
@@ -19274,17 +19436,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       svg.setAttribute('data-fx-runtime', '');
       svg.setAttribute('aria-hidden', 'true');
       const bandLayer = chartSvg('g', { class: 'bands' }), traceLayer = chartSvg('g', { class: 'traces' });
-      // how much of every band belongs to each source: a band out of a stage is shared in proportion to what came in
-      const share = sources.map(source => {
-        const amounts = new Map();
-        links.slice().sort((p, q) => p.a.depth - q.a.depth).forEach(link => {
-          if (link.a === source) { amounts.set(link, link.value); return; }
-          const total = link.a.in.reduce((sum, incoming) => sum + incoming.value, 0);
-          const came = link.a.in.reduce((sum, incoming) => sum + (amounts.get(incoming) || 0), 0);
-          amounts.set(link, total > 0 ? link.value * came / total : 0);
-        });
-        return amounts;
-      });
+      // how much of every band belongs to each source: explicit paths are followed, the rest is shared in proportion (an estimate)
+      const { share, estimated } = sankeyShares(sources, links, sankeyPaths(el.getAttribute('data-flows')));
       links.forEach(link => {
         const x0 = link.a.x + link.a.w, x1 = link.b.x;
         bandLayer.appendChild(chartSvg('path', { class: 'band ' + colourOf(link.a.depth === 0 ? link.a : link.b), d: sankeyRibbon(x0, link.y0, x1, link.y1, Math.max(3, link.thick)) }));   // (a thin flow keeps a visible band)
@@ -19292,7 +19445,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         sources.forEach((source, index) => {
           const amount = share[index].get(link) || 0;
           if (amount <= 0) return;
-          const trace = chartSvg('path', { class: 'trace ' + colourOf(source), d: sankeyRibbon(x0, link.y0 + offset, x1, link.y1 + offset, Math.max(2, amount * scale)) });
+          const trace = chartSvg('path', { class: 'trace ' + colourOf(source) + (estimated[index].has(link) ? ' is-estimate' : ''), d: sankeyRibbon(x0, link.y0 + offset, x1, link.y1 + offset, Math.max(2, amount * scale)) });
           trace.setAttribute('data-s', index + 1);
           trace.setAttribute('style', '--hop:' + link.a.depth);
           traceLayer.appendChild(trace);
@@ -19325,7 +19478,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
         if (!isSource) sources.forEach((source, index) => {
           const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
-          if (amount > 0.0001) { const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source), dx: 10 }, '+' + chartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
+          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : ''), dx: 10 }, (guess ? '≈+' : '+') + chartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
         });
         nodeLayer.appendChild(label);
       });
@@ -19962,6 +20115,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   effectSettings('waterfall', [{
     key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9,
+    problems(el) {   // (a written total that is not the sum of the bars)
+      const total = waterfallTotal(el);
+      return total && total.differs ? [ui('fx.set.waterfallTotal', { written: chartNumber(total.written), sum: chartNumber(total.sum) })] : [];
+    },
     read: el => waterfallRows(el).map(row => {
       const label = chartText(row.item.querySelector('b')), value = chartText(row.item.querySelector('span')), note = chartText(row.item.querySelector('em'));
       const line = row.kind === 'start' || row.kind === 'total' ? label + ': ' + value : (row.kind === 'up' ? '+ ' : '− ') + label + ': ' + value.replace(/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]\s*/, '');
@@ -19999,11 +20156,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   effectSettings('sankey', [
     { key: 'flows', label: 'fx.set.flows', note: 'fx.set.flowsNote', type: 'list', min: 2, max: 24,
-      read: el => sankeyFlows(el.getAttribute('data-flows')).map(flow => flow.from + ' > ' + flow.to + ': ' + chartNumber(flow.value)),
+      read: el => sankeyLines(el.getAttribute('data-flows')).map(line => line.names.join(' > ') + ': ' + chartNumber(line.value)),   // (as written: a path stays a path)
+      problems: el => sankeyEstimateNote(el),
       write(el, lines) {
-        const flows = sankeyFlows(lines.join(';'));
+        const written = sankeyLines(lines.join(';')), flows = sankeyFlows(lines.join(';'));
         if (!flows.length) return;
-        el.setAttribute('data-flows', flows.map(flow => flow.from + ' > ' + flow.to + ': ' + chartNumber(flow.value)).join('; '));
+        el.setAttribute('data-flows', written.map(line => line.names.join(' > ') + ': ' + chartNumber(line.value)).join('; '));
         fxClicksSetting('', ':scope > span[data-reveal-step]', '', 24).write(el, Math.max(1, Math.min(24, sankeySources(flows).length)));   // (one click per source, up to the 24 lines the flows allow)
       } },
     fxListSetting('heads', 'fx.set.columns', 'fx.set.columnsNote', ':scope > .fx-sankey-heads > span', { min: 2, max: 5 }),
@@ -20196,7 +20354,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.spoken = { scene, step: to };
       if (to === from) return;
       const total = stepsOf(scene);
-      if (to < from) { announce(to > 0 ? ui('sr.stepBack', { step: to, total }) : ui('sr.stepStart')); return; }
+      if (to < from) { announce(to > 0 ? ui('sr.stepBack', { step: to, total }) : ui('sr.stepStart'), true); return; }
       const arriving = [];
       scene.querySelectorAll('[data-reveal-step]').forEach(element => {
         const at = revealStepOf(element);
@@ -22374,6 +22532,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function sendToExtraWindows(message) { if (hasPresenterView()) extraWindows.send(message); }
   function extraWindowMessage(event, message) { return hasPresenterView() && extraWindows.onMessage(event, message); }
   function relayToFrames(message) { if (hasPresenterView()) splitHost.relay(message); }
+  /** A side-by-side window asks the translation inside it "are you there?" and reports its last answer (round 31B); null elsewhere. */
+  function pingFrames() { if (hasPresenterView() && sync.view === 'split') splitHost.pingFrames(); }
+  function frameAnswer() { return hasPresenterView() && sync.view === 'split' ? splitHost.answerOfFrame() : null; }
   function receiveConfidence(payload) { if (hasPresenterView()) confidenceMonitor.receive(payload); }
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
@@ -23909,6 +24070,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.lastHtml = '';
       const row = panel.querySelector('.presenter-checks');
       row.addEventListener('click', event => {
+        const extra = event.target.closest('button[data-action="extra-resync"]');
+        if (extra) { extra.blur(); extraWindows.resyncAll(); return; }
         const button = event.target.closest('button[data-action="reconnect"]');
         if (!button) return;
         button.blur();
@@ -23935,6 +24098,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         connected: { level: 'ok', text: ui('checks.audienceConnected'), tip: ui('checks.audienceConnectedTip') },
       };
       items.push(audienceItems[connection]);
+      extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide: round 31B)
+        const name = extraWindows.describe(item);
+        items.push({ level: 'bad', text: ui(status === 'lost' ? 'checks.extraLost' : 'checks.extraOut', { name }), tip: ui(status === 'lost' ? 'checks.extraLostTip' : 'checks.extraOutTip', { name }), action: ui('checks.resync'), act: 'extra-resync' });
+      });
       if (connection === 'connected' && audienceConnection.answer) {
         items.push(audienceConnection.answer.isFullscreen
           ? { level: 'ok', text: ui('checks.audienceFullscreen'), tip: ui('checks.audienceFullscreenTip') }
@@ -23970,10 +24137,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     render(panel) {
       const html = this.items().map(item =>
         '<span class="check is-' + item.level + '" title="' + escapeHtml(item.tip) + '"><i aria-hidden="true"></i>' + escapeHtml(item.text) +
-        (item.action ? ' <button data-action="reconnect">' + escapeHtml(item.action) + '</button>' : '') + '</span>').join('');
+        (item.action ? ' <button data-action="' + (item.act || 'reconnect') + '">' + escapeHtml(item.action) + '</button>' : '') + '</span>').join('');
       if (html === this.lastHtml) return;
       this.lastHtml = html;
-      panel.querySelector('.presenter-checks').innerHTML = html;
+      markInterface(panel.querySelector('.presenter-checks')).innerHTML = html;
     },
   };
   /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
@@ -24572,6 +24739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chosenCode: '',
     chosenLayout: 'only',
     rowKey: '',
+    seq: 0,             // presenter window: the number of the last "are you there?" sent to the extra windows
 
     /** The windows still open (the list drops the closed ones). */
     alive() {
@@ -24599,17 +24767,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const payload = message.payload || {};
       if (!payload.view) return false;   // the audience window: the usual way
       let item = this.find(event.source);
+      if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
       if (!item && (message.type === 'hello' || message.type === 'presence') && isOwnAudienceWindow(event.source)) {   // (a window this page opened before it was reloaded)
-        item = { win: event.source, view: payload.view, code: payload.code || '', layout: payload.view };
+        item = { win: event.source, view: payload.view, code: payload.code || '', layout: payload.view, openedAt: performance.now(), answeredAt: performance.now(), out: 0 };
         this.list.push(item);
         this.startTimer();
         this.renderRow();
         this.greet(item);
       } else if (item && message.type === 'hello') {
+        item.answeredAt = performance.now();   // (a window that says hello is there)
         if (!item.code && payload.code) item.code = payload.code;   // (an entry found again by its hello gets its real name)
         this.greet(item);
       }
       return true;   // (the answers to a ping and the presence of a known window need nothing)
+    },
+    /** Presenter window: asks every extra window "are you there?" (each answer carries the number back, and where the window is). */
+    pingAll() {
+      this.alive().forEach(item => postToWindow(item.win, 'ping', { seq: ++this.seq }));
+    },
+    /** An extra window answered: when it shows another slide, click or black screen than here (or its translation does) for a few
+        answers in a row, or it still waits for its snapshot, it gets the snapshot again; its state is kept for the checks. */
+    onAnswer(item, payload) {
+      item.answeredAt = performance.now();
+      item.answer = payload;
+      item.seq = payload.seq;
+      const same = answer => !answer || answer.held === true || (answer.slideIndex === state.currentIndex && (typeof answer.step !== 'number' || answer.step === state.step) &&
+        (typeof answer.blank !== 'boolean' || answer.blank === isBlank()) && !answer.waiting);   // (a held window waits on its slide on purpose)
+      const fine = same(payload) && (payload.held === true || !payload.frame || same(payload.frame));
+      item.out = fine ? 0 : (item.out || 0) + 1;
+      if (payload.waiting) sendSnapshot(item.win);
+      else if (item.out && item.out % CONFIG.checks.outOfSyncAfterAnswers === 0) sendSnapshot(item.win);
+    },
+    /** 'connecting', 'lost' (no answer for a while), 'out' (another slide than here) or 'ok'. */
+    status(item) {
+      const now = performance.now();
+      if (!item.answeredAt) return now - (item.openedAt || now) < CONFIG.presenter.connectTimeoutMs ? 'connecting' : 'lost';
+      if (now - item.answeredAt > CONFIG.checks.notRespondingAfterMs) return 'lost';
+      return (item.out || 0) >= CONFIG.checks.outOfSyncAfterAnswers ? 'out' : 'ok';
+    },
+    /** The name of an open extra window, for the checks and the list. */
+    describe(item) {
+      if (item.view === 'confidence') return ui('conf.windowTitle');
+      if (item.view === 'split') return ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) });
+      return ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
+    },
+    /** The extra windows that do not answer or are on another slide, for the check row: [{ item, status }]. */
+    trouble() {
+      return this.alive().map(item => ({ item, status: this.status(item) })).filter(entry => entry.status === 'lost' || entry.status === 'out');
+    },
+    /** Presenter window: every extra window gets the snapshot again (Resync in the check row). */
+    resyncAll() {
+      this.alive().forEach(item => { item.out = 0; sendSnapshot(item.win); postToWindow(item.win, 'confidence', this.payload()); });
     },
     /** A window said hello: it goes to the slide and click the talk is at, and gets the confidence message. */
     greet(item) {
@@ -24641,6 +24849,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.timer) return;
       this.timer = setInterval(() => {
         if (!this.alive().length) { clearInterval(this.timer); this.timer = 0; this.renderRow(); return; }
+        this.pingAll();
         this.sendState();
         this.renderRow();
       }, 1000);
@@ -24657,7 +24866,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const win = window.open(url.href, 'presentation-' + view + (view === 'confidence' ? '' : '-' + code), 'popup,width=1280,height=720');
       if (!win) { showToast(ui('toast.popupBlocked')); return null; }
       this.list = this.list.filter(old => old.win !== win && !(old.view === view && old.code === (view === 'confidence' ? '' : code)));   // (the same name, or the same window, is one entry)
-      const item = { win, view, code: view === 'confidence' ? '' : code, layout: view };
+      const item = { win, view, code: view === 'confidence' ? '' : code, layout: view, openedAt: performance.now(), answeredAt: 0, out: 0 };
       this.list.push(item);
       this.startTimer();
       this.renderRow();
@@ -24780,7 +24989,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       listing.replaceChildren(...open.map(item => {
         const row = document.createElement('li');
         const text = document.createElement('span');
-        text.textContent = item.view === 'split' ? ui('second.listSplit', { original: this.languageName(deckLanguages.code || deckLanguages.originalCode), language: this.languageName(item.code) }) : ui('second.listOnly', { language: item.code ? this.languageName(item.code) : ui('second.windowTitle') });
+        text.textContent = this.describe(item);
+        const state = this.status(item);
+        if (state === 'lost' || state === 'out') { const note = document.createElement('em'); note.className = 'second-state'; note.textContent = ' · ' + ui(state === 'lost' ? 'second.stateLost' : 'second.stateOut'); text.appendChild(note); }
         const close = document.createElement('button');
         close.type = 'button';
         close.textContent = ui('second.closeWindow');
@@ -24802,6 +25013,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Side by side (view 'split'): this window's slides and, next to them or under them, the translation as an iframe ---- */
   const splitHost = {
     frames: [],
+    answer: null,       // the translation's last answer to "are you there?"
+    answeredAt: 0,
 
     /** The panes: this window's stage in the first, the translation (?view=frame&lang=<pair>) in the second; stacked or side by side, whichever gives bigger slides. */
     setUp() {
@@ -24851,7 +25064,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fromFrame(event, message) {
       if (!this.frames.some(frame => frame.contentWindow === event.source)) return false;
       if (message.type === 'hello' || message.type === 'presence') sendToPeer('hello');
+      if (message.type === 'pong') { this.answer = message.payload || {}; this.answeredAt = performance.now(); }   // (the translation is there, and where it is)
       return true;
+    },
+    /** Asks the translation "are you there?" (the presenter asked this window). */
+    pingFrames() {
+      this.frames.forEach(frame => { if (frame.contentWindow) postToWindow(frame.contentWindow, 'ping', {}); });
+    },
+    /** What the translation last answered ({ slideIndex, step, blank, waiting }); { waiting: true } while it has not answered lately; null without one. */
+    answerOfFrame() {
+      if (!this.frames.length) return null;
+      if (!this.answer || performance.now() - this.answeredAt > CONFIG.checks.notRespondingAfterMs) return { waiting: true };
+      return { slideIndex: this.answer.slideIndex, step: this.answer.step, blank: this.answer.blank, waiting: !!this.answer.waiting, held: this.answer.held };
     },
     /** Passes a message of the presenter on to the translation (not what is only between this window and the presenter). */
     relay(message) {
@@ -24877,7 +25101,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.innerHTML =
         '<div class="conf-top">' +
           '<div class="conf-who"><div class="conf-count"></div><div class="conf-speaker" hidden><small data-ui="conf.speaker"></small><b></b></div></div>' +
-          '<div class="conf-flags"><span class="conf-flag conf-flag-held" hidden data-ui="conf.held"></span><span class="conf-flag conf-flag-blank" hidden data-ui="conf.blank"></span></div>' +
+          '<div class="conf-flags"><span class="conf-flag conf-flag-lost" role="status" hidden data-ui="conf.lost"></span><span class="conf-flag conf-flag-held" hidden data-ui="conf.held"></span><span class="conf-flag conf-flag-blank" hidden data-ui="conf.blank"></span></div>' +
           '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
         '</div>' +
         '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
@@ -24916,9 +25140,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The time in milliseconds a number from the presenter has now (the presenter's seconds run on here, so the clock never jumps). */
     now(value, direction) {
-      const gone = this.data && !this.data.paused ? performance.now() - this.receivedAt : 0;
+      const gone = this.data && !this.data.paused ? Math.min(performance.now() - this.receivedAt, this.STALE_MS) : 0;   // (the clock stops after STALE_MS without news: it never runs on from a packet that is long gone)
       return value + direction * gone;
     },
+    STALE_MS: 3500,   // no message of the presenter for this long: "Connection lost" and the clocks stand still
+    /** True when the presenter has said nothing for a while (its window closed, froze, or lost this one). */
+    stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
     refresh() {
       const box = this.box, scene = currentScene();
       if (!box || !scene) return;
@@ -24952,6 +25179,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         part.classList.toggle('is-low', !over && left < 60000);
       });
       // what the audience sees
+      this.put('lost', this.stale(), lost => { box.querySelector('.conf-flag-lost').hidden = !lost; box.classList.toggle('is-stale', lost); });
       this.put('held', !!(this.data && this.data.held), held => { box.querySelector('.conf-flag-held').hidden = !held; });
       this.put('blank', isBlank(), blank => { box.querySelector('.conf-flag-blank').hidden = !blank; });
       // the message to the speaker
@@ -26937,6 +27165,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     shown: '',
     ducked: new Map(),    // the slide's own clips made quieter: clip -> its volume before
     waiting: false,       // the voice waits for a clip of the slide that plays ("pause" policy)
+    mixSentAt: 0,         // when the audience window was last told to keep its clips quiet (performance.now()); 0: it is not
 
     /** True when some slide has a narration. */
     hasAny() { return scenes.some(scene => scene.hasAttribute('data-narration')); },
@@ -27081,6 +27310,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (media.volume !== level) media.volume = level;
         });
       } else this.restoreClips();
+      this.mixAudience(policy === 'duck' && speaking);
       if (policy !== 'pause' || !this.audio) return false;
       const clipPlaying = clips.some(media => !media.paused && !media.ended);
       if (clipPlaying && !this.waiting) { this.waiting = true; this.audio.pause(); }
@@ -27088,7 +27318,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.waiting;
     },
     /** The clips made quieter get their own volume back. */
-    restoreClips() { this.ducked.forEach((volume, media) => { media.volume = volume; }); this.ducked.clear(); },
+    restoreClips() { this.ducked.forEach((volume, media) => { media.volume = volume; }); this.ducked.clear(); this.mixAudience(false); },
+    /** The audience window plays the clips' sound while it is open (this window's copies are quiet): it keeps its clips quiet while the voice
+        speaks. Said again every second, so a window opened later (or one that missed a message) follows; it lets go by itself after 3 s of silence. */
+    mixAudience(quiet) {
+      if (!quiet && !this.mixSentAt) return;
+      const now = performance.now();
+      if (quiet && this.mixSentAt && now - this.mixSentAt < 1000) return;
+      this.mixSentAt = quiet ? now : 0;
+      sendToPeer('narrationmix', { slideName: this.scene ? this.scene.dataset.name : '', level: quiet ? this.DUCK_LEVEL : null });
+    },
     /** The next click of the slide, as if Next was pressed. */
     pressStep() {
       if (clicksLeft() <= 1 || (narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(this.scene))) return;   // (a quiz shows its right answer only after the viewer's answer, but its answers may appear step by step: round 28B)
@@ -27138,6 +27377,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.statusBox) {
         this.statusBox = document.createElement('div');
         this.statusBox.className = 'narrated-status';
+        markInterface(this.statusBox);
         this.statusBox.setAttribute('role', 'status');
         this.statusBox.setAttribute('aria-live', 'polite');
         deck.appendChild(this.statusBox);
@@ -27151,6 +27391,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.startBox || sync.isAudience) return;
       const box = this.startBox = document.createElement('div');
       box.className = 'narrated-start';
+      markInterface(box);
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', ui('narrated.button'));
@@ -27391,7 +27632,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Answer number `index` (0, 1, …) of the quiz on screen is chosen: the right one shows, then the feedback. */
     choose(index) {
       const scene = currentScene(), quiz = this.quizOf(scene);
-      if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index]) return;
+      if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index] || !this.isVisibleChoice(quiz.cards[index])) return;   // (a choice that is not on the slide yet cannot be chosen: by key, pointer or Enter)
       const answer = { choice: index, right: index === quiz.rightIndex };
       answer.print = this.printOf(scene);
       this.progress.answers[scene.dataset.name] = answer;
@@ -27408,6 +27649,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       quiz.cards.forEach(card => card.setAttribute('tabindex', '-1'));
       this.showFeedback(quiz, answer, true);
       this.updateBar();
+    },
+    /** Whether an answer is on the slide now: it has no click of its own, its click has come, or its effect (Highlight, …) leaves it showing before the click. */
+    isVisibleChoice(card) {
+      return !card.hasAttribute('data-reveal-step') || card.classList.contains('is-revealed') || card.matches(SHOWN_BEFORE_CLICK);
+    },
+    /** Whether an element that celebrates (data-confetti) may do so now: on a quiz slide of a narrated copy only after the RIGHT answer was chosen. */
+    allowsCelebration(element) {
+      if (!this.on) return true;
+      const scene = element.closest('.scene');
+      if (!scene || !this.quizOf(scene)) return true;
+      const answer = this.answerFor(scene);
+      return !!(answer && answer.right);
     },
     /** The right answer shows (the slide's click step). */
     revealAnswer(scene) { if (state.step < stepsOf(scene)) goToStep(stepsOf(scene)); },
@@ -27471,6 +27724,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     buildBox() {
       const box = this.box = document.createElement('div');
       box.className = 'lesson-feedback';
+      markInterface(box);
       box.hidden = true;
       box.setAttribute('role', 'status');
       box.setAttribute('aria-live', 'polite');
@@ -27482,6 +27736,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     buildBar() {
       const bar = this.bar = document.createElement('div');
       bar.className = 'lesson-progress';
+      markInterface(bar);
       bar.setAttribute('role', 'group');
       bar.setAttribute('aria-label', ui('lesson.progressLabel'));
       bar.innerHTML = '<div class="lesson-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="lesson-progress-fill"></div></div><span class="lesson-progress-text"></span><button type="button"></button>';
@@ -27532,7 +27787,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!quiz || this.answerFor(scene)) return false;
       const card = active && active.closest ? active.closest('[data-lesson-card]') : null;
       if ((event.key === 'Enter' || event.key === ' ') && card && scene.contains(card)) { event.preventDefault(); if (!event.repeat) this.choose(quiz.cards.indexOf(card)); return true; }
-      if (/^[1-9]$/.test(event.key) && quiz.cards[Number(event.key) - 1]) { event.preventDefault(); if (!event.repeat) this.choose(Number(event.key) - 1); return true; }
+      if (/^[1-9]$/.test(event.key) && quiz.cards[Number(event.key) - 1] && this.isVisibleChoice(quiz.cards[Number(event.key) - 1])) { event.preventDefault(); if (!event.repeat) this.choose(Number(event.key) - 1); return true; }
       return false;
     },
   };
@@ -30041,10 +30296,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const cancelled = new Promise((resolve, reject) => {
         cancel = () => {
           gaveUp = true;
-          this.lateWrite = settled;   // the file stays locked: the next save waits until this write is over (runSave)
-          settled.then(() => { if (this.lateWrite === settled) this.lateWrite = null; });
           (this.cancelledWrites || (this.cancelledWrites = new Set())).add(mark);   // (it may still land: until the browser says it was dropped, that file text is ours)
-          if (writable) this.abortWrite(writable, mark);
+          // the file stays locked until close() has finished or abort() is confirmed: the next save waits for that (runSave) and so does the cross-tab lock (withSaveLock)
+          const aborted = writable ? this.abortWrite(writable, mark) : null;
+          const over = aborted ? Promise.race([settled, aborted.then(done => done || settled)]) : settled;
+          this.lateWrite = over;
+          over.then(() => { if (this.lateWrite === over) this.lateWrite = null; });
           reject(new Error(ui('editor.saveCancelled')));
         };
       });
@@ -30076,13 +30333,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         await writable.abort();
         if (this.cancelledWrites) this.cancelledWrites.delete(mark);
-      } catch (error) { /* it cannot be aborted: the write may land, and its text stays marked as ours */ }
+        return true;
+      } catch (error) { return false; /* it cannot be aborted: the write may land, and its text stays marked as ours */ }
     },
     /** "Still saving… [Cancel]": outside the editor (which is inert while saving); Cancel or Escape calls `cancel`. */
     showSaveStalled(cancel) {
       this.hideSaveStalled();
       const notice = document.createElement('div');
       notice.className = 'save-stalled';
+      markInterface(notice);
       notice.setAttribute('role', 'alert');
       const text = document.createElement('span');
       text.textContent = ui('editor.saveStalled');
@@ -30170,18 +30429,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tab holds it right now, nothing is written and you choose: save a copy, or try again. Without locks: runs at once. */
     async withSaveLock(work) {
       if (this.lockHeld || !navigator.locks || typeof navigator.locks.request !== 'function') return work();
+      if (this.lockHolding) await this.lockHolding;   // (the lock of a cancelled save is still held until its write is over)
       const busy = Symbol('busy');
-      let result = busy, started = false;
-      try {
-        result = await navigator.locks.request(this.saveLockName(), { mode: 'exclusive', ifAvailable: true }, async lock => {
-          if (!lock) return busy;
-          started = true;
-          this.lockHeld = true;
-          try { return await work(); } finally { this.lockHeld = false; }
-        });
-      } catch (error) { if (started) throw error; return work(); }   // (the browser refuses locks here: as before; an error of the save itself is not retried)
-      if (result === busy) this.askSaveConflict();
-      return result;
+      let outcome = null, started = false;
+      let finish;
+      const finished = new Promise(resolve => { finish = resolve; });   // (the save itself is over: the editor comes back, even when the lock is held a little longer)
+      const holding = navigator.locks.request(this.saveLockName(), { mode: 'exclusive', ifAvailable: true }, async lock => {
+        if (!lock) { finish({ busy }); return; }
+        started = true;
+        this.lockHeld = true;
+        try { outcome = { value: await work() }; } catch (error) { outcome = { error }; }
+        this.lockHeld = false;
+        finish(outcome);
+        if (this.lateWrite) await this.lateWrite;   // a cancelled write is not over: keep the lock until close() / abort() has settled
+      }).then(() => {}, error => { if (!started) finish({ refused: error }); });
+      this.lockHolding = holding.then(() => { if (this.lockHolding === tracked) this.lockHolding = null; });
+      const tracked = this.lockHolding;
+      const result = await finished;
+      if (result.refused) return work();   // (the browser refuses locks here: as before; an error of the save itself is not retried)
+      if (result.busy === busy) { this.askSaveConflict(); return busy; }
+      if (result.error) throw result.error;
+      return result.value;
     },
     /** The name of the write lock: this presentation's id and file name (every tab with this file shares it). */
     saveLockName() { return 'presentation-save:' + DECK_ID + ':' + currentFileName(); },
@@ -32685,7 +32953,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (job.stopped) { if (options.sink) options.sink.abort().catch(() => {}); return; }
         progress.hidden = false;
         this.save(options, (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(count => {
-          if (job.stopped) { showToast(ui(count === 0 ? 'pictures.stopped0' : count === 1 ? 'pictures.stopped1' : 'pictures.stopped', { count })); return; }   // (Stop: how many separate files were already saved)
+          if (job.stopped && !job.finished) { showToast(ui(count === 0 ? 'pictures.stopped0' : count === 1 ? 'pictures.stopped1' : 'pictures.stopped', { count })); return; }   // (Stop: how many separate files were already saved)
           editor.closeDialog();
           showToast(ui(count === 1 ? 'pictures.saved1' : 'pictures.saved', { count }));
         }).catch(error => {
@@ -32721,7 +32989,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         if (job.stopped) return zip ? 0 : count;
         onProgress(count, options.scenes.length);
-        if (zip && zip.sink) await this.zipFinishInto(zip);
+        if (zip && zip.sink) { if (!(await this.zipFinishInto(zip, () => job.stopped))) return 0; job.finished = true; }   // (closed during the last writes: the file is dropped, not finished)
         else if (zip) downloadFile(base + '-slides.zip', this.zipFinish(zip), 'application/zip');
         return count;
       } finally {
@@ -32923,11 +33191,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The zip file (a blob of the pieces: nothing is copied) from the pictures added. */
     zipFinish(zip) { return new Blob(zip.pieces.concat(this.zipTail(zip)), { type: 'application/zip' }); },
-    /** The zip written to its file stream is finished and closed. */
-    async zipFinishInto(zip) {
-      for (const piece of this.zipTail(zip)) await zip.sink.write(piece);
+    /** The zip written to its file stream is finished and closed; false (and nothing committed) when `cancelled()` says stop before the last write or the close. */
+    async zipFinishInto(zip, cancelled) {
+      for (const piece of this.zipTail(zip)) {
+        if (cancelled && cancelled()) return false;
+        await zip.sink.write(piece);
+      }
+      if (cancelled && cancelled()) return false;
       await zip.sink.close();
       zip.closed = true;
+      return true;
     },
   };
 
@@ -33472,6 +33745,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         for (let start = 0; start < levels.length; start += 7) rows.push([ui('reading.week', { number: rows.length + 1 })].concat(levels.slice(start, start + 7).split('')));
         const columns = [ui('reading.colWeek')].concat([1, 2, 3, 4, 5, 6, 7].map(number => ui('reading.day', { number })));
         return this.dataTableHtml(ui('reading.heatmap', { name }), columns, rows.map(row => row.concat(new Array(8 - row.length).fill(''))));
+      },
+      multiples(element, name) {   // (every panel by period, a blank period stays empty: the full table the slide itself does not print)
+        const labels = multiplesLabels(element);
+        const panels = multiplesPanels(element), width = Math.max(labels.length, ...panels.map(panel => panel.tokens.length));
+        const head = [ui('reading.colItem')].concat(Array.from({ length: width }, (value, at) => labels[at] || String(at + 1)));
+        return this.dataTableHtml(name, head, panels.map(panel => [panel.title].concat(Array.from({ length: width }, (value, at) => panel.tokens[at] || ''))));
+      },
+      waterfall(element, name) {   // (every bar with its change and the running total; the one computed total, as the chart shows it)
+        const rows = waterfallRows(element).map(row => {
+          const label = this.text(row.item.querySelector('b')), note = this.text(row.item.querySelector('em'));
+          const change = row.kind === 'start' || row.kind === 'total' ? chartNumber(row.to) : (row.to - row.from >= 0 ? '+' : '−') + chartNumber(Math.abs(row.to - row.from));
+          return [label, change, chartNumber(row.to), note];
+        });
+        return this.dataTableHtml(name, [ui('reading.colItem'), ui('reading.colChange'), ui('reading.colRunning'), ui('reading.colNote')], rows);
       },
       poll(element) { return element.closest('.fx-poll-list') ? '' : this.pollHtml(element, [element]); },
       ranking(element, name) {
@@ -34143,7 +34430,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     bake(copy, code) {
       const original = (copy.documentElement.getAttribute('lang') || deckLanguages.originalCode).toLowerCase();
       const shown = !!code && code !== original;
-      if (shown) deckLanguages.showIn(copy.getElementById('stage'), code);
+      if (shown) {   // a text with no translation stays in the original language: it says so (lang), so a screen reader does not read it in the new language (round 31B)
+        copy.getElementById('stage').querySelectorAll('section.scene').forEach(scene => this.unitsOf(scene).forEach(({ element, kind }) => {
+          if (kind !== 'title' && !element.hasAttribute('lang') && deckLanguages.translationOf(element, code) === null) element.setAttribute('lang', original);
+        }));
+        deckLanguages.showIn(copy.getElementById('stage'), code);
+      }
       const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
       // the layouts of + Slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
@@ -39261,8 +39553,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The ids and glide names inside a use stay with it: the same place in the new element takes them (when its parts are the same tags). */
     keepInnerMarks(old, fresh) {
       const was = Array.from(old.querySelectorAll('*')), now = Array.from(fresh.querySelectorAll('*'));
+      this.keepReviewIds(old, fresh, was, now);
       if (was.length !== now.length || was.some((node, at) => node.tagName !== now[at].tagName)) return;
       was.forEach((node, at) => ['id', 'data-morph'].forEach(attribute => { if (node.hasAttribute(attribute)) now[at].setAttribute(attribute, node.getAttribute(attribute)); }));
+    },
+    /** The review ids (data-rid) of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
+        parts are the same tags, else the same tag with the same words, in order (a part the master added or dropped does not shift the others). */
+    keepReviewIds(old, fresh, was, now) {
+      if (old.hasAttribute('data-rid')) fresh.setAttribute('data-rid', old.getAttribute('data-rid'));
+      const words = node => (node.textContent || '').replace(/\s+/g, ' ').trim() + '|' + (node.getAttribute('data-asset') || node.getAttribute('src') || '');
+      const same = was.length === now.length && was.every((node, at) => node.tagName === now[at].tagName);
+      let from = 0;
+      now.forEach((node, at) => {
+        let found = -1;
+        if (same) found = at;
+        else for (let index = from; index < was.length; index++) if (was[index].tagName === node.tagName && words(was[index]) === words(node)) { found = index; break; }
+        if (found < 0) return;
+        from = found + 1;
+        if (was[found].hasAttribute('data-rid')) node.setAttribute('data-rid', was[found].getAttribute('data-rid'));
+      });
     },
     /** The rules a master carries (<style data-carried-css>) become the slide's own rules block under the same name (the uses of a block
         on one slide share it); a name the slide already uses for something else gets a new one. */
@@ -41321,6 +41630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
         scene.querySelectorAll('[data-editor-note]').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
+        scene.querySelectorAll('.fx-waterfall').forEach(chart => { const total = waterfallTotal(chart); if (total && total.differs) findings.push([scene, total.item, ui('editor.checkWaterfallTotal', { label: total.label, written: chartNumber(total.written), sum: chartNumber(total.sum) }), [], 'total']); });   // (the printed total is not what the bars add up to)
         this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
         scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
           if (!(media.getAttribute('data-asset') || '').trim() || media.querySelector(':scope > track[data-asset]')) return;
@@ -41355,7 +41665,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
@@ -41376,7 +41686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
-      const problems = count(['time', 'route', 'negative', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
+      const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => this.countText(number, one, many);
       const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet, round 25A)
