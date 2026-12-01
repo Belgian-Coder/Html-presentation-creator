@@ -125,7 +125,6 @@
       showToast(ui('editor.imported', { count: picked.length }));
     },
     openTemplateDialog(changing) {
-      if (changing && this.selected && isScriptedSlide(this.selected)) { showToast(ui('editor.scriptedNoLayout')); return; }
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
       const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true });   // the same window also shows the editor keys and the overview
       const grid = dialog.querySelector('.editor-template-grid');
@@ -367,7 +366,6 @@
     slidePanelHtml() {
       const scene = this.selected;
       if (!scene) return '';
-      const scripted = isScriptedSlide(scene);
       const transition = scene.getAttribute('data-transition') || '';
       const kinds = ['', 'fade', 'zoom', 'rise', 'blur', 'flip', 'push', 'cover', 'uncover', 'wipe', 'circle', 'split', 'cube', 'none'];
       const labelOf = value => ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase()));
@@ -377,12 +375,11 @@
       const tiles = '<div class="transition-tiles" role="group" aria-label="' + escapeHtml(ui('editor.slideTransition')) + '">' + kinds.map(value =>
         '<button type="button" class="transition-tile" data-pick-transition="' + value + '" data-kind="' + (value || 'slide') + '" aria-pressed="' + (value === transition) + '" title="' + escapeHtml(labelOf(value)) + '">' +
         '<span class="tile-demo" aria-hidden="true"><i class="tile-old">A</i><i class="tile-new">B</i></span><span class="tile-name">' + escapeHtml(labelOf(value).replace(/\s*\(.*$/, '')) + '</span></button>').join('') + '</div>';
-      return (scripted ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.scriptedNote')) + '</p>' : '') +
-        this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(editorLanguages.titleOf(scene)) + '">') +
-        this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '"' + (scripted ? ' disabled' : '') + '>', ui('editor.slideNameNote')) +
+      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(editorLanguages.titleOf(scene)) + '">') +
+        this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         // Layout: the layout and what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
-        '<div class="editor-buttons"><button data-action="change-layout" data-ui="editor.changeLayout" data-ui-title="editor.changeLayoutTooltip"' + (scripted ? ' disabled' : '') + '></button></div>' +
+        '<div class="editor-buttons"><button data-action="change-layout" data-ui="editor.changeLayout" data-ui-title="editor.changeLayoutTooltip"></button></div>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
         // Timing and transition: the planned time, moving on by itself, the transition (▶ Preview sits on its list); the two

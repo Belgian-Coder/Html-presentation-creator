@@ -14,11 +14,11 @@
         },
         'table-add-row': () => this.editTable('add-row'), 'table-add-column': () => this.editTable('add-column'),
         'table-remove-row': () => this.editTable('remove-row'), 'table-remove-column': () => this.editTable('remove-column'),
-        'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row && !this.locked()) this.change(() => row.classList.toggle('is-highlight')); },
+        'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row) this.change(() => row.classList.toggle('is-highlight')); },
         'count-up-on': () => this.countUpNumber(), 'count-up-off': () => this.countUpOff(),
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
         'table-rows-sequence': () => this.tableRowsAppear('sequence'), 'table-rows-clicks': () => this.tableRowsAppear('clicks'), 'table-rows-plain': () => this.tableRowsAppear('plain'),
-        'auto-height': () => { if (element && !this.locked()) this.change(() => { element.style.removeProperty('--h'); if (!element.getAttribute('style')) element.removeAttribute('style'); }); },
+        'auto-height': () => { if (element) this.change(() => { element.style.removeProperty('--h'); if (!element.getAttribute('style')) element.removeAttribute('style'); }); },
         up: () => { const before = this.previousBlock(element); if (before) this.change(() => before.before(element)); },
         down: () => { const after = this.nextBlock(element); if (after) this.change(() => after.after(element)); },
         duplicate: () => (element && editorTools.group.length < 2 && element.matches('table.data-table :is(tr, td, th, thead, tbody)') ? showToast(ui('editor.tableUseButtons')) : editorTools.group.length > 1 ? editorTools.duplicateGroup() : editorLayers.refusesInto(element) ? null : this.change(() => {
@@ -43,10 +43,10 @@
         delete: () => {
           if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
           if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
-            if (!this.locked()) this.change(() => { element.textContent = ''; });
+            this.change(() => { element.textContent = ''; });
             return;
           }
-          if (!element || this.locked() || editorLayers.refusesRemoval([element])) return;
+          if (!element || editorLayers.refusesRemoval([element])) return;
           if (!editor.nextLabel || editor.nextLabel === ui('cmd.delete')) editor.nextLabel = ui('editor.historyDelete', { what: editorTools.labelOf(element) });   // ("Deleted “The numbers”")
           this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
           this.selectElement(null);
@@ -68,7 +68,7 @@
           const picked = window.getSelection();
           const words = picked.rangeCount && !picked.isCollapsed && element && element.contains(picked.getRangeAt(0).commonAncestorContainer);
           if (!words && element) {
-            if (this.locked() || editorLayers.refuses([element])) return;
+            if (editorLayers.refuses([element])) return;
             const heavy = (parseInt(getComputedStyle(element).fontWeight, 10) || 400) >= 650;
             if (heavy && !element.style.fontWeight) { showToast(ui('editor.boldByDesign')); return; }   // (a heading: bold already)
             this.change(() => {
@@ -91,7 +91,7 @@
           const selection = window.getSelection();
           const words = selection.rangeCount && !selection.isCollapsed && element && element.contains(selection.getRangeAt(0).commonAncestorContainer);
           if (words || !element) { this.formatSelection('highlight'); editorCommands.hideTextBar(); return; }
-          if (this.locked() || editorLayers.refuses([element])) return;   // (a locked element says so itself)
+          if (editorLayers.refuses([element])) return;   // (a locked element says so itself)
           const on = element.style.color !== 'var(--color-accent)';
           this.change(() => { element.style.color = on ? 'var(--color-accent)' : ''; if (!element.getAttribute('style')) element.removeAttribute('style'); });
           showToast(ui(on ? 'editor.accentWhole' : 'editor.accentWholeOff'));
@@ -101,7 +101,7 @@
           const picked = window.getSelection();
           const words = picked.rangeCount && !picked.isCollapsed && element && element.contains(picked.getRangeAt(0).commonAncestorContainer);
           if (!words && element && (element.style.color || element.style.fontWeight)) {
-            if (this.locked() || editorLayers.refuses([element])) return;
+            if (editorLayers.refuses([element])) return;
             this.change(() => { element.style.removeProperty('color'); element.style.removeProperty('font-weight'); if (!element.getAttribute('style')) element.removeAttribute('style'); });
             showToast(ui('editor.plainWhole'));
             return;
@@ -125,7 +125,6 @@
           this.change(() => { editor.saveAnimations(definitions); element.setAttribute('data-animation', copyName); }, { rerender: true });
         },
       };
-      if (this.locked() && ['up', 'down', 'duplicate', 'insert'].includes(action)) return;   // also from the keys (Ctrl+D, Ctrl+arrows)
       if (element && ['up', 'down'].includes(action) && editorLayers.refuses([element])) return;   // locked in the Layers tab
       if (actions[action] && (element || action === 'insert' || action === 'insert-date')) runSafely('editor: ' + action, actions[action]);   // (these need no selection)
     },
@@ -389,7 +388,7 @@
     editTable(what) {
       const element = this.selected;
       const table = element && element.closest('table.data-table');
-      if (!table || this.locked() || editorLayers.refuses([table])) return;
+      if (!table || editorLayers.refuses([table])) return;
       const cell = element.closest('td, th'), row = element.closest('tr');   // a cell, a row (Alt+↑), or the table: at its end
       const rows = Array.from(table.rows), bodyRows = Array.from(table.tBodies[0] ? table.tBodies[0].rows : []);
       const rowIndex = row ? rows.indexOf(row) : rows.length - 1, columnIndex = cell ? cell.cellIndex : rows[0].cells.length - 1;
@@ -484,7 +483,7 @@
     /** That number becomes <span class="count-up" data-to="…"> (its thousands separator and decimals kept), so it counts up when it appears. */
     countUpNumber() {
       const element = this.selected, found = this.countableNumberOf(element);
-      if (!found || this.locked() || editorLayers.refuses([element])) return;
+      if (!found || editorLayers.refuses([element])) return;
       const [node, match] = found, token = match[0];
       // the decimal mark: the last separator when it differs from the one before it ("1.234,56"), when it is the only one and
       // not followed by exactly 3 digits ("1,5"), or after a lone 0 ("0.125"); the separators before it group the thousands
@@ -513,7 +512,7 @@
     /** Stop counting: the number is plain text again. */
     countUpOff() {
       const element = this.selected, number = element && (element.matches('.count-up') ? element : element.querySelector('.count-up'));
-      if (!number || this.locked() || editorLayers.refuses([element])) return;
+      if (!number || editorLayers.refuses([element])) return;
       this.change(() => { number.replaceWith(document.createTextNode(number.textContent)); element.normalize(); });
     },
     itemsOf(element) {
@@ -527,16 +526,16 @@
       const [kind, count] = Array.from(counts).sort((a, b) => b[1] - a[1])[0] || [];
       return count >= 2 ? children.filter(child => kindOf(child) === kind) : [];
     },
-    itemsAppearHtml(element, disabled) {
+    itemsAppearHtml(element) {
       if (this.itemsOf(element).length < 2) return '';
-      const button = (action, label) => '<button data-action="' + action + '"' + disabled + ' data-ui="' + label + '"></button>';
+      const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
       return '<p class="editor-note">' + escapeHtml(ui('editor.itemsAppear', { count: this.itemsOf(element).length })) + '</p><div class="editor-buttons">' +
         button('items-sequence', 'editor.tableRowsSequence') + button('items-clicks', 'editor.tableRowsClicks') + button('items-together', 'editor.itemsTogether') + button('items-plain', 'editor.itemsPlain') + '</div>';
     },
     /** Its items one after another (with the slide), each on a click, together on one click, or with the block itself. */
     itemsAppear(mode) {
       const element = this.selected, items = this.itemsOf(element);
-      if (items.length < 2 || this.locked() || editorLayers.refuses([element].concat(items))) return;
+      if (items.length < 2 || editorLayers.refuses([element].concat(items))) return;
       if (items.some(item => item.querySelector('[data-reveal-step]'))) { showToast(ui('editor.itemsHaveClicks')); return; }   // (their own clicks would be lost in theirs)
       if (mode === 'plain') {
         const plain = items.filter(item => !item.hasAttribute('data-animation'));   // an animation of its own keeps its click (it plays on it)
@@ -557,7 +556,7 @@
         elements, section 19), or with the table itself (plain). */
     tableRowsAppear(mode) {
       const table = this.selected && this.selected.closest('table.data-table');
-      if (!table || this.locked()) return;
+      if (!table) return;
       const rows = Array.from(table.tBodies[0] ? table.tBodies[0].rows : []);
       if (mode === 'plain') {
         this.change(() => { rows.forEach(row => this.setAppear(row, 'always')); editorTools.closeClickGaps(this.scene); });
@@ -599,7 +598,6 @@
     },
     /** Inserts a block; `at` (slide pixels) places a text box or shape there. A new text box gets the keyboard, its text selected. */
     insertBlock(kind, at) {
-      if (this.locked()) return;
       if (kind === 'icon-art' && !editorIcons.pending) { editorIcons.open('insert'); return; }   // the library window first (section 19b); it comes back here with its pick
       if (kind === 'image' && this.selected && this.selected.matches('.image-placeholder')) { this.fillPlaceholder(this.selected); return; }   // (a placeholder selected: the picture goes there)
       const free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind) || kind === 'icon-art';   // placed freely: on the slide itself
@@ -665,7 +663,7 @@
       return null;
     },
     /** The Effect section of the Element tab ('' when the selection is no effect with settings). */
-    sectionHtml(element, disabled, inForm) {
+    sectionHtml(element, inForm) {
       const found = this.find(element);
       if (!found) return '';
       const { effect, element: host } = found;
@@ -676,7 +674,7 @@
         const value = runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.read(host), null);
         if (value === null || value === undefined) return;
         const fed = !!(linked && setting.fromTable);   // (written from the table: shown, not typed)
-        const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + disabled + (fed ? ' readonly aria-readonly="true"' : '');
+        const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + (fed ? ' readonly aria-readonly="true"' : '');
         let input;
         if (setting.type === 'list') {
           input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + '>' + escapeHtml(value.join('\n')) + '</textarea>';
@@ -691,7 +689,7 @@
         html += editor.field(setting.label, input, setting.note ? ui(setting.note) : '');
         if (fed && !said) {   // from table X, read-only, with Unlink (in the form view: its own button)
           said = true;
-          html += '<p class="editor-note">' + escapeHtml(ui('data.linkedField', { name: linked })) + '</p><div class="editor-buttons"><button type="button" ' + (inForm ? 'data-form="unlink-table"' : 'data-action="data-unlink"') + disabled + ' data-ui="data.unlink"></button></div>';
+          html += '<p class="editor-note">' + escapeHtml(ui('data.linkedField', { name: linked })) + '</p><div class="editor-buttons"><button type="button" ' + (inForm ? 'data-form="unlink-table"' : 'data-action="data-unlink"') + ' data-ui="data.unlink"></button></div>';
         }
         // what the effect cannot use of the values (a negative slice of a donut): said under the field, never silently dropped
         const problems = setting.problems ? runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.problems(host), []) : [];
@@ -709,7 +707,7 @@
     apply(input, element) {
       const found = this.find(element || editorCanvas.selected);
       const setting = found && found.effect.settings.find(item => item.key === input.dataset.fxSetting);
-      if (!setting || editorCanvas.locked()) return;
+      if (!setting) return;
       if (setting.fromTable && this.linkedTable(found.element)) { showToast(ui('data.linkedField', { name: this.linkedTable(found.element) })); editor.renderPanel(); return; }   // (the table writes these lines)
       let value = input.value;
       if (setting.type === 'number' || setting.type === 'clicks') {

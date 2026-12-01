@@ -15,7 +15,7 @@
       try { sessionStorage.setItem(DECK_ID + '-editor.clipboard', JSON.stringify(this.clipboard)); }   // survives the reload after Save
       catch (e) { try { sessionStorage.removeItem(DECK_ID + '-editor.clipboard'); } catch (e2) { /* no session storage */ } }   // too large: never leave an older copy there
       const blocked = cut && editorLayers.refusesRemoval(members);   // copied, but a locked element stays (the message says why)
-      const removes = cut && !blocked && !editorCanvas.locked();
+      const removes = cut && !blocked;
       if (removes) { if (members.length > 1) this.deleteGroup(); else editorCanvas.runAction('delete'); }
       if (!blocked) showToast(ui(removes ? 'editor.cutDone' : 'editor.copyDone'));
     },
@@ -79,7 +79,6 @@
     paste() {
       const item = this.clipboardItem();
       if (!item || !item.html) { showToast(ui('cmd.needsClipboardLong')); return; }
-      if (editorCanvas.locked()) return;
       // a block in the layout goes after the selection: never into a container locked in the Layers tab
       const inLayoutAnchor = element => element && !editorCanvas.isFree(element) && element.parentElement !== editorCanvas.scene;
       const firstAnchor = this.group.length > 1 ? (this.inDocumentOrder(this.group).filter(inLayoutAnchor).pop() || null)
@@ -121,7 +120,7 @@
     },
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block. */
     pasteImage(file) {
-      if (editorCanvas.locked() || editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
+      if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
       editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
     },
     /** The pasted picture becomes a new image block (one undo step "Paste"). */
@@ -215,7 +214,6 @@
         bullet or a number ("- ", "• ", "1. ") a list, both in the layout after the selection; anything else a new text box
         in the middle of the slide. */
     pasteText(text) {
-      if (editorCanvas.locked()) return;
       const plain = String(text).replace(/\r\n?/g, '\n');
       const lines = plain.split('\n').map(line => line.replace(/[ \t]+$/, '')).filter(line => line.trim());
       const marker = /^\s*(?:[-*•▪◦–·\uF0B7]|\d{1,2}[.)])\s+/;   // (Word puts a tab after its bullet or number)
@@ -397,7 +395,7 @@
         like: only those of its kind (the same shape, or the same sort of element). */
     selectAll(like) {
       const scene = editorCanvas.scene;
-      if (!scene || editorCanvas.locked()) return;
+      if (!scene) return;
       const kindOf = item => (item.matches('.shape') ? 'shape:' + item.getAttribute('data-shape') : item.hasAttribute('data-group') ? 'group' : item.matches('.label-box') ? 'label' : item.matches('.note-box') ? 'note' : item.tagName + '.' + (item.classList[0] || ''));
       let items = Array.from(scene.querySelectorAll('.is-free')).filter(item => !item.parentElement.closest('.is-free') && !editorLayers.isLocked(item) && !item.closest('[data-editor-hidden]') && item.getClientRects().length);
       if (like && like.parentElement.closest('.is-free')) { showToast(ui('editor.selectLikeInGroup')); return; }   // (inside a group: the group is what is selected with the others)
@@ -418,7 +416,7 @@
         not its texts; a group, not its members; locked and hidden ones are left out). add: on top of the selection. */
     selectInBox(box, add) {
       const scene = editorCanvas.scene;
-      if (!scene || editorCanvas.locked()) return;
+      if (!scene) return;
       const inside = item => { const b = editorCanvas.boxInStage(item); return b.width > 0 && b.left >= box.left - 1 && b.top >= box.top - 1 && b.left + b.width <= box.left + box.width + 1 && b.top + b.height <= box.top + box.height + 1; };
       const found = editorLayers.layerElements().filter(item => !item.matches('.content, .slide-footer, .logo, [data-editor-wrap]') && !item.closest('[data-editor-hidden]') &&
         !editorLayers.isLocked(item) && !(item.parentElement && item.parentElement.closest('[data-group]')) && inside(item));
@@ -453,9 +451,9 @@
       });
       editorCommands.placeBar();   // several selected: no selection bar (section 20c)
     },
-    groupSectionHtml(disabled) {
+    groupSectionHtml() {
       if (this.group.length < 2) return '';
-      const button = (action, label) => '<button data-action="' + action + '"' + disabled + ' data-ui="' + label + '"></button>';
+      const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
       const free = this.group.filter(item => editorCanvas.isFree(item)).length;
       return '<h4>' + escapeHtml(ui('editor.groupTitle', { count: this.group.length })) + '</h4>' +
         (free < this.group.length ? '<p class="editor-note">' + escapeHtml(ui('editor.groupNeedsFree', { count: this.group.length - free })) + '</p>' : '') +
@@ -485,7 +483,6 @@
       item.style.setProperty('--y', Math.round(editorCanvas.freeValue(item, '--y') + dy) + 'px');
     },
     alignGroup(edge) {
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       if (this.group.length < 2) { this.alignOnSlide(edge); return; }
       if (this.refusesInTurnedGroup()) return;
       const members = this.freeMembers();
@@ -548,7 +545,7 @@
         height only goes to what has a height of its own (shapes, images, videos: a text's height follows its words). */
     matchSize(side) {
       const first = editorCanvas.selected;
-      if (editorCanvas.locked() || !first || this.group.length < 2) return;
+      if (!first || this.group.length < 2) return;
       const keepsRatio = item => item.matches('img, video, .image-frame, .video-frame, [data-keep-ratio]') || !!item.querySelector(':scope > img, :scope > video');
       const hasHeight = item => !!item.style.getPropertyValue('--h') || item.matches('.shape') || keepsRatio(item);
       const targets = this.freeMembers().map(member => member.item).filter(item => item !== first && !item.hasAttribute('data-group') && (side === 'width' || hasHeight(item)));
@@ -576,7 +573,7 @@
         all of them selected afterwards (to move, stagger or style together). Refused when the row would leave the slide. */
     repeatInRow(count, axis = 'x') {   // axis 'y': one under the other (Repeat in a column)
       const element = editorCanvas.selected;
-      if (!element || !editorCanvas.isFree(element) || editorCanvas.locked() || !(count >= 2) || editorLayers.refuses([element])) return;
+      if (!element || !editorCanvas.isFree(element) || !(count >= 2) || editorLayers.refuses([element])) return;
       for (let parent = element.parentElement; parent && parent !== editorCanvas.scene; parent = parent.parentElement) if (parseFloat(parent.style.rotate)) { showToast(ui('editor.alignTurnedGroup')); return; }   // (its places count in that turned frame)
       const box = editorCanvas.boxInStage(element), gap = clamp(Number(this.arrangeGap ?? CONFIG.editor.gridGapPx), 0, 400);
       const across = axis !== 'y';
@@ -605,7 +602,7 @@
     },
     /** layout 'grid' (rows and columns), 'row' (side by side, each its own width) or 'column' (one under the other): this.arrangeGap apart. */
     arrangeGrid(layout = 'grid') {
-      if (editorCanvas.locked() || this.refusesInTurnedGroup()) return;
+      if (this.refusesInTurnedGroup()) return;
       const members = this.readingOrder(this.freeMembers().map(member => member.item)).map(item => ({ item, box: editorCanvas.boxInStage(item) }));
       const lockedCount = this.group.filter(item => editorLayers.isLocked(item)).length;
       if (members.length < 2) { showToast(lockedCount ? ui('editor.lockedLeftOut', { count: lockedCount }) : ui('editor.groupNeedsFree', { count: this.group.length - members.length })); return; }
@@ -650,7 +647,7 @@
         follows (updateConnectors; data-connect="a1 a2" on the arrow, data-anchor on the two). Dragging the arrow itself, or
         Follows the two elements off, makes it an ordinary arrow. */
     connectArrow() {
-      if (editorCanvas.locked() || this.group.length !== 2) return;
+      if (this.group.length !== 2) return;
       const first = editorCanvas.selected && this.group.includes(editorCanvas.selected) ? editorCanvas.selected : this.group[0];
       const second = this.group.find(item => item !== first);
       const geometry = this.connectorGeometry(first, second);
@@ -723,7 +720,7 @@
       });
     },
     swapPlaces() {
-      if (editorCanvas.locked() || this.refusesInTurnedGroup()) return;
+      if (this.refusesInTurnedGroup()) return;
       const members = this.freeMembers();
       if (this.group.length === 2 && this.group.some(item => editorLayers.isLocked(item))) { showToast(ui('editor.swapLocked')); return; }
       if (this.group.length !== 2 || members.length !== 2) { showToast(ui('editor.swapNeedsTwo')); return; }
@@ -734,7 +731,7 @@
     /** Equal space between the elements, between the first and the last one (left to right, or top to bottom). */
     spreadGroup(axis) {
       const members = this.freeMembers();
-      if (members.length < 3 || editorCanvas.locked()) { showToast(ui('editor.spreadNeedsThree')); return; }
+      if (members.length < 3) { showToast(ui('editor.spreadNeedsThree')); return; }
       const start = axis === 'x' ? 'left' : 'top', size = axis === 'x' ? 'width' : 'height';
       members.sort((a, b) => a.box[start] - b.box[start]);
       const first = members[0].box, last = members[members.length - 1].box;
@@ -748,7 +745,7 @@
       }));
     },
     deleteGroup() {
-      if (editorCanvas.locked() || this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
+      if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
       const members = this.group.slice();
       this.group = [];
       editorCanvas.change(() => { members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true });
@@ -758,7 +755,7 @@
     nudgeGroup([dx, dy]) {
       const layout = editorCanvas.groupLayoutMembers();   // items in the layout: placed freely where they are first, so all move
       const moving = () => this.group.filter(item => editorCanvas.isFree(item) && !editorLayers.isLocked(item));   // a locked one stays
-      if ((!moving().length && !layout.length) || editorCanvas.locked()) return;
+      if ((!moving().length && !layout.length)) return;
       editorCanvas.change(() => {
         if (layout.length) editorCanvas.freeTogether(layout);
         moving().forEach(item => this.shift(item, dx, dy));
@@ -767,7 +764,7 @@
     },
     /** Ctrl+D (or Duplicate) with several selected: each gets a copy right after itself; the copies are the new group. */
     duplicateGroup() {
-      if (editorCanvas.locked() || this.group.length < 2 || this.group.some(member => editorLayers.refusesInto(member))) return;
+      if (this.group.length < 2 || this.group.some(member => editorLayers.refusesInto(member))) return;
       const members = this.inDocumentOrder(this.group);
       editorCanvas.change(() => {
         const copies = members.map(member => {

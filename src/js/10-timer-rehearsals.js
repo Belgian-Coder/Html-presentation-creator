@@ -170,7 +170,7 @@
      in this browser (localStorage, by slide name). A Next pressed in the first half of the animation a click started
      (not the slide's own entrance) is noted on that click: "you moved on before it finished"; the view shows one line per slide. Settings › Rehearsals and the editor's Rehearsals… show
      the runs next to the plan; "Use my average times as the plan" writes data-estimate in the editor (one undo step),
-     elsewhere it shows the numbers. The navigation (section 8) calls beforeNext, ownClick and follow. */
+     elsewhere it shows the numbers. The navigation (section 8) calls beforeNext and follow. */
   const rehearsals = {
     keep: 5,
     minimumMs: 5000,      // a shorter run is not kept
@@ -248,14 +248,6 @@
         if (animation.startTime !== null && animation.startTime < this.place.atNow - 50) return false;   // (it began before the click: the entrance or an earlier click)
         return (Number(animation.currentTime) || 0) < endTime / 2;
       });
-    },
-    /** The slide's own script took a click (section 8): the next click is timed from now. */
-    ownClick() {
-      if (!this.run || !this.place) return;
-      this.book();
-      this.place.click++;
-      this.place.atNow = performance.now();
-      rehearsalAudio.mark(this.place.name, this.place.click);
     },
     /** After any move (another slide or another click): the time so far goes to what was shown before. */
     follow() {

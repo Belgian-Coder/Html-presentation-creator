@@ -27,7 +27,7 @@
     lineUpOnSlide(element) { return element.parentElement === editorCanvas.scene || element.parentElement.matches('.content'); },
     lineUp(edge) {
       const element = editorCanvas.selected;
-      if (!element || !editorCanvas.isFree(element) || editorCanvas.locked() || this.refuses([element])) return;
+      if (!element || !editorCanvas.isFree(element) || this.refuses([element])) return;
       const box = editorCanvas.boxInStage(element);
       const origin = this.lineUpOnSlide(element) ? { left: 0, top: 0, width: CONFIG.stage.width, height: CONFIG.stage.height } : editorCanvas.freeOrigin(element);
       const dx = { left: origin.left - box.left, centre: origin.left + origin.width / 2 - (box.left + box.width / 2), right: origin.left + origin.width - (box.left + box.width) }[edge] || 0;
@@ -250,8 +250,6 @@
         copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
         copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
         copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
-        const behaviour = slideBehaviours[source.getAttribute('data-name')];   // a slide with its own script draws what it needs (as on the canvas)
-        if (behaviour && behaviour.preparePreview) runSafely('editor preview', () => behaviour.preparePreview(copy));
         copy.inert = true;
         return copy;
       };

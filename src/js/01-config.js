@@ -24,27 +24,6 @@
       startDelayMs: 650,                              // when the CSS gives no --scene-enter-delay: (300) + riseMs
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
-    timeline: {                                       // slide 3
-      autoStartMs: 900,                               // the car starts by itself after this
-      driveDoneMs: 2950,                              // from start of the drive until everything has played
-      ignoreNextMs: 500,                              // Next presses this soon after the start are ignored
-      fastForwardRate: 6,                             // Next during the drive plays the rest this many times faster
-    },
-    mindset: {                                        // slide 5, last step: the knob tours several modes
-      tourStops: [3, 0, 1, 3, 2],                     // positions: 0 Manual, 1 Spec-driven, 2 Evidence-driven, 3 Vibe coding
-      tourMoveMs: 420,
-      tourHoldMs: 330,
-    },
-    flow: {                                           // slide 6
-      firstStepMs: 700,                               // when the first step pops in
-      popMs: 420,                                     // how long a step takes to pop in
-      dotSpeedPxPerMs: .34,                           // the dot moves at one steady speed
-      cornerRadiusPx: 12,                             // rounded corner where a connector changes lane
-      harnessLoopDipPx: 22,                           // how far the harness loop curves below the steps
-      implementStepIndex: 6,                          // "Implement" (harness lane)
-      validateStepIndex: 7,                           // "Validate" (harness lane)
-    },
-    typing: { startDelayMs: 900, perCharacterMs: 55, caretVisibleAfterMs: 900 },   // slide 9
     presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often

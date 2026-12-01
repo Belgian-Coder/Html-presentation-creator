@@ -235,8 +235,6 @@
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       scene.querySelectorAll('video').forEach(video => { video.muted = true; video.pause(); });   // the property only: the file keeps its attributes
-      const behaviour = slideBehaviours[modelScene.getAttribute('data-name')];
-      if (behaviour && behaviour.preparePreview) runSafely('editor preview', () => behaviour.preparePreview(scene));
       stageElement.appendChild(scene);
       fitHeroTitles(scene);   // (a cover title at the size it shows when presenting)
       this.makeTextsEditable(scene);
@@ -393,7 +391,6 @@
       copy.querySelectorAll('[data-split]').forEach(element => unsplitText(element));   // text by word: the plain text (section 7)
       copy.querySelectorAll('.qr-code').forEach(element => { element.innerHTML = ''; });
       copy.querySelectorAll(':scope > style[data-element-css]').forEach(block => { if (!copy.querySelector('[data-css="' + CSS.escape(block.getAttribute('data-element-css')) + '"]')) block.remove(); });   // its element is gone (section 20e)
-      copy.querySelectorAll('.flow-links').forEach(svg => { svg.innerHTML = ''; });
       copy.querySelectorAll('[data-asset]').forEach(element => element.removeAttribute('src'));
       copy.querySelectorAll('[data-asset-poster]').forEach(element => element.removeAttribute('poster'));
       [copy].concat(Array.from(copy.querySelectorAll('[data-asset-background]'))).forEach(element => {

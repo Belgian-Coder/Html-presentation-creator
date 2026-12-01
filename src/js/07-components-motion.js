@@ -461,15 +461,9 @@
   /* ---- Settled: has the shown slide stopped moving? (for checking tools: render_check waits for it before its picture) ----
      window.__deckSettled() is true when no finite animation or transition runs on the shown slide (endless ones do not
      count), every number has counted up, no effect still plays, no decoration beside the slide (confetti, slideDecoration)
-     is planned or on screen for this visit and the slide's own script is not busy. An effect tells
+     is planned or on screen for this visit. An effect tells
      with its settled(el) when it has one; otherwise it is still playing while its el._fx has a frame loop (raf), a spin,
-     a message on its way (pending) or a run (running). window.__deckBusy() is true when the slide's own script still
-     plays and takes the next Next (the flow): a check presses Next there, as a presenter would. */
-  function deckBusy() {
-    const scene = currentScene();
-    const behaviour = scene && behaviourOf(scene);
-    return !!(behaviour && typeof behaviour.busy === 'function' && runSafely(slideLabel(scene, 'busy'), () => behaviour.busy(scene), false));
-  }
+     a message on its way (pending) or a run (running). */
   /** Decoration that lives beside the slide, not in it (the confetti layer on the stage), tracked per slide visit for
       deckSettled. Policy: a burst that is planned (pending) or on screen (a layer) counts as moving until it has run its
       course, but never longer than CAP_MS past its own length (a stuck one cannot hold a check up); a decoration that
@@ -511,7 +505,7 @@
   function deckSettled() {
     const scene = currentScene();
     if (!scene) return true;
-    if (deckBusy() || slideDecoration.busy()) return false;   // (a slide script still plays, or decoration beside the slide: confetti)
+    if (slideDecoration.busy()) return false;   // (decoration beside the slide: confetti)
     // (a slow drift that ends more than SLOW_DRIFT_MS after it starts, such as a picture's slow zoom or a mock page that
     // scrolls slowly, is the slide as people see it: not counted)
     const moving = document.getAnimations().some(animation => animation.playState === 'running' && animation.effect && animation.effect.target &&
@@ -525,7 +519,6 @@
     return !counting && effectsIn(scene).every(([effect, element]) => effectSettled(effect, element));
   }
   window.__deckSettled = deckSettled;
-  window.__deckBusy = deckBusy;
   /** This run of the presentation: a word of its own (each time the file opens), which the audience window takes over
       from the presenter's snapshot (section 5), so a wheel lands on other names next time and on the same in both windows. */
   const runSeed = { value: Math.random().toString(36).slice(2, 10) };

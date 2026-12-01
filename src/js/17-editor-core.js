@@ -38,7 +38,6 @@
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
 
-  /** "Animation slide": a slide with its own script; its layout is locked in the editor. */
   /** A menu or pop-up list placed on the screen: when it would reach below the window it moves up, and when it is
       taller than the window it gets the window's height and scrolls (the mouse wheel, or the arrow keys), so every
       item can be reached. Called by every menu after it is placed (menu bar, right-click, + Insert, History, easing).
@@ -61,7 +60,6 @@
   /** All slides › Fonts: the choices for every title (data-font-headings) and all running text (data-font-text) on the
       deck; css/05 gives the slides that font ('' = as the theme has it). */
   const DECK_FONTS = [['', 'editor.fontAsDesigned'], ['display', 'editor.fontDisplay'], ['body', 'editor.fontBody'], ['mono', 'editor.fontMono'], ['serif', 'editor.fontSerif'], ['system', 'editor.fontSystem']];
-  function isScriptedSlide(scene) { return !!scene && hasOwn(slideBehaviours, scene.getAttribute('data-name')); }
 
   /** A slide name from words: the letters and digits of any alphabet in small letters, accents dropped ("Überblick" gives
       "uberblick"), one dash between words; '' when nothing is left. */

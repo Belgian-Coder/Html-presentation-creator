@@ -219,7 +219,7 @@
       return Array.from(host.querySelectorAll(kind.owned)).some(node => node === element || node.contains(element) || element.contains(node)) ? host : null;
     },
     /** The "Data table" section: which table and column (or columns, or row) the element reads, Unlink, and the window's button. */
-    sectionHtml(element, disabled) {
+    sectionHtml(element) {
       const found = this.hostOf(element);
       if (!found) return '';
       const { host, kind } = found, tables = this.tables(), linked = host.getAttribute('data-from-table') || '';
@@ -228,17 +228,17 @@
       let html = '<h4 data-ui="data.section"></h4>';
       if (!linked && !tables.length) return html + '<p class="editor-note is-tip" data-ui="data.noTables"></p><div class="editor-buttons">' + button('data-tables', 'cmd.dataTables') + '</div>';
       const table = tables.find(other => other.name === linked);
-      html += editor.field('data.useTable', '<select data-table-field="table"' + disabled + '>' + option('', ui('data.typedIn'), linked) + tables.map(other => option(other.name, other.name, linked)).join('') +
+      html += editor.field('data.useTable', '<select data-table-field="table">' + option('', ui('data.typedIn'), linked) + tables.map(other => option(other.name, other.name, linked)).join('') +
         (linked && !table ? option(linked, ui('data.missingOption', { name: linked }), linked) : '') + '</select>');
       if (linked && table) {
         const wanted = (host.getAttribute('data-from-column') || '').split('|').filter(Boolean);
         if (kind.many) {
           html += '<div class="editor-field"><span>' + escapeHtml(ui('data.columns')) + '</span>' + table.columns.slice(1).map(column =>
-            '<label class="editor-check"><input type="checkbox" data-table-field="columns" value="' + escapeHtml(column) + '"' + disabled + (!wanted.length || wanted.includes(column) ? ' checked' : '') + '><span>' + escapeHtml(column) + '</span></label>').join('') + '</div>';
+            '<label class="editor-check"><input type="checkbox" data-table-field="columns" value="' + escapeHtml(column) + '"' + (!wanted.length || wanted.includes(column) ? ' checked' : '') + '><span>' + escapeHtml(column) + '</span></label>').join('') + '</div>';
         } else {
-          html += editor.field('data.column', '<select data-table-field="column"' + disabled + '>' + table.columns.slice(1).map(column => option(column, column, wanted[0] || '')).join('') + '</select>');
+          html += editor.field('data.column', '<select data-table-field="column">' + table.columns.slice(1).map(column => option(column, column, wanted[0] || '')).join('') + '</select>');
         }
-        if (kind.single) html += editor.field('data.row', '<select data-table-field="row"' + disabled + '>' + table.rows.map(row => option(row[0], row[0], host.getAttribute('data-from-row') || '')).join('') + '</select>');
+        if (kind.single) html += editor.field('data.row', '<select data-table-field="row">' + table.rows.map(row => option(row[0], row[0], host.getAttribute('data-from-row') || '')).join('') + '</select>');
       }
       if (linked) {
         const result = table ? this.read(host, kind, tables) : { problem: ui('data.missingTable', { name: linked }) };
@@ -252,7 +252,7 @@
     /** A field of the section changed: the element is linked (or linked again, or unlinked) and its numbers written, in one undo step. */
     onField(input) {
       const found = this.hostOf(editorCanvas.selected);
-      if (!found || editorCanvas.locked() || editorLayers.refuses([found.host])) { editor.renderPanel(); return; }
+      if (!found || editorLayers.refuses([found.host])) { editor.renderPanel(); return; }
       const { host, kind } = found, tables = this.tables(), field = input.dataset.tableField;
       let name = host.getAttribute('data-from-table') || '', column = host.getAttribute('data-from-column') || '', row = host.getAttribute('data-from-row') || '';
       if (field === 'table') {
@@ -292,12 +292,12 @@
     },
     /** The numbers stay in the element; only the link goes (the form view: the element is named, not selected). */
     unlinkHost(host) {
-      if (host && !editorCanvas.locked() && !editorLayers.refuses([host])) this.link(host, '', '', '');
+      if (host && !editorLayers.refuses([host])) this.link(host, '', '', '');
     },
     /** The numbers stay in the element; only the link goes. */
     unlink() {
       const found = this.hostOf(editorCanvas.selected);
-      if (found && !editorCanvas.locked() && !editorLayers.refuses([found.host])) this.link(found.host, '', '', '');
+      if (found && !editorLayers.refuses([found.host])) this.link(found.host, '', '', '');
     },
 
     /* ---- Changes to a table: one undo step for the table and every slide that uses it ---- */

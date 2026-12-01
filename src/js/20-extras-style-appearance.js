@@ -17,7 +17,6 @@
     pasteStyle() {
       const style = this.copiedStyle;
       if (!style) { showToast(ui('editor.noStyleCopied')); return; }
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       const targets = editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected].filter(Boolean);
       if (!targets.length) return;
       editorCanvas.change(() => targets.forEach(target => {
@@ -95,7 +94,6 @@
     applyTextStyle(id) {
       const entry = this.allTextStyles().find(([styleId]) => styleId === id);
       if (!entry) return;
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       const targets = editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected].filter(Boolean);
       if (!targets.length) { showToast(ui('editor.stylePick')); return; }
       if (this.refuses(targets)) return;
@@ -114,26 +112,25 @@
       editorCommands.placeBar();
     },
     /** The style chips, each written in its own look. */
-    textStylesHtml(element, disabled, inPopover) {
+    textStylesHtml(element, inPopover) {
       const current = element ? this.textStyleOf(element) : '';
       const chips = this.allTextStyles().map(([id, label, values, size]) => {
         const look = ['font-family', 'font-weight', 'font-style', 'text-transform', 'color'].filter(name => values[name]).map(name => name + ': ' + values[name]).join('; ');
-        const chip = '<button class="text-style-chip' + (id === current ? ' is-current' : '') + '" data-action="text-style" data-style="' + escapeHtml(id) + '"' + (disabled || '') + ' style="' + escapeHtml('font-size: max(var(--chip-min, 0px), ' + size + ')' + (look ? '; ' + look : '')) + '">' + escapeHtml(label) + '</button>';
-        return id.startsWith('own:') ? '<span class="text-style-own">' + chip + '<button class="text-style-remove" data-action="text-style-remove" data-style="' + escapeHtml(id) + '"' + (disabled || '') + ' title="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '" aria-label="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '">×</button></span>' : chip;
+        const chip = '<button class="text-style-chip' + (id === current ? ' is-current' : '') + '" data-action="text-style" data-style="' + escapeHtml(id) + '" style="' + escapeHtml('font-size: max(var(--chip-min, 0px), ' + size + ')' + (look ? '; ' + look : '')) + '">' + escapeHtml(label) + '</button>';
+        return id.startsWith('own:') ? '<span class="text-style-own">' + chip + '<button class="text-style-remove" data-action="text-style-remove" data-style="' + escapeHtml(id) + '" title="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '" aria-label="' + escapeHtml(ui('editor.styleRemove', { name: label })) + '">×</button></span>' : chip;
       }).join('');
-      const naming = this.namingStyle && !disabled && !inPopover;   // the name field only in the panel
+      const naming = this.namingStyle && !inPopover;   // the name field only in the panel
       const add = naming ? '<span class="text-style-naming"><input data-tool-field="newTextStyle" maxlength="40" placeholder="' + escapeHtml(ui('editor.styleNamePlaceholder')) + '"><button data-action="text-style-cancel" data-ui="editor.cancel"></button></span>'
-        : '<button class="text-style-add" data-action="text-style-new"' + (disabled || '') + ' title="' + escapeHtml(ui('editor.styleSaveTooltip')) + '">' + escapeHtml(ui('editor.styleSave')) + '</button>';
+        : '<button class="text-style-add" data-action="text-style-new" title="' + escapeHtml(ui('editor.styleSaveTooltip')) + '">' + escapeHtml(ui('editor.styleSave')) + '</button>';
       return '<div class="editor-text-styles" role="group" aria-label="' + escapeHtml(ui('editor.textStyles')) + '">' + chips + add + '</div>';
     },
-    styleButtonsHtml(disabled) {
+    styleButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-style" data-ui="editor.copyStyle" data-ui-title="editor.copyStyleTooltip"></button>' +
         '<button data-action="paste-style"' + (this.copiedStyle ? disabled : ' disabled') + ' data-ui="editor.pasteStyle" data-ui-title="editor.pasteStyleTooltip"></button></div>';
     },
 
     /* ---- Text size keys: one step of the Style sizes (normal = 100%) ---- */
     stepTextSize(direction) {
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       const sizes = STYLE_SIZES.map(value => value ? parseFloat(value) : 100).sort((a, b) => a - b);
       const targets = (editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected]).map(target => editorCanvas.sizeHolderOf(target));   // (a shape's text: its shape)
       const nextOf = target => {
@@ -161,11 +158,11 @@
     speedOf(element) { return element.style.getPropertyValue('animation-duration').trim() || element.style.getPropertyValue('transition-duration').trim(); },
     /** Rising in with the slide is an animation; appearing on a click is a transition. */
     speedProperty(element) { return element.hasAttribute('data-reveal-step') ? 'transition-duration' : 'animation-duration'; },
-    speedFieldHtml(element, disabled) {
+    speedFieldHtml(element) {
       const current = this.speedOf(element);
       const choices = APPEAR_SPEEDS.slice();
       if (current && !choices.some(([value]) => value === current)) choices.push([current, '']);   // written by hand in the file
-      return editor.field('editor.speed', '<select data-element-field="speed"' + disabled + '>' + choices.map(([value, label]) =>
+      return editor.field('editor.speed', '<select data-element-field="speed">' + choices.map(([value, label]) =>
         '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label ? ui(label) : value) + '</option>').join('') + '</select>');
     },
     /** Only the property of how it appears (see speedProperty); '' removes it. */
@@ -178,11 +175,11 @@
     /* ---- Easing of appearing (Element tab, How it appears) ---- */
     easeProperty(element) { return element.hasAttribute('data-reveal-step') ? 'transition-timing-function' : 'animation-timing-function'; },
     easeOf(element) { return element.style.getPropertyValue('animation-timing-function').trim() || element.style.getPropertyValue('transition-timing-function').trim(); },
-    easeFieldHtml(element, disabled) {
+    easeFieldHtml(element) {
       const current = this.easeOf(element);
       const choices = APPEAR_EASINGS.slice();
       if (current && !choices.some(([value]) => value === current)) choices.push([current, '']);   // written by hand in the file
-      return editor.field('editor.ease', '<select data-element-field="ease"' + disabled + '>' + choices.map(([value, label]) =>
+      return editor.field('editor.ease', '<select data-element-field="ease">' + choices.map(([value, label]) =>
         '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label ? ui(label) : value) + '</option>').join('') + '</select>');
     },
     /** Only the property of how it appears (see easeProperty); '' removes it. */
@@ -208,7 +205,6 @@
     pasteAppear() {
       const source = this.copiedAppear;
       if (!source) { showToast(ui('editor.noAppearCopied')); return; }
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       const all = editorTools.group.length > 1 ? editorTools.group.slice() : [editorCanvas.selected].filter(Boolean);
       const targets = all.filter(target => !target.hasAttribute('data-animation'));   // its own animation decides how it appears
       if (!targets.length) { showToast(ui('editor.appearByAnimation')); return; }
@@ -223,7 +219,7 @@
       }), { rerender: true });
       showToast(ui('editor.appearPasted', { count: targets.length }) + (targets.length < all.length ? ' ' + ui('editor.appearSkipped', { count: all.length - targets.length }) : ''));
     },
-    appearButtonsHtml(disabled) {
+    appearButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-appear" data-ui="editor.copyAppear" data-ui-title="editor.copyAppearTooltip"></button>' +
         '<button data-action="paste-appear"' + (this.copiedAppear ? disabled : ' disabled') + ' data-ui="editor.pasteAppear" data-ui-title="editor.pasteAppearTooltip"></button></div>';
     },

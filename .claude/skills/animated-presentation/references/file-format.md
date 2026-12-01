@@ -86,11 +86,7 @@ Slide attributes: `features.md` section 1. Direct children the code looks for:
 | `script[type="text/plain"][data-slide-js]` | JS for the slide (7.6) | `type="text/plain"` mandatory. At most one. |
 Notes, slide CSS, element CSS and slide JS must be direct children of the section. `style[data-carried-css]` is a temporary editor-clipboard leftover; it should not stay in a saved file.
 
-**Ids:** slides have no `id`. The editor strips ids inside slides it copies. Scripted slides use some ids (`gallery`,
-`tab-0`...`tab-3`, `spectrum`, `modeDescription`, `swimlanes`, `flowLinks`, `typedText`). Do not rename or duplicate them.
-
-**Scripted slides:** `timeline`, `mindset`, `flow`, `docs`, `product`, `reuse`. Code picks their behaviour by `data-name`.
-Texts, numbers and images may change. Never rename them. The editor locks their layout and will not duplicate them.
+**Ids:** slides have no `id`. The editor strips ids inside slides it copies.
 
 ## 6. Slide templates
 
@@ -250,7 +246,7 @@ spans and `aria-label` on `[data-split]`, SVG inside `.qr-code` and `.chart`, `-
 `is-visible`, `is-finished`, `has-focus`, `is-morphed`...), `data-transition*`, `data-direction`, `data-slide`,
 `data-step-zoomed` on `#stage`/`#deck`, `.confetti-layer`, `.toast`, `#duotoneFilters`, the `.editor` UI and editor canvas
 marks (`contenteditable`, `spellcheck`, `data-editor-wrap`, `.is-sample-text`, `.is-editor-selected`, `data-code-target`).
-A count-up number is saved as its end value, a `[data-split]` text as plain text, `.qr-code` and `.flow-links` empty.
+A count-up number is saved as its end value, a `[data-split]` text as plain text, `.qr-code` empty.
 
 ## 11. What the editor rewrites on save
 
@@ -279,7 +275,7 @@ Do:
 - Edit inside `#stage`, the JSON blocks, the custom CSS and JS blocks, `#deck` attributes and `<title>`. Leave the main
   CSS and JS, fonts and controls alone.
 - Keep `data-name` unique and matching `^[a-z0-9][a-z0-9-]*$`. When renaming, update every `data-goto` and `data-until`
-  that points to it, CSS like `[data-name=...]`, and slide JS. Never rename the six scripted slides.
+  that points to it, CSS like `[data-name=...]`, and slide JS.
 - Keep blocks well-formed: one `</section>` per slide; balanced braces inside `@scope { ... }` (a stray `}` leaks the rules to every slide).
 - No `</script` in a script block, no `</style` in a style block, no `<!--` in custom JS.
 - Stay offline: no `<link>`, `https://` images, CDN scripts, `@import url(...)` or web fonts. Links the audience clicks

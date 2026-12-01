@@ -231,7 +231,7 @@
       if (key === 'o' && !withModifier && !event.altKey && !event.shiftKey) { event.preventDefault(); this.openOverview(); return true; }
       if (withModifier && !event.altKey && (event.code === 'BracketRight' || event.code === 'BracketLeft') && editorCanvas.selected && editorCanvas.isFree(editorCanvas.selected)) {
         event.preventDefault();   // with Shift: to the front / back; without: one layer (section 19)
-        if (!editorCanvas.locked()) editorTools.runAction(event.code === 'BracketRight' ? (event.shiftKey ? 'to-front' : 'layer-forward') : (event.shiftKey ? 'to-back' : 'layer-back'));
+        editorTools.runAction(event.code === 'BracketRight' ? (event.shiftKey ? 'to-front' : 'layer-forward') : (event.shiftKey ? 'to-back' : 'layer-back'));
         return true;
       }
       if (event.key === ' ' && !withModifier && !event.altKey && this.canPan()) {
@@ -302,14 +302,13 @@
       if (!scene) return '';
       const list = this.layerElements();
       const listed = new Set(list);
-      const slideLocked = editorCanvas.locked();
       const rows = list.map(element => {
         let depth = 0;
         for (let node = element.parentElement; node && node !== scene; node = node.parentElement) if (listed.has(node)) depth++;
         const path = editorCanvas.pathOf(element).join('/');
         const hidden = element.hasAttribute('data-editor-hidden'), locked = element.hasAttribute('data-editor-locked');
         const toggle = (action, on, symbol, label) => '<button class="layer-toggle' + (on ? ' is-on' : '') + '" data-layer-action="' + action + '" data-path="' + path + '" aria-pressed="' + on + '"' +
-          (slideLocked ? ' disabled' : '') + ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + symbol + '</button>';
+          ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + symbol + '</button>';
         const find = (this.cleanName(element.getAttribute('data-editor-name')) + ' ' + editorTools.textOf(element)).toLowerCase();   // what the find field looks in
         return '<li data-find="' + escapeHtml(find) + '" class="layer-row' + (element === editorCanvas.selected ? ' is-selected' : '') + (editorTools.group.includes(element) ? ' is-grouped' : '') +
           (hidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '') + '" style="--depth: ' + Math.min(depth, 8) + '">' +
@@ -319,7 +318,7 @@
           toggle('lock', locked, locked ? '🔒' : '🔓', locked ? 'editor.layerUnlock' : 'editor.layerLock') + '</li>';
       });
       // (the explanation folded under one line: the rows come first)
-      return '<details class="editor-intro"><summary data-ui="editor.layersHow"></summary><p class="editor-note is-tip" data-ui="editor.layersNote"></p></details>' + (slideLocked ? '<p class="editor-note" data-ui="editor.scriptedNote"></p>' : '') +
+      return '<details class="editor-intro"><summary data-ui="editor.layersHow"></summary><p class="editor-note is-tip" data-ui="editor.layersNote"></p></details>' +
         '<input type="search" class="layer-filter" value="' + escapeHtml(this.layerFilter) + '" placeholder="' + escapeHtml(ui('editor.layerFilter')) + '" aria-label="' + escapeHtml(ui('editor.layerFilter')) + '">' +
         '<p class="editor-note layer-none" hidden data-ui="editor.layerNone"></p>' +
         (rows.length ? '<ol class="editor-layers">' + rows.join('') + '</ol>' : '<p class="editor-note" data-ui="editor.noLayers"></p>');
@@ -348,14 +347,13 @@
       const element = this.elementOf(button);
       if (!element) return;
       if (action === 'select') {
-        if (shift && !editorCanvas.locked()) editorTools.toggleGroup(element);
+        if (shift) editorTools.toggleGroup(element);
         else { editorTools.group = []; editorTools.drawGroup(); editorCanvas.selectElement(element); }   // a plain click in the list: only this one
         editor.panelTab = 'layers';
         editor.renderPanel();
         if (editorCanvas.zoom > 1 && editorCanvas.selected) editorCanvas.scrollToSelection();
         return;
       }
-      if (editorCanvas.locked()) return;
       this.toggle(element, action === 'hide' ? 'data-editor-hidden' : 'data-editor-locked');
     },
     toggle(element, attribute) {

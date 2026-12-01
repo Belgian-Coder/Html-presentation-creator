@@ -74,8 +74,6 @@ options: --dry-run (write nothing) | --out other.html (write elsewhere) | --forc
   (`data-href`, `<a href>`) are fine.
 - **Slide names** (`data-name`) are unique: lower-case letters, digits, dashes. Links (`data-goto`, `data-until`), `#name`
   and saved settings use them. `set-slide ... data-name=new` updates the links.
-- **Six slides run on their own code:** `timeline`, `mindset`, `flow`, `docs`, `product`, `reuse`. Change their texts,
-  numbers and images only. Keep their structure, ids and names. Do not copy them.
 - **Do not write what the page makes at run time:** footers, progress line, split letters, drawn charts and QR codes,
   `src` on `[data-asset]`, state classes (`is-active`...), editor marks (`contenteditable`). `validate` warns about these.
 - **Slide code is inert text:** `<script type="text/plain" data-slide-js>`. No normal `<script>`, `on...=` attributes,

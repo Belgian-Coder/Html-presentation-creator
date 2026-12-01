@@ -6,7 +6,6 @@
     groupSelection() {
       const members = this.group.length > 1 ? this.inDocumentOrder(this.group) : [];
       if (members.length < 2) { showToast(ui('editor.groupNeedsTwo')); return; }
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       if (members.some(member => !editorCanvas.isFree(member))) { showToast(ui('editor.groupOnlyFree')); return; }
       const parent = members[0].parentElement;
       if (members.some(member => member.parentElement !== parent)) { showToast(ui('editor.groupSameParent')); return; }
@@ -41,7 +40,6 @@
     ungroupSelection() {
       const box = editorCanvas.selected && editorCanvas.selected.closest('[data-group]');
       if (!box || !editorCanvas.scene.contains(box)) { showToast(ui('editor.ungroupNothing')); return; }
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
       if (editorLayers.refuses([box])) return;
       const lost = box.hasAttribute('data-animation') || box.hasAttribute('data-morph') || box.hasAttribute('data-css');   // its own animation, morph or rules (a turn, a layer and how it appears go to its members)
       editor.nextLabel = ui('editor.historyUngroup');
@@ -102,7 +100,7 @@
     /** how: 'forward' (as you read them), 'reverse' or 'middle' (from the middle outwards). Own animations: their delay;
         a click effect: its transition-delay; rising in with the slide: their order (the slide's pace). One undo step. */
     staggerGroup(how) {
-      if (editorCanvas.locked() || this.group.length < 2) { showToast(ui('editor.staggerNeedsTwo')); return; }
+      if (this.group.length < 2) { showToast(ui('editor.staggerNeedsTwo')); return; }
       if (editorLayers.refuses(this.group)) return;
       let items = this.readingOrder(this.group.slice());
       if (how === 'reverse') items.reverse();
@@ -154,7 +152,7 @@
     /** How the group appears, in reading order: one after another with the slide, each on its own click
         (after the clicks the slide has), or all together on one new click. */
     appearGroup(mode) {
-      if (editorCanvas.locked() || this.group.length < 2) return;
+      if (this.group.length < 2) return;
       const members = this.readingOrder(this.group.filter(item => !item.hasAttribute('data-animation')));   // their own animation decides for those
       const skipped = this.group.length - members.length;
       if (!members.length) { showToast(ui('editor.groupAppearSkipped', { count: skipped })); return; }
@@ -313,7 +311,7 @@
         bar.removeEventListener('pointercancel', onUp);
         row.classList.remove('is-dragging', 'is-snapped');
         // cancelled (e.g. a touch that became a scroll), or nothing changed: the panel shows the old timing again
-        if (upEvent.type === 'pointercancel' || !bar.isConnected || editorCanvas.locked() || value === (kind === 'order' ? order : start)) { editor.renderPanel(); return; }
+        if (upEvent.type === 'pointercancel' || !bar.isConnected || value === (kind === 'order' ? order : start)) { editor.renderPanel(); return; }
         if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the element in it
         const element = editorCanvas.elementAtPath(track.dataset.path.split('/').filter(Boolean).map(Number));
         if (!element) { editor.renderPanel(); return; }
@@ -346,17 +344,17 @@
       const block = editorCanvas.blockOf(event.target);
       if (!block) return;
       if (!this.group.includes(block)) { this.group = []; this.drawGroup(); if (block !== editorCanvas.selected) editorCanvas.selectElement(block); }
-      const locked = editorCanvas.locked(), free = editorCanvas.isFree(block);
+      const free = editorCanvas.isFree(block);
       const item = (action, label, enabled) => '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + escapeHtml(ui(label)) + '</button>';
       const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu' }));
       menu.setAttribute('role', 'menu');
-      menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut', !locked) + item('paste', 'editor.menuPaste', !locked && !!this.clipboardItem()) +
-        item('duplicate', 'editor.menuDuplicate', !locked) + item('delete', 'editor.menuDelete', !locked) + '<hr>' +
+      menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
+        item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
-        (free ? item('front', 'editor.menuFront', !locked) + item('back', 'editor.menuBack', !locked) : '') + '<hr>' +
-        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !locked && !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock', !locked) + '<hr>' +
+        (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
+        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock', !locked) + '<hr>' +
         item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
-        (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop', !locked) : '');
+        (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
       menu.hidden = false;
       const width = 220, height = menu.offsetHeight;
@@ -435,14 +433,14 @@
         delete: () => (this.group.length > 1 ? this.deleteGroup() : editorCanvas.runAction('delete')),
         parent: () => editorCanvas.runAction('parent'),
         'select-all': () => this.selectAll(), 'select-like': () => { if (element) this.selectAll(element); },
-        free: () => { if (element && editorCanvas.locked()) showToast(ui('editor.scriptedNote')); if (element && !editorCanvas.locked() && !editorLayers.refuses([element])) { const freeing = !editorCanvas.isFree(element); editorCanvas.change(() => editorCanvas.setFree(element, freeing), { rerender: true }); if (freeing && element.parentElement !== editorCanvas.scene) showToast(ui('editor.freeLeavesLayout')); } },
+        free: () => { if (element && !editorLayers.refuses([element])) { const freeing = !editorCanvas.isFree(element); editorCanvas.change(() => editorCanvas.setFree(element, freeing), { rerender: true }); if (freeing && element.parentElement !== editorCanvas.scene) showToast(ui('editor.freeLeavesLayout')); } },
         front: () => this.runAction('to-front'), back: () => this.runAction('to-back'),
         animations: () => { editor.panelTab = 'animations'; editor.renderPanel(); },
         layers: () => { editor.panelTab = 'layers'; editor.renderPanel(); },
         comment: () => this.openComment(element),
         crop: () => this.runAction('crop-image'),
         'copy-style': () => editorLayers.copyStyle(), 'paste-style': () => editorLayers.pasteStyle(),
-        lock: () => { if (element && !editorCanvas.locked()) editorLayers.toggle(element, 'data-editor-locked'); },   // unlock: in the Layers tab (a locked element takes no clicks)
+        lock: () => { if (element) editorLayers.toggle(element, 'data-editor-locked'); },   // unlock: in the Layers tab (a locked element takes no clicks)
       };
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);
     },
@@ -474,13 +472,12 @@
           if (!parent || parent.closest('script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit]') || (!this.findNotes && parent.closest('.speaker-notes'))) return;   // numbers and drawings a script makes stay as they are
           const found = (node.nodeValue.match(pattern) || []).length;
           if (!found) return;
-          const shownByLabel = !!parent.closest('[data-edit-attr="aria-label"]');   // the typed-out words: counted once, by their label below
-          if (!shownByLabel) { count += found; slides.add(scene); }
+          count += found; slides.add(scene);
           if (apply) node.nodeValue = node.nodeValue.replace(pattern, () => this.replaceText);
         });
-        // the chapter title, image descriptions, and words a script types out (their aria-label is the text)
-        const describes = element => element.getAttribute('data-edit-attr') === 'aria-label' || element.getAttribute('role') === 'img';   // its label is its text, or a picture's description
-        [scene].concat(Array.from(scene.querySelectorAll('[alt], [data-edit-attr="aria-label"], [role="img"][aria-label]'))).forEach(element => ['data-title', 'alt', 'aria-label'].forEach(name => {
+        // the chapter title and image descriptions
+        const describes = element => element.getAttribute('role') === 'img';   // a picture's description
+        [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label]'))).forEach(element => ['data-title', 'alt', 'aria-label'].forEach(name => {
           const text = element.getAttribute(name);
           if (!text || (name === 'data-title' && element !== scene) || (name === 'aria-label' && !describes(element))) return;
           const found = (text.match(pattern) || []).length;

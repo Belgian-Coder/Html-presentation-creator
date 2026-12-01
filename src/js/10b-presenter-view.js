@@ -67,9 +67,6 @@
   /** What the next click will do, e.g. "starts the car" or "goes to 4. The numbers". */
   function nextClickCue() {
     const scene = currentScene();
-    const behaviour = behaviourOf(scene);
-    const slideCue = behaviour.nextCue ? runSafely(slideLabel(scene, 'cue'), () => behaviour.nextCue(scene), null) : null;
-    if (slideCue) return slideCue;
     if (state.step >= stepsOf(scene) && agenda.cue()) return agenda.cue();
     if (state.step < stepsOf(scene)) return stepClickCue(scene, state.step + 1);
     const nextIndex = nextSlideIndex(state.currentIndex);
@@ -80,10 +77,7 @@
   function stepClickCue(scene, step) {
     const waiting = effectWaitingFor(scene, step);
     if (waiting) return effectStartCue(waiting);
-    const behaviour = behaviourOf(scene);
-    const usesOwnStep = behaviour.stepLabel && (behaviour === revealStepsBehaviour || step <= ownStepsOf(scene));
-    const what = runSafely(slideLabel(scene, 'step label'), () =>
-      (usesOwnStep ? behaviour.stepLabel(step, scene) : revealStepsBehaviour.stepLabel(step, scene)), '');
+    const what = runSafely('step label of slide "' + scene.dataset.name + '"', () => revealStepsBehaviour.stepLabel(step, scene), '');
     return ui(stepCueKey(scene, step), { what });
   }
   /** The cue for a click that starts an effect: its own words ("rolls the number to 1,284"), or "plays the gauge". */
@@ -95,7 +89,7 @@
   /** True when the next click starts an effect that rests until then (the presenter's "waits for your click"). */
   function nextClickWaits() {
     const scene = currentScene();
-    return state.step < stepsOf(scene) && !behaviourOf(scene).nextCue && !!effectWaitingFor(scene, state.step + 1);
+    return state.step < stepsOf(scene) && !!effectWaitingFor(scene, state.step + 1);
   }
 
   /** The cue for a click step: "shows …", or what its click effect does ("hides …", "plays the video"). */
@@ -135,12 +129,7 @@
       return cueRowsOf(talk, {
         number: scene => slideNumberText(scenes.indexOf(scene)), title: titleOf, speaker: scene => speakers.of(scenes.indexOf(scene)), seconds: scene => timePlan.seconds[scenes.indexOf(scene)] || 0, notes: notesOf,
         by: done => start !== null ? this.clockText(start + done) : formatMinutesSeconds(done),
-        clicks: scene => {
-          const own = behaviourOf(scene).nextCue;   // (a slide that moves by itself: its own cues, one per click, as the presenter view says them)
-          const clicks = [];
-          if (own) for (let made = 0; made < 20; made++) { const cue = runSafely(slideLabel(scene, 'cue'), () => own(scene, made), null); if (!cue) break; clicks.push(cue); }
-          return clicks.length ? clicks : stepCues(scene, stepClickCue);
-        },
+        clicks: scene => stepCues(scene, stepClickCue),
       });
     },
     /** The printout as an element for .print-pages. options: { start: '09:30' or '', thumbs: bool }. */

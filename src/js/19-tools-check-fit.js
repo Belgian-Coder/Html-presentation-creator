@@ -118,13 +118,13 @@
       return !!block && !!this.misfitOf(block);
     },
     /** Text does not fit (Element tab, under Text): Shrink to fit, and Split slide when the text is a list. */
-    fitWarningHtml(element, disabled) {
+    fitWarningHtml(element) {
       if (!runSafely('text fit', () => this.selectionMisfits(element))) return '';
       const atHalf = runSafely('text fit', () => this.shrinkAtMinimum(this.fitBlockOf(element)));   // (at half size already: the note instead of the Shrink button)
       return '<div class="editor-fit-warning"><p><b>' + escapeHtml(ui('editor.fitWarning')) + '.</b> ' + escapeHtml(ui('editor.fitWarningNote')) + '</p>' +
         (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') + '<div class="editor-buttons">' +
-        (atHalf ? '' : '<button data-action="shrink-to-fit"' + disabled + ' data-ui="editor.shrinkToFit" data-ui-title="editor.shrinkToFitTooltip"></button>') +
-        (this.splitListOf(element) ? '<button data-action="split-slide"' + disabled + ' data-ui="editor.splitSlide" data-ui-title="editor.splitSlideTooltip"></button>' : '') + '</div></div>';
+        (atHalf ? '' : '<button data-action="shrink-to-fit" data-ui="editor.shrinkToFit" data-ui-title="editor.shrinkToFitTooltip"></button>') +
+        (this.splitListOf(element) ? '<button data-action="split-slide" data-ui="editor.splitSlide" data-ui-title="editor.splitSlideTooltip"></button>' : '') + '</div></div>';
     },
     /** The list that Split slide divides: the block's only list (or the one the element is in), with two or more points. */
     splitListOf(element) {
@@ -209,7 +209,6 @@
     shrinkToFit(quiet) {
       const block = this.fitBlockOf(editorCanvas.selected);
       if (!block || !this.textOf(block)) return null;
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return null; }
       if (editorLayers.refuses([block])) return null;
       const scene = block.closest('section.scene');
       const fits = () => !this.misfitOf(block) && (editorCanvas.isFree(block) || !this.blockOffSlide(scene));
@@ -243,7 +242,6 @@
     splitSlide() {
       const list = this.splitListOf(editorCanvas.selected);
       if (!list) { showToast(ui('editor.splitNoList')); return; }
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNoCopy')); return; }
       editorCanvas.finishTyping();
       editor.nextLabel = ui('editor.splitSlide');
       try {

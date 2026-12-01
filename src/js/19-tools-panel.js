@@ -80,7 +80,6 @@
       editorCommands.openDock('right');
       const field = editor.element.querySelector('.editor-panel-body [data-element-field="authorNote"]');
       if (!field) return;
-      if (field.disabled) { showToast(ui('editor.commentScripted')); return; }   // (a slide run by a script: its elements take no changes)
       editor.unfoldAround(field);
       field.scrollIntoView({ block: 'center' });
       field.focus();
@@ -107,7 +106,7 @@
         (colour || gradient || scene.hasAttribute('data-asset-background') ? '<button data-action="background-all" data-ui-title="editor.backgroundAllTooltip">' + escapeHtml(editor.everySlideLabel()) + '</button>' : '') +   // section 20
         (scene.hasAttribute('data-asset-background') ? '<button data-action="background-image-off" data-ui="editor.backgroundImageOff"></button>' : '') + '</div>' +
         (scene.hasAttribute('data-asset-background') ? editor.field('editor.backgroundDim', '<input type="range" min="0" max="90" step="5" data-tool-field="backgroundDim" value="' + dim + '">') : '') +
-        (isScriptedSlide(scene) ? '' : '<h4 data-ui="editor.sectionTemplate"></h4><div class="editor-buttons"><button data-action="save-template" data-ui="editor.saveTemplate"></button></div>');
+        '<h4 data-ui="editor.sectionTemplate"></h4><div class="editor-buttons"><button data-action="save-template" data-ui="editor.saveTemplate"></button></div>';
     },
     /** The colours of your own this presentation already uses (texts and backgrounds), most used first: one click gives one to the selection. */
     usedColours() {
@@ -122,10 +121,10 @@
       }));
       return Array.from(count).sort((a, b) => b[1] - a[1]).slice(0, CONFIG.editor.usedColoursShown).map(([hex]) => hex);
     },
-    usedColoursHtml(disabled) {
+    usedColoursHtml() {
       const colours = this.usedColours();
       return colours.length ? '<div class="editor-swatches" role="group" aria-label="' + escapeHtml(ui('editor.usedColours')) + '"><span class="editor-note" data-ui="editor.usedColours"></span>' +
-        colours.map(hex => '<button data-action="use-colour" data-colour="' + hex + '" style="--swatch: ' + hex + '" title="' + hex + '" aria-label="' + hex + '"' + disabled + '></button>').join('') + '</div>' : '';
+        colours.map(hex => '<button data-action="use-colour" data-colour="' + hex + '" style="--swatch: ' + hex + '" title="' + hex + '" aria-label="' + hex + '"></button>').join('') + '</div>' : '';
     },
     toHex(colour) {
       const match = String(colour).match(/\d+/g);
@@ -150,7 +149,7 @@
       }
       if (field === 'split' || field === 'splitStagger' || field === 'splitEffect' || field === 'splitOrder') {   // text by word, letter or line, and how its parts come in (section 7)
         const element = editorCanvas.selected;
-        if (!element || editorCanvas.locked()) return true;
+        if (!element) return true;
         editorCanvas.change(() => {
           if (field === 'split') {
             const before = element.getAttribute('data-split') || 'word', stagger = element.style.getPropertyValue('--split-stagger').trim();
@@ -378,7 +377,7 @@
       const scene = editor.selected;
       const actions = {
         'stand-out': () => {   // ★ Make it stand out: edge, tint and glow in the accent colour together (data-stand-out); again: all three off
-          if (!element || editorCanvas.locked() || editorLayers.refuses([element])) return;
+          if (!element || editorLayers.refuses([element])) return;
           const on = !element.hasAttribute('data-stand-out');
           editorCanvas.change(() => {
             element.toggleAttribute('data-stand-out', on);
@@ -392,7 +391,6 @@
         'crop-image': () => {   // ✂ Crop…: a window to choose which part of the picture shows
           const image = element && (element.matches('img') ? element : element.querySelector('img'));
           if (!image) { showToast(ui('cmd.needsImage')); return; }
-          if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
           this.openCrop(image);
         },
         'adjust-reset': () => {   // Brightness, Contrast and Colour back to as it is (the look stays)
@@ -466,13 +464,13 @@
         'guide-add-x': () => editorCanvas.addUserGuide('x'), 'guide-add-y': () => editorCanvas.addUserGuide('y'),
         'zoom-in': () => this.setZoom(editorCanvas.zoom * 1.25), 'zoom-out': () => { if (editorCanvas.zoom <= 1) { showToast(ui('cmd.zoomedOutFully')); return; } this.setZoom(editorCanvas.zoom / 1.25); }, 'zoom-fit': () => { if (editorCanvas.zoom <= 1) showToast(ui('cmd.zoomedOutFully')); this.setZoom(1); }, 'zoom-selection': () => this.zoomToSelection(),
         'use-colour': () => {   // a colour this presentation already uses: on the text of the selection (all of a Shift+click group)
-          if (!element || editorCanvas.locked() || !/^#[0-9a-f]{6}$/.test(button.dataset.colour)) return;
+          if (!element || !/^#[0-9a-f]{6}$/.test(button.dataset.colour)) return;
           const targets = this.group.length > 1 ? this.group.slice() : [element];
           if (targets.length > 1 && editorLayers.refuses(targets)) return;   // a locked one in the group (as the Colour select)
           editorCanvas.change(() => targets.forEach(item => { item.style.color = button.dataset.colour; }));
         },
         'pick-colour': () => this.pickColour(hex => {
-          if (!element || element !== editorCanvas.selected || editorCanvas.locked()) return;   // the selection changed meanwhile
+          if (!element || element !== editorCanvas.selected) return;   // the selection changed meanwhile
           editorCanvas.change(() => { element.style.color = hex; });
         }),
         'pick-background': () => this.pickColour(hex => { if (editor.selected === scene) editor.edit(() => { scene.style.backgroundColor = hex; }, { node: scene }); }),
@@ -486,7 +484,7 @@
         It stays on its side of the slide's content: To the front / To the back cross it. */
     layerStep(direction) {
       const element = editorCanvas.selected;
-      if (!element || editorCanvas.locked()) return;
+      if (!element) return;
       if (!editorCanvas.isFree(element)) { showToast(ui('cmd.needsFree')); return; }
       if (editorLayers.refuses([element])) return;
       const z = item => { const value = getComputedStyle(item).zIndex; return value === 'auto' ? 0 : parseInt(value, 10) || 0; }, behind = z(element) < 0;   // (a free element is 1 by its CSS)
@@ -510,7 +508,6 @@
       const scene = editor.selected;
       const block = editor.model.getElementById('slideTemplates');
       if (!scene || !block) return;
-      if (isScriptedSlide(scene)) { showToast(ui('editor.scriptedNoCopy')); return; }   // its script only knows the original
       {
         const copy = editor.model.importNode(scene, true);
         copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));

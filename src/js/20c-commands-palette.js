@@ -57,11 +57,10 @@
         applyInterfaceTexts(box);
         const tabButton = editor.element.querySelector('.editor-tabs button[data-tab="' + tab + '"]');
         const tabName = tabButton ? tabButton.textContent.trim() : tab;
-        // why a control is greyed: its own tooltip, a slide run by a script, a locked element (Layers tab), else "not now"
+        // why a control is greyed: its own tooltip, a locked element (Layers tab), else "not now"
         const selected = editorCanvas.selected;
         const reasonOf = control => !control.disabled ? '' : control.getAttribute('title') ||
-          ((tab === 'element' ? editorCanvas.locked() : !!editor.selected && isScriptedSlide(editor.selected)) ? ui('cmd.settingScripted')
-            : tab === 'element' && selected && editorLayers.isLocked(selected) ? ui('cmd.settingLocked') : ui('cmd.settingNotNow'));
+          (tab === 'element' && selected && editorLayers.isLocked(selected) ? ui('cmd.settingLocked') : ui('cmd.settingNotNow'));
         let section = '';
         const seen = {};
         box.querySelectorAll('h4, .editor-field, .editor-check, button[data-action]').forEach(node => {
@@ -113,7 +112,7 @@
           const extra = Object.keys(SEARCH_WORDS).filter(word => lower.includes(word)).map(word => SEARCH_WORDS[word]).join(' ');
           found.push({ id: 'other:' + attribute + '=' + value, setting: true, label: name, where, keys: '',
             search: name + ' · ' + kind + ' · ' + value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/-/g, ' ').toLowerCase() + ' ' + extra,
-            reason: editorCanvas.locked() ? ui('cmd.settingScripted') : element ? '' : ui('cmd.otherKindNone', { kind }),
+            reason: element ? '' : ui('cmd.otherKindNone', { kind }),
             run: () => { editorCanvas.selectElement(element); this.revealSetting('element', { attribute, value, nth: 0, press }); } });
         });
       });
@@ -129,7 +128,6 @@
     /** A command that is a panel setting (Format › Align, the list's bullets): the setting is chosen there, as by
         hand (one undo step), and glows, without taking the keyboard (the text you type in keeps it). */
     applySetting(tab, attribute, value, choose) {
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }   // (a slide run by its script: its fields are greyed)
       this.revealSetting(tab, { attribute, value, nth: 0, choose, quiet: true });
     },
     /** Insert › Slide number and Footer: the footer setting of the Presentation tab (on every slide); the number and
@@ -343,7 +341,7 @@
       const textOf = item => item.isContentEditable || !!item.querySelector('[contenteditable="true"]');
       const isText = textOf(element);
       const isImage = element.matches('img, .image-frame') || !!element.querySelector(':scope > img');
-      const locked = editorCanvas.locked() || (!members && editorLayers.isLocked(element));
+      const locked = (!members && editorLayers.isLocked(element));
       const memberLocked = !!members && members.some(item => editorLayers.isLocked(item));   // several: a locked one stays where it is (Align, Appear), but it is not deleted or restyled
       const button = (action, label, title) => '<button data-action="' + action + '"' + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + escapeHtml(ui(label)) + '</button>';
       const gap = '<span class="quickbar-gap"></span>';
@@ -436,7 +434,7 @@
         return true;
       }
       if (action === 'bar-styles') {   // the text styles under the button
-        editorLayers.openList(button, 'editor-styles-menu', editorLayers.textStylesHtml(editorCanvas.selected, '', true));
+        editorLayers.openList(button, 'editor-styles-menu', editorLayers.textStylesHtml(editorCanvas.selected, true));
         return true;
       }
       if (action === 'bar-animate') {   // the quick animations under the button (the pointer over one plays it)
@@ -511,7 +509,6 @@
         canvas.classList.remove('is-dropping');
         const images = Array.from(event.dataTransfer.files).filter(file => /^image\//.test(file.type)).slice(0, 8);
         if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
-        if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }   // (a slide run by a script takes no new blocks)
         if (editorTools.playStep >= 0) editorTools.stopPlaying();
         images.forEach(file => editorTools.pasteImage(file));
       });

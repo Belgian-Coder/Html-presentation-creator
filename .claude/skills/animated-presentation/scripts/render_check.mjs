@@ -67,8 +67,6 @@ try {
   // the slide's own script done); an older file without it: its finite animations have ended
   // (endless ones never do). A box caught half-way would look cut off (code-diff folds its red lines away).
   const SETTLED = `(() => { if (typeof window.__deckSettled === 'function') return window.__deckSettled(); const scene = document.querySelector('#stage > section.scene.is-active'); return !scene || !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && scene.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime)); })()`;
-  // a slide whose own script still plays and takes the next Next (the flow): Next is pressed, as a presenter would
-  const BUSY = `typeof window.__deckBusy === 'function' && window.__deckBusy()`;
   for (const [index, slide] of slides.entries()) {
     if (onlySlides && !onlySlides.has(slide.name)) continue;
     const before = errors.length;
@@ -77,7 +75,6 @@ try {
     await wait(1600);
     for (let step = 0; step < slide.steps; step++) { await key('ArrowRight', 'ArrowRight', 39); await wait(900); }   // every click of the slide
     await wait(600);
-    for (let press = 0; press < 3 && await evaluate(BUSY).catch(() => false); press++) { await key('ArrowRight', 'ArrowRight', 39); await wait(400); }
     const settleSeconds = fast ? 8 : 10;   // (only a slide still moving waits that long; a long build such as the browser mock-up takes 7 s)
     const settled = await waitFor(SETTLED, settleSeconds * 1000);
     // the cue the picture shows: the slide, and whether every click item is out (a press lost or held up: not its end)

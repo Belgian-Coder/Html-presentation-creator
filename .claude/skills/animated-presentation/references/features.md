@@ -11,7 +11,7 @@ On `<section class="scene" ...>`. `deck.py set-slide` writes them.
 | Setting | Markup | Values |
 |---|---|---|
 | Title | `data-title="..."` | Any text (chapter bar, presenter view, lists) |
-| Name | `data-name="..."` | Required, unique, `^[a-z0-9][a-z0-9-]*$`. Renaming updates `data-goto` and `data-until`. Locked on scripted slides. |
+| Name | `data-name="..."` | Required, unique, `^[a-z0-9][a-z0-9-]*$`. Renaming updates `data-goto` and `data-until`. |
 | Time | `data-estimate="50"` | Seconds. A time set in Settings wins in that browser. |
 | Transition | `data-transition="fade"` | Absent (slides in), `fade`, `zoom`, `rise`, `blur`, `flip`, `push`, `cover`, `uncover`, `wipe`, `circle`, `split`, `cube`, `none` |
 | Speed | `data-transition-speed="fast"` | `fast`, `slow` (absent = normal) |
@@ -248,7 +248,7 @@ default transition: copy `data-transition` to each slide. Find and replace (`dec
 **Slide operations:**
 
 - + Slide or `add-slide`: a template copy after the selected slide with a banner comment. A blank slide is a `section.scene` with `data-name`, `data-title`, `data-estimate="40"` and a `div.content` with an eyebrow and an `h2`.
-- Duplicate: copy after it, name `<name>-2`, ids removed (not for scripted slides). Delete or reorder: section and banner together.
+- Duplicate: copy after it, name `<name>-2`, ids removed . Delete or reorder: section and banner together.
 - Change layout: a template copy replaces the slide, keeping `data-name`, attributes, notes and texts. Save as template appends a copy to `<template id="slideTemplates">`.
 - Insert from another presentation: assets are copied (renamed on a clash), animations merged (`<name>-2`), links to slides not imported removed; slide-name CSS and JS do not come along.
 - New presentation or Save as: a separate file with a new deck id (New: one `title` slide, empty animations).

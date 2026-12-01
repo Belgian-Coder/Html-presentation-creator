@@ -209,7 +209,6 @@
     fixContrast(quiet) {
       const element = editorCanvas.selected, scene = editorCanvas.scene;
       if (!element || !scene) return false;
-      if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return false; }
       if (editorLayers.refuses([element])) return false;
       const before = element.style.color;
       const ratioWith = colour => { element.style.color = colour; const measured = this.contrastOf(element, scene); return measured ? measured.ratio : 21; };
@@ -405,7 +404,6 @@
       } else {
         const targets = this.canvasTwinsOf(group.scene, items.map(item => item[1])).filter(Boolean);
         if (!targets.length) { editor.renderPanel(); return; }
-        if (editorCanvas.locked()) { showToast(ui('editor.scriptedNote')); return; }
         let message = '';
         editor.asOneStep(ui(this.CHECK_FIXES_ALL[fix], { count: targets.length }), () => {
           if (fix === 'remove') {
