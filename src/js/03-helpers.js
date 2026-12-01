@@ -235,7 +235,19 @@
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
-    setTimeout(() => toast.remove(), CONFIG.toastMs);
+    setTimeout(() => fadeOut(toast), CONFIG.toastMs);
+  }
+  /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
+  function fadeOut(element) {
+    element.inert = true;
+    element.classList.add('is-leaving');
+    setTimeout(() => element.remove(), CONFIG.leaveMs);
+  }
+  /** Plays a CSS animation again from its start (the class goes off, the page lays out once, the class goes on). */
+  function playAgain(element, className) {
+    element.classList.remove(className);
+    void element.offsetWidth;
+    element.classList.add(className);
   }
 
   /** The visually hidden live region (polite) that screen readers listen to: a message, a new slide, a click step. */

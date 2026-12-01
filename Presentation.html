@@ -63,7 +63,20 @@
   --duration-slow: .8s;
   --scene-enter-delay: 300ms;                  /* the incoming slide waits for the outgoing one */
   --reveal-stagger: 130ms;                     /* time between items that rise in one after another */
+  /* interface motion (menus, windows, messages, hover and press states): short, with the soft landing above */
+  --motion-quick: 120ms;                       /* a colour or a press; something closing */
+  --motion-base: 180ms;                        /* something opening */
+  --motion-slow: 220ms;                        /* something arriving (the selection, a moved slide) */
+  --state-transition: background-color var(--motion-quick) var(--ease-out), border-color var(--motion-quick) var(--ease-out), color var(--motion-quick) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out), scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out);
 }
+
+/* Interface things that open fade and slide in a little, and fade out when removed through fadeOut() (js/03).
+   translate and scale are their own properties, so they add to a transform the element has. :where keeps the weight at nothing, so .is-leaving wins. */
+@keyframes ui-in { from { opacity: 0; translate: 0 var(--ui-shift, -6px); scale: var(--ui-scale, .97); } }
+@keyframes ui-out { to { opacity: 0; translate: 0 var(--ui-shift, -6px); scale: var(--ui-scale, .97); } }
+@keyframes ui-fade { from { opacity: 0; } }
+:where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
+.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 
 /* ===========================================================================
    3. BASE AND STAGE
@@ -4290,9 +4303,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* from inside the editor, Settings is for the theme and settings: printing, Save a copy, templates and booth mode work from the presentation */
 .deck.is-editing :is(#btnSaveCopy, #btnPrintSlides, #btnPrintHandout, #btnStartBooth, #btnShowTemplates) { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
-.editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; }
+.editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
-.editor button:where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .editor button:where(:not(.scene *)):disabled { opacity: .4; cursor: default; }
 /* a button is at least 24 px (round 29B): just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
@@ -4310,7 +4322,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-menubar { display: flex; gap: 0; }
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; }
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: none; }
-.editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
+.editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: calc(100vw - 16px); }   /* as wide as its longest row with its key */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
@@ -4350,7 +4362,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* slide list */
 .editor-slides { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-line); }
 .editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; gap: 8px; align-content: start; }
-.editor-slide-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+.editor-slide-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition); }
 .editor-slide-list li:hover { background: var(--color-surface); }
 .editor-slide-list li.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
 .editor-slide-list li.is-drop-before { box-shadow: 0 -3px 0 var(--color-teal); }
@@ -4452,7 +4464,6 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* panel */
 .editor-panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--color-line); }
 .editor-tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); }
-.editor-tabs button.is-selected { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .editor-panel-body { overflow: auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 /* a section heading folds its section (17: foldSections): ▾ open, ▸ folded */
@@ -4462,7 +4473,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: none; }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
-.editor :is(.editor-slide-list li, .editor-menu button, .editor-menubar-menu button, select, input, summary, [role="button"]):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
+.editor :is(button, .editor-slide-list li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* the one focus ring of the editor */
 .editor .editor-canvas:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -3px; }
 .editor-panel-body .editor-section { display: grid; gap: inherit; }
 .editor-panel-body .editor-section[hidden] { display: none; }
@@ -5385,6 +5396,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
+
+/* ---- Interface motion and states (round 45B) ----
+   The timings are the --motion-* tokens (base.css) and the one reduced-motion rule is section 11: nothing here has its own. */
+/* things that open: the editor itself, menus and lists (a phone's sheet rises), windows (the dim layer fades, the card rises), a new panel tab */
+:where(.editor:not([hidden])) { animation: ui-fade var(--motion-slow) var(--ease-out); }
+:where(.editor-menu:not([hidden])) { animation: ui-in var(--motion-base) var(--ease-out); transform-origin: top left; }
+.editor.is-compact .editor-menu { --ui-shift: 18px; --ui-scale: 1; }
+:where(.editor-dialog:not([hidden])) { animation: ui-fade var(--motion-base) var(--ease-out); }
+:where(.editor-dialog:not([hidden])) > .editor-dialog-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+.editor-dialog { backdrop-filter: blur(3px); }
+.editor-status.is-changed { --ui-shift: 4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-panel-body.is-switching { --ui-shift: 6px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
+/* pressed: a button gives a little; a row (menu item, tab, slide line) darkens instead */
+.editor button:where(:not(.scene *)):active:not(:disabled) { scale: .96; }
+.editor :is(.editor-menu, .editor-menubar, .editor-tabs) button:active:not(:disabled) { scale: 1; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.editor-slide-list li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+/* the line under the open tab slides to the next one (placeTabLine, js/17); without it the open tab keeps its own underline */
+.editor .editor-tabs { position: relative; }
+.editor .editor-tabs::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; width: var(--line-w, 0px); translate: var(--line-x, 0px) var(--line-y, 0px); background: var(--color-accent); border-radius: 2px; opacity: 0; pointer-events: none; }
+.editor .editor-tabs.has-line::after { opacity: 1; }
+.editor .editor-tabs.is-placed::after { transition: translate var(--motion-base) var(--ease-out), width var(--motion-base) var(--ease-out); }
+.editor .editor-tabs.has-line button.is-selected { border-bottom-color: transparent; }
+/* the selection: the outline and its handles ease in once per selected element (drawSelection) */
+@keyframes selection-in { from { opacity: 0; outline-offset: 14px; } }
+@keyframes handle-in { from { scale: 0; } }
+.editor-selection.is-arriving { animation: selection-in var(--motion-slow) var(--ease-out); }
+.editor-selection.is-arriving :is(.editor-handle, .editor-rotate, .editor-move) { animation: handle-in var(--motion-slow) var(--ease-pop); }
+/* a picture that is built later shows a soft shimmer until it is drawn (+ Slide tiles, thumbnail grids) */
+@keyframes shimmer { to { background-position: 0 0; } }
+.editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
+/* quiet scrollbars (they inherit) */
+.editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
 /* ==== Tablets and phones (script section 20f, editorTouch) ====
    .is-touch: a finger is the main pointer: tap targets of 44 px, big handles, nothing that only shows on hover.
    .is-compact: a narrow window or a tablet: a compact top bar (the menus under ⋯ when there is no room), the slide list
@@ -12371,6 +12414,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     print: { landscapeWidthMm: 277, portraitWidthMm: 190, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
     toastMs: 7000,
+    glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
+    leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS
     storageKeys: {                                    // settings saved in this browser (localStorage);
       colors: 'colors',                               //   each key gets the deck id in front, e.g. "talk-deck.colors",
       theme: 'theme',                                 //   so two presentations never share settings
@@ -12724,7 +12769,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
-    setTimeout(() => toast.remove(), CONFIG.toastMs);
+    setTimeout(() => fadeOut(toast), CONFIG.toastMs);
+  }
+  /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
+  function fadeOut(element) {
+    element.inert = true;
+    element.classList.add('is-leaving');
+    setTimeout(() => element.remove(), CONFIG.leaveMs);
+  }
+  /** Plays a CSS animation again from its start (the class goes off, the page lays out once, the class goes on). */
+  function playAgain(element, className) {
+    element.classList.remove(className);
+    void element.offsetWidth;
+    element.classList.add(className);
   }
 
   /** The visually hidden live region (polite) that screen readers listen to: a message, a new slide, a click step. */
@@ -33910,6 +33967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!scene || scene === target) return;
       const named = !this.nextLabel;   // (the undo step says what it takes back; a button names its own)
       if (named) this.nextLabel = ui('editor.historyMoveSlide');
+      const tops = this.slideListTops();
       try {
         this.edit(() => {
           const banner = this.detachSlide(scene);
@@ -33919,7 +33977,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
           placeSlide(this.modelStage(), scene, anchor, banner);
         }, { node: scene });
+        this.glideSlideList(tops);
       } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
+    },
+    /** Where each line of the slide list is (by slide name), taken before a move. */
+    slideListTops() {
+      const scenes = this.modelScenes();
+      return new Map(Array.from(this.element.querySelector('.editor-slide-list').children, item => [scenes[item.dataset.index].getAttribute('data-name'), item.getBoundingClientRect().top]));
+    },
+    /** After a move the lines glide from their old places to the new ones (the lines are drawn in the new order at once). */
+    glideSlideList(tops) {
+      if (motion.reduced) return;
+      const scenes = this.modelScenes();
+      Array.from(this.element.querySelector('.editor-slide-list').children).forEach(item => {
+        const from = tops.get(scenes[item.dataset.index].getAttribute('data-name')), shift = from === undefined ? 0 : from - item.getBoundingClientRect().top;
+        if (shift) item.animate({ translate: ['0 ' + shift + 'px', '0 0'] }, { duration: CONFIG.glideMs, easing: 'cubic-bezier(.2,.75,.2,1)' });
+      });
     },
     moveSelectedBy(steps) {
       const list = this.modelScenes();
@@ -34145,8 +34218,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderStatus() {
       if (!this.element) return;
       this.element.querySelector('.editor-file').textContent = currentFileName();
-      this.element.querySelector('.editor-status').textContent = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
-      this.element.querySelector('.editor-status').classList.toggle('is-unsaved', this.dirty);
+      const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
+      status.classList.toggle('is-unsaved', this.dirty);
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
       this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;
@@ -34646,6 +34720,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
         tab.disabled = tab.dataset.tab === 'element' && !editorCanvas.selected;
       });
+      this.placeTabLine();
       if (this.panelTab === 'element') body.innerHTML = editorCanvas.elementPanelHtml();
       else if (this.panelTab === 'animations') body.innerHTML = editorTools.animationsPanelHtml();
       else if (this.panelTab === 'layers') { body.innerHTML = editorLayers.panelHtml(); editorLayers.applyLayerFilter(body); }
@@ -34661,9 +34736,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       body.querySelectorAll('details.editor-more-text > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.moreTextOpen = !summary.parentElement.open; }));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', '<p class="editor-start-hint">' + escapeHtml(ui('cmd.panelStartHint')) + '</p>');
+      if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       this.restoreFocus(body, focusBefore);
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
+    },
+    /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again. */
+    placeTabLine() {
+      const tabs = this.element.querySelector('.editor-tabs'), tab = tabs.querySelector('.is-selected');
+      if (!tabs.lineWatch && typeof ResizeObserver === 'function') { tabs.lineWatch = new ResizeObserver(() => this.placeTabLine()); tabs.lineWatch.observe(tabs); }
+      if (!tab || !tab.offsetWidth) return;   // (the tabs are not on screen now: the observer comes back when they are)
+      tabs.style.setProperty('--line-x', tab.offsetLeft + 'px');
+      tabs.style.setProperty('--line-y', tab.offsetTop + tab.offsetHeight - 2 + 'px');
+      tabs.style.setProperty('--line-w', tab.offsetWidth + 'px');
+      tabs.classList.add('has-line');
+      requestAnimationFrame(() => tabs.classList.add('is-placed'));   // (the first place is taken without a slide)
     },
     /** The panel's sections (a heading and what follows it, up to the next heading) fold away with a click on their
         heading (or Enter), as in Figma or Blender, so a long panel shows what you use. What you fold or open is
@@ -39764,7 +39851,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!outline) return;
       runSafely('effect hints', () => this.drawEffectHints());
       runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
-      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; editorMotion.drawPath(); editorCommands.placeBar(); return; }
+      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
       // a turned element: the outline is its own box, turned the same way (the handles turn with it)
       const angle = parseFloat(this.selected.style.rotate) || 0;
@@ -39773,6 +39860,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box = { left: box.left + box.width / 2 - width / 2, top: box.top + box.height / 2 - height / 2, width, height };
       }
       outline.hidden = false;
+      if (this.arrivedAt !== this.selected) { this.arrivedAt = this.selected; playAgain(outline, 'is-arriving'); }   // (the outline and handles ease in once per selected element, not at every drag step)
       Object.assign(outline.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', rotate: angle ? angle + 'deg' : '' });
       outline.style.setProperty('--outline-turn', angle + 'deg');   // the angle label stays upright (css/13)
       outline.classList.toggle('is-free', this.isFree(this.selected));
@@ -47910,7 +47998,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when the list was open. */
     closeHistory() {
       if (!this.historyList) return false;
-      this.historyList.remove();
+      fadeOut(this.historyList);
       this.historyList = null;
       editorGallery.stopHover();   // (a preview under the pointer stops with the list)
       document.removeEventListener('pointerdown', this.historyOutside, true);
@@ -50016,7 +50104,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     closeMenu(focusButton) {
       if (!this.menu) return false;
       const { box, button } = this.menu;
-      box.remove();
+      fadeOut(box);
       button.setAttribute('aria-expanded', 'false');
       button.classList.remove('is-open');
       document.removeEventListener('pointerdown', this.menuOutside, true);

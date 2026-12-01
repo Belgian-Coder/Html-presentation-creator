@@ -243,7 +243,7 @@
     closeMenu(focusButton) {
       if (!this.menu) return false;
       const { box, button } = this.menu;
-      box.remove();
+      fadeOut(box);
       button.setAttribute('aria-expanded', 'false');
       button.classList.remove('is-open');
       document.removeEventListener('pointerdown', this.menuOutside, true);

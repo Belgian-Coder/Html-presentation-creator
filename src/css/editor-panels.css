@@ -519,3 +519,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
+
+/* ---- Interface motion and states (round 45B) ----
+   The timings are the --motion-* tokens (base.css) and the one reduced-motion rule is section 11: nothing here has its own. */
+/* things that open: the editor itself, menus and lists (a phone's sheet rises), windows (the dim layer fades, the card rises), a new panel tab */
+:where(.editor:not([hidden])) { animation: ui-fade var(--motion-slow) var(--ease-out); }
+:where(.editor-menu:not([hidden])) { animation: ui-in var(--motion-base) var(--ease-out); transform-origin: top left; }
+.editor.is-compact .editor-menu { --ui-shift: 18px; --ui-scale: 1; }
+:where(.editor-dialog:not([hidden])) { animation: ui-fade var(--motion-base) var(--ease-out); }
+:where(.editor-dialog:not([hidden])) > .editor-dialog-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+.editor-dialog { backdrop-filter: blur(3px); }
+.editor-status.is-changed { --ui-shift: 4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-panel-body.is-switching { --ui-shift: 6px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
+/* pressed: a button gives a little; a row (menu item, tab, slide line) darkens instead */
+.editor button:where(:not(.scene *)):active:not(:disabled) { scale: .96; }
+.editor :is(.editor-menu, .editor-menubar, .editor-tabs) button:active:not(:disabled) { scale: 1; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.editor-slide-list li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+/* the line under the open tab slides to the next one (placeTabLine, js/17); without it the open tab keeps its own underline */
+.editor .editor-tabs { position: relative; }
+.editor .editor-tabs::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; width: var(--line-w, 0px); translate: var(--line-x, 0px) var(--line-y, 0px); background: var(--color-accent); border-radius: 2px; opacity: 0; pointer-events: none; }
+.editor .editor-tabs.has-line::after { opacity: 1; }
+.editor .editor-tabs.is-placed::after { transition: translate var(--motion-base) var(--ease-out), width var(--motion-base) var(--ease-out); }
+.editor .editor-tabs.has-line button.is-selected { border-bottom-color: transparent; }
+/* the selection: the outline and its handles ease in once per selected element (drawSelection) */
+@keyframes selection-in { from { opacity: 0; outline-offset: 14px; } }
+@keyframes handle-in { from { scale: 0; } }
+.editor-selection.is-arriving { animation: selection-in var(--motion-slow) var(--ease-out); }
+.editor-selection.is-arriving :is(.editor-handle, .editor-rotate, .editor-move) { animation: handle-in var(--motion-slow) var(--ease-pop); }
+/* a picture that is built later shows a soft shimmer until it is drawn (+ Slide tiles, thumbnail grids) */
+@keyframes shimmer { to { background-position: 0 0; } }
+.editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
+/* quiet scrollbars (they inherit) */
+.editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
