@@ -344,7 +344,7 @@
       const block = editorCanvas.blockOf(event.target);
       if (!block) return;
       if (!this.group.includes(block)) { this.group = []; this.drawGroup(); if (block !== editorCanvas.selected) editorCanvas.selectElement(block); }
-      const free = editorCanvas.isFree(block);
+      const free = editorCanvas.isFree(block), locked = editorLayers.isLocked(block);
       const item = (action, label, enabled) => '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + escapeHtml(ui(label)) + '</button>';
       const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu' }));
       menu.setAttribute('role', 'menu');
@@ -352,7 +352,7 @@
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
-        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock', !locked) + '<hr>' +
+        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
         item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);

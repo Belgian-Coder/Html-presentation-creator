@@ -228,7 +228,7 @@
     },
     appearButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-appear" data-ui="editor.copyAppear" data-ui-title="editor.copyAppearTooltip"></button>' +
-        '<button data-action="paste-appear"' + (this.copiedAppear ? disabled : ' disabled') + ' data-ui="editor.pasteAppear" data-ui-title="editor.pasteAppearTooltip"></button></div>';
+        '<button data-action="paste-appear"' + (this.copiedAppear ? '' : ' disabled') + ' data-ui="editor.pasteAppear" data-ui-title="editor.pasteAppearTooltip"></button></div>';
     },
 
     /* ---- Preview how one element appears (▶ Preview) ---- */

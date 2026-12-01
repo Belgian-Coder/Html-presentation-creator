@@ -211,6 +211,13 @@
     setUpOverview() {
       const grid = editor.element.querySelector('.editor-template-grid');
       let dragged = null;
+      grid.addEventListener('keydown', event => {   // arrows, Home and End move between the slides (as in + Slide)
+        const tile = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');
+        if (!tile || event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+        const tiles = Array.from(grid.querySelectorAll('button[data-name]')), next = gridNeighbour(tiles, tiles.indexOf(tile), event.key);
+        event.preventDefault();
+        if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); }
+      });
       const clearMarks = () => grid.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
       grid.addEventListener('dragstart', event => {
         const item = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');

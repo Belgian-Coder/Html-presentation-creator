@@ -242,7 +242,7 @@
     'draw-path': 'move along line curve route travel fly path',
     'add-slide': 'new slide page', 'outline-slides': 'outline markdown paste text bullets import many slides', 'duplicate-slide': 'copy slide', 'delete-slide': 'remove slide', 'slide-up': 'move slide earlier reorder', 'slide-down': 'move slide later reorder',
     'insert-image': 'picture photo logo screenshot', 'insert-video': 'movie film clip', 'insert-sound': 'audio music sound mp3 voice voiceover background music song', 'insert-list': 'bullet points bullets', 'insert-textbox': 'text box write type',
-    'insert-chart': 'graph diagram bars', 'insert-table': 'grid rows columns', 'play': 'present presentation slideshow start show run',
+    'insert-chart': 'graph diagram bars', 'insert-table': 'rows columns cells', 'play': 'present presentation slideshow start show run',
     'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
     'slide-advance': 'auto advance automatic next by itself timer seconds kiosk autoplay auto play loop repeat forever slideshow unattended', 'slide-skip': 'hide hidden skip slide', 'slide-background': 'background picture image wallpaper photo',
     'line-up-top': 'align top side by side', 'line-up-centre': 'center centre horizontally middle of the slide', 'line-up-middle': 'center centre vertically middle of the slide',

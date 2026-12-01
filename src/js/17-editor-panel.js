@@ -724,6 +724,7 @@
         else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
         else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
         else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
+        else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
         else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
         else if (editorTools.playStep >= 0) editorTools.stopPlaying();
         else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); }   // Esc in the style name: no style

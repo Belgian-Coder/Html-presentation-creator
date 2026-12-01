@@ -35514,6 +35514,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (editorCommands.closeMenu()) { /* a menu of the menu bar closed */ }
         else if (editorTools.closeMenu()) { /* the right-click menu closed */ }
         else if (!this.element.querySelector('.editor-dialog').hidden) this.closeDialog();
+        else if (editorTouch.closeOnEscape()) { /* the Menu sheet or a drawer closed (narrow windows) */ }
         else if (editorMotion.recording || editorMotion.playhead !== null) editorTools.stopPlaying();   // Record and the paused slide (section 20b)
         else if (editorTools.playStep >= 0) editorTools.stopPlaying();
         else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); }   // Esc in the style name: no style
@@ -35794,6 +35795,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      words in data-keywords on each template ("show a trend", "compare three options", "quote"). ☆ on a layout (or F on
      it) makes it a favourite; the last six layouts used are Recent. Both lists live in this browser (localStorage),
      never in the file. ↓ from the box goes to the layouts, arrows move between them, Enter adds the first match. */
+  /** Arrows, Home and End in a grid of tiles: the tile they lead to from tiles[index] (↑ ↓: the nearest one across in the
+      row above or below), or null at an edge. Shared by + Slide and the overview. */
+  function gridNeighbour(tiles, index, key) {
+    if (key === 'Home') return tiles[0];
+    if (key === 'End') return tiles[tiles.length - 1];
+    if (key === 'ArrowLeft' || key === 'ArrowRight') return tiles[index + (key === 'ArrowRight' ? 1 : -1)] || null;
+    const box = tiles[index].getBoundingClientRect(), middle = box.left + box.width / 2, down = key === 'ArrowDown';
+    const rows = tiles.map(tile => [tile, tile.getBoundingClientRect()]).filter(item => (down ? item[1].top > box.top + 4 : item[1].top < box.top - 4));
+    if (!rows.length) return null;
+    const rowTop = down ? Math.min(...rows.map(item => item[1].top)) : Math.max(...rows.map(item => item[1].top));
+    return rows.filter(item => Math.abs(item[1].top - rowTop) <= 4).sort((a, b) => Math.abs(a[1].left + a[1].width / 2 - middle) - Math.abs(b[1].left + b[1].width / 2 - middle))[0][0];
+  }
   const layoutFinder = {
     TABS: ['favourites', 'recent'],
     RECENT_MAX: 6,
@@ -36019,19 +36032,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tiles = this.shownTiles(grid), index = tiles.indexOf(button);
       if (index < 0) return;
       event.preventDefault();
-      let next = null;
-      if (event.key === 'Home') next = tiles[0];
-      else if (event.key === 'End') next = tiles[tiles.length - 1];
-      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') next = tiles[index + (event.key === 'ArrowRight' ? 1 : -1)];
-      else {
-        // ↑ ↓: the layout in the row above or below that is nearest across
-        const box = button.getBoundingClientRect(), middle = box.left + box.width / 2, down = event.key === 'ArrowDown';
-        const rows = tiles.map(tile => [tile, tile.getBoundingClientRect()]).filter(item => (down ? item[1].top > box.top + 4 : item[1].top < box.top - 4));
-        if (rows.length) {
-          const rowTop = down ? Math.min(...rows.map(item => item[1].top)) : Math.max(...rows.map(item => item[1].top));
-          next = rows.filter(item => Math.abs(item[1].top - rowTop) <= 4).sort((a, b) => Math.abs(a[1].left + a[1].width / 2 - middle) - Math.abs(b[1].left + b[1].width / 2 - middle))[0][0];
-        } else if (!down) next = grid.querySelector('.layout-find');
-      }
+      const next = gridNeighbour(tiles, index, event.key) || (event.key === 'ArrowUp' ? grid.querySelector('.layout-find') : null);   // (↑ from the top row: the search box)
       if (next) { next.focus(); if (next.scrollIntoView) next.scrollIntoView({ block: 'nearest' }); }
     },
   };
@@ -47030,7 +47031,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const block = editorCanvas.blockOf(event.target);
       if (!block) return;
       if (!this.group.includes(block)) { this.group = []; this.drawGroup(); if (block !== editorCanvas.selected) editorCanvas.selectElement(block); }
-      const free = editorCanvas.isFree(block);
+      const free = editorCanvas.isFree(block), locked = editorLayers.isLocked(block);
       const item = (action, label, enabled) => '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + escapeHtml(ui(label)) + '</button>';
       const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu' }));
       menu.setAttribute('role', 'menu');
@@ -47038,7 +47039,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
         (free ? item('front', 'editor.menuFront') + item('back', 'editor.menuBack') : '') + '<hr>' +
-        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock', !locked) + '<hr>' +
+        item('copy-style', 'editor.menuCopyStyle') + item('paste-style', 'editor.menuPasteStyle', !!editorLayers.copiedStyle) + item('lock', block.hasAttribute('data-editor-locked') ? 'editor.menuUnlock' : 'editor.menuLock') + '<hr>' +
         item('animations', 'editor.menuAnimations') + item('layers', 'editor.menuLayers') + '<hr>' + item('comment', 'editor.menuComment') +
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
@@ -47843,7 +47844,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     appearButtonsHtml() {
       return '<div class="editor-buttons"><button data-action="copy-appear" data-ui="editor.copyAppear" data-ui-title="editor.copyAppearTooltip"></button>' +
-        '<button data-action="paste-appear"' + (this.copiedAppear ? disabled : ' disabled') + ' data-ui="editor.pasteAppear" data-ui-title="editor.pasteAppearTooltip"></button></div>';
+        '<button data-action="paste-appear"' + (this.copiedAppear ? '' : ' disabled') + ' data-ui="editor.pasteAppear" data-ui-title="editor.pasteAppearTooltip"></button></div>';
     },
 
     /* ---- Preview how one element appears (▶ Preview) ---- */
@@ -48169,6 +48170,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpOverview() {
       const grid = editor.element.querySelector('.editor-template-grid');
       let dragged = null;
+      grid.addEventListener('keydown', event => {   // arrows, Home and End move between the slides (as in + Slide)
+        const tile = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');
+        if (!tile || event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+        const tiles = Array.from(grid.querySelectorAll('button[data-name]')), next = gridNeighbour(tiles, tiles.indexOf(tile), event.key);
+        event.preventDefault();
+        if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); }
+      });
       const clearMarks = () => grid.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
       grid.addEventListener('dragstart', event => {
         const item = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');
@@ -50133,7 +50141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'draw-path': 'move along line curve route travel fly path',
     'add-slide': 'new slide page', 'outline-slides': 'outline markdown paste text bullets import many slides', 'duplicate-slide': 'copy slide', 'delete-slide': 'remove slide', 'slide-up': 'move slide earlier reorder', 'slide-down': 'move slide later reorder',
     'insert-image': 'picture photo logo screenshot', 'insert-video': 'movie film clip', 'insert-sound': 'audio music sound mp3 voice voiceover background music song', 'insert-list': 'bullet points bullets', 'insert-textbox': 'text box write type',
-    'insert-chart': 'graph diagram bars', 'insert-table': 'grid rows columns', 'play': 'present presentation slideshow start show run',
+    'insert-chart': 'graph diagram bars', 'insert-table': 'rows columns cells', 'play': 'present presentation slideshow start show run',
     'free': 'resize smaller bigger size width height move anywhere', 'slide-transition': 'transition between slides effect', 'change-layout': 'layout design template arrange slide', 'slide-notes': 'speaker notes what to say script talk cue cards presenter', 'slide-time': 'planned time duration minutes seconds',
     'slide-advance': 'auto advance automatic next by itself timer seconds kiosk autoplay auto play loop repeat forever slideshow unattended', 'slide-skip': 'hide hidden skip slide', 'slide-background': 'background picture image wallpaper photo',
     'line-up-top': 'align top side by side', 'line-up-centre': 'center centre horizontally middle of the slide', 'line-up-middle': 'center centre vertically middle of the slide',
@@ -50642,11 +50650,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
-      head.closest('.editor-menu').querySelectorAll('.menu-sub-head').forEach(each => {
+      const menu = head.closest('.editor-menu');
+      menu.querySelectorAll('.menu-sub-head').forEach(each => {
         const show = each === head && open;
         each.setAttribute('aria-expanded', String(show));
         each.nextElementSibling.hidden = !show;
       });
+      fitMenuOnScreen(menu, true);   // (a longer menu scrolls inside the window)
+      if (open) head.parentElement.scrollIntoView({ block: 'nearest' });
     },
     /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
     menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },
@@ -53334,6 +53345,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (dock.classList.contains('is-open')) { this.closeDock(side); return; }
       this.closeDock(side === 'left' ? 'right' : 'left');   // one drawer at a time
       editorCommands.openDock(side);
+      const first = dock.querySelector('button:not(:disabled), input, select, [tabindex="0"]');
+      if (first) first.focus({ preventScroll: true });   // (the keyboard is in the drawer: Esc closes it)
+    },
+    /** Esc: the Menu sheet or an open drawer closes first. True when one did. */
+    closeOnEscape() {
+      if (this.closeMore()) return true;
+      const side = ['left', 'right'].find(each => this.isFolded(each) && editorCommands.dockOf(each).classList.contains('is-open'));
+      if (side) this.closeDock(side);
+      return !!side;
     },
     /** Closes a drawer (its field gives up the keyboard first, its change is kept). */
     closeDock(side) {

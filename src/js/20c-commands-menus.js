@@ -225,11 +225,14 @@
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
-      head.closest('.editor-menu').querySelectorAll('.menu-sub-head').forEach(each => {
+      const menu = head.closest('.editor-menu');
+      menu.querySelectorAll('.menu-sub-head').forEach(each => {
         const show = each === head && open;
         each.setAttribute('aria-expanded', String(show));
         each.nextElementSibling.hidden = !show;
       });
+      fitMenuOnScreen(menu, true);   // (a longer menu scrolls inside the window)
+      if (open) head.parentElement.scrollIntoView({ block: 'nearest' });
     },
     /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
     menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },

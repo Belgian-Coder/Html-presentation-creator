@@ -213,6 +213,18 @@
      words in data-keywords on each template ("show a trend", "compare three options", "quote"). ☆ on a layout (or F on
      it) makes it a favourite; the last six layouts used are Recent. Both lists live in this browser (localStorage),
      never in the file. ↓ from the box goes to the layouts, arrows move between them, Enter adds the first match. */
+  /** Arrows, Home and End in a grid of tiles: the tile they lead to from tiles[index] (↑ ↓: the nearest one across in the
+      row above or below), or null at an edge. Shared by + Slide and the overview. */
+  function gridNeighbour(tiles, index, key) {
+    if (key === 'Home') return tiles[0];
+    if (key === 'End') return tiles[tiles.length - 1];
+    if (key === 'ArrowLeft' || key === 'ArrowRight') return tiles[index + (key === 'ArrowRight' ? 1 : -1)] || null;
+    const box = tiles[index].getBoundingClientRect(), middle = box.left + box.width / 2, down = key === 'ArrowDown';
+    const rows = tiles.map(tile => [tile, tile.getBoundingClientRect()]).filter(item => (down ? item[1].top > box.top + 4 : item[1].top < box.top - 4));
+    if (!rows.length) return null;
+    const rowTop = down ? Math.min(...rows.map(item => item[1].top)) : Math.max(...rows.map(item => item[1].top));
+    return rows.filter(item => Math.abs(item[1].top - rowTop) <= 4).sort((a, b) => Math.abs(a[1].left + a[1].width / 2 - middle) - Math.abs(b[1].left + b[1].width / 2 - middle))[0][0];
+  }
   const layoutFinder = {
     TABS: ['favourites', 'recent'],
     RECENT_MAX: 6,
@@ -438,19 +450,7 @@
       const tiles = this.shownTiles(grid), index = tiles.indexOf(button);
       if (index < 0) return;
       event.preventDefault();
-      let next = null;
-      if (event.key === 'Home') next = tiles[0];
-      else if (event.key === 'End') next = tiles[tiles.length - 1];
-      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') next = tiles[index + (event.key === 'ArrowRight' ? 1 : -1)];
-      else {
-        // ↑ ↓: the layout in the row above or below that is nearest across
-        const box = button.getBoundingClientRect(), middle = box.left + box.width / 2, down = event.key === 'ArrowDown';
-        const rows = tiles.map(tile => [tile, tile.getBoundingClientRect()]).filter(item => (down ? item[1].top > box.top + 4 : item[1].top < box.top - 4));
-        if (rows.length) {
-          const rowTop = down ? Math.min(...rows.map(item => item[1].top)) : Math.max(...rows.map(item => item[1].top));
-          next = rows.filter(item => Math.abs(item[1].top - rowTop) <= 4).sort((a, b) => Math.abs(a[1].left + a[1].width / 2 - middle) - Math.abs(b[1].left + b[1].width / 2 - middle))[0][0];
-        } else if (!down) next = grid.querySelector('.layout-find');
-      }
+      const next = gridNeighbour(tiles, index, event.key) || (event.key === 'ArrowUp' ? grid.querySelector('.layout-find') : null);   // (↑ from the top row: the search box)
       if (next) { next.focus(); if (next.scrollIntoView) next.scrollIntoView({ block: 'nearest' }); }
     },
   };

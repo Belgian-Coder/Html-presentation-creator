@@ -222,6 +222,15 @@
       if (dock.classList.contains('is-open')) { this.closeDock(side); return; }
       this.closeDock(side === 'left' ? 'right' : 'left');   // one drawer at a time
       editorCommands.openDock(side);
+      const first = dock.querySelector('button:not(:disabled), input, select, [tabindex="0"]');
+      if (first) first.focus({ preventScroll: true });   // (the keyboard is in the drawer: Esc closes it)
+    },
+    /** Esc: the Menu sheet or an open drawer closes first. True when one did. */
+    closeOnEscape() {
+      if (this.closeMore()) return true;
+      const side = ['left', 'right'].find(each => this.isFolded(each) && editorCommands.dockOf(each).classList.contains('is-open'));
+      if (side) this.closeDock(side);
+      return !!side;
     },
     /** Closes a drawer (its field gives up the keyboard first, its change is kept). */
     closeDock(side) {
