@@ -97,7 +97,7 @@ the HTML as written is the end state; the script adds class `fx-live` and run-ti
   to colours, themes or layouts also run `node .claude/skills/animated-presentation/scripts/theme_check.mjs Presentation.html --templates`.
 - **Speed (round 30A):** measured on a 150-slide deck, see `.work/tests/r30a/perf.md`. In CSS, a `:has()` rule that styles children after it
   (`X:has(> li:nth-child(5)) > li`, `X:has(> .a) > :not(.b)`) makes the browser style the whole page again after every DOM change (5-10 ms each, and
-  one such rule is enough): give the element a class or a custom property instead. In the editor, read geometry once per redraw (a read after a
+  one such rule is enough): give the element a class or a custom property instead (round 31A did this for the equation, multiples, decision, mind map, cycle and `.big-list` rules: a count of list lines is `li:first-child:nth-last-child(n+4)` and `~ li`, or `li:nth-of-type(k):nth-last-of-type(n)`; what only the parent can know is a class that the effect's `build()` sets, `fx-drawn`, `fx-mul-many`, `fx-dec-tight`, and that a `canvasDrawing` effect lists in `canvasFlags` so the editor canvas copies it and `cleanCopy` removes it). In the editor, read geometry once per redraw (a read after a
   write lays the page out again), and never measure every slide-list picture (the lines out of view are skipped: content-visibility).
 - **New features:** add them to `docs/GUIDE.md` in a sentence or two, with a screenshot when it helps.
 - Short, clear text everywhere. No YAML unless a tool needs it.

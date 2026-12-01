@@ -1082,16 +1082,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    the parts of the sum start a little outward and slide in (translate only, no layout change) */
 .fx-equation.fx-live li { transition: translate .9s var(--ease-in-out); }
 /* until the result comes, the whole row sits shifted so the visible parts are centred (--fx-eq-off is measured by the script) */
+/* (the tiles of a sum of 3, 4 or 5 tiles: :nth-of-type(k):nth-last-of-type(n) is tile k of a row of exactly n tiles; no :has, so no page-wide restyle after every edit) */
 .fx-equation.fx-live { translate: var(--fx-eq-off, 0px) 0; transition: translate .8s var(--ease-in-out); }
 .fx-equation.fx-live.is-solved { translate: 0 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(3):last-of-type) > li:nth-of-type(1) { translate: -80px 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(3):last-of-type) > li:nth-of-type(2) { translate: 80px 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(4):last-of-type) > li:nth-of-type(1) { translate: -100px 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(4):last-of-type) > li:nth-of-type(3) { translate: 100px 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(5):last-of-type) > li:nth-of-type(1) { translate: -120px 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(5):last-of-type) > li:nth-of-type(2) { translate: -40px 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(5):last-of-type) > li:nth-of-type(3) { translate: 40px 0; }
-.fx-equation.fx-live:not(.is-joined):has(> li:nth-of-type(5):last-of-type) > li:nth-of-type(4) { translate: 120px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(1):nth-last-of-type(3) { translate: -80px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(2):nth-last-of-type(2) { translate: 80px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(1):nth-last-of-type(4) { translate: -100px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(3):nth-last-of-type(2) { translate: 100px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(1):nth-last-of-type(5) { translate: -120px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(2):nth-last-of-type(4) { translate: -40px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(3):nth-last-of-type(3) { translate: 40px 0; }
+.fx-equation.fx-live:not(.is-joined) > li:nth-of-type(4):nth-last-of-type(2) { translate: 120px 0; }
 .fx-equation.fx-live .op { opacity: 0; scale: 0; transition: opacity .2s var(--ease-out) .6s, scale .55s var(--ease-pop) .6s; }
 .fx-equation.fx-live.is-joined .op:not(.is-equals), .fx-equation.fx-live.is-solved .op { opacity: 1; scale: 1; }
 .fx-equation.fx-live.is-solved .op.is-equals { transition-delay: .1s; }
@@ -1116,7 +1117,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-mind-map .mm-topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .fx-mind-map .mm-topics li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
 /* the drawn version replaces the plain texts (they stay in the file, out of sight) */
-.fx-mind-map:has(> [data-fx-runtime]) > :not([data-fx-runtime]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fx-mind-map.fx-drawn > :not([data-fx-runtime]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .fx-mind-map .mm-stage { position: absolute; inset: 0; }
 .fx-mind-map .mm-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .fx-mind-map .mm-line { fill: none; stroke: var(--mm); stroke-width: 5; stroke-dasharray: 1 2; }
@@ -1204,8 +1205,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cycle .cy-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .fx-cycle .cy-steps li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
 /* the centre text stays; the list is replaced by the drawn ring */
-.fx-cycle:has(> [data-fx-runtime]) > .cy-center { position: absolute; left: 640px; top: 270px; width: 300px; flex-basis: auto; transform: translate(-50%, -50%); }
-.fx-cycle:has(> [data-fx-runtime]) > .cy-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 300px; flex-basis: auto; transform: translate(-50%, -50%); }
+.fx-cycle.fx-drawn > .cy-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .fx-cycle .cy-stage { position: absolute; inset: 0; }
 .fx-cycle .cy-ring { position: absolute; left: 440px; top: 70px; width: 400px; height: 400px; box-sizing: border-box; border: 3px solid var(--color-line); border-radius: 50%; }
 @property --cy-p { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
@@ -2546,7 +2547,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ---- fx-multiples: 4 to 6 small line or bar charts on one shared scale; each click lights up one period in all of them ---- */
 .fx-multiples { width: 1280px; display: grid; gap: 16px; }
 .fx-multiples > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; }
-.fx-multiples > ul:has(> li:nth-child(4):last-child), .fx-multiples > ul:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fx-multiples.fx-mul-two > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (two or four panels: two columns; the script marks it, see fx-multiples in the script) */
 .fx-multiples > ul > li { min-width: 0; display: grid; gap: 4px; padding: 12px 20px 8px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
 .fx-multiples > ul > li b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1.15; }
 .fx-multiples > ul > li span { font-family: var(--font-mono); font-size: 1.15rem; color: var(--color-text-muted); }
@@ -2563,14 +2564,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-multiples .mdot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--color-teal); box-shadow: 0 0 0 4px var(--color-surface); }
 .fx-multiples .mval { position: absolute; transform: translate(-50%, -150%); font-style: normal; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; white-space: nowrap; color: var(--color-text);
   text-shadow: 0 0 6px var(--color-surface), 0 0 6px var(--color-surface), 0 0 3px var(--color-surface); }
-/* many periods (nine or more): smaller number lines and labels, so the panels stay on the slide (still copies show the written numbers) */
-.fx-multiples:has(> ol > li:nth-child(9)) > ul { gap: 14px 28px; }
-.fx-multiples:has(> ol > li:nth-child(9)) > ul > li { padding: 10px 20px 6px; }
-.fx-multiples:has(> ol > li:nth-child(9)) > ul > li span { font-size: .95rem; line-height: 1.3; }
-.fx-multiples:has(> ol > li:nth-child(9)) .fx-mul-plot { height: 90px; margin-top: 18px; }
-.fx-multiples:has(> ol > li:nth-child(9)) .mval { font-size: 1.05rem; }
-.fx-multiples:has(> ol > li:nth-child(9)) > ol { gap: 8px; }
-.fx-multiples:has(> ol > li:nth-child(9)) > ol > li { font-size: 1.2rem; padding: 4px 14px; }
+/* many periods (nine or more, .fx-mul-many): smaller number lines and labels, so the panels stay on the slide (still copies show the written numbers) */
+.fx-multiples.fx-mul-many > ul { gap: 14px 28px; }
+.fx-multiples.fx-mul-many > ul > li { padding: 10px 20px 6px; }
+.fx-multiples.fx-mul-many > ul > li span { font-size: .95rem; line-height: 1.3; }
+.fx-multiples.fx-mul-many .fx-mul-plot { height: 90px; margin-top: 18px; }
+.fx-multiples.fx-mul-many .mval { font-size: 1.05rem; }
+.fx-multiples.fx-mul-many > ol { gap: 8px; }
+.fx-multiples.fx-mul-many > ol > li { font-size: 1.2rem; padding: 4px 14px; }
 .fx-multiples > ol { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .fx-multiples > ol > li { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 20px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: background-color .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out); }
 .scene .fx-multiples > ol > li[data-reveal-step] { opacity: 1; transform: none; }   /* (the strip is the axis: always there; the click only lights one) */
@@ -2647,15 +2648,16 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-decision-tree li.is-chosen > .node, .fx-decision:not(.fx-live) li[data-chosen] > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
 .fx-decision-tree li.is-chosen::before, .fx-decision:not(.fx-live) li[data-chosen]::before { border-color: var(--color-accent); }
 .fx-decision-tree li.is-passed > .node { color: var(--color-text-muted); border-color: color-mix(in srgb, var(--color-line) 55%, transparent); }   /* (only while presenting; colour, not opacity: the words stay readable) */
-.fx-decision.fx-live .fx-decision-tree ul:has(> li[data-chosen]) > li:not([data-chosen]) > ul { display: none; }   /* (what an alternative that was not taken leads to never shows while presenting, and takes no room) */
+.fx-decision.fx-live .fx-decision-tree ul.fx-dec-picked > li:not([data-chosen]) > ul { display: none; }   /* (what an alternative that was not taken leads to never shows while presenting, and takes no room) */
 /* four or five alternatives: tighter boxes and smaller words, so the tree (every outcome shows in a still copy and the editor) stays on the slide */
-.fx-decision:has(.fx-decision-tree > li > ul > li:nth-child(4)) .fx-decision-path { margin-bottom: 20px; }
-.fx-decision-tree > li > ul:has(> li:nth-child(4)) > li { padding: 6px 0; }
-.fx-decision-tree > li > ul:has(> li:nth-child(4)) .node:not(.q) { padding: 12px 22px; font-size: 1.55rem; }
-.fx-decision-tree > li > ul:has(> li:nth-child(5)) > li { padding: 4px 0; }
-.fx-decision-tree > li > ul:has(> li:nth-child(5)) .node:not(.q) { padding: 9px 18px; font-size: 1.35rem; line-height: 1.2; }
-.fx-decision-tree > li > ul:has(> li:nth-child(5)) > li > .node { width: 340px; }
-.fx-decision.fx-live ul:not(:has(> li.is-revealed))::before { opacity: 0; }
+/* (four or more: .fx-dec-tight on the effect, set by its script; the alternatives themselves by :first-child:nth-last-child(n+4), the first of at least four, and the ones after it) */
+.fx-decision.fx-dec-tight .fx-decision-path { margin-bottom: 20px; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li { padding: 6px 0; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li .node:not(.q) { padding: 12px 22px; font-size: 1.55rem; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li { padding: 4px 0; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li .node:not(.q) { padding: 9px 18px; font-size: 1.35rem; line-height: 1.2; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) > .node, .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li > .node { width: 340px; }
+.fx-decision.fx-live ul:not(.fx-dec-open)::before { opacity: 0; }   /* (.fx-dec-open: one of its alternatives has come; the script keeps it) */
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step] { transform: translateX(-24px); transition: opacity .4s var(--ease-out), transform .6s var(--ease-out); }
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
 .fx-decision.is-instant * { transition: none !important; }
@@ -3086,7 +3088,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .scene.product .gallery { gap: 40px; }
 /* a short list reads larger and a little more open (five points and more keep the smaller size) */
 .big-list { gap: 24px; }
-.big-list:not(:has(> li:nth-child(5))) > li { font-size: 3.2rem; }
+.big-list > li:first-child:nth-last-child(-n+4), .big-list > :first-child:nth-last-child(-n+4) ~ li { font-size: 3.2rem; }   /* (four points or fewer: the first line when the list has at most 4 lines, and the lines after it) */
 /* a decision's path above the tree: the chosen answer in full, never cut off with an ellipsis */
 .fx-decision .fx-decision-path { font-size: 1.5rem; }
 .fx-decision .fx-decision-path li { max-width: 560px; }
@@ -15039,6 +15041,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                                          (a drag, a scratch: what only one window saw)
        canvasDrawing: true               the editor's canvas shows the drawing its build makes (as in the thumbnails), never
                                          saved, so the place on the slide can be judged (gauge, donut, heatmap, wheel, waffle)
+       canvasFlags: ['fx-name']          with canvasDrawing: classes its build puts on the effect element itself (a layout count such
+                                         as "nine periods or more", for CSS that would else need :has()); the canvas copies them
+                                         from the still copy and cleanCopy removes them
        settled(element)                  false while it still plays (render_check waits; see deckSettled)
        adjust: { read(element), write(element, value), min, max, step, label }
                                          a number the presenter can change on the slide while presenting (− and + or
@@ -16364,6 +16369,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.appendChild(core);
       bubbles.forEach(bubble => stage.appendChild(bubble));
       el.appendChild(stage);
+      el.classList.add('fx-drawn');   // (the CSS hides the plain texts only while the drawing is there; a class, not :has())
       el._fx = { timers: [] };
     },
     /** Makes sure the timer list exists. */
@@ -16425,6 +16431,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         stage.appendChild(node);
       });
       el.appendChild(stage);
+      el.classList.add('fx-drawn');   // (the CSS hides the plain texts only while the drawing is there; a class, not :has())
       el._fx = { timers: [], anim: null, angle: 0, count: items.length };
     },
     /** Makes sure the state object exists. */
@@ -19022,9 +19029,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selector: '.fx-multiples',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
+    canvasFlags: ['fx-mul-many', 'fx-mul-two'],   // the classes its build puts on the element itself (the canvas copies them too, see editorFxDrawings)
     build(el) {
       const panels = multiplesPanels(el);
       const periods = el.querySelectorAll(':scope > ol > li').length;
+      const panelList = el.querySelector(':scope > ul');
+      el.classList.toggle('fx-mul-many', periods >= 9);   // (the CSS makes everything smaller for nine periods or more; no :has())
+      el.classList.toggle('fx-mul-two', !!panelList && (panelList.children.length === 2 || panelList.children.length === 4));   // (two columns)
       const count = Math.max(periods, ...panels.map(panel => panel.values.length));
       if (!panels.length || count < 2) return;
       const every = [].concat(...panels.map(panel => panel.values));
@@ -19392,8 +19403,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selector: '.fx-decision',
     cue: 'cue.fx.decision',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
+    canvasFlags: ['fx-dec-tight'],   // the class its build puts on the element itself (the canvas copies it too, see editorFxDrawings)
     /** Makes the breadcrumb: the whole path to the end (the end state). */
     build(el) {
+      el.classList.toggle('fx-dec-tight', !!el.querySelector('.fx-decision-tree > li > ul > li:nth-child(4)'));   // (four alternatives or more: tighter; no :has())
+      el.querySelectorAll('.fx-decision-tree ul').forEach(list => {
+        list.classList.toggle('fx-dec-picked', !!list.querySelector(':scope > li[data-chosen]'));   // (the alternatives not taken lose their outcomes while presenting)
+        list.classList.add('fx-dec-open');   // (a copy that never gets a click, such as the outgoing slide of a transition preview, shows every line)
+      });
       const crumbs = chartPart('ol', 'fx-decision-path');
       decisionPath(el, Infinity).forEach(text => { const crumb = document.createElement('li'); crumb.textContent = text; crumbs.appendChild(crumb); });
       el.insertBefore(crumbs, el.firstChild);
@@ -19403,6 +19420,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A click: the alternatives appear one by one (the slide's own click items); the click that picks lets the chosen one open, the others step back. */
     step(el, step, scene, info) {
       chartInstant(el, info);
+      el.querySelectorAll('.fx-decision-tree ul').forEach(list => {   // (the short line before a list shows once one of its alternatives has come)
+        list.classList.toggle('fx-dec-open', Array.from(list.children).some(item => item.hasAttribute('data-reveal-step') && revealStepOf(item) <= step));
+      });
       el.querySelectorAll('.fx-decision-tree li').forEach(li => {
         const next = decisionNext(li);
         if (!next) return;
@@ -35858,7 +35878,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const stillPairs = effectsIn(editorCanvas.stillCopyOf(modelScene, assets || editor.modelAssets()));
       pairs.forEach(([effect, element], index) => {
         const [stillEffect, stillElement] = stillPairs[index] || [];
-        if (effect.canvasDrawing && stillEffect === effect) this.moveParts(stillElement, element);
+        if (effect.canvasDrawing && stillEffect === effect) {
+          this.moveParts(stillElement, element);
+          (effect.canvasFlags || []).forEach(flag => element.classList.toggle(flag, stillElement.classList.contains(flag)));   // (the classes its build puts on the element: the layout counts, see cleanCopy)
+        }
       });
     },
     /** The written (not run-time) element children of `parent`. */
@@ -36130,6 +36153,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.querySelectorAll('.chart-drawing').forEach(drawing => drawing.remove());
       copy.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // effects: what their script added (section 7)
       copy.querySelectorAll('.fx-live, [data-fx-adjustable]').forEach(element => { element.classList.remove('fx-live'); element.removeAttribute('data-fx-adjustable'); });
+      effects.forEach(effect => (effect.canvasFlags || []).forEach(flag => copy.querySelectorAll('.' + flag).forEach(element => element.classList.remove(flag))));   // (the layout classes of canvasDrawing effects: run-time only)
       // a count-up as its end number: not one that is counting or rolling (odometer strips) while the canvas plays or is paused
       copy.querySelectorAll('.count-up').forEach(number => { const end = parseFloat(number.dataset.to); if (Number.isFinite(end)) number.textContent = countUpText(number, end); });
       copy.querySelectorAll('[data-split]').forEach(element => unsplitText(element));   // text by word: the plain text (section 7)
