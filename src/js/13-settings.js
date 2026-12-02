@@ -447,7 +447,7 @@
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
     ['new', 'attr', 'data-routes data-talk-minutes data-optional-chapters'],   // (the talk versions and length belong to the old slides)
-    ['view', 'attr', 'data-editor-note data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
+    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)

@@ -249,6 +249,7 @@
             '<button role="tab" data-tab="animations" data-ui-title="editor.tabAnimations">' + uiIcon('animations') + '<span class="tab-label" data-ui="editor.tabAnimations"></span></button>' +
             '<button role="tab" data-tab="slide" data-ui-title="editor.tabSlide">' + uiIcon('slide') + '<span class="tab-label" data-ui="editor.tabSlide"></span></button>' +
             '<button role="tab" data-tab="deck" data-ui-title="editor.tabDeckTooltip">' + uiIcon('deck') + '<span class="tab-label" data-ui="editor.tabDeck"></span></button>' +
+            '<button role="tab" data-tab="comments" data-ui-title="editor.tabComments">' + uiIcon('comment') + '<span class="tab-label" data-ui="editor.tabComments"></span></button>' +
             '<button role="tab" data-tab="code" data-ui-title="editor.tabCodeTooltip">' + uiIcon('code') + '<span class="tab-label" data-ui="editor.tabCode"></span></button>' +
           '</div>' +
           '<div class="editor-panel-body" role="tabpanel"></div>' +
@@ -395,7 +396,7 @@
         'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
-      else if (!editorTools.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
+      else if (!editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     renderAll() {
       if (!this.element || !this.model) return;
@@ -551,7 +552,7 @@
         item.classList.toggle('is-in-chapter', chapters[index].size > 1);
         const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
           (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
-          (scene.querySelector('[data-editor-note]') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
+          (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
         item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
         const pictureStage = item.querySelector('.editor-thumb-stage');

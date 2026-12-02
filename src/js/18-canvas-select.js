@@ -31,7 +31,7 @@
       this.selectedPath = element ? this.pathOf(element) : null;
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
-        editor.panelTab = editorMotion.recording ? 'animations' : editor.panelTab === 'code' ? 'code' : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
+        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
         editor.renderPanel();
         this.drawSelection();
       }
@@ -257,6 +257,7 @@
       const outline = this.stageElement && this.stageElement.querySelector('.editor-selection');
       if (!outline) return;
       runSafely('effect hints', () => this.drawEffectHints());
+      runSafely('comment pins', () => editorComments.drawPins());
       runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
       if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);

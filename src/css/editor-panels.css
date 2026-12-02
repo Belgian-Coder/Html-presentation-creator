@@ -139,10 +139,20 @@
 .editor-menubar-menu.is-columns > * { break-inside: avoid; }
 .editor-menubar-menu.is-columns > button { width: 100%; box-sizing: border-box; }
 .editor-menubar-menu.is-columns > hr { margin: 4px 0; }
-/* History (▾ next to Undo, section 20): the last changes, newest first */
-.editor-history { width: 300px; max-height: 60vh; overflow: auto; }
-.editor-history button { display: flex; justify-content: space-between; gap: 12px; }
-.editor-history small { color: var(--color-text-muted); font-family: var(--font-mono); }
+/* History (▾ next to Undo, section 20): a timeline, newest first; each step has an icon for its kind of change */
+.editor-history { width: 320px; max-height: 60vh; overflow: auto; --line: 25px; }
+.editor-history .history-now { display: flex; align-items: center; gap: 10px; margin: 2px 0 0; padding: 4px 10px; font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.history-now span { width: 8px; height: 8px; margin-inline: 8px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.editor-history button { position: relative; display: flex; align-items: center; gap: 10px; }
+.editor-history button::before { content: ""; position: absolute; left: calc(10px + 12px); top: -8px; bottom: 50%; width: 2px; background: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.editor-history button:not(:last-of-type)::after { content: ""; position: absolute; left: calc(10px + 12px); top: 50%; bottom: -8px; width: 2px; background: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.editor-history .history-icon { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--color-text) 10%, var(--color-presenter-background)); color: var(--color-text); }
+.editor-history .history-icon .ic { width: 14px; height: 14px; }
+.editor-history button:hover .history-icon, .editor-history button:focus-visible .history-icon { background: var(--color-accent); color: var(--color-background); }
+.editor-history .history-text { display: grid; min-width: 0; }
+.editor-history .history-text b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-history small { color: var(--color-text-muted); font-family: var(--font-mono); font-size: .72rem; }
+.editor-history .history-hint { margin: 6px 10px 2px; font-size: .75rem; }
 .editor .editor-history-button { padding-inline: 8px; }
 /* find an action (section 20c): a glass window at the top; the rows in groups with an icon, the keys as keycaps */
 .editor-palette { position: fixed; z-index: 96; left: 0; right: 0; margin-inline: auto; top: 72px; width: min(600px, calc(100vw - 32px)); display: grid; gap: 4px; padding: 8px; border-radius: 16px; background: color-mix(in srgb, var(--color-presenter-background) 92%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid var(--color-line); box-shadow: 0 24px 64px rgba(0, 0, 0, .5), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); animation: ui-in var(--motion-base) var(--ease-out); }
@@ -573,10 +583,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-textbar-colours button { width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); font-size: .7rem; line-height: 1; color: var(--color-presenter-background); }
 .editor .editor-textbar-colours button:hover { background: var(--swatch); outline: 2px solid var(--color-accent); }
 .editor .editor-add-property { margin: 6px 0 2px; font-size: .78rem; }
-/* notes for the editor (Element tab): a dashed violet outline on the canvas; listed in the Slide tab */
-.editor-stage .scene [data-editor-note] { outline: 2px dashed color-mix(in srgb, var(--color-violet) 75%, transparent); outline-offset: 5px; }
-.editor-author-notes { display: grid; gap: 4px; }
-.editor .editor-author-notes button { text-align: left; font-size: .8rem; padding: 6px 8px; border-left: 3px solid var(--color-violet); }
 /* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
    there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
 .editor-check-summary { margin: 10px 0 8px; font-size: .85rem; font-weight: 600; }
@@ -737,3 +743,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 /* quiet scrollbars (they inherit) */
 .editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
+
+/* ==== Comments (round 51E; js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
+.comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 .68rem var(--font-body); letter-spacing: .02em; }
+.comment-avatar.is-small { width: 22px; height: 22px; font-size: .6rem; }
+.editor .editor-overlay .editor-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
+.editor-pin .comment-avatar { width: 100%; height: 100%; border-radius: inherit; font-size: calc(12px / var(--editor-scale, 1)); }
+.editor-pin:hover, .editor-pin.is-active { scale: 1.18; }
+.editor-pin:focus-visible { outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); outline-offset: calc(2px / var(--editor-scale, 1)); }
+.editor-pin.is-active { z-index: 4; box-shadow: 0 0 0 calc(3px / var(--editor-scale, 1)) var(--color-accent), 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); }
+.editor-pin-done { display: none; position: absolute; inset: 0; place-items: center; border-radius: inherit; background: rgb(0 0 0 / .55); color: #fff; }
+.editor-pin-done .ic { width: 55%; height: 55%; }
+.editor-pin.is-done { opacity: .6; }
+.editor-pin.is-done .editor-pin-done { display: grid; }
+.editor-comment-pulse { position: absolute; border-radius: calc(6px / var(--editor-scale, 1)); outline: calc(3px / var(--editor-scale, 1)) solid var(--color-violet); outline-offset: calc(4px / var(--editor-scale, 1)); pointer-events: none; animation: comment-pulse 1.4s var(--ease-out) both; }
+@keyframes comment-pulse { 0% { opacity: 0; outline-offset: calc(14px / var(--editor-scale, 1)); } 25% { opacity: 1; } 55% { opacity: 1; outline-offset: calc(4px / var(--editor-scale, 1)); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-comment-pulse { animation: none; opacity: .9; } }
+.editor .editor-tabs button { position: relative; }
+.editor-tabs .tab-count { position: absolute; top: 1px; left: 21px; pointer-events: none; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--color-violet); color: #1b1535; font: 600 .66rem/16px var(--font-mono); text-align: center; }
+.comments-top { display: grid; gap: 8px; margin-bottom: 10px; }
+.comments-top .ctl-seg { display: flex; width: auto; }
+.editor .comments-top .ctl-seg button { flex: 1; }
+.comment-list { display: grid; gap: 10px; margin-top: 10px; }
+.comment-card { display: grid; gap: 6px; padding: 8px 10px 8px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-violet); border-radius: 10px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
+.comment-card.is-active { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 12%, transparent); }
+.comment-card.is-done { border-left-color: var(--color-line); opacity: .7; }
+.comment-card.is-pulsing { animation: ui-fade var(--motion-slow) var(--ease-out); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-violet) 45%, transparent); }
+.editor .comment-card .comment-target { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 3px 4px; border: 0; background: none; text-align: left; font-size: .8rem; color: var(--color-text-muted); }
+.editor .comment-card .comment-target:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+.comment-target .ic { width: 14px; height: 14px; flex: none; color: var(--color-violet); }
+.comment-target b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-weight: 600; }
+.comment-target small { margin-left: auto; flex: none; font-size: .72rem; }
+.comment-target em { flex: none; padding: 0 7px; border-radius: 999px; background: var(--color-accent); color: var(--color-background); font: 600 .66rem/16px var(--font-mono); font-style: normal; text-transform: uppercase; }
+.comment-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.comment-lines li { display: flex; gap: 8px; align-items: flex-start; }
+.comment-lines li > div { min-width: 0; }
+.comment-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .8rem; }
+.comment-who small { color: var(--color-text-muted); font-size: .72rem; }
+.comment-lines p { margin: 1px 0 0; font-size: .84rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-lost { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-rose); color: var(--color-rose); font-size: .7rem; }
+.comment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.comment-actions .comment-reply { flex: 1 1 120px; min-width: 0; border-radius: 999px; padding: 4px 12px; }
+.editor .comment-actions button { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; }
+.comment-actions .ic, .comments-top + .editor-buttons .ic { width: 14px; height: 14px; }
+.editor .comments-top + .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
