@@ -341,11 +341,9 @@
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       body.classList.toggle('is-cards', ['slide', 'deck'].includes(this.panelTab));   // (the Slide and All slides tabs: each section a card)
+      if (this.panelTab === 'element') runSafely('element controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       // nothing selected: the first thing the panel says is how to start (not the slide's technical fields)
-      // More text options (Style): opened or folded, it stays so for the next element (this visit)
-      // (only a click on its line counts, not a panel or Ctrl+K opening it)
-      body.querySelectorAll('details.editor-more-text > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.moreTextOpen = !summary.parentElement.open; }));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', this.hintHtml('start', 'cmd.panelStartHint'));
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
@@ -370,11 +368,7 @@
     foldSections(body) {
       const remembered = this.foldedSections(), selected = editorCanvas.selected;
       const FOLDED_AT_FIRST = {
-        'editor.sectionAnimation': () => !(selected && selected.hasAttribute('data-animation')),
-        'editor.sectionMorph': () => !(selected && selected.hasAttribute('data-morph')),
-        'editor.sectionInsert': () => true,
-        'editor.sectionLink': () => !(selected && (selected.hasAttribute('data-goto') || selected.hasAttribute('data-href'))),
-        'editor.sectionMore': () => !(selected && (selected.hasAttribute('data-editor-name') || selected.hasAttribute('data-editor-note'))),
+        'editor.sectionAdvanced': () => !(selected && ['data-animation', 'data-morph', 'data-goto', 'data-href', 'data-editor-name', 'data-editor-note'].some(name => selected.hasAttribute(name))),
         'editor.sectionTemplate': () => true, 'editor.sectionFind': () => true, 'media.section': () => true, 'linkmap.section': () => true, 'data.panelSection': () => true,   // (the rare ones of the Slide and All slides tabs)
       };
       const cards = body.classList.contains('is-cards');
@@ -392,6 +386,7 @@
           card.append(head, section);
         }
         head.classList.add('editor-section-head');
+        if (head.dataset.icon) head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon));   // (a section's small picture: Element tab)
         head.setAttribute('role', 'button');
         head.tabIndex = 0;
         head.dataset.section = key;

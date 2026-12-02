@@ -1,6 +1,6 @@
-//@ Section 19: editorTools methods for the Style section and the Slide tab background.
+//@ Section 19: editorTools methods for the Style and Layout sections of the Element tab, and the Slide tab background.
 //@ inside: const editorTools = { ... } (from 19-tools-animations)
-//@ uses: editor, escapeHtml, editorCanvas, showToast, editorLayers, lookParts, STYLE_COLOURS, flipTargetOf (from 17-editor-core, 03-helpers, 18-editor-canvas, 20-editor-extras, 19-tools-animations, 02-state)
+//@ uses: editor, escapeHtml, uiIcon, editorControls, editorCanvas, showToast, editorLayers, lookParts, STYLE_COLOURS, flipTargetOf (from 17-editor-core, 03-helpers, 18-editor-canvas, 20-editor-extras, 19-tools-animations, 02-state)
 //@ where: editor-only
     /* ---- Style section of the Element tab ---- */
     styleSectionHtml(element) {
@@ -14,9 +14,7 @@
       const colour = common(item => item.style.color || '');
       const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
       const align = common(item => item.style.textAlign || '');
-      const rotate = common(item => parseFloat(item.style.rotate) || 0);
       const shapes = members.filter(item => item.matches('.shape'));
-      const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab
       const flatShape = shapes.length > 0 && shapes.every(item => item.matches(LINE_SHAPES));   // nothing to fill; its outline is the line itself
       // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
       const probe = document.createElement('div');
@@ -48,14 +46,14 @@
         const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
         const now = current === '' ? nowOf(field) : '';
         return editor.field(label, '<select data-tool-field="' + field + '">' + mixedOption(current) +
-          STYLE_CHOICES[field].map(([value, text]) => option(value, (/^editor\./.test(text) ? ui(text) : text) + (value === '' && now ? ' (' + now + ')' : ''), chosen)).join('') + '</select>');
+          STYLE_CHOICES[field].map(([value, text]) => option(value, value === '' && now ? now : /^editor\./.test(text) ? ui(text) : text, chosen)).join('') + '</select>');
       };
       // a picture, a video or a QR code has no words: no text size, font, colour, alignment … for it (only what it can use)
       const textual = !members.every(item => item.matches('img, video, .image-frame, .video-frame, .qr-code'));
       // a shape without words: its colour (it draws in it) but no text size, alignment or text options
       const wordless = members.every(item => item.matches('.icon-art') || (item.matches('.shape') && !item.querySelector(':scope > .shape-text')));
       // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box):
-      // folded under a line of its own, open when one of them is used here or when it was opened last (editorTools.moreTextOpen)
+      // folded under a line of its own, open when one of them is used here or when it was opened last (editorControls.moreOpen)
       const moreTextUsed = members.some(item => ['fontFamily', 'fontWeight', 'fontStyle', 'lineHeight', 'textTransform', 'letterSpacing', 'columnCount', 'alignContent'].some(name => item.style[name]) ||
         item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim());
       const shadow = common(item => item.style.getPropertyValue('--element-shadow').trim());
@@ -63,37 +61,39 @@
       const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
       const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
       const fill = common(item => item.style.getPropertyValue('--shape-fill').trim(), shapes), stroke = common(item => item.style.getPropertyValue('--shape-stroke').trim(), shapes);
-      return '<h4 data-ui="editor.sectionStyle"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') + (textual ? '<div class="editor-row">' +   // text styles (section 20)
-        (wordless ? '' : editor.field('editor.textSize', '<select data-tool-field="fontSize">' + mixedOption(size) + STYLE_SIZES.map(value => option(value, value || ui('editor.sizeNormal') + (computed && size === '' ? ' (' + pixels(getComputedStyle(editorCanvas.sizeHolderOf(element)).fontSize) + ' px)' : ''), size)).join('') +
-          (size && size !== MIXED && !STYLE_SIZES.includes(size) ? option(size, size, size) : '') + '</select>')) +   // (a size of its own, e.g. from Fit the text to its box)
-        editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
-          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select>') +
-        (isOwnColour ? editor.field('editor.colourPick', '<input type="color" data-tool-field="colorCustom" value="' + (this.toHex(colour) || '#ffffff') + '">') : '') +
-        '</div>' + this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '') : '') +
-        '<div class="editor-row">' +
+      const holder = editorCanvas.sizeHolderOf(element);
+      // the size as a number in % of its own designed size (a size of its own, in px, from Fit the text, is shown as that %)
+      const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
+      const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(holder).fontSize) + ' px' : '');
+      const mixedHint = value => (value === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '');
+      const colourNow = this.toHex(isOwnColour ? colour : getComputedStyle(element).color) || '#ffffff';   // (the picker starts from the colour it has now)
+      // the rows of More text options and of the box, as a quiet two-column grid (a long value never runs into the next field)
+      const grid = rows => '<div class="editor-row is-grid">' + rows.join('') + '</div>';
+      const boxUsed = members.some(item => ['border', 'padding', 'backgroundColor', 'backdropFilter'].some(name => item.style[name]));
+      const boxRows = shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]')) ? '' : grid([choice('border', 'editor.edge'), choice('padding', 'editor.padding'),
+        // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
+        members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')]);
+      const group = (key, used, label, content) => '<details class="editor-more-text" data-more="' + key + '"' + (used || editorControls.moreOpen[key] ? ' open' : '') + '><summary>' + escapeHtml(ui(label)) + '</summary>' + content + '</details>';
+      return '<h4 data-ui="editor.sectionStyle" data-icon="palette"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') +   // text styles (section 20)
+        (textual && !wordless ? editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>') : '') +
+        (textual ? editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
+          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select><input type="color" class="ctl-custom" data-tool-field="colorCustom" value="' + colourNow + '" title="' + escapeHtml(ui('editor.colourPick')) + '" aria-label="' + escapeHtml(ui('editor.colourPick')) + '">') +
+          this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '') : '') +
         (textual && !wordless ? editor.field('editor.align', '<select data-tool-field="textAlign">' + mixedOption(align) + ['', 'left', 'center', 'right'].map(value => option(value, ui('editor.align' + (value || 'default').replace(/^./, c => c.toUpperCase())), align)).join('') + '</select>') : '') +
-        editor.field('editor.rotate', '<input type="number" min="-360" max="360" step="1" data-tool-field="rotate"' + (rotate === MIXED ? ' value="" placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : ' value="' + rotate + '"') + '>') +
-        '</div>' +
+        editor.field('editor.opacity', '<input type="number" min="5" max="100" step="5" data-slider="5,100,100" data-unit="%" data-tool-field="opacity" value="' + (opacity === MIXED ? '' : opacity ? Math.round(Number(opacity) * 100) : 100) + '"' + mixedHint(opacity === MIXED ? '' : 1) + '>') +
+        '<div class="editor-row">' + (shapes.length === members.length || members.every(item => item.matches('.icon-art')) ? '' : choice('borderRadius', 'editor.corners')) +   // (a shape draws itself: no corners)
+          editor.field('editor.shadow', '<select data-tool-field="shadow">' + mixedOption(shadow) + SHADOWS.map(([value, label]) => option(value, ui(label), shadow)).join('') + '</select>') + '</div>' +
         // ★ one click: an edge, a light tint and a glow in the accent colour (again: off)
         (members.length === 1 && textual && !wordless ? '<div class="editor-buttons"><button data-action="stand-out" aria-pressed="' + element.hasAttribute('data-stand-out') + '" data-ui="editor.standOut" data-ui-title="editor.standOutTooltip"></button></div>' : '') +
         (members.length === 1 && this.canFitText(element) ? '<div class="editor-buttons"><button data-action="fit-text" data-ui="editor.fitText" data-ui-title="editor.fitTextTooltip"></button></div>' +
           '<label class="editor-check"><input type="checkbox" data-tool-field="keepFitting"' + (element.hasAttribute('data-fit-text') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepFitting')) + '</span></label>' : '') +
-        (textual && !wordless ? '<details class="editor-more-text"' + (moreTextUsed || this.moreTextOpen ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreTextOptions')) + '</summary>' +
-          '<div class="editor-row">' + choice('fontFamily', 'editor.font') + choice('fontWeight', 'editor.weight') + '</div>' +
-          '<div class="editor-row">' + choice('fontStyle', 'editor.italic') + choice('lineHeight', 'editor.lineHeight') + choice('textTransform', 'editor.case') + '</div>' +
-          (members.every(item => this.canFillText(item)) ? '<div class="editor-row">' + editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') + '</div>' : '') +
-          '<div class="editor-row">' + choice('letterSpacing', 'editor.letterSpacing') +
+        // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box): folded; open when one is used here or when it was opened last
+        (textual && !wordless ? group('text', moreTextUsed, 'editor.moreTextOptions', grid([choice('fontFamily', 'editor.font'), choice('fontWeight', 'editor.weight'), choice('fontStyle', 'editor.italic'), choice('lineHeight', 'editor.lineHeight'), choice('textTransform', 'editor.case'),
+          members.every(item => this.canFillText(item)) ? editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') : '', choice('letterSpacing', 'editor.letterSpacing'),
           // (Text columns: a block of text or a list; a grid or flex block lays its items out itself)
-          (members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '') +
-          (shapes.length ? '' : choice('alignContent', 'editor.valign')) + '</div></details>' : '') +
-        (shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]')) ? '' : '<div class="editor-row">' + choice('border', 'editor.edge') + choice('padding', 'editor.padding') + '</div>' +
-          '<div class="editor-row">' +
-          // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
-          (members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')) + '</div>') +   // (a box: its text up, middle or down, room inside, a background)
-        '<div class="editor-row">' + (shapes.length === members.length || members.every(item => item.matches('.icon-art')) ? '' : choice('borderRadius', 'editor.corners')) +   // (a shape draws itself: no corners)
-
-          editor.field('editor.shadow', '<select data-tool-field="shadow">' + mixedOption(shadow) + SHADOWS.map(([value, label]) => option(value, ui(label), shadow)).join('') + '</select>') +
-        editor.field('editor.opacity', '<select data-tool-field="opacity">' + mixedOption(opacity) + OPACITIES.map(value => option(value, value ? Math.round(Number(value) * 100) + ' %' : ui('editor.opacityFull'), opacity)).join('') + '</select>') + '</div>' +
+          members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
+          shapes.length ? '' : choice('alignContent', 'editor.valign')])) : '') +
+        (boxRows ? group('box', boxUsed, 'editor.moreBoxOptions', boxRows) : '') +   // (a box: room inside, an edge, a background)
         (shapes.length ? '<div class="editor-row">' + (flatShape ? '' :
           editor.field('editor.shapeFill', '<select data-tool-field="shapeFill">' + mixedOption(fill) + SHAPE_FILLS.map(([value, label]) => option(value, ui(label), fill)).join('') + '</select>')) +
           editor.field(flatShape ? 'editor.shapeThickness' : 'editor.shapeStroke', '<select data-tool-field="shapeStroke">' + mixedOption(stroke) +
@@ -107,17 +107,29 @@
         (members.length === 1 && element.matches('.icon-badge') ? '<p class="editor-note is-tip" data-ui="editor.iconPick"></p><div class="editor-buttons editor-icons">' +
           ICONS.map(icon => '<button data-action="set-icon" data-icon="' + icon + '"' + (element.textContent.trim() === icon ? ' class="is-current"' : '') + ' aria-label="' + icon + '">' + icon + '</button>').join('') + '</div>' : '') +
         (members.every(item => item.matches('.icon-art')) ? editorIcons.panelHtml(members) : '') +   // an icon of the library (section 19b)
-        (members.every(item => flipTargetOf(item)) ? '<div class="editor-buttons"><button data-action="flip-x" data-ui="editor.flipX"></button><button data-action="flip-y" data-ui="editor.flipY"></button></div>' : '') +
-        (editorCanvas.isFree(element) ? '<div class="editor-buttons"><button data-action="to-front"' + placeDisabled + ' data-ui="editor.toFront"></button><button data-action="layer-forward"' + placeDisabled + ' data-ui="editor.layerForward" data-ui-title="cmd.layerForward"></button>' +
-          '<button data-action="layer-back"' + placeDisabled + ' data-ui="editor.layerBack" data-ui-title="cmd.layerBack"></button><button data-action="to-back"' + placeDisabled + ' data-ui="editor.toBack"></button></div>' : '') +
-        (editorCanvas.isFree(element) && members.length === 1 && !element.hasAttribute('data-group') ? '<p class="editor-note" data-ui="editor.repeatNote"></p><div class="editor-buttons">' +   // Repeat in a row (copies side by side)
-          [2, 3, 4, 5].map(count => '<button data-action="repeat-row" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatRowTooltip')) + '">→ × ' + count + '</button>').join('') + '</div><div class="editor-buttons">' +
-          [2, 3, 4].map(count => '<button data-action="repeat-column" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatColumnTooltip')) + '">↓ × ' + count + '</button>').join('') + '</div>' : '') +
-        (editorCanvas.isFree(element) && members.length === 1 ? '<p class="editor-note">' + escapeHtml(ui('editor.alignOnSlide')) + '</p><div class="editor-buttons editor-align-slide">' +   // one element: lined up on the slide
-          ['left', 'centre', 'right', 'top', 'middle', 'bottom'].map(edge => '<button data-action="align-' + edge + '"' + placeDisabled + ' data-ui="editor.align' + edge.replace(/^./, c => c.toUpperCase()) + 's"></button>').join('') + '</div>' +
-          (element.hasAttribute('data-group') ? '' : '<p class="editor-note" data-ui="editor.fillNote"></p><div class="editor-buttons editor-fill">' + FILL_AREAS.map(area => '<button data-action="fill-' + area + '"' + placeDisabled + ' data-ui="editor.fill_' + area + '"></button>').join('') + '</div>') : '') +
-        editorLayers.styleButtonsHtml() +   // Copy style / Paste style (section 20)
-        this.copyToSlidesHtml(members);
+        editorLayers.styleButtonsHtml();   // Copy style / Paste style (section 20)
+    },
+    /** The rest of the Layout section (the position fields are drawn by the Element tab): rotation, mirror, order of the layers,
+        lined up on the slide, how many in a row, and (folded) fill the slide, repeat, copy to other slides. */
+    arrangeHtml(element) {
+      const members = this.group.length > 1 ? this.group : [element];
+      const turns = members.map(item => parseFloat(item.style.rotate) || 0);
+      const rotate = turns.every(turn => turn === turns[0]) ? turns[0] : '';
+      const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab
+      const free = editorCanvas.isFree(element), single = members.length === 1;
+      const icons = (action, items, disabled) => '<div class="editor-buttons ctl-icons">' + items.map(([name, key, icon]) => '<button class="is-icon" data-action="' + name + '"' + (disabled || '') + ' data-ui-title="' + key + '" data-ui-aria-label="' + key + '">' + uiIcon(icon) + '</button>').join('') + '</div>';
+      let html = editor.field('editor.rotate', '<input type="number" min="-360" max="360" step="1" data-slider="-180,180,0" data-unit="°" data-tool-field="rotate" value="' + rotate + '"' + (rotate === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '') + '>');
+      if (members.every(item => flipTargetOf(item))) html += icons('flip', [['flip-x', 'editor.flipX', 'flipX'], ['flip-y', 'editor.flipY', 'flipY']]);
+      if (free) html += icons('order', [['to-front', 'editor.toFront', 'toFront'], ['layer-forward', 'editor.layerForward', 'forward'], ['layer-back', 'editor.layerBack', 'backward'], ['to-back', 'editor.toBack', 'toBack']], placeDisabled);
+      if (free && single) html += '<p class="editor-note" data-ui="editor.alignOnSlide"></p>' + icons('align', ['left', 'centre', 'right', 'top', 'middle', 'bottom'].map(edge => ['align-' + edge, 'editor.align' + edge.replace(/^./, c => c.toUpperCase()) + 's', 'edge' + edge.replace(/^./, c => c.toUpperCase())]), placeDisabled);
+      const more = [];
+      if (free && single && !element.hasAttribute('data-group')) more.push('<p class="editor-note" data-ui="editor.fillNote"></p><div class="editor-buttons editor-fill">' + FILL_AREAS.map(area => '<button data-action="fill-' + area + '"' + placeDisabled + ' data-ui="editor.fill_' + area + '"></button>').join('') + '</div>');
+      if (free && single && !element.hasAttribute('data-group')) more.push('<p class="editor-note" data-ui="editor.repeatNote"></p><div class="editor-buttons">' +   // Repeat in a row (copies side by side)
+        [2, 3, 4, 5].map(count => '<button data-action="repeat-row" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatRowTooltip')) + '">→ × ' + count + '</button>').join('') + '</div><div class="editor-buttons">' +
+        [2, 3, 4].map(count => '<button data-action="repeat-column" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatColumnTooltip')) + '">↓ × ' + count + '</button>').join('') + '</div>');
+      const copyTo = this.copyToSlidesHtml(members);
+      if (copyTo) more.push(copyTo);
+      return html + (more.length ? '<details class="editor-more-text" data-more="layout"' + (editorControls.moreOpen.layout || this.copyToOpen ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreLayoutOptions')) + '</summary>' + more.join('') + '</details>' : '');
     },
     /** ⧉ Copy to other slides…: freely placed elements (a badge, a logo, a shape) onto the slides you tick, in the same place. */
     copyToSlidesHtml(members) {

@@ -176,17 +176,14 @@
       let html = '<p class="editor-path"><span>' + escapeHtml(ui('editor.partSlide')) + '</span>' + path.map(({ node, depth }) => ' › ' + (depth
         ? '<button type="button" data-action="select-part" data-depth="' + depth + '" title="' + escapeHtml(ui('editor.pathTooltip', { name: this.partNameOf(node).toLowerCase() })) + '">' + escapeHtml(this.partNameOf(node)) + '</button>'
         : '<b>' + escapeHtml(this.partNameOf(node)) + '</b>')).join('') + '</p>' +
-        '<div class="editor-buttons">' +
-          '<button data-action="parent" data-ui="editor.selectParent"></button>' +
-          '<button data-action="up" data-ui-title="editor.moveUp" data-ui-aria-label="editor.moveUp">↑</button>' +
-          '<button data-action="down" data-ui-title="editor.moveDown" data-ui-aria-label="editor.moveDown">↓</button>' +
-          '<button data-action="duplicate" data-ui="editor.duplicate"></button>' +
-          '<button data-action="delete" data-ui="editor.delete"></button>' +
+        '<div class="editor-buttons ctl-actions">' +   // the element's own actions, as icons
+          [['parent', 'editor.selectParent', 'parent'], ['up', 'editor.moveUp', 'arrowUp'], ['down', 'editor.moveDown', 'arrowDown'], ['duplicate', 'editor.duplicate', 'copy'], ['delete', 'editor.delete', 'trash']].map(([action, key, icon]) =>
+            '<button class="is-icon" data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '">' + uiIcon(icon) + '</button>').join('') +
         '</div>';
       html += editorTools.groupSectionHtml();
       if (element.matches('.image-placeholder')) html += '<div class="editor-buttons"><button data-action="fill-placeholder" data-ui="editor.fillPlaceholder"></button></div>';   // (a place for a picture: choose one)
       // a text: Bold / Accent / Plain first (they work on the words selected on the slide)
-      const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
+      const textSection = '<h4 data-ui="editor.sectionText" data-icon="type"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
       const isText = element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]');   // also while the slide plays (contenteditable false)
       if (isText) html += textSection;
@@ -259,22 +256,33 @@
       let linkHtml = '';
       if (!element.matches('.agenda-item')) {
         const goto = element.getAttribute('data-goto') || '';
-        linkHtml = '<h4 data-ui="editor.sectionLink"></h4>' + field('editor.linkSlide', '<select data-element-field="linkSlide">' + option('', ui('editor.linkNone'), goto) + (goto && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === goto) ? option(goto, ui('editor.linkMissing', { name: goto }), goto) : '') + editor.modelScenes().filter(scene => scene !== editor.selected).map(scene => option(scene.getAttribute('data-name'), scene.getAttribute('data-title') || scene.getAttribute('data-name'), goto)).join('') + '</select>') +
+        linkHtml = '<h5 class="editor-subhead" data-ui="editor.sectionLink"></h5>' + field('editor.linkSlide', '<select data-element-field="linkSlide">' + option('', ui('editor.linkNone'), goto) + (goto && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === goto) ? option(goto, ui('editor.linkMissing', { name: goto }), goto) : '') + editor.modelScenes().filter(scene => scene !== editor.selected).map(scene => option(scene.getAttribute('data-name'), scene.getAttribute('data-title') || scene.getAttribute('data-name'), goto)).join('') + '</select>') +
           field('editor.linkUrl', '<input type="text" data-element-field="linkUrl" placeholder="https://…" value="' + escapeHtml(element.getAttribute('data-href') || '') + '">') +
           (goto ? '<label class="editor-check"><input type="checkbox" data-element-field="linkBack"' + (element.hasAttribute('data-goto-back') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.linkBack')) + '</span></label>' : '');
       }
+      let perRowHtml = '';
       if (element.matches('.cards, .stats, .agenda')) {   // how many next to each other
         const perRow = element.style.getPropertyValue('--per-row').trim();
-        html += field('editor.perRow', '<select data-element-field="perRow">' + ['', '1', '2', '3', '4', '5', '6'].map(value => option(value, value || ui('editor.perRowDefault'), perRow)).join('') + '</select>');
+        perRowHtml = field('editor.perRow', '<select data-element-field="perRow">' + ['', '1', '2', '3', '4', '5', '6'].map(value => option(value, value || ui('editor.perRowDefault'), perRow)).join('') + '</select>');
       }
       const list = element.closest('.big-list');   // a list (or a point of it): its bullets
       if (list && this.scene.contains(list)) html += '<h4 data-ui="editor.sectionList"></h4>' + field('editor.bullets', '<select data-element-field="bullets">' +
         LIST_BULLETS.map(value => option(value, ui('editor.bullets_' + (value || 'square')), list.getAttribute('data-bullets') || '')).join('') + '</select>', ui('editor.bulletsNote'));
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
-      const moreHtml = '<h4 data-ui="editor.sectionMore"></h4>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote" placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
+      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote" placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
       html += editorTools.styleSectionHtml(element);
+      // where it sits, how it turns, its layer, lined up on the slide
+      html += '<h4 data-ui="editor.sectionLayout" data-icon="move"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
+      if (this.isFree(element)) {
+        const sizes = ['--x', '--y', '--w', '--h'];   // height 0: as high as its content
+        html += '<div class="editor-row">' + sizes.map(name => field('editor.free' + name.slice(2).toUpperCase(), '<input type="number" data-element-field="' + name + '"' + placeDisabled + ' value="' + Math.round(this.freeValue(element, name)) + '">')).join('') + '</div>';
+        if ((this.freeValue(element, '--h') || element.hasAttribute('data-keep-ratio')) && !element.matches('img, video, .image-frame, .video-frame, .icon-badge, .icon-art') && !element.querySelector(':scope > img, :scope > video')) html += '<label class="editor-check"><input type="checkbox" data-element-field="keepRatio"' + placeDisabled + (element.hasAttribute('data-keep-ratio') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepRatio')) + '</span></label>';   // (pictures always do)
+        if (this.freeValue(element, '--h') && !element.matches('.shape, .icon-art')) html += '<div class="editor-buttons"><button data-action="auto-height"' + placeDisabled + ' data-ui="editor.autoHeight" data-ui-title="editor.autoHeightTooltip"></button></div>';   // a text grows with its text again
+        html += editorLayers.lineUpHtml(element, placeDisabled);   // section 20
+      }
+      html += editorTools.arrangeHtml(element) + perRowHtml;
       // how it appears
-      html += '<h4 data-ui="editor.sectionAppear"></h4>' +
+      html += '<h4 data-ui="editor.sectionAppear" data-icon="eye"></h4>' +
         // an element with an animation of its own: When says whether that animation plays with the slide or on a click
         // (one place for "on a click" and its effect, as in PowerPoint's Start: On Click); else how it appears
         (element.hasAttribute('data-animation') && editor.animations()[element.getAttribute('data-animation')]
@@ -321,30 +329,22 @@
       const definitions = editor.animations();
       const current = element.getAttribute('data-animation') || '';
       const names = Object.keys(definitions);
-      html += '<h4 data-ui="editor.sectionAnimation"></h4>' +
+      let advanced = '<h5 class="editor-subhead" data-ui="editor.sectionAnimation"></h5>' +
         field('editor.animation', '<select data-element-field="animation">' + option('', ui('editor.animationNone'), current) +
           (names.length ? '<optgroup label="' + escapeHtml(ui('editor.animationsInFile')) + '">' + names.map(name => option(name, animationLabel(name), current)).join('') + '</optgroup>' : '') +
           '<optgroup label="' + escapeHtml(ui('editor.animationPresets')) + '">' + Object.keys(ANIMATION_PRESETS).filter(name => !names.includes(name)).map(name => option('preset:' + name, animationLabel(name), current)).join('') + '</optgroup>' +
           option('new', ui('editor.animationNew'), current) + '</select>');
-      if (current && definitions[current]) html += this.keyframeEditorHtml(current, definitions[current]);
-      // morph and layout
-      html += editorMotion.morphSectionHtml(element) +   // the name, where it glides, Pair with the next slide (section 20b)
-        '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
-      if (this.isFree(element)) {
-        const sizes = ['--x', '--y', '--w', '--h'];   // height 0: as high as its content
-        html += '<div class="editor-row">' + sizes.map(name => field('editor.free' + name.slice(2).toUpperCase(), '<input type="number" data-element-field="' + name + '"' + placeDisabled + ' value="' + Math.round(this.freeValue(element, name)) + '">')).join('') + '</div>';
-        if ((this.freeValue(element, '--h') || element.hasAttribute('data-keep-ratio')) && !element.matches('img, video, .image-frame, .video-frame, .icon-badge, .icon-art') && !element.querySelector(':scope > img, :scope > video')) html += '<label class="editor-check"><input type="checkbox" data-element-field="keepRatio"' + placeDisabled + (element.hasAttribute('data-keep-ratio') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepRatio')) + '</span></label>';   // (pictures always do)
-        if (this.freeValue(element, '--h') && !element.matches('.shape, .icon-art')) html += '<div class="editor-buttons"><button data-action="auto-height"' + placeDisabled + ' data-ui="editor.autoHeight" data-ui-title="editor.autoHeightTooltip"></button></div>';   // a text grows with its text again
-        html += editorLayers.lineUpHtml(element, placeDisabled);   // section 20
-      }
+      if (current && definitions[current]) advanced += this.keyframeEditorHtml(current, definitions[current]);
+      advanced += editorControls.subheads(editorMotion.morphSectionHtml(element));   // the name, where it glides, Pair with the next slide (section 20b)
       // insert a new block after this one
-      html += '<h4 data-ui="editor.sectionInsert"></h4><div class="editor-row"><select data-insert-kind>' +
+      advanced += '<h5 class="editor-subhead" data-ui="editor.sectionInsert"></h5><div class="editor-row"><select data-insert-kind>' +
         INSERT_BLOCKS.map(kindName => option(kindName, ui('editor.block' + kindName.replace(/^./, c => c.toUpperCase())), '')).join('') +
         '<optgroup label="' + escapeHtml(ui('editor.placedFreely')) + '">' + FREE_TEXTS.concat(Object.keys(SHAPES)).map(kindName => option(kindName, ui('editor.block' + kindName.replace(/^./, c => c.toUpperCase())), '')).join('') + '</optgroup>' +
-        '</select><button data-action="insert" data-ui="editor.insert"></button></div>' +
-        (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection);   // (a picture has no words to make bold)
-      html += linkHtml + moreHtml;
-      return html;
+        '</select><button data-action="insert" data-ui="editor.insert"></button></div>';
+      // advanced, folded at first: its own movement, gliding to another slide, a new block after this one, a link, a name and a note
+      html += (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection) +   // (a picture has no words to make bold)
+        '<h4 data-ui="editor.sectionAdvanced" data-icon="sliders"></h4>' + advanced + linkHtml + moreHtml;
+      return html.replace(/<h4 data-ui="([^"]+)">/g, (heading, key) => '<h4 data-ui="' + key + '" data-icon="' + ({ 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play' }[key] || 'deck') + '">');   // (the sections of the element's kind: a picture each)
     },
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);

@@ -51,7 +51,7 @@
       }), true);
       // the browser's own right-click menu only in text fields (this is a program, not a page)
       element.addEventListener('contextmenu', event => { if (!event.target.closest('input, textarea, [contenteditable="true"]') && !event.defaultPrevented) event.preventDefault(); });
-      window.addEventListener('pointermove', event => { this.pointerAt = { x: event.clientX, y: event.clientY }; this.fadeBar(); }, { passive: true });
+      window.addEventListener('pointermove', event => { this.pointerAt = { x: event.clientX, y: event.clientY, onSlide: !!(event.target.closest && event.target.closest('.editor-canvas, .editor-quickbar')) }; this.fadeBar(); }, { passive: true });
       document.addEventListener('selectionchange', () => this.onSelectionChange());   // the text bar above selected words
       document.addEventListener('scroll', event => { if (event.target.matches && event.target.matches('.editor-canvas-scroll')) this.placeTextBar(); }, true);
       this.applyLayout();

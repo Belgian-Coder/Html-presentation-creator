@@ -226,6 +226,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Element tab](editor-element.png)
 
+The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appears** and **Advanced** (folded until you need it). Size, opacity and rotation have a slider and a number: drag the slider, type the number, or drag the name of the field. Alignment and how it appears are rows of icons, and colours are round swatches with the colour picker as the last one.
+
 **Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it. In the Element tab, *How it appears* sets "with the slide" or "on a click". The Animations tab lists everything in playing order. **▶ Play slide** shows it as in the talk. With reduced motion every effect shows its finished state at once. A slide you have left stops its animations until you come back. Endless emphasis settles after a few seconds on its own.
 
 **The timeline.** Press **T** in the editor to open it under the slide. It has one row per element that appears or moves. Drag a bar to start it earlier or later, and drag its ends to change its length. Bars are green for coming in, amber for emphasis and red for going out; a line shows where a drag snaps, and the red line glides while the slide plays. In the Animations tab, each part is a card: drag a row by its grip to change the order. *Animate › Draw a motion path* moves an element along a path. **Glide** (slide list) duplicates the slide so its elements can glide to the next one: the same *Glide name* on the next slide makes an element glide there (*Animate › Glide to the next slide (morph)…* pairs two elements).

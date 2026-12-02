@@ -15,6 +15,7 @@ css/print.css
 css/editor-core.css
 css/editor-dialogs.css
 css/editor-panels.css
+css/editor-element.css
 css/editor-touch.css
 data/custom.html
 shell/stage-start.html
@@ -98,6 +99,7 @@ js/18-editor-canvas.js
 js/18-canvas-select.js
 js/18-canvas-element.js
 js/18-canvas-buttons.js
+js/18-canvas-controls.js
 js/19c-tables-blocks.js
 js/19c-grid.js
 js/19c-blocks.js

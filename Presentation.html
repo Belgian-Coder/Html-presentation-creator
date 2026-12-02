@@ -5842,6 +5842,83 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 /* quiet scrollbars (they inherit) */
 .editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
+/* ==== Element tab (script section 18, editorControls) ====
+   One rhythm: 12 px between controls, 20 px above a section, 3 px between a name and its control. */
+.editor-panel-body { gap: 12px; }
+.editor-panel-body .editor-section { gap: 12px; }
+/* a section head with a picture (data-icon): the name in plain words, a quiet rule under it */
+.editor-panel-body h4[data-icon] { margin-top: 20px; padding: 6px 4px 8px; border-radius: 0; border-bottom: 1px solid var(--color-line); font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-text); }
+.editor-panel-body h4[data-icon] .ic { width: 16px; height: 16px; color: var(--color-teal); }
+.editor-panel-body h4[data-icon]::before { color: var(--color-text-muted); font-size: .8em; order: 2; margin-left: auto; }
+.editor-panel-body h4[data-icon]:hover { background: color-mix(in srgb, var(--color-teal) 8%, transparent); }
+.editor-panel-body .editor-subhead { margin: 6px 0 -4px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+/* the element's own actions at the top: a row of icons */
+.ctl-actions { flex-wrap: nowrap; gap: 4px; }
+.editor-panel-body button.is-icon { display: inline-grid; place-items: center; width: 32px; padding: 0; }
+.editor-panel-body .ctl-actions .ic { width: 16px; height: 16px; }
+.editor-panel-body .ctl-actions [data-action="delete"]:hover:not(:disabled) { border-color: var(--color-rose); color: var(--color-rose); }
+.ctl-icons { gap: 4px; }
+.ctl-icons .ic { width: 16px; height: 16px; }
+/* a long button label wraps (a panel never scrolls sideways) */
+.editor-panel-body .editor-buttons > button { max-width: 100%; white-space: normal; text-align: left; }
+/* a field's name with the chosen choice's words on the right */
+.editor-field:has(> .ctl-current) { grid-template-columns: 1fr auto; align-items: baseline; }
+.editor-field:has(> .ctl-current) > :not(span, .ctl-current) { grid-column: 1 / -1; }
+.ctl-current { font-style: normal; font-size: .8rem; color: var(--color-text-muted); }
+/* icon choices: one joined row, the chosen one filled */
+.ctl-seg { display: flex; padding: 2px; gap: 2px; border-radius: 8px; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); }
+.editor-panel-body .ctl-seg button { flex: 1; display: grid; place-items: center; height: 28px; padding: 0; border-radius: 6px; background: transparent; border-color: transparent; color: var(--color-text-muted); }
+.editor-panel-body .ctl-seg button:hover:not(:disabled) { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.editor-panel-body .ctl-seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 1px 3px rgb(0 0 0 / .35), inset 0 0 0 1px var(--color-accent); }
+.ctl-seg .ic { width: 16px; height: 16px; }
+/* colours: round swatches; the colour picker is the last one */
+.ctl-swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.editor-panel-body .ctl-swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); }
+.editor-panel-body .ctl-swatch.is-none { background: linear-gradient(135deg, transparent 46%, var(--color-text-muted) 46% 54%, transparent 54%); }
+.editor-panel-body .ctl-swatch:hover:not(:disabled) { transform: scale(1.12); border-color: var(--color-text-muted); }
+.editor-panel-body .ctl-swatch[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent); }
+.editor .ctl-custom { width: 26px; height: 26px; padding: 0; border: 2px solid var(--color-line); border-radius: 50%; background: conic-gradient(#f43f5e, #f59e0b, #84cc16, #22d3ee, #6366f1, #d946ef, #f43f5e); cursor: pointer; overflow: hidden; }
+.ctl-custom::-webkit-color-swatch-wrapper { padding: 0; opacity: 0; }
+.ctl-custom::-webkit-color-swatch { border: 0; }
+.editor .ctl-custom.is-chosen { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent); border-color: var(--color-accent); }
+/* a number with a slider under it and a unit after it */
+.editor-field.ctl-range { grid-template-columns: minmax(0, 1fr) 4.4em auto; align-items: center; column-gap: 6px; row-gap: 6px; }
+.editor-field.ctl-range > input[type="number"] { grid-column: 2; grid-row: 1; padding: 3px 6px; text-align: right; -moz-appearance: textfield; }
+.editor-field.ctl-range > input[type="number"]::-webkit-inner-spin-button, .editor-field.ctl-range > input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.editor-field.ctl-range > .ctl-unit { grid-column: 3; grid-row: 1; font-style: normal; font-size: .8rem; color: var(--color-text-muted); min-width: 1.4em; white-space: nowrap; }
+.editor-field.ctl-range > .ctl-slider { grid-column: 1 / -1; grid-row: 2; }
+.ctl-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; padding: 0; background: transparent; border: 0; cursor: pointer; --fill: 50%; }
+.ctl-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--color-accent) var(--fill), color-mix(in srgb, var(--color-text) 16%, transparent) var(--fill)); }
+.ctl-slider::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
+.ctl-slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--color-accent); }
+.ctl-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-surface); box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: transform var(--motion-quick) var(--ease-out); }
+.ctl-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-surface); }
+.ctl-slider:hover::-webkit-slider-thumb, .ctl-slider:focus-visible::-webkit-slider-thumb { transform: scale(1.2); }
+.ctl-slider:disabled { opacity: .4; cursor: default; }
+.editor .ctl-slider:focus { outline: none; }
+.editor .ctl-slider:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; border-radius: 4px; }
+/* folded groups (More text options, More box options, More layout options): a quiet line with an arrow */
+.editor-more-text > summary { display: flex; align-items: center; gap: 6px; list-style: none; }
+.editor-more-text > summary::-webkit-details-marker { display: none; }
+.editor-more-text > summary::before { content: "▸"; font-size: .9em; transition: rotate var(--motion-quick) var(--ease-out); }
+.editor-more-text[open] > summary::before { rotate: 90deg; }
+/* the fields inside: two columns, a long value is cut with … and never runs into the next field (select and gallery button alike) */
+.editor-row.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; align-items: start; }
+.editor-row.is-grid > .editor-field { min-width: 0; }
+.editor-row.is-grid > .editor-field:has(> :is(.ctl-seg, [data-pick="fontFamily"])) { grid-column: 1 / -1; }   /* (a long font name has the whole line) */
+.editor-row.is-grid select, .editor-row.is-grid .gallery-pick { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.editor-field > .gallery-pick { min-width: 0; }
+/* the position fields: two to a line */
+.editor-row:has(> .editor-field input[data-element-field^="--"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+/* phones and tablets: a finger's 44 px */
+.editor.is-touch .editor-panel-body :is(.ctl-seg button, button.is-icon) { min-height: 44px; min-width: 44px; }
+.editor.is-touch .ctl-seg button { height: 40px; }
+.editor.is-touch .ctl-swatches { gap: 12px; }
+.editor.is-touch .ctl-swatches :is(.ctl-swatch, .ctl-custom) { position: relative; width: 32px; height: 32px; min-width: 0; min-height: 0; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
+.editor.is-touch .ctl-swatches .ctl-swatch::after { content: ""; position: absolute; inset: -6px; }
+.editor.is-touch .ctl-slider { height: 44px; }
+.editor.is-touch .ctl-slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .ctl-slider::-webkit-slider-thumb, html:not(.force-motion) .ctl-swatch, html:not(.force-motion) .editor-more-text > summary::before { transition: none; } }
 /* ==== Tablets and phones (script section 20f, editorTouch) ====
    .is-touch: a finger is the main pointer: tap targets of 44 px, big handles, nothing that only shows on hover.
    .is-compact: a narrow window or a tablet: a compact top bar (the menus under ⋯ when there is no room), the slide list
@@ -10963,7 +11040,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.noClicks": "Nothing waits for a click. Choose \"On a click\" under How it appears (Element tab).",
   "editor.sectionStyle": "Style",
   "editor.textSize": "Text size",
-  "editor.sizeNormal": "Normal",
   "editor.colour": "Colour",
   "editor.colourDefault": "Keep current",
   "editor.colourAccent": "Highlight colour (amber)",
@@ -10977,7 +11053,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.alignLeft": "Left",
   "editor.alignCenter": "Centre",
   "editor.alignRight": "Right",
-  "editor.rotate": "Rotation (°)",
+  "editor.rotate": "Rotation",
   "editor.toFront": "To the front",
   "editor.toBack": "To the back",
   "editor.imageFit": "How the picture fills its box",
@@ -11390,7 +11466,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.quickGrow": "Grow →",
   "editor.quickSwing": "Swing",
   "editor.opacity": "Opacity",
-  "editor.opacityFull": "100 % (as usual)",
   "cmd.selectAll": "Select all",
   "cmd.selectLike": "Select all of the same kind",
   "editor.menuSelectAll": "Select all (Ctrl+A)",
@@ -11866,6 +11941,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tourSaveTitle": "Save",
   "cmd.tourSave": "Ctrl+S saves into this same file. Ctrl+Z undoes anything. That's it: have fun!",
   "editor.sectionMore": "More",
+  "editor.sectionAdvanced": "Advanced",
+  "editor.moreBoxOptions": "More box options (edge, space inside, background)",
+  "editor.moreLayoutOptions": "More layout options (fill, repeat, copy to slides)",
   "cmd.exportPdf": "Print or save as PDF…",
   "editor.exportPdfNote": "A new tab opens the print window: choose \"Save as PDF\" as the printer.",
   "toast.popupBlockedTab": "The browser blocked the new tab. Allow pop-ups for this file, then try again.",
@@ -13393,6 +13471,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     diamond: '<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
     spline: '<circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 17A12 12 0 0 1 17 5"/>',
     volume: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+    // the Element tab (round 49A): section heads, text and box alignment, order of layers, small actions
+    alignLeft: '<path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/>',
+    alignCenter: '<path d="M21 5H3"/><path d="M17 12H7"/><path d="M19 19H5"/>',
+    alignRight: '<path d="M21 5H3"/><path d="M21 12H9"/><path d="M21 19H7"/>',
+    edgeLeft: '<rect width="9" height="6" x="6" y="14" rx="2"/><rect width="16" height="6" x="6" y="4" rx="2"/><path d="M2 2v20"/>',
+    edgeCentre: '<rect width="14" height="6" x="5" y="4" rx="2"/><rect width="8" height="6" x="8" y="14" rx="2"/><path d="M12 2v20"/>',
+    edgeRight: '<rect width="16" height="6" x="2" y="4" rx="2"/><rect width="9" height="6" x="9" y="14" rx="2"/><path d="M22 2v20"/>',
+    edgeTop: '<rect width="6" height="16" x="4" y="6" rx="2"/><rect width="6" height="9" x="14" y="6" rx="2"/><path d="M22 2H2"/>',
+    edgeMiddle: '<rect width="6" height="14" x="4" y="5" rx="2"/><rect width="6" height="8" x="14" y="8" rx="2"/><path d="M2 12h20"/>',
+    edgeBottom: '<rect width="6" height="16" x="4" y="2" rx="2"/><rect width="6" height="9" x="14" y="9" rx="2"/><path d="M22 22H2"/>',
+    arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    parent: '<path d="M20 20h-7a4 4 0 0 1-4-4V4"/><path d="m4 9 5-5 5 5"/>',
+    forward: '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
+    backward: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
+    flipX: '<path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/>',
+    flipY: '<path d="m17 3-5 5-5-5h10"/><path d="m17 21-5-5-5 5h10"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/>',
+    pointer: '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
+    move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
   };
   /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
   function uiIcon(name, extraClass) { return '<svg class="ic' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
@@ -35615,11 +35712,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       body.classList.toggle('is-cards', ['slide', 'deck'].includes(this.panelTab));   // (the Slide and All slides tabs: each section a card)
+      if (this.panelTab === 'element') runSafely('element controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       // nothing selected: the first thing the panel says is how to start (not the slide's technical fields)
-      // More text options (Style): opened or folded, it stays so for the next element (this visit)
-      // (only a click on its line counts, not a panel or Ctrl+K opening it)
-      body.querySelectorAll('details.editor-more-text > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.moreTextOpen = !summary.parentElement.open; }));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', this.hintHtml('start', 'cmd.panelStartHint'));
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
@@ -35644,11 +35739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     foldSections(body) {
       const remembered = this.foldedSections(), selected = editorCanvas.selected;
       const FOLDED_AT_FIRST = {
-        'editor.sectionAnimation': () => !(selected && selected.hasAttribute('data-animation')),
-        'editor.sectionMorph': () => !(selected && selected.hasAttribute('data-morph')),
-        'editor.sectionInsert': () => true,
-        'editor.sectionLink': () => !(selected && (selected.hasAttribute('data-goto') || selected.hasAttribute('data-href'))),
-        'editor.sectionMore': () => !(selected && (selected.hasAttribute('data-editor-name') || selected.hasAttribute('data-editor-note'))),
+        'editor.sectionAdvanced': () => !(selected && ['data-animation', 'data-morph', 'data-goto', 'data-href', 'data-editor-name', 'data-editor-note'].some(name => selected.hasAttribute(name))),
         'editor.sectionTemplate': () => true, 'editor.sectionFind': () => true, 'media.section': () => true, 'linkmap.section': () => true, 'data.panelSection': () => true,   // (the rare ones of the Slide and All slides tabs)
       };
       const cards = body.classList.contains('is-cards');
@@ -35666,6 +35757,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           card.append(head, section);
         }
         head.classList.add('editor-section-head');
+        if (head.dataset.icon) head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon));   // (a section's small picture: Element tab)
         head.setAttribute('role', 'button');
         head.tabIndex = 0;
         head.dataset.section = key;
@@ -41511,17 +41603,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let html = '<p class="editor-path"><span>' + escapeHtml(ui('editor.partSlide')) + '</span>' + path.map(({ node, depth }) => ' › ' + (depth
         ? '<button type="button" data-action="select-part" data-depth="' + depth + '" title="' + escapeHtml(ui('editor.pathTooltip', { name: this.partNameOf(node).toLowerCase() })) + '">' + escapeHtml(this.partNameOf(node)) + '</button>'
         : '<b>' + escapeHtml(this.partNameOf(node)) + '</b>')).join('') + '</p>' +
-        '<div class="editor-buttons">' +
-          '<button data-action="parent" data-ui="editor.selectParent"></button>' +
-          '<button data-action="up" data-ui-title="editor.moveUp" data-ui-aria-label="editor.moveUp">↑</button>' +
-          '<button data-action="down" data-ui-title="editor.moveDown" data-ui-aria-label="editor.moveDown">↓</button>' +
-          '<button data-action="duplicate" data-ui="editor.duplicate"></button>' +
-          '<button data-action="delete" data-ui="editor.delete"></button>' +
+        '<div class="editor-buttons ctl-actions">' +   // the element's own actions, as icons
+          [['parent', 'editor.selectParent', 'parent'], ['up', 'editor.moveUp', 'arrowUp'], ['down', 'editor.moveDown', 'arrowDown'], ['duplicate', 'editor.duplicate', 'copy'], ['delete', 'editor.delete', 'trash']].map(([action, key, icon]) =>
+            '<button class="is-icon" data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '">' + uiIcon(icon) + '</button>').join('') +
         '</div>';
       html += editorTools.groupSectionHtml();
       if (element.matches('.image-placeholder')) html += '<div class="editor-buttons"><button data-action="fill-placeholder" data-ui="editor.fillPlaceholder"></button></div>';   // (a place for a picture: choose one)
       // a text: Bold / Accent / Plain first (they work on the words selected on the slide)
-      const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
+      const textSection = '<h4 data-ui="editor.sectionText" data-icon="type"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
       const isText = element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]');   // also while the slide plays (contenteditable false)
       if (isText) html += textSection;
@@ -41594,22 +41683,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let linkHtml = '';
       if (!element.matches('.agenda-item')) {
         const goto = element.getAttribute('data-goto') || '';
-        linkHtml = '<h4 data-ui="editor.sectionLink"></h4>' + field('editor.linkSlide', '<select data-element-field="linkSlide">' + option('', ui('editor.linkNone'), goto) + (goto && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === goto) ? option(goto, ui('editor.linkMissing', { name: goto }), goto) : '') + editor.modelScenes().filter(scene => scene !== editor.selected).map(scene => option(scene.getAttribute('data-name'), scene.getAttribute('data-title') || scene.getAttribute('data-name'), goto)).join('') + '</select>') +
+        linkHtml = '<h5 class="editor-subhead" data-ui="editor.sectionLink"></h5>' + field('editor.linkSlide', '<select data-element-field="linkSlide">' + option('', ui('editor.linkNone'), goto) + (goto && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === goto) ? option(goto, ui('editor.linkMissing', { name: goto }), goto) : '') + editor.modelScenes().filter(scene => scene !== editor.selected).map(scene => option(scene.getAttribute('data-name'), scene.getAttribute('data-title') || scene.getAttribute('data-name'), goto)).join('') + '</select>') +
           field('editor.linkUrl', '<input type="text" data-element-field="linkUrl" placeholder="https://…" value="' + escapeHtml(element.getAttribute('data-href') || '') + '">') +
           (goto ? '<label class="editor-check"><input type="checkbox" data-element-field="linkBack"' + (element.hasAttribute('data-goto-back') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.linkBack')) + '</span></label>' : '');
       }
+      let perRowHtml = '';
       if (element.matches('.cards, .stats, .agenda')) {   // how many next to each other
         const perRow = element.style.getPropertyValue('--per-row').trim();
-        html += field('editor.perRow', '<select data-element-field="perRow">' + ['', '1', '2', '3', '4', '5', '6'].map(value => option(value, value || ui('editor.perRowDefault'), perRow)).join('') + '</select>');
+        perRowHtml = field('editor.perRow', '<select data-element-field="perRow">' + ['', '1', '2', '3', '4', '5', '6'].map(value => option(value, value || ui('editor.perRowDefault'), perRow)).join('') + '</select>');
       }
       const list = element.closest('.big-list');   // a list (or a point of it): its bullets
       if (list && this.scene.contains(list)) html += '<h4 data-ui="editor.sectionList"></h4>' + field('editor.bullets', '<select data-element-field="bullets">' +
         LIST_BULLETS.map(value => option(value, ui('editor.bullets_' + (value || 'square')), list.getAttribute('data-bullets') || '')).join('') + '</select>', ui('editor.bulletsNote'));
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
-      const moreHtml = '<h4 data-ui="editor.sectionMore"></h4>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote" placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
+      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote" placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
       html += editorTools.styleSectionHtml(element);
+      // where it sits, how it turns, its layer, lined up on the slide
+      html += '<h4 data-ui="editor.sectionLayout" data-icon="move"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
+      if (this.isFree(element)) {
+        const sizes = ['--x', '--y', '--w', '--h'];   // height 0: as high as its content
+        html += '<div class="editor-row">' + sizes.map(name => field('editor.free' + name.slice(2).toUpperCase(), '<input type="number" data-element-field="' + name + '"' + placeDisabled + ' value="' + Math.round(this.freeValue(element, name)) + '">')).join('') + '</div>';
+        if ((this.freeValue(element, '--h') || element.hasAttribute('data-keep-ratio')) && !element.matches('img, video, .image-frame, .video-frame, .icon-badge, .icon-art') && !element.querySelector(':scope > img, :scope > video')) html += '<label class="editor-check"><input type="checkbox" data-element-field="keepRatio"' + placeDisabled + (element.hasAttribute('data-keep-ratio') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepRatio')) + '</span></label>';   // (pictures always do)
+        if (this.freeValue(element, '--h') && !element.matches('.shape, .icon-art')) html += '<div class="editor-buttons"><button data-action="auto-height"' + placeDisabled + ' data-ui="editor.autoHeight" data-ui-title="editor.autoHeightTooltip"></button></div>';   // a text grows with its text again
+        html += editorLayers.lineUpHtml(element, placeDisabled);   // section 20
+      }
+      html += editorTools.arrangeHtml(element) + perRowHtml;
       // how it appears
-      html += '<h4 data-ui="editor.sectionAppear"></h4>' +
+      html += '<h4 data-ui="editor.sectionAppear" data-icon="eye"></h4>' +
         // an element with an animation of its own: When says whether that animation plays with the slide or on a click
         // (one place for "on a click" and its effect, as in PowerPoint's Start: On Click); else how it appears
         (element.hasAttribute('data-animation') && editor.animations()[element.getAttribute('data-animation')]
@@ -41656,30 +41756,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const definitions = editor.animations();
       const current = element.getAttribute('data-animation') || '';
       const names = Object.keys(definitions);
-      html += '<h4 data-ui="editor.sectionAnimation"></h4>' +
+      let advanced = '<h5 class="editor-subhead" data-ui="editor.sectionAnimation"></h5>' +
         field('editor.animation', '<select data-element-field="animation">' + option('', ui('editor.animationNone'), current) +
           (names.length ? '<optgroup label="' + escapeHtml(ui('editor.animationsInFile')) + '">' + names.map(name => option(name, animationLabel(name), current)).join('') + '</optgroup>' : '') +
           '<optgroup label="' + escapeHtml(ui('editor.animationPresets')) + '">' + Object.keys(ANIMATION_PRESETS).filter(name => !names.includes(name)).map(name => option('preset:' + name, animationLabel(name), current)).join('') + '</optgroup>' +
           option('new', ui('editor.animationNew'), current) + '</select>');
-      if (current && definitions[current]) html += this.keyframeEditorHtml(current, definitions[current]);
-      // morph and layout
-      html += editorMotion.morphSectionHtml(element) +   // the name, where it glides, Pair with the next slide (section 20b)
-        '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
-      if (this.isFree(element)) {
-        const sizes = ['--x', '--y', '--w', '--h'];   // height 0: as high as its content
-        html += '<div class="editor-row">' + sizes.map(name => field('editor.free' + name.slice(2).toUpperCase(), '<input type="number" data-element-field="' + name + '"' + placeDisabled + ' value="' + Math.round(this.freeValue(element, name)) + '">')).join('') + '</div>';
-        if ((this.freeValue(element, '--h') || element.hasAttribute('data-keep-ratio')) && !element.matches('img, video, .image-frame, .video-frame, .icon-badge, .icon-art') && !element.querySelector(':scope > img, :scope > video')) html += '<label class="editor-check"><input type="checkbox" data-element-field="keepRatio"' + placeDisabled + (element.hasAttribute('data-keep-ratio') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepRatio')) + '</span></label>';   // (pictures always do)
-        if (this.freeValue(element, '--h') && !element.matches('.shape, .icon-art')) html += '<div class="editor-buttons"><button data-action="auto-height"' + placeDisabled + ' data-ui="editor.autoHeight" data-ui-title="editor.autoHeightTooltip"></button></div>';   // a text grows with its text again
-        html += editorLayers.lineUpHtml(element, placeDisabled);   // section 20
-      }
+      if (current && definitions[current]) advanced += this.keyframeEditorHtml(current, definitions[current]);
+      advanced += editorControls.subheads(editorMotion.morphSectionHtml(element));   // the name, where it glides, Pair with the next slide (section 20b)
       // insert a new block after this one
-      html += '<h4 data-ui="editor.sectionInsert"></h4><div class="editor-row"><select data-insert-kind>' +
+      advanced += '<h5 class="editor-subhead" data-ui="editor.sectionInsert"></h5><div class="editor-row"><select data-insert-kind>' +
         INSERT_BLOCKS.map(kindName => option(kindName, ui('editor.block' + kindName.replace(/^./, c => c.toUpperCase())), '')).join('') +
         '<optgroup label="' + escapeHtml(ui('editor.placedFreely')) + '">' + FREE_TEXTS.concat(Object.keys(SHAPES)).map(kindName => option(kindName, ui('editor.block' + kindName.replace(/^./, c => c.toUpperCase())), '')).join('') + '</optgroup>' +
-        '</select><button data-action="insert" data-ui="editor.insert"></button></div>' +
-        (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection);   // (a picture has no words to make bold)
-      html += linkHtml + moreHtml;
-      return html;
+        '</select><button data-action="insert" data-ui="editor.insert"></button></div>';
+      // advanced, folded at first: its own movement, gliding to another slide, a new block after this one, a link, a name and a note
+      html += (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection) +   // (a picture has no words to make bold)
+        '<h4 data-ui="editor.sectionAdvanced" data-icon="sliders"></h4>' + advanced + linkHtml + moreHtml;
+      return html.replace(/<h4 data-ui="([^"]+)">/g, (heading, key) => '<h4 data-ui="' + key + '" data-icon="' + ({ 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play' }[key] || 'deck') + '">');   // (the sections of the element's kind: a picture each)
     },
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);
@@ -42740,6 +42832,111 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const before = runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.read(found.element), null);
       if (JSON.stringify(before) === JSON.stringify(value)) { editor.renderPanel(); return; }   // nothing changed: no undo step
       editorCanvas.change(() => runSafely('effect ' + found.effect.name + ' (setting ' + setting.key + ')', () => setting.write(found.element, value)), { rerender: true });
+    },
+  };
+  /* ===========================================================================
+     ELEMENT TAB CONTROLS: the panel's HTML keeps plain selects and number fields (so "find an action", the keys and the
+     undo steps work as before). After each drawing `upgrade` puts a nicer control next to some of them:
+       - a select with a few icon choices (alignment, when it appears) shows a row of icon buttons;
+       - the Colour select shows a row of swatches, the colour picker is the last one;
+       - a number field with data-slider="min,max,neutral" (and data-unit) gets a slider that follows it.
+     A new control only sets the old field and fires its change event; the old field stays in the page, hidden.
+     =========================================================================== */
+
+  /** The selects shown as icon buttons: field name -> value -> icon (UI_ICONS). */
+  const SEGMENT_ICONS = {
+    textAlign: { left: 'alignLeft', center: 'alignCenter', right: 'alignRight' },
+    alignContent: { start: 'edgeTop', center: 'edgeMiddle', end: 'edgeBottom' },
+    appear: { always: 'eye', slide: 'play', click: 'pointer' },
+    animTrigger: { slide: 'play', click: 'pointer' },
+  };
+
+  const editorControls = {
+    moreOpen: {},   // the "More …" groups opened by hand (by their data-more), kept for the next element
+    /** The words of a text without the sign in front of it ("⇤ Left" -> "Left"): the name of an icon button. */
+    plain(text) { return String(text || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); },
+    /** The headings of drawn parts as small headings inside one section (Advanced holds Animation, Glide, Link, …). */
+    subheads(html) { return html.replace(/<h4\b/g, '<h5 class="editor-subhead"').replace(/<\/h4>/g, '</h5>'); },
+    /** After the Element tab is drawn: its controls get their modern look. */
+    upgrade(body) {
+      body.querySelectorAll('select').forEach(select => {
+        const name = select.dataset.toolField || select.dataset.elementField;
+        if (SEGMENT_ICONS[name]) this.segments(select, SEGMENT_ICONS[name]);
+        else if (name === 'color') this.swatches(select);
+      });
+      body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
+      body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
+      body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
+    },
+    /** The chosen option of a select, or null (nothing, or the "mixed" placeholder of several elements). */
+    chosenOf(select) { return select.selectedOptions[0] && !select.selectedOptions[0].disabled ? select.value : null; },
+    /** A choice made with a button: the select takes it and fires its change (one undo step). Again on the chosen one: back to "as it is". */
+    choose(select, value, chosen) {
+      const reset = value === chosen && Array.from(select.options).some(option => option.value === '' && !option.disabled);
+      if (value === chosen && !reset) return false;
+      select.value = reset ? '' : value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    },
+    /** A select with icons for its choices: a row of buttons; the chosen choice's words are written next to the field's name. */
+    segments(select, icons) {
+      const field = select.parentElement, name = field.firstElementChild;
+      const options = Array.from(select.options).filter(option => icons[option.value]);
+      const group = document.createElement('div');
+      group.className = 'ctl-seg';
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', name.textContent);
+      group.innerHTML = options.map(option => '<button type="button" data-value="' + escapeHtml(option.value) + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '"' + (select.disabled ? ' disabled' : '') + '>' + uiIcon(icons[option.value]) + '</button>').join('');
+      const caption = document.createElement('em');
+      caption.className = 'ctl-current';
+      const show = () => {
+        const chosen = this.chosenOf(select);
+        group.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === chosen)));
+        caption.textContent = select.selectedOptions[0] ? select.selectedOptions[0].text.replace(/\s*\(.*$/, '') : '';
+      };
+      show();
+      select.hidden = true;
+      select.after(group);
+      name.after(caption);
+      group.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (button && this.choose(select, button.dataset.value, this.chosenOf(select)) && select.isConnected) show();
+      });
+    },
+    /** The Colour select as a row of round swatches; the colour picker (.ctl-custom, drawn with the field) is the last one. */
+    swatches(select) {
+      const custom = select.parentElement.querySelector('.ctl-custom'), chosen = this.chosenOf(select);
+      const row = document.createElement('div');
+      row.className = 'ctl-swatches';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', select.parentElement.firstElementChild.textContent);
+      row.innerHTML = Array.from(select.options).filter(option => !option.disabled && option.value !== 'custom').map(option =>
+        '<button type="button" class="ctl-swatch' + (option.value ? '' : ' is-none') + '" data-value="' + escapeHtml(option.value) + '" style="--swatch: ' + escapeHtml(option.value || 'transparent') + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '" aria-pressed="' + (option.value === chosen) + '"' + (select.disabled ? ' disabled' : '') + '></button>').join('');
+      if (custom) { custom.classList.toggle('is-chosen', chosen === 'custom'); row.appendChild(custom); }
+      select.hidden = true;
+      select.after(row);
+      row.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (button && button.dataset.value !== chosen) { select.value = button.dataset.value; select.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+    },
+    /** A number field with a slider under it (data-slider="min,max,neutral"): the slider moves the number as it is dragged and
+        gives the change once, when it is let go. The number stays the field (typing, the scrubbing label, the undo step). */
+    slider(input) {
+      const [min, max, neutral] = input.dataset.slider.split(',').map(Number);
+      const field = input.parentElement, slider = document.createElement('input'), unit = document.createElement('em');
+      field.classList.add('ctl-range');
+      unit.className = 'ctl-unit';
+      unit.textContent = input.dataset.unit || '';
+      Object.assign(slider, { type: 'range', className: 'ctl-slider', min, max, step: input.step || 1, disabled: input.disabled });
+      slider.setAttribute('aria-label', field.firstElementChild.textContent);
+      slider.dataset.sliderFor = input.dataset.toolField;   // (the keyboard comes back to it when the panel is drawn again: focusSignature)
+      const show = () => { slider.value = input.value === '' ? neutral : input.value; slider.style.setProperty('--fill', (slider.value - min) / (max - min) * 100 + '%'); };
+      show();
+      input.after(unit, slider);
+      input.addEventListener('input', show);
+      slider.addEventListener('input', () => { input.value = slider.value; show(); });
+      slider.addEventListener('change', event => { event.stopPropagation(); input.value = slider.value; input.dispatchEvent(new Event('change', { bubbles: true })); });
     },
   };
   /* ===========================================================================
@@ -44462,8 +44659,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Text fill (Style): a gradient through the letters, in --text-gradient (css/05); theme colours, so a theme change follows. */
   const TEXT_GRADIENTS = [['', 'editor.textFillPlain'], ['linear-gradient(90deg, var(--color-accent), var(--color-rose))', 'editor.textFillSunset'],
     ['linear-gradient(90deg, var(--color-accent), var(--color-teal))', 'editor.textFillAccentTeal'], ['linear-gradient(90deg, var(--color-teal), var(--color-violet))', 'editor.textFillTealViolet'], ['outline', 'editor.textFillOutline']];   // (Outline: only the letters' edges, --text-outline)
-  /** Opacity (Style): '' is fully visible; the rest in --element-opacity. */
-  const OPACITIES = ['', '.8', '.6', '.4', '.2'];
   const SHAPE_FILLS = [['', 'editor.fillLight'], ['.5', 'editor.fillHalf'], ['1', 'editor.fillSolid'], ['0', 'editor.fillNone']];
   const SHAPE_STROKES = [['', 'editor.strokeNormal'], ['1.5px', 'editor.strokeThin'], ['6px', 'editor.strokeThick'], ['0px', 'editor.strokeNone']];
 
@@ -44903,9 +45098,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const colour = common(item => item.style.color || '');
       const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
       const align = common(item => item.style.textAlign || '');
-      const rotate = common(item => parseFloat(item.style.rotate) || 0);
       const shapes = members.filter(item => item.matches('.shape'));
-      const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab
       const flatShape = shapes.length > 0 && shapes.every(item => item.matches(LINE_SHAPES));   // nothing to fill; its outline is the line itself
       // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
       const probe = document.createElement('div');
@@ -44937,14 +45130,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
         const now = current === '' ? nowOf(field) : '';
         return editor.field(label, '<select data-tool-field="' + field + '">' + mixedOption(current) +
-          STYLE_CHOICES[field].map(([value, text]) => option(value, (/^editor\./.test(text) ? ui(text) : text) + (value === '' && now ? ' (' + now + ')' : ''), chosen)).join('') + '</select>');
+          STYLE_CHOICES[field].map(([value, text]) => option(value, value === '' && now ? now : /^editor\./.test(text) ? ui(text) : text, chosen)).join('') + '</select>');
       };
       // a picture, a video or a QR code has no words: no text size, font, colour, alignment … for it (only what it can use)
       const textual = !members.every(item => item.matches('img, video, .image-frame, .video-frame, .qr-code'));
       // a shape without words: its colour (it draws in it) but no text size, alignment or text options
       const wordless = members.every(item => item.matches('.icon-art') || (item.matches('.shape') && !item.querySelector(':scope > .shape-text')));
       // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box):
-      // folded under a line of its own, open when one of them is used here or when it was opened last (editorTools.moreTextOpen)
+      // folded under a line of its own, open when one of them is used here or when it was opened last (editorControls.moreOpen)
       const moreTextUsed = members.some(item => ['fontFamily', 'fontWeight', 'fontStyle', 'lineHeight', 'textTransform', 'letterSpacing', 'columnCount', 'alignContent'].some(name => item.style[name]) ||
         item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim());
       const shadow = common(item => item.style.getPropertyValue('--element-shadow').trim());
@@ -44952,37 +45145,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
       const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
       const fill = common(item => item.style.getPropertyValue('--shape-fill').trim(), shapes), stroke = common(item => item.style.getPropertyValue('--shape-stroke').trim(), shapes);
-      return '<h4 data-ui="editor.sectionStyle"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') + (textual ? '<div class="editor-row">' +   // text styles (section 20)
-        (wordless ? '' : editor.field('editor.textSize', '<select data-tool-field="fontSize">' + mixedOption(size) + STYLE_SIZES.map(value => option(value, value || ui('editor.sizeNormal') + (computed && size === '' ? ' (' + pixels(getComputedStyle(editorCanvas.sizeHolderOf(element)).fontSize) + ' px)' : ''), size)).join('') +
-          (size && size !== MIXED && !STYLE_SIZES.includes(size) ? option(size, size, size) : '') + '</select>')) +   // (a size of its own, e.g. from Fit the text to its box)
-        editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
-          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select>') +
-        (isOwnColour ? editor.field('editor.colourPick', '<input type="color" data-tool-field="colorCustom" value="' + (this.toHex(colour) || '#ffffff') + '">') : '') +
-        '</div>' + this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '') : '') +
-        '<div class="editor-row">' +
+      const holder = editorCanvas.sizeHolderOf(element);
+      // the size as a number in % of its own designed size (a size of its own, in px, from Fit the text, is shown as that %)
+      const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
+      const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(holder).fontSize) + ' px' : '');
+      const mixedHint = value => (value === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '');
+      const colourNow = this.toHex(isOwnColour ? colour : getComputedStyle(element).color) || '#ffffff';   // (the picker starts from the colour it has now)
+      // the rows of More text options and of the box, as a quiet two-column grid (a long value never runs into the next field)
+      const grid = rows => '<div class="editor-row is-grid">' + rows.join('') + '</div>';
+      const boxUsed = members.some(item => ['border', 'padding', 'backgroundColor', 'backdropFilter'].some(name => item.style[name]));
+      const boxRows = shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]')) ? '' : grid([choice('border', 'editor.edge'), choice('padding', 'editor.padding'),
+        // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
+        members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')]);
+      const group = (key, used, label, content) => '<details class="editor-more-text" data-more="' + key + '"' + (used || editorControls.moreOpen[key] ? ' open' : '') + '><summary>' + escapeHtml(ui(label)) + '</summary>' + content + '</details>';
+      return '<h4 data-ui="editor.sectionStyle" data-icon="palette"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') +   // text styles (section 20)
+        (textual && !wordless ? editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>') : '') +
+        (textual ? editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
+          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select><input type="color" class="ctl-custom" data-tool-field="colorCustom" value="' + colourNow + '" title="' + escapeHtml(ui('editor.colourPick')) + '" aria-label="' + escapeHtml(ui('editor.colourPick')) + '">') +
+          this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '') : '') +
         (textual && !wordless ? editor.field('editor.align', '<select data-tool-field="textAlign">' + mixedOption(align) + ['', 'left', 'center', 'right'].map(value => option(value, ui('editor.align' + (value || 'default').replace(/^./, c => c.toUpperCase())), align)).join('') + '</select>') : '') +
-        editor.field('editor.rotate', '<input type="number" min="-360" max="360" step="1" data-tool-field="rotate"' + (rotate === MIXED ? ' value="" placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : ' value="' + rotate + '"') + '>') +
-        '</div>' +
+        editor.field('editor.opacity', '<input type="number" min="5" max="100" step="5" data-slider="5,100,100" data-unit="%" data-tool-field="opacity" value="' + (opacity === MIXED ? '' : opacity ? Math.round(Number(opacity) * 100) : 100) + '"' + mixedHint(opacity === MIXED ? '' : 1) + '>') +
+        '<div class="editor-row">' + (shapes.length === members.length || members.every(item => item.matches('.icon-art')) ? '' : choice('borderRadius', 'editor.corners')) +   // (a shape draws itself: no corners)
+          editor.field('editor.shadow', '<select data-tool-field="shadow">' + mixedOption(shadow) + SHADOWS.map(([value, label]) => option(value, ui(label), shadow)).join('') + '</select>') + '</div>' +
         // ★ one click: an edge, a light tint and a glow in the accent colour (again: off)
         (members.length === 1 && textual && !wordless ? '<div class="editor-buttons"><button data-action="stand-out" aria-pressed="' + element.hasAttribute('data-stand-out') + '" data-ui="editor.standOut" data-ui-title="editor.standOutTooltip"></button></div>' : '') +
         (members.length === 1 && this.canFitText(element) ? '<div class="editor-buttons"><button data-action="fit-text" data-ui="editor.fitText" data-ui-title="editor.fitTextTooltip"></button></div>' +
           '<label class="editor-check"><input type="checkbox" data-tool-field="keepFitting"' + (element.hasAttribute('data-fit-text') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepFitting')) + '</span></label>' : '') +
-        (textual && !wordless ? '<details class="editor-more-text"' + (moreTextUsed || this.moreTextOpen ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreTextOptions')) + '</summary>' +
-          '<div class="editor-row">' + choice('fontFamily', 'editor.font') + choice('fontWeight', 'editor.weight') + '</div>' +
-          '<div class="editor-row">' + choice('fontStyle', 'editor.italic') + choice('lineHeight', 'editor.lineHeight') + choice('textTransform', 'editor.case') + '</div>' +
-          (members.every(item => this.canFillText(item)) ? '<div class="editor-row">' + editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') + '</div>' : '') +
-          '<div class="editor-row">' + choice('letterSpacing', 'editor.letterSpacing') +
+        // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box): folded; open when one is used here or when it was opened last
+        (textual && !wordless ? group('text', moreTextUsed, 'editor.moreTextOptions', grid([choice('fontFamily', 'editor.font'), choice('fontWeight', 'editor.weight'), choice('fontStyle', 'editor.italic'), choice('lineHeight', 'editor.lineHeight'), choice('textTransform', 'editor.case'),
+          members.every(item => this.canFillText(item)) ? editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') : '', choice('letterSpacing', 'editor.letterSpacing'),
           // (Text columns: a block of text or a list; a grid or flex block lays its items out itself)
-          (members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '') +
-          (shapes.length ? '' : choice('alignContent', 'editor.valign')) + '</div></details>' : '') +
-        (shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]')) ? '' : '<div class="editor-row">' + choice('border', 'editor.edge') + choice('padding', 'editor.padding') + '</div>' +
-          '<div class="editor-row">' +
-          // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
-          (members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')) + '</div>') +   // (a box: its text up, middle or down, room inside, a background)
-        '<div class="editor-row">' + (shapes.length === members.length || members.every(item => item.matches('.icon-art')) ? '' : choice('borderRadius', 'editor.corners')) +   // (a shape draws itself: no corners)
-
-          editor.field('editor.shadow', '<select data-tool-field="shadow">' + mixedOption(shadow) + SHADOWS.map(([value, label]) => option(value, ui(label), shadow)).join('') + '</select>') +
-        editor.field('editor.opacity', '<select data-tool-field="opacity">' + mixedOption(opacity) + OPACITIES.map(value => option(value, value ? Math.round(Number(value) * 100) + ' %' : ui('editor.opacityFull'), opacity)).join('') + '</select>') + '</div>' +
+          members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
+          shapes.length ? '' : choice('alignContent', 'editor.valign')])) : '') +
+        (boxRows ? group('box', boxUsed, 'editor.moreBoxOptions', boxRows) : '') +   // (a box: room inside, an edge, a background)
         (shapes.length ? '<div class="editor-row">' + (flatShape ? '' :
           editor.field('editor.shapeFill', '<select data-tool-field="shapeFill">' + mixedOption(fill) + SHAPE_FILLS.map(([value, label]) => option(value, ui(label), fill)).join('') + '</select>')) +
           editor.field(flatShape ? 'editor.shapeThickness' : 'editor.shapeStroke', '<select data-tool-field="shapeStroke">' + mixedOption(stroke) +
@@ -44996,17 +45191,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (members.length === 1 && element.matches('.icon-badge') ? '<p class="editor-note is-tip" data-ui="editor.iconPick"></p><div class="editor-buttons editor-icons">' +
           ICONS.map(icon => '<button data-action="set-icon" data-icon="' + icon + '"' + (element.textContent.trim() === icon ? ' class="is-current"' : '') + ' aria-label="' + icon + '">' + icon + '</button>').join('') + '</div>' : '') +
         (members.every(item => item.matches('.icon-art')) ? editorIcons.panelHtml(members) : '') +   // an icon of the library (section 19b)
-        (members.every(item => flipTargetOf(item)) ? '<div class="editor-buttons"><button data-action="flip-x" data-ui="editor.flipX"></button><button data-action="flip-y" data-ui="editor.flipY"></button></div>' : '') +
-        (editorCanvas.isFree(element) ? '<div class="editor-buttons"><button data-action="to-front"' + placeDisabled + ' data-ui="editor.toFront"></button><button data-action="layer-forward"' + placeDisabled + ' data-ui="editor.layerForward" data-ui-title="cmd.layerForward"></button>' +
-          '<button data-action="layer-back"' + placeDisabled + ' data-ui="editor.layerBack" data-ui-title="cmd.layerBack"></button><button data-action="to-back"' + placeDisabled + ' data-ui="editor.toBack"></button></div>' : '') +
-        (editorCanvas.isFree(element) && members.length === 1 && !element.hasAttribute('data-group') ? '<p class="editor-note" data-ui="editor.repeatNote"></p><div class="editor-buttons">' +   // Repeat in a row (copies side by side)
-          [2, 3, 4, 5].map(count => '<button data-action="repeat-row" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatRowTooltip')) + '">→ × ' + count + '</button>').join('') + '</div><div class="editor-buttons">' +
-          [2, 3, 4].map(count => '<button data-action="repeat-column" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatColumnTooltip')) + '">↓ × ' + count + '</button>').join('') + '</div>' : '') +
-        (editorCanvas.isFree(element) && members.length === 1 ? '<p class="editor-note">' + escapeHtml(ui('editor.alignOnSlide')) + '</p><div class="editor-buttons editor-align-slide">' +   // one element: lined up on the slide
-          ['left', 'centre', 'right', 'top', 'middle', 'bottom'].map(edge => '<button data-action="align-' + edge + '"' + placeDisabled + ' data-ui="editor.align' + edge.replace(/^./, c => c.toUpperCase()) + 's"></button>').join('') + '</div>' +
-          (element.hasAttribute('data-group') ? '' : '<p class="editor-note" data-ui="editor.fillNote"></p><div class="editor-buttons editor-fill">' + FILL_AREAS.map(area => '<button data-action="fill-' + area + '"' + placeDisabled + ' data-ui="editor.fill_' + area + '"></button>').join('') + '</div>') : '') +
-        editorLayers.styleButtonsHtml() +   // Copy style / Paste style (section 20)
-        this.copyToSlidesHtml(members);
+        editorLayers.styleButtonsHtml();   // Copy style / Paste style (section 20)
+    },
+    /** The rest of the Layout section (the position fields are drawn by the Element tab): rotation, mirror, order of the layers,
+        lined up on the slide, how many in a row, and (folded) fill the slide, repeat, copy to other slides. */
+    arrangeHtml(element) {
+      const members = this.group.length > 1 ? this.group : [element];
+      const turns = members.map(item => parseFloat(item.style.rotate) || 0);
+      const rotate = turns.every(turn => turn === turns[0]) ? turns[0] : '';
+      const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab
+      const free = editorCanvas.isFree(element), single = members.length === 1;
+      const icons = (action, items, disabled) => '<div class="editor-buttons ctl-icons">' + items.map(([name, key, icon]) => '<button class="is-icon" data-action="' + name + '"' + (disabled || '') + ' data-ui-title="' + key + '" data-ui-aria-label="' + key + '">' + uiIcon(icon) + '</button>').join('') + '</div>';
+      let html = editor.field('editor.rotate', '<input type="number" min="-360" max="360" step="1" data-slider="-180,180,0" data-unit="°" data-tool-field="rotate" value="' + rotate + '"' + (rotate === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '') + '>');
+      if (members.every(item => flipTargetOf(item))) html += icons('flip', [['flip-x', 'editor.flipX', 'flipX'], ['flip-y', 'editor.flipY', 'flipY']]);
+      if (free) html += icons('order', [['to-front', 'editor.toFront', 'toFront'], ['layer-forward', 'editor.layerForward', 'forward'], ['layer-back', 'editor.layerBack', 'backward'], ['to-back', 'editor.toBack', 'toBack']], placeDisabled);
+      if (free && single) html += '<p class="editor-note" data-ui="editor.alignOnSlide"></p>' + icons('align', ['left', 'centre', 'right', 'top', 'middle', 'bottom'].map(edge => ['align-' + edge, 'editor.align' + edge.replace(/^./, c => c.toUpperCase()) + 's', 'edge' + edge.replace(/^./, c => c.toUpperCase())]), placeDisabled);
+      const more = [];
+      if (free && single && !element.hasAttribute('data-group')) more.push('<p class="editor-note" data-ui="editor.fillNote"></p><div class="editor-buttons editor-fill">' + FILL_AREAS.map(area => '<button data-action="fill-' + area + '"' + placeDisabled + ' data-ui="editor.fill_' + area + '"></button>').join('') + '</div>');
+      if (free && single && !element.hasAttribute('data-group')) more.push('<p class="editor-note" data-ui="editor.repeatNote"></p><div class="editor-buttons">' +   // Repeat in a row (copies side by side)
+        [2, 3, 4, 5].map(count => '<button data-action="repeat-row" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatRowTooltip')) + '">→ × ' + count + '</button>').join('') + '</div><div class="editor-buttons">' +
+        [2, 3, 4].map(count => '<button data-action="repeat-column" data-count="' + count + '"' + placeDisabled + ' title="' + escapeHtml(ui('editor.repeatColumnTooltip')) + '">↓ × ' + count + '</button>').join('') + '</div>');
+      const copyTo = this.copyToSlidesHtml(members);
+      if (copyTo) more.push(copyTo);
+      return html + (more.length ? '<details class="editor-more-text" data-more="layout"' + (editorControls.moreOpen.layout || this.copyToOpen ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreLayoutOptions')) + '</summary>' + more.join('') + '</details>' : '');
     },
     /** ⧉ Copy to other slides…: freely placed elements (a badge, a logo, a shape) onto the slides you tick, in the same place. */
     copyToSlidesHtml(members) {
@@ -46310,8 +46517,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorCanvas.change(() => targets.forEach(item => { item.style.color = input.value; }));
         return true;
       }
-      if (field === 'fontSize') {   // Text size: in % of each one's own designed size (writeTextSize)
-        editorCanvas.change(() => targets.forEach(item => { writeTextSize(item, input.value); tidy(item); }));
+      if (field === 'fontSize') {   // Text size: a number in % (100: as designed) of each one's own designed size (writeTextSize)
+        if (input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
+        const choice = Number(input.value) === 100 || input.value === '' ? '' : clamp(Number(input.value), 25, 400) + '%';
+        editorCanvas.change(() => targets.forEach(item => { writeTextSize(item, choice); tidy(item); }));
         return true;
       }
       if (field === 'connectFollow') {   // an ordinary arrow from now on: it no longer follows the two elements
@@ -46430,8 +46639,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }));
         return true;
       }
-      if (field === 'opacity') {   // its own opacity: --element-opacity (css/05; the ways it appears keep it)
-        const value = OPACITIES.includes(input.value) ? input.value : '';
+      if (field === 'opacity') {   // its own opacity, 5 to 100 %: --element-opacity (css/05; the ways it appears keep it)
+        if (input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
+        const percent = clamp(Math.round(Number(input.value)), 5, 100);
+        const value = input.value === '' || percent >= 100 ? '' : String(percent / 100);
         editorCanvas.change(() => targets.forEach(item => { if (value) item.style.setProperty('--element-opacity', value); else item.style.removeProperty('--element-opacity'); tidy(item); }));
         return true;
       }
@@ -51354,7 +51565,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }), true);
       // the browser's own right-click menu only in text fields (this is a program, not a page)
       element.addEventListener('contextmenu', event => { if (!event.target.closest('input, textarea, [contenteditable="true"]') && !event.defaultPrevented) event.preventDefault(); });
-      window.addEventListener('pointermove', event => { this.pointerAt = { x: event.clientX, y: event.clientY }; this.fadeBar(); }, { passive: true });
+      window.addEventListener('pointermove', event => { this.pointerAt = { x: event.clientX, y: event.clientY, onSlide: !!(event.target.closest && event.target.closest('.editor-canvas, .editor-quickbar')) }; this.fadeBar(); }, { passive: true });
       document.addEventListener('selectionchange', () => this.onSelectionChange());   // the text bar above selected words
       document.addEventListener('scroll', event => { if (event.target.matches && event.target.matches('.editor-canvas-scroll')) this.placeTextBar(); }, true);
       this.applyLayout();
@@ -52206,7 +52417,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorTouch.on) { bar.style.opacity = ''; bar.classList.remove('is-faded'); return; }   // (a finger is not near it between taps)
       const box = bar.getBoundingClientRect();
       const distance = Math.hypot(Math.max(box.left - this.pointerAt.x, 0, this.pointerAt.x - box.right), Math.max(box.top - this.pointerAt.y, 0, this.pointerAt.y - box.bottom));
-      const opacity = clamp(1 - (distance - CONFIG.editor.barNearPx) / CONFIG.editor.barFadePx, 0, 1);
+      const opacity = this.pointerAt.onSlide ? clamp(1 - (distance - CONFIG.editor.barNearPx) / CONFIG.editor.barFadePx, 0, 1) : 1;   // (only a pointer on the slide fades it; one in a panel or gallery does not)
       bar.style.opacity = opacity;
       bar.classList.toggle('is-faded', opacity < 0.35);
     },
