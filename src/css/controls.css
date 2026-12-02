@@ -103,9 +103,21 @@
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
 .audience-waiting { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 21; padding: 8px 18px; border-radius: 99px; border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .06); color: #b4b4b4; font-family: var(--font-body); font-size: .95rem; pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }   /* audience window, black while it waits for the presenter's snapshot */
-.fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 10px 16px; border-radius: 14px; font-size: 1rem; transition: var(--state-transition); }
+.fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .3); color: var(--color-text); padding: 9px 18px; border-radius: 999px; font-size: .95rem; transition: var(--state-transition); }
 .fullscreen-hint:hover { border-color: var(--color-accent); }
 .fullscreen-hint:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
+.fullscreen-hint.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; }
+/* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */
+.fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: .85rem; --ui-shift: 8px; }
+@media (max-width: 520px) { .fullscreen-hint.is-keys { max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
+.fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
+.viewer-keys { outline: 0; padding: 14px 16px 8px; }
+.viewer-keys h2 { margin: 0 0 6px; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.viewer-keys .keys-drawer-list > div { padding: 6px 0; font-size: .9rem; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+/* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */
+.viewer-keys .keys-list, .shortcuts-sheet .keys-list { flex: none; width: max-content; max-width: 62%; text-align: right; color: var(--color-text-muted); font-size: .85rem; line-height: 1.9; }
+.viewer-keys kbd, .shortcuts-sheet kbd, .fullscreen-hint kbd { display: inline-block; min-width: 1.5em; margin: 0 1.5px; padding: 1px 7px 2px; border: 1px solid var(--color-line); border-bottom-width: 3px; border-radius: 7px; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 .78rem/1.5 var(--font-mono); text-align: center; white-space: nowrap; }
 
 
 /* ==== Review copy (js 22b reviewMode; round 23B): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */

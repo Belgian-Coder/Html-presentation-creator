@@ -192,6 +192,25 @@
     return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   }
 
+  /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
+  const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
+  const MAC_KEYS = { Ctrl: '⌘', Alt: '⌥', Shift: '⇧' };
+  const KEY_NAME = 'Ctrl|Shift|Alt|Esc|Enter|Tab|Delete|Space|Page Up|Page Down|F\\d{1,2}|[A-Z]';
+  const KEYCAPS = new RegExp('(?<![\\w-])(?:' + KEY_NAME + '|[↑↓←→?])(?:\\+(?:' + KEY_NAME + '|[↑↓←→.,\\[\\]/0-9]))*(?!\\w)', 'g');
+  /** Words that name keys, as this computer calls them (a Mac: ⌘ for Ctrl, ⌥ for Alt, ⇧ for Shift). */
+  function keyWords(text) {
+    return IS_MAC ? text.replace(/\b(Ctrl|Alt|Shift)\b/g, name => MAC_KEYS[name]).replace(/([⌘⌥⇧])\+(?![a-z])/g, '$1') : text;
+  }
+  /** A shortcut text with each key as a keycap (<kbd>); the words between the keys stay words ("Shift+click"). */
+  function keycapsHtml(text) {
+    let html = '', end = 0;
+    for (const found of text.matchAll(KEYCAPS)) {
+      html += escapeHtml(keyWords(text.slice(end, found.index))) + found[0].split('+').map(key => '<kbd>' + escapeHtml(IS_MAC ? MAC_KEYS[key] || key : key) + '</kbd>').join('');
+      end = found.index + found[0].length;
+    }
+    return html + escapeHtml(keyWords(text.slice(end)));
+  }
+
   /** Asks yes/no. Where the browser blocks dialogs (inside some web pages) confirm() returns false
       at once; nobody can answer that fast, so then the action simply goes ahead. */
   function askToConfirm(question) {
@@ -257,6 +276,7 @@
     check: '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
     file: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
     chevron: '<path d="m9 18 6-6-6-6"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
     grid: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
     snap: '<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/>',
     guideV: '<path d="M12 3v18" stroke-dasharray="3 3"/><path d="M5 12h4M15 12h4"/>',

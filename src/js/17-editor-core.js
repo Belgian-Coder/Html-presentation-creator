@@ -167,6 +167,7 @@
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
       this.renderAll();
       runSafely('tour', () => editorTour.start());   // the first time in this browser: a short guided tour (section 20c)
+      editorHelp.onOpen();   // What's new, once after an update (section 20e)
     },
     close() {
       if (!this.element) return;

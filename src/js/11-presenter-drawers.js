@@ -39,7 +39,6 @@
   const keysDrawer = makeDrawer('.keys-drawer');
   const KEY_HELP = ['next', 'back', 'blank', 'spotlight', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
     'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'motion', 'mediaCaptions', 'chaptersShift', 'hold'];
-  const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
   function showLastKey(event) {
@@ -54,11 +53,7 @@
   function keyListHtml() {
     const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action));
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
-    const rows = KEY_HELP.filter(action => action !== 'editor' || hasEditor()).map(action => {   // a copy without the editor: no E row
-      // "l" and "L" show as one key; letters in capitals
-      const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key.replace(/^code:/, ''))))];
-      return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
-    });
+    const rows = KEY_HELP.filter(action => action !== 'editor' || hasEditor()).map(keyRowHtml);   // a copy without the editor: no E row
     rows.push('<div><span>' + escapeHtml(ui('keys.wheel')) + '</span><span class="keys-list"><kbd>' + escapeHtml(ui('keys.mouseWheel')) + '</kbd></span></div>');
     return rows.join('');
   }

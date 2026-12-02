@@ -124,7 +124,6 @@
 .editor.is-narrow .editor-template-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: max-content; }   /* (a row that scrolls sideways keeps its height in the grid) */
 .editor.is-narrow .editor-template-tabs button { flex: none; }
 .editor.is-narrow .editor-version .editor-thumb { flex-basis: 100%; width: 100%; }
-.editor.is-narrow .editor-shortcuts { grid-template-columns: 1fr; }
 .editor.is-phone .icon-results { height: max(160px, calc(var(--vv-height, 100vh) - 190px)); }
 /* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
 .editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }

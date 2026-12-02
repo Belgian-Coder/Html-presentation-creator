@@ -130,10 +130,6 @@
 .tl-readout { position: absolute; z-index: 6; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 16px rgb(0 0 0 / .4); font: .74rem var(--font-mono); pointer-events: none; white-space: nowrap; }
 /* the canvas while "Play slide" runs: the slide moves like in the presentation */
 .editor-stage.is-playing-preview .editor-selection { display: none; }
-/* the editor keys (? or the Keys button): in the same window as the templates */
-.editor-shortcuts { grid-column: 1 / -1; display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
-.editor-shortcuts dt { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
-.editor-shortcuts dd { margin: 0; }
 /* several elements (Shift+click): a dashed outline around each */
 .editor-group-box { position: absolute; border: 2px dashed var(--color-accent); border-radius: 4px; pointer-events: none; }
 /* an invisible playing copy of the slide: the Animations tab reads the real timings from it */
@@ -664,7 +660,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-tips-toggle::before { content: "ⓘ "; }
 .editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
-.editor:not(.show-tips) .editor-panel-body .editor-field:has(> small) > span:first-child::after { content: " ⓘ"; color: var(--color-text-muted); font-size: .85em; }
 .editor-panel-body h4 { margin-top: 14px; }
 .anim-pace > summary { margin-top: 6px; cursor: pointer; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .anim-pace[open] > summary { margin-bottom: 10px; }

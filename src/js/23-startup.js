@@ -47,6 +47,7 @@
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)
     if (sync.isAudience) setUpAudienceWindow();
+    viewerKeys.start();            // a viewer's copy: a key hint that fades, ? for the key list (section 21b)
     if (sync.view) setUpExtraWindow();   // (a second language window, a side-by-side window, the confidence monitor: section 12c)
 
     keepScreenAwake();

@@ -1,0 +1,141 @@
+//@ Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel.
+//@ uses: editor, editorCommands, editorTour, TOUR_KEY, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core, 20c-commands-menus, 20c-editor-commands, 11-presenter-drawers, 04-texts, 03-helpers)
+//@ where: editor-only
+  /* ===========================================================================
+     20e. HELP AND LEARNING (editorHelp; css/13 "Help and learning")
+     Help › Keyboard shortcuts (or ?): a sheet of the keys grouped by task, a search field that finds a key by its words,
+     keys drawn as keycaps and named for this computer (⌘ on a Mac). Help › What's new: a small card of the latest changes,
+     shown once after an update. What is this: with Tips off, every explanation the panel has (a field's small text, a
+     note) sits behind a small ⓘ that opens a short pop-up; with Tips on they are written out in the panel as before.
+     =========================================================================== */
+  /** The sheet's groups, everyday first: [heading, keys (editor.key_<name> and editor.key_<name>Text)]. */
+  const SHORTCUT_GROUPS = [
+    ['editor.keysEveryday', ['ctrlS', 'ctrlShiftS', 'ctrlZ', 'ctrlY', 'ctrlC', 'ctrlX', 'ctrlV', 'ctrlD', 'delete', 'enter', 'f2', 'escape', 'ctrlK', 'ctrlF', 'f7', 'question']],
+    ['editor.keysText', ['ctrlShiftSize', 'ctrlShiftAlign']],
+    ['editor.keysArrange', ['tab', 'altUp', 'shiftClick', 'arrows', 'ctrlUpDown', 'altDrag', 'ctrlDrag', 'shiftCorner', 'ctrlResize', 'shiftRotate', 'altTurn', 'altHover', 'ctrlAltCV', 'frontBack', 'ctrlG', 'rightClick', 'doubleClick']],
+    ['editor.keysSlides', ['pages', 'ctrlM', 'ctrlShiftD', 'overview', 'zoom', 'zoomSelection', 'space', 'grid', 'f5']],
+    ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
+  ];
+  /** What's new: [icon, title, text] (interface texts "editor.new<Name>" and "editor.new<Name>Text"). */
+  const WHATS_NEW = [['palette', 'Galleries'], ['search', 'Find'], ['element', 'Bar'], ['panel', 'Touch'], ['check', 'Help']];
+  const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-49';
+
+  const editorHelp = {
+    pop: null,        // the pop-up of an ⓘ (one for the whole editor)
+    popTarget: null,  // the ⓘ it belongs to
+
+    /* ======== SHORTCUTS ======== */
+
+    /** One row: what a key does, then the key as keycaps. `find` is what a search looks in (the written names: "ctrl" finds ⌘ too). */
+    shortcutRowHtml(name) {
+      const keys = ui('editor.key_' + name), what = ui('editor.key_' + name + 'Text');
+      return '<div data-find="' + escapeHtml((keys + ' ' + what).toLowerCase()) + '"><span>' + escapeHtml(keyWords(what)) + '</span><span class="keys-list">' + keycapsHtml(keys) + '</span></div>';
+    },
+    /** Help › Keyboard shortcuts (or ?). */
+    shortcuts() {
+      const dialog = editor.openDialog(ui('editor.shortcutsTitle'), { done: true });
+      const grid = dialog.querySelector('.editor-template-grid');
+      const groups = SHORTCUT_GROUPS.map(([title, names]) => [title, names.map(name => this.shortcutRowHtml(name)).join('')]);
+      groups.push(['editor.shortcutsPresenting', keyListHtml()]);   // (the Keys drawer's list, section 11: the pen, the spotlight, a black screen…)
+      grid.innerHTML = '<div class="shortcuts-sheet"><div class="shortcuts-top"><label class="shortcuts-find">' + uiIcon('search') +
+        '<input type="search" autocomplete="off" data-ui-placeholder="editor.keysFind" aria-label="' + escapeHtml(ui('editor.keysFind')) + '"></label>' +
+        '<span class="shortcuts-system">' + escapeHtml(ui(IS_MAC ? 'editor.keysForMac' : 'editor.keysForPc')) + '</span></div>' +
+        '<div class="shortcuts-cols">' + groups.map(([title, rows]) => '<section class="shortcuts-group"><h4>' + escapeHtml(ui(title)) + '</h4><div class="keys-drawer-list">' + rows + '</div></section>').join('') + '</div>' +
+        '<p class="shortcuts-none" role="status" hidden>' + escapeHtml(ui('editor.keysNone')) + '</p>' +
+        '<p class="shortcuts-foot">' + escapeHtml(ui('editor.keysPaletteTip', { keys: '@' })).replace('@', keycapsHtml('Ctrl+K')) + '</p></div>';
+      applyInterfaceTexts(grid);
+      const find = grid.querySelector('input'), none = grid.querySelector('.shortcuts-none');
+      find.addEventListener('input', () => {   // words ("copy slide"): only the keys whose name or text has them all
+        const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        grid.querySelectorAll('.shortcuts-group').forEach(group => {
+          const rows = Array.from(group.querySelectorAll('.keys-drawer-list > div'));
+          rows.forEach(row => { const text = row.dataset.find || row.textContent.toLowerCase(); row.hidden = !words.every(word => text.includes(word)); });
+          group.hidden = rows.every(row => row.hidden);
+          shown += rows.filter(row => !row.hidden).length;
+        });
+        none.hidden = shown > 0;
+      });
+    },
+
+    /* ======== WHAT'S NEW ======== */
+
+    /** Help › What's new (`asked`: the keyboard goes to it), and once after an update: a card at the corner; it stays until it is closed. */
+    whatsNew(asked) {
+      const old = editor.element.querySelector('.help-new');
+      if (old) { old.querySelector('button').focus(); return; }
+      const card = document.createElement('section');
+      card.className = 'help-new';
+      card.setAttribute('aria-labelledby', 'helpNewTitle');
+      card.innerHTML = '<h3 id="helpNewTitle">' + escapeHtml(ui('editor.newTitle')) + '</h3><p>' + escapeHtml(ui('editor.newIntro')) + '</p><ul>' +
+        WHATS_NEW.map(([icon, name]) => '<li>' + uiIcon(icon) + '<span><b>' + escapeHtml(ui('editor.new' + name)) + '</b> ' + escapeHtml(keyWords(ui('editor.new' + name + 'Text'))) + '</span></li>').join('') + '</ul>' +
+        '<div class="help-new-foot"><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
+      card.querySelector('.help-new-ok').addEventListener('click', () => fadeOut(card));
+      card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(true); });
+      card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); fadeOut(card); } });
+      editor.element.appendChild(card);
+      if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
+      try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }
+    },
+    /** The editor has opened: the tour is on for a new user (they need no news); else the card shows once per update. */
+    onOpen() {
+      let seen = true;
+      try { seen = localStorage.getItem(WHATS_NEW_KEY) === WHATS_NEW_VERSION; } catch (e) { /* no storage: never by itself */ }
+      if (editorTour.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
+      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer) runSafely('whats new', () => this.whatsNew()); }, 1400);
+    },
+
+    /* ======== WHAT IS THIS ======== */
+
+    /** After the panel is drawn: each explanation gets an ⓘ (shown with Tips off): a field's small text, a note as "About this". */
+    markHelp(body) {
+      this.hideHelp();
+      const label = ui('editor.helpWhat');
+      body.querySelectorAll('.editor-field > small').forEach(note => {
+        const field = note.parentElement;
+        field.removeAttribute('title');   // (the pop-up is the explanation now, not the browser's tooltip too)
+        field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">i</i>');
+      });
+      body.querySelectorAll('.editor-note.is-tip').forEach(note => {
+        note.insertAdjacentHTML('beforebegin', '<button type="button" class="help-about" data-help="' + escapeHtml(note.textContent) + '">' + uiIcon('info') + '<span>' + escapeHtml(ui('editor.helpAbout')) + '</span></button>');
+      });
+    },
+    /** Once per editor: the pop-up follows the pointer on an ⓘ, the keyboard on it, or a tap. */
+    setUp(element) {
+      const helpOf = event => event.target.closest && event.target.closest('[data-help]');
+      element.addEventListener('pointerover', event => { const target = helpOf(event); if (target && event.pointerType === 'mouse') this.showHelp(target); });
+      element.addEventListener('pointerout', event => { if (helpOf(event) && event.pointerType === 'mouse') this.hideHelp(); });
+      element.addEventListener('focusin', event => { const target = helpOf(event); if (target) this.showHelp(target); });
+      element.addEventListener('focusout', event => { if (helpOf(event)) this.hideHelp(); });
+      element.addEventListener('click', event => { const target = helpOf(event); if (target) { event.preventDefault(); this.showHelp(target); } });   // (a tap; inside a label it must not go to the field)
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Escape') this.hideHelp();
+        else if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.help-dot')) { event.preventDefault(); this.showHelp(event.target); }
+      }, true);
+      document.addEventListener('pointerdown', event => { if (!helpOf(event)) this.hideHelp(); });
+    },
+    showHelp(target) {
+      if (!this.pop) {
+        this.pop = document.createElement('div');
+        this.pop.className = 'help-pop';
+        this.pop.id = 'editorHelpPop';
+        this.pop.setAttribute('role', 'tooltip');
+        editor.element.appendChild(this.pop);
+      }
+      const pop = this.pop;
+      pop.textContent = target.dataset.help;
+      pop.hidden = false;
+      const box = target.getBoundingClientRect(), width = pop.offsetWidth, height = pop.offsetHeight;
+      const below = window.innerHeight - box.bottom > height + 16;
+      pop.style.left = clamp(box.left + box.width / 2 - width / 2, 8, window.innerWidth - width - 8) + 'px';
+      pop.style.top = (below ? box.bottom + 8 : box.top - height - 8) + 'px';
+      if (this.popTarget && this.popTarget !== target) this.popTarget.removeAttribute('aria-describedby');
+      this.popTarget = target;
+      target.setAttribute('aria-describedby', 'editorHelpPop');
+    },
+    hideHelp() {
+      if (this.pop) this.pop.hidden = true;
+      if (this.popTarget) this.popTarget.removeAttribute('aria-describedby');
+      this.popTarget = null;
+    },
+  };

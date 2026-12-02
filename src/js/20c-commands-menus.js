@@ -13,6 +13,7 @@
       const element = editor.element;
       editorTip.watch(element);   // (the quick label of the bars' buttons and the tabs, 20c-editor-commands.js)
       editorA11y.watch(element);   // (names for the fields the panels and windows draw, round 29B)
+      editorHelp.setUp(element);   // (the pop-ups of the ⓘ in the panel, section 20e)
       this.setUpDropping(element.querySelector('.editor-canvas'));
       // ⚠ Content runs off the slide: a click selects the block that does it
       element.querySelector('.status-overflow').addEventListener('click', () => this.selectOverflowing());
@@ -221,7 +222,7 @@
       const reason = this.blockedReason(needs);
       const state = this.checked(row);
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
-        '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keys || '') + '</kbd></button>';
+        '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {

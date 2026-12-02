@@ -119,9 +119,11 @@ js/20c-commands-menus.js
 js/20c-commands-palette.js
 js/20d-editor-timeline.js
 js/20e-editor-code.js
+js/20e-editor-help.js
 js/20f-editor-touch.js
 js/20g-editor-form.js
 js/21-audience-window.js
+js/21b-viewer-keys.js
 js/22b-review.js
 js/23-startup.js
 shell/end.html
