@@ -5954,6 +5954,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .ctl-slider { height: 44px; }
 .editor.is-touch .ctl-slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .ctl-slider::-webkit-slider-thumb, html:not(.force-motion) .ctl-swatch, html:not(.force-motion) .editor-more-text > summary::before { transition: none; } }
+/* ==== Effect fields (round 51D, js 18 editorEffects): the Preview, list fields as rows ==== */
+.fx-preview { gap: 6px; }
+.fx-preview-box { border-radius: 8px; overflow: hidden; border: 1px solid var(--color-line); box-shadow: 0 6px 18px rgb(0 0 0 / .25); animation: ui-in var(--motion-base) var(--ease-out); }
+.fx-preview-box[hidden] { display: none; }
+.fx-preview-box .editor-thumb { border: 0; border-radius: 0; }
+.editor-panel-body button.fx-play { display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: start; border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.fx-play .ic { width: 15px; height: 15px; }
+.fx-play[aria-pressed="false"] :is(.fx-when-on, .ic:nth-of-type(2)), .fx-play[aria-pressed="true"] :is(.fx-when-off, .ic:nth-of-type(1)) { display: none; }
+.fx-rows { position: relative; display: grid; gap: 4px; }
+.fx-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 0 2px; border-radius: 8px; }
+.fx-row:not(:has(> .fx-grip)) { grid-template-columns: minmax(0, 1fr); }
+.fx-row.is-lifted { opacity: .35; }
+.fx-grip { display: grid; place-items: center; width: 18px; height: 28px; color: var(--color-text-muted); cursor: grab; touch-action: none; border-radius: 4px; }
+.fx-grip:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.fx-grip .ic { width: 14px; height: 14px; }
+.editor-panel-body .fx-row button.is-icon { width: 28px; height: 28px; min-width: 0; background: transparent; color: var(--color-text-muted); }
+.editor-panel-body .fx-row button.is-icon:hover:not(:disabled) { color: var(--color-rose, var(--color-text)); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.fx-row .ic { width: 14px; height: 14px; }
+.editor-panel-body button.fx-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; }
+.fx-add .ic { width: 14px; height: 14px; }
+.editor.is-touch .fx-grip { width: 32px; height: 44px; }
+.editor.is-touch .fx-row input { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-preview-box { animation: none; } }
+.editor-field:has(> .help-dot) > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */
 /* ==== Tablets and phones (script section 20f, editorTouch) ====
    .is-touch: a finger is the main pointer: tap targets of 44 px, big handles, nothing that only shows on hover.
    .is-compact: a narrow window or a tablet: a compact top bar (the menus under ⋯ when there is no room), the slide list
@@ -10004,6 +10028,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.detachReusable": "Detach from reusable block",
   "fx.set.section": "Effect",
   "fx.set.tooFew": "Keep at least {min} lines here.",
+  "fx.group.content": "Content",
+  "fx.group.options": "Options",
+  "fx.previewLabel": "Preview",
+  "fx.play": "Play effect",
+  "fx.stop": "Stop",
+  "fx.previewNote": "Plays this slide here with its clicks, so you see the effect move. It follows your changes.",
+  "fx.row.add": "Add row",
+  "fx.row.label": "{name}, row {n}",
+  "fx.row.remove": "Remove row {n}",
+  "fx.row.removeTip": "Remove this row",
+  "fx.note.value": "The number the effect shows when the slide is ready. The presenter can still change it live.",
+  "fx.note.clicks": "Each click in the presentation plays one step of the effect.",
+  "fx.note.weeks": "Each week is a column of seven days.",
+  "fx.note.zoom": "How many times larger the spot appears when you zoom in.",
+  "fx.note.stagger": "Milliseconds between one word and the next.",
+  "fx.note.best": "The card with the ribbon and the highlight.",
+  "fx.note.kind": "Whether each panel draws a line or bars.",
+  "fx.note.chart": "The measure the chart follows.",
+  "fx.note.affix": "A small text next to the number, such as $ or %.",
   "fx.set.tooMany": "Only the first {max} lines were kept.",
   "fx.set.oneClickEach": "One per line, one click each.",
   "fx.set.onePerLine": "One per line.",
@@ -13477,6 +13520,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
     video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    lineChart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>',
     chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
     shapes: '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>',
@@ -42297,6 +42341,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'table-add-row': () => this.editTable('add-row'), 'table-add-column': () => this.editTable('add-column'),
         'table-remove-row': () => this.editTable('remove-row'), 'table-remove-column': () => this.editTable('remove-column'),
         'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row) this.change(() => row.classList.toggle('is-highlight')); },
+        'fx-play': () => editorEffects.togglePlay(button),   // the Effect section's Play effect (below)
         'edit-grid': () => editorGrid.open(button),   // a list field as a grid (js 19c)
         'count-up-on': () => this.countUpNumber(), 'count-up-off': () => this.countUpOff(),
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
@@ -42933,6 +42978,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Effect settings (Element tab › Effect): the fields an effect declares in `settings` (section 7, EFFECT SETTINGS) ----
      Shown when the selected element is an effect, is inside one, or holds one as a direct child (a poll's list). A change
      runs the setting's write on the canvas in one undo step; the slide is then drawn again from the file. */
+  /** The short explanation (ui key, shown behind the ⓘ) of a field that has no note of its own, by its key. */
+  const FX_NOTES = { value: 'fx.note.value', clicks: 'fx.note.clicks', weeks: 'fx.note.weeks', zoom: 'fx.note.zoom', stagger: 'fx.note.stagger', best: 'fx.note.best', kind: 'fx.note.kind', chart: 'fx.note.chart', prefix: 'fx.note.affix', suffix: 'fx.note.affix', unit: 'fx.note.affix' };
   const editorEffects = {
     /** The effect with settings and its element for `element`: itself or the nearest one around it, else a direct child. */
     find(element) {
@@ -42949,14 +42996,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       return null;
     },
-    /** The Effect section of the Element tab ('' when the selection is no effect with settings). */
+    /** The Effect section of the Element tab ('' when the selection is no effect with settings): a Preview, then the fields in two groups
+        (Content: texts and lists; Options: numbers, clicks, choices), each headed when both exist. The form view (`inForm`) has neither. */
     sectionHtml(element, inForm) {
       const found = this.find(element);
       if (!found) return '';
       const { effect, element: host } = found;
       const linked = this.linkedTable(host);   // (the table the numbers of this element come from: '' for none)
       let said = false;
-      let html = '<h4 data-ui="fx.set.section"></h4>' + (effect.hint ? '<p class="editor-note is-tip">' + escapeHtml(ui(effect.hint)) + '</p>' : '');
+      const groups = { content: '', options: '' };
       effect.settings.forEach(setting => {
         const value = runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.read(host), null);
         if (value === null || value === undefined) return;
@@ -42964,17 +43012,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + (fed ? ' readonly aria-readonly="true"' : '');
         let input;
         if (setting.type === 'list') {
-          input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + '>' + escapeHtml(value.join('\n')) + '</textarea>' +
+          input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + ' data-fx-min="' + setting.min + '" data-fx-max="' + setting.max + '">' + escapeHtml(value.join('\n')) + '</textarea>' +
             (setting.grid && !fed && !inForm ? editorGrid.buttonHtml(Object.assign({ min: setting.min, max: setting.max }, setting.grid)) : '');   // (Edit as a grid…)
         } else if (setting.type === 'choice') {
           input = '<select' + attributes + '>' + setting.options(host).map(([optionValue, text]) =>
             '<option value="' + escapeHtml(optionValue) + '"' + (optionValue === String(value) ? ' selected' : '') + '>' + escapeHtml(text) + '</option>').join('') + '</select>';
         } else if (setting.type === 'number' || setting.type === 'clicks') {
-          input = '<input type="number" min="' + setting.min + '" max="' + setting.max + '" step="' + (setting.step || 1) + '" value="' + escapeHtml(String(value)) + '"' + attributes + '>';
+          const step = setting.step || 1, slides = setting.type === 'number' && (setting.max - setting.min) / step <= 200;   // (a short range: a slider; else a stepper)
+          input = '<input type="number" min="' + setting.min + '" max="' + setting.max + '" step="' + step + '" value="' + escapeHtml(String(value)) + '"' + attributes +
+            (inForm ? '' : slides ? ' data-slider="' + setting.min + ',' + setting.max + ',' + setting.min + '"' : ' data-step-by="' + step + '"') + '>';
         } else {
           input = '<input type="text" value="' + escapeHtml(String(value)) + '"' + attributes + '>';
         }
-        html += editor.field(setting.label, input, setting.note ? ui(setting.note) : '');
+        const note = setting.note || FX_NOTES[setting.key];
+        let html = editor.field(setting.label, input, note ? ui(note) : '');
         if (fed && !said) {   // from table X, read-only, with Unlink (in the form view: its own button)
           said = true;
           html += '<p class="editor-note">' + escapeHtml(ui('data.linkedField', { name: linked })) + '</p><div class="editor-buttons"><button type="button" ' + (inForm ? 'data-form="unlink-table"' : 'data-action="data-unlink"') + ' data-ui="data.unlink"></button></div>';
@@ -42982,8 +43033,99 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         // what the effect cannot use of the values (a negative slice of a donut): said under the field, never silently dropped
         const problems = setting.problems ? runSafely('effect ' + effect.name + ' (setting ' + setting.key + ')', () => setting.problems(host), []) : [];
         (problems || []).forEach(text => { html += '<p class="editor-note is-warning" data-fx-problem>' + escapeHtml(text) + '</p>'; });
+        groups[setting.type === 'list' || setting.type === 'text' ? 'content' : 'options'] += html;
       });
-      return html;
+      const head = key => '<h5 class="editor-subhead">' + escapeHtml(ui(key)) + '</h5>';
+      const both = !inForm && groups.content && groups.options;
+      return '<h4 data-ui="fx.set.section"></h4>' + (effect.hint ? '<p class="editor-note is-tip">' + escapeHtml(ui(effect.hint)) + '</p>' : '') + (inForm ? '' : this.previewHtml()) +
+        (both ? head('fx.group.content') : '') + groups.content + (both ? head('fx.group.options') : '') + groups.options;
+    },
+    /** The Preview field: the Play effect button and, while it plays, the slide in a small box (layoutPreview, section 17, plays it). */
+    previewHtml() {
+      const on = this.playing;
+      return '<div class="editor-field fx-preview"><span>' + escapeHtml(ui('fx.previewLabel')) + '</span>' +
+        '<div class="fx-preview-box"' + (on ? '' : ' hidden') + '><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div></div>' +
+        '<button type="button" class="fx-play" data-action="fx-play" aria-pressed="' + on + '">' + uiIcon('play') + '<span class="fx-when-off">' + escapeHtml(ui('fx.play')) + '</span>' + uiIcon('stop') + '<span class="fx-when-on">' + escapeHtml(ui('fx.stop')) + '</span></button>' +
+        '<small>' + escapeHtml(ui('fx.previewNote')) + '</small></div>';
+    },
+    playing: false,   // the Preview is on: it starts again after every redraw of the panel, so it follows the changes made
+    /** After the panel is drawn (editorControls.upgrade): the Preview goes on or ends, and each list field becomes rows. */
+    upgrade(body) {
+      const preview = body.querySelector('.fx-preview');
+      if (preview && this.playing) this.startPreview(preview);
+      else this.endPreview();
+      body.querySelectorAll('textarea[data-fx-setting]').forEach(area => this.rows(area));
+    },
+    /** The Play effect button: the slide plays in the box (pressed again: stops). */
+    togglePlay(button) {
+      this.playing = !this.playing;
+      if (this.playing) this.startPreview(button.closest('.fx-preview')); else this.endPreview();
+    },
+    /** Plays the selected slide (as edited so far) in the Preview box: its effects and its clicks, round after round. */
+    startPreview(preview) {
+      const box = preview.querySelector('.fx-preview-box'), stage = box.querySelector('.editor-thumb-stage');
+      layoutPreview.stop();
+      box.hidden = false;
+      stage.replaceChildren(editorCanvas.stillCopyOf(editor.selected, editor.modelAssets()));
+      scaleThumbnailsNow(box);
+      layoutPreview.remember(box, editor.selected);
+      layoutPreview.start(box);
+      preview.querySelector('.fx-play').setAttribute('aria-pressed', 'true');
+    },
+    /** The Preview stops and its box closes (nothing runs any more). */
+    endPreview() {
+      this.playing = false;
+      const box = layoutPreview.button;
+      if (!box || !box.classList.contains('fx-preview-box')) return;
+      layoutPreview.stop();
+      box.hidden = true;
+      const play = box.parentElement.querySelector('.fx-play');
+      if (play) play.setAttribute('aria-pressed', 'false');
+    },
+    /** A list field as rows: a grip (drag, or Alt+↑ ↓ in a row), the line, a remove button, and Add row under them. The textarea stays,
+        hidden: it holds the lines and takes the change, so undo, the grid window and the limits work as before. */
+    rows(area) {
+      const field = area.closest('.editor-field'), name = field.firstElementChild.textContent, lines = area.value.split('\n');
+      const locked = area.readOnly, min = Number(area.dataset.fxMin), max = Number(area.dataset.fxMax);
+      const row = (line, at) => '<div class="fx-row" role="listitem">' + (locked ? '' : '<span class="fx-grip" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span>') +
+        '<input type="text" spellcheck="false" data-fx-row="' + at + '" value="' + escapeHtml(line) + '" aria-label="' + escapeHtml(ui('fx.row.label', { name, n: at + 1 })) + '"' + (locked ? ' readonly' : '') + '>' +
+        (locked ? '' : '<button type="button" class="is-icon" data-fx-remove="' + at + '" aria-label="' + escapeHtml(ui('fx.row.remove', { n: at + 1 })) + '" title="' + escapeHtml(ui('fx.row.removeTip')) + '"' + (lines.length <= min ? ' disabled' : '') + '>' + uiIcon('close') + '</button>') + '</div>';
+      const box = document.createElement('div');
+      box.className = 'fx-rows';
+      box.setAttribute('role', 'list');
+      box.setAttribute('aria-label', name);
+      box.innerHTML = lines.map(row).join('') + (locked ? '' : '<button type="button" class="fx-add"' + (lines.length >= max ? ' disabled' : '') + '>' + uiIcon('plus') + '<span>' + escapeHtml(ui('fx.row.add')) + '</span></button>');
+      area.hidden = true;
+      area.after(box);
+      const inputs = () => Array.from(box.querySelectorAll('input[data-fx-row]'));
+      const commit = values => { area.value = values.join('\n'); area.dispatchEvent(new Event('change', { bubbles: true })); };
+      const move = (from, to) => { const values = inputs().map(input => input.value); values.splice(to, 0, values.splice(from, 1)[0]); commit(values); };
+      box.addEventListener('input', event => { area.value = inputs().map(input => input.value).join('\n'); event.stopPropagation(); });
+      box.addEventListener('change', event => { event.stopPropagation(); commit(inputs().map(input => input.value)); });
+      box.addEventListener('click', event => {
+        const remove = event.target.closest('[data-fx-remove]');
+        if (remove) commit(inputs().map(input => input.value).filter((value, at) => at !== Number(remove.dataset.fxRemove)));
+        else if (event.target.closest('.fx-add')) { const values = inputs().map(input => input.value); commit(values.concat(values[values.length - 1])); }   // (a copy of the last line: it shows how a line is written)
+      });
+      box.addEventListener('keydown', event => {
+        const at = Number(event.target.dataset.fxRow);
+        if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key) || Number.isNaN(at)) return;
+        event.preventDefault();
+        const to = at + (event.key === 'ArrowUp' ? -1 : 1);
+        if (to >= 0 && to < lines.length) move(at, to);
+      });
+      box.addEventListener('pointerdown', event => {   // the grip: the row lifts and drops where the line shows (editorTools.dragRow, one helper for every list row)
+        const grip = event.target.closest('.fx-grip');
+        if (!grip || event.button !== 0) return;
+        event.preventDefault();
+        const item = grip.closest('.fx-row'), items = Array.from(box.querySelectorAll('.fx-row')), from = items.indexOf(item);
+        editorTools.dragRow(event, item, y => {
+          const others = items.filter(other => other !== item), index = others.findIndex(other => { const rect = other.getBoundingClientRect(); return y < rect.top + rect.height / 2; });
+          const to = index < 0 ? others.length : index, last = others[others.length - 1];
+          if (to === from) return null;
+          return { top: to < others.length ? others[to].offsetTop : last.offsetTop + last.offsetHeight, apply: () => move(from, to) };
+        });
+      });
     },
     /** The name of the data table whose numbers the effect's element shows ('' when it is not linked). */
     linkedTable(host) {
@@ -43031,6 +43173,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     alignContent: { start: 'edgeTop', center: 'edgeMiddle', end: 'edgeBottom' },
     appear: { always: 'eye', slide: 'play', click: 'pointer' },
     animTrigger: { slide: 'play', click: 'pointer' },
+    kind: { line: 'lineChart', bar: 'chart' },   // (an Effect field, data-fx-setting)
   };
 
   const editorControls = {
@@ -43045,11 +43188,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const name = select.dataset.toolField || select.dataset.elementField;
         if (SEGMENT_ICONS[name]) this.segments(select, SEGMENT_ICONS[name]);
         else if (name === 'color') this.swatches(select);
+        else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
+      editorEffects.upgrade(body);   // (the Effect section: the Preview, lists as rows; js 18 editorEffects)
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
     },
     /** The chosen option of a select, or null (nothing, or the "mixed" placeholder of several elements). */
@@ -43065,12 +43210,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A select with icons for its choices: a row of buttons; the chosen choice's words are written next to the field's name. */
     segments(select, icons) {
       const field = select.parentElement, name = field.firstElementChild;
-      const options = Array.from(select.options).filter(option => icons[option.value]);
+      const options = Array.from(select.options).filter(option => !icons || icons[option.value]);   // (no icons: the buttons say the words)
       const group = document.createElement('div');
       group.className = 'ctl-seg';
       group.setAttribute('role', 'group');
       group.setAttribute('aria-label', name.textContent);
-      group.innerHTML = options.map(option => '<button type="button" data-value="' + escapeHtml(option.value) + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '"' + (select.disabled ? ' disabled' : '') + '>' + uiIcon(icons[option.value]) + '</button>').join('');
+      group.innerHTML = options.map(option => '<button type="button" data-value="' + escapeHtml(option.value) + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '"' + (select.disabled ? ' disabled' : '') + '>' + (icons ? uiIcon(icons[option.value]) : escapeHtml(option.text)) + '</button>').join('');
       const caption = document.createElement('em');
       caption.className = 'ctl-current';
       const show = () => {
@@ -43081,7 +43226,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       show();
       select.hidden = true;
       select.after(group);
-      name.after(caption);
+      if (icons) name.after(caption);
       group.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (button && this.choose(select, button.dataset.value, this.chosenOf(select)) && select.isConnected) show();
@@ -43132,7 +43277,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       unit.textContent = input.dataset.unit || '';
       Object.assign(slider, { type: 'range', className: 'ctl-slider', min, max, step: input.step || 1, disabled: input.disabled });
       slider.setAttribute('aria-label', field.firstElementChild.textContent);
-      slider.dataset.sliderFor = input.dataset.toolField;   // (the keyboard comes back to it when the panel is drawn again: focusSignature)
+      slider.dataset.sliderFor = input.dataset.toolField || input.dataset.fxSetting;   // (the keyboard comes back to it when the panel is drawn again: focusSignature)
       const show = () => { slider.value = input.value === '' ? neutral : input.value; slider.style.setProperty('--fill', (slider.value - min) / (max - min) * 100 + '%'); };
       show();
       input.after(unit, slider);

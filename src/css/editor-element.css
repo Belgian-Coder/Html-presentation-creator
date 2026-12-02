@@ -77,3 +77,27 @@
 .editor.is-touch .ctl-slider { height: 44px; }
 .editor.is-touch .ctl-slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .ctl-slider::-webkit-slider-thumb, html:not(.force-motion) .ctl-swatch, html:not(.force-motion) .editor-more-text > summary::before { transition: none; } }
+/* ==== Effect fields (round 51D, js 18 editorEffects): the Preview, list fields as rows ==== */
+.fx-preview { gap: 6px; }
+.fx-preview-box { border-radius: 8px; overflow: hidden; border: 1px solid var(--color-line); box-shadow: 0 6px 18px rgb(0 0 0 / .25); animation: ui-in var(--motion-base) var(--ease-out); }
+.fx-preview-box[hidden] { display: none; }
+.fx-preview-box .editor-thumb { border: 0; border-radius: 0; }
+.editor-panel-body button.fx-play { display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: start; border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.fx-play .ic { width: 15px; height: 15px; }
+.fx-play[aria-pressed="false"] :is(.fx-when-on, .ic:nth-of-type(2)), .fx-play[aria-pressed="true"] :is(.fx-when-off, .ic:nth-of-type(1)) { display: none; }
+.fx-rows { position: relative; display: grid; gap: 4px; }
+.fx-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 0 2px; border-radius: 8px; }
+.fx-row:not(:has(> .fx-grip)) { grid-template-columns: minmax(0, 1fr); }
+.fx-row.is-lifted { opacity: .35; }
+.fx-grip { display: grid; place-items: center; width: 18px; height: 28px; color: var(--color-text-muted); cursor: grab; touch-action: none; border-radius: 4px; }
+.fx-grip:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.fx-grip .ic { width: 14px; height: 14px; }
+.editor-panel-body .fx-row button.is-icon { width: 28px; height: 28px; min-width: 0; background: transparent; color: var(--color-text-muted); }
+.editor-panel-body .fx-row button.is-icon:hover:not(:disabled) { color: var(--color-rose, var(--color-text)); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.fx-row .ic { width: 14px; height: 14px; }
+.editor-panel-body button.fx-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; }
+.fx-add .ic { width: 14px; height: 14px; }
+.editor.is-touch .fx-grip { width: 32px; height: 44px; }
+.editor.is-touch .fx-row input { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-preview-box { animation: none; } }
+.editor-field:has(> .help-dot) > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */

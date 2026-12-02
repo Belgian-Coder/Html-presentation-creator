@@ -18,6 +18,7 @@
     alignContent: { start: 'edgeTop', center: 'edgeMiddle', end: 'edgeBottom' },
     appear: { always: 'eye', slide: 'play', click: 'pointer' },
     animTrigger: { slide: 'play', click: 'pointer' },
+    kind: { line: 'lineChart', bar: 'chart' },   // (an Effect field, data-fx-setting)
   };
 
   const editorControls = {
@@ -32,11 +33,13 @@
         const name = select.dataset.toolField || select.dataset.elementField;
         if (SEGMENT_ICONS[name]) this.segments(select, SEGMENT_ICONS[name]);
         else if (name === 'color') this.swatches(select);
+        else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
+      editorEffects.upgrade(body);   // (the Effect section: the Preview, lists as rows; js 18 editorEffects)
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
     },
     /** The chosen option of a select, or null (nothing, or the "mixed" placeholder of several elements). */
@@ -52,12 +55,12 @@
     /** A select with icons for its choices: a row of buttons; the chosen choice's words are written next to the field's name. */
     segments(select, icons) {
       const field = select.parentElement, name = field.firstElementChild;
-      const options = Array.from(select.options).filter(option => icons[option.value]);
+      const options = Array.from(select.options).filter(option => !icons || icons[option.value]);   // (no icons: the buttons say the words)
       const group = document.createElement('div');
       group.className = 'ctl-seg';
       group.setAttribute('role', 'group');
       group.setAttribute('aria-label', name.textContent);
-      group.innerHTML = options.map(option => '<button type="button" data-value="' + escapeHtml(option.value) + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '"' + (select.disabled ? ' disabled' : '') + '>' + uiIcon(icons[option.value]) + '</button>').join('');
+      group.innerHTML = options.map(option => '<button type="button" data-value="' + escapeHtml(option.value) + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '"' + (select.disabled ? ' disabled' : '') + '>' + (icons ? uiIcon(icons[option.value]) : escapeHtml(option.text)) + '</button>').join('');
       const caption = document.createElement('em');
       caption.className = 'ctl-current';
       const show = () => {
@@ -68,7 +71,7 @@
       show();
       select.hidden = true;
       select.after(group);
-      name.after(caption);
+      if (icons) name.after(caption);
       group.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (button && this.choose(select, button.dataset.value, this.chosenOf(select)) && select.isConnected) show();
@@ -119,7 +122,7 @@
       unit.textContent = input.dataset.unit || '';
       Object.assign(slider, { type: 'range', className: 'ctl-slider', min, max, step: input.step || 1, disabled: input.disabled });
       slider.setAttribute('aria-label', field.firstElementChild.textContent);
-      slider.dataset.sliderFor = input.dataset.toolField;   // (the keyboard comes back to it when the panel is drawn again: focusSignature)
+      slider.dataset.sliderFor = input.dataset.toolField || input.dataset.fxSetting;   // (the keyboard comes back to it when the panel is drawn again: focusSignature)
       const show = () => { slider.value = input.value === '' ? neutral : input.value; slider.style.setProperty('--fill', (slider.value - min) / (max - min) * 100 + '%'); };
       show();
       input.after(unit, slider);
