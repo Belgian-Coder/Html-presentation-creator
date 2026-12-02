@@ -267,7 +267,52 @@
       const ms = /ms$/.test(value) ? parseFloat(value) : (parseFloat(value) || 0) * 1000;
       return ms > 0 ? ms : 130;
     },
+    /** The grip of a row "with the slide": drag it up or down. The other rows make room as it passes, and it settles where it is
+        let go (one undo step, as ▲ ▼). A press that does not move changes nothing. */
+    startRowDrag(event, grip) {
+      event.preventDefault();
+      const row = grip.closest('.anim-row'), card = row.closest('.anim-card');
+      const rows = Array.from(card.querySelectorAll('.anim-row')).filter(item => item.querySelector(':scope > .anim-grip'));   // (the ones whose order can change, as shown)
+      const tops = rows.map(item => item.offsetTop), from = rows.indexOf(row), startY = event.clientY;
+      let to = from, moved = false;
+      const shiftOthers = () => rows.forEach((item, index) => {
+        if (item === row) return;
+        const down = from < to && index > from && index <= to, up = from > to && index >= to && index < from;
+        item.style.translate = down || up ? '0 ' + (tops[index + (down ? -1 : 1)] - tops[index]) + 'px' : '';
+      });
+      try { grip.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone */ }
+      const onMove = moveEvent => {
+        const dy = clamp(moveEvent.clientY - startY, tops[0] - tops[from], tops[rows.length - 1] - tops[from]);
+        if (!moved && Math.abs(dy) < 4) return;
+        if (!moved) { moved = true; card.classList.add('is-sorting'); row.classList.add('is-lifted'); }
+        row.style.translate = '0 ' + dy + 'px';
+        to = tops.reduce((best, top, index) => (Math.abs(top - (tops[from] + dy)) < Math.abs(tops[best] - (tops[from] + dy)) ? index : best), 0);
+        shiftOthers();
+      };
+      const onUp = upEvent => {
+        grip.removeEventListener('pointermove', onMove);
+        grip.removeEventListener('pointerup', onUp);
+        grip.removeEventListener('pointercancel', onUp);
+        if (!moved) return;
+        const cancelled = upEvent.type === 'pointercancel';
+        if (cancelled) to = from;
+        row.classList.add('is-settling');   // glides to its place, then the order is written
+        row.style.translate = '0 ' + (tops[to] - tops[from]) + 'px';
+        setTimeout(() => {
+          const paths = rows.map(item => item.dataset.path);
+          paths.splice(to, 0, paths.splice(from, 1)[0]);
+          if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it
+          const list = paths.map(path => editorCanvas.elementAtPath(path.split('/').filter(Boolean).map(Number)));
+          if (to !== from && list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
+        }, CONFIG.editor.rowSettleMs);
+      };
+      grip.addEventListener('pointermove', onMove);
+      grip.addEventListener('pointerup', onUp);
+      grip.addEventListener('pointercancel', onUp);
+    },
     startTimelineDrag(event) {
+      const grip = event.target.closest('.anim-grip');
+      if (grip && event.button === 0) { this.startRowDrag(event, grip); return; }
       const bar = event.target.closest('.anim-track.is-draggable .anim-bar');
       if (!bar || event.button !== 0) return;
       event.preventDefault();

@@ -454,6 +454,21 @@
       });
       return html;
     },
+    /** What an animation is for: 'in' (comes in), 'emphasis' (draws the eye) or 'out' (goes away). From the Animate lists; an own
+        animation by its first and last opacity; a click effect by its name. The timeline colours its bars by this. */
+    kindOf(element) {
+      const name = element.getAttribute('data-animation');
+      if (!name) {
+        const effect = element.getAttribute('data-reveal-effect');
+        return ['leave', 'fade-out'].includes(effect) ? 'out' : EMPHASIS_EFFECTS.includes(effect) || element.matches(':is(video, audio)[data-play-step]') ? 'emphasis' : 'in';
+      }
+      const group = QUICK_ANIMATIONS.findIndex(([, presets]) => presets.some(([preset]) => preset === name));
+      if (group >= 0) return ['in', 'emphasis', 'out'][group];
+      const definition = editor.animations()[name];
+      if (!definition || definition.repeat === 'infinite') return 'emphasis';
+      const frames = sortedKeyframes(definition), first = editorTimeline.valueOf(frames[0], 'opacity'), last = editorTimeline.valueOf(frames[frames.length - 1], 'opacity');
+      return first < .5 && last >= .5 ? 'in' : first >= .5 && last < .5 ? 'out' : 'emphasis';
+    },
     easeLabel(value) {
       const choice = EASE_CHOICES.find(([key]) => key === value);
       if (choice) return ui(choice[1]);

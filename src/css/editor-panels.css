@@ -2,25 +2,138 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
-.anim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 6px; border-radius: 6px; }
-/* one row per element: its name and ▲ ▼ · what it does and its order (or click) number · its timeline (v212: nothing overlaps in a narrow panel) */
-.editor .anim-row > .anim-label { grid-column: 1; grid-row: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; box-sizing: border-box; max-width: 100%; justify-self: stretch; }
-.anim-row:not(:has(> .anim-move)) > .anim-label { grid-column: 1 / -1; }
-.anim-row > .anim-move { grid-column: 2; grid-row: 1; }
-.anim-row > .anim-action { grid-column: 1; grid-row: 2; font-size: .78rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.anim-row > :is(.anim-num, span:empty) { grid-column: 2; grid-row: 2; }
-.anim-row > .anim-track { grid-row: 3; }
-.anim-row.is-selected { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+/* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
+   One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
+:is(.anim-row, .tl-row) { --kind: var(--color-accent); }
+:is(.anim-row, .tl-row)[data-kind="in"] { --kind: var(--color-teal); }
+:is(.anim-row, .tl-row)[data-kind="out"] { --kind: var(--color-rose); }
+/* a keyframe diamond, the same in the tab and in the timeline */
+.anim-key, .tl-key { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; rotate: 45deg; border-radius: 2px; box-sizing: border-box; background: #fff; border: 2px solid var(--kind); box-shadow: 0 1px 3px rgb(0 0 0 / .4); cursor: ew-resize; z-index: 2; touch-action: none; transition: scale var(--motion-quick) var(--ease-pop), box-shadow var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
+.anim-key:hover, .tl-key:hover:not(.is-fixed) { scale: 1.3; }
+.anim-key.is-hold { border-radius: 0; background: var(--kind); }
+.anim-key.is-dragging, .tl-key.is-selected { background: var(--kind); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 35%, transparent); }
+.tl-key.is-fixed { cursor: default; opacity: .6; }
+/* the red line and its time */
+.anim-playhead, .tl-playhead { position: absolute; top: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-rose); pointer-events: none; }
+.anim-playhead { bottom: -4px; }
+.tl-playhead { bottom: 0; z-index: 5; }   /* over the ruler: its time shows there */
+.anim-playhead::after, .tl-playhead::before { content: attr(data-time); position: absolute; top: -2px; left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--color-rose); color: var(--color-on-rose); font: 600 .66rem var(--font-mono); white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / .35); }
+.tl-playhead::before { top: 3px; }
+
+/* Animations tab: the transport, then one card per part (with the slide, each click), one row per element */
+.anim-transport { display: flex; gap: 2px; width: fit-content; margin: 8px 0 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor .anim-transport button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; border-color: transparent; background: none; font-size: .8rem; }
+.editor .anim-transport button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 12%, transparent); }
+.editor .anim-transport button.is-primary { background: var(--color-accent); color: var(--color-background); font-weight: 600; }
+.editor .anim-transport button.is-primary:hover:not(:disabled) { background: var(--color-accent); filter: brightness(1.1); }
+.anim-transport .ic { width: 15px; height: 15px; }
+.anim-card { position: relative; margin-top: 10px; padding: 2px 6px 6px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.editor-panel-body .anim-card > h4 { display: flex; align-items: center; gap: 6px; margin: 6px 2px 4px; }
+.anim-card > h4 .ic { width: 14px; height: 14px; }
+.anim-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; text-align: center; font: 600 .68rem var(--font-mono); letter-spacing: 0; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.anim-card > .editor-note { margin: 4px 2px; }
+/* a row: grip · icon and name (what it does under it) · ▲ ▼ · its number; its timing as a bar under the name */
+.editor .anim-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 1px 4px; align-items: center; padding: 5px 6px 7px 4px; border-radius: 8px; transition: var(--state-transition); }
+.anim-row:not(:has(> .anim-grip)) { padding-left: 22px; }   /* (the name lines up with the rows that have a grip) */
+.anim-row:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.anim-row.is-selected { background: color-mix(in srgb, var(--kind) 14%, transparent); box-shadow: inset 2px 0 0 var(--kind); }
+.anim-grip { grid-column: 1; grid-row: 1 / 3; align-self: stretch; display: flex; align-items: center; width: 16px; color: var(--color-text-muted); opacity: .55; cursor: grab; touch-action: none; transition: opacity var(--motion-quick) var(--ease-out); }
+.anim-row:hover .anim-grip { opacity: 1; }
+.anim-grip .ic { width: 16px; height: 16px; }
+.editor .anim-row > .anim-label { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 1px 0; border: 0; background: none; font-size: .86rem; text-align: left; }
+.anim-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.anim-label .ic { width: 15px; height: 15px; color: var(--kind); }
+.editor .anim-row > .anim-label:hover { color: var(--color-accent-text, var(--color-accent)); }
+.anim-row > .anim-action { grid-column: 2; grid-row: 2; min-width: 0; padding-left: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: color-mix(in srgb, var(--kind) 75%, var(--color-text)); }
+.anim-row > .anim-move { grid-column: 3; grid-row: 1 / 3; display: inline-flex; gap: 0; }
+.anim-row > :is(.anim-num, span:empty) { grid-column: 4; grid-row: 1 / 3; }
+.anim-move button { padding: 0 3px; line-height: 0; background: none; }
+.anim-move .ic { width: 14px; height: 14px; }
+.anim-move .is-up { rotate: -90deg; }
+.anim-move .is-down { rotate: 90deg; }
+.editor .anim-num small { display: none; }   /* (the field's tooltip says order / click) */
+.editor .anim-num input { width: 3.2em; padding: 1px 4px; font-size: .8rem; }
+.anim-track { position: relative; grid-column: 2 / -1; grid-row: 3; height: 8px; margin-top: 3px; border-radius: 4px; background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.anim-bar { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--kind) 65%, transparent), var(--kind)); transition: box-shadow var(--motion-quick) var(--ease-out), filter var(--motion-quick) var(--ease-out); }
+.anim-bar.is-loop { background: repeating-linear-gradient(90deg, var(--kind) 0 6px, transparent 6px 10px); }
+.anim-track.is-draggable .anim-bar { cursor: grab; touch-action: none; }   /* (with the slide: later or earlier) */
+.anim-track.is-draggable .anim-bar:hover { filter: brightness(1.15); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 30%, transparent); }
+.anim-row.is-dragging .anim-bar { cursor: grabbing; box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 45%, transparent); }
+.anim-row.is-snapped .anim-bar { outline: 2px solid var(--color-teal); outline-offset: 2px; }   /* the bar's start meets another bar */
+/* dragging a row by its grip: it lifts, the others make room (translate, set by startRowDrag), it settles where it lands */
+.anim-card.is-sorting { user-select: none; }
+.anim-card.is-sorting .anim-row:not(.is-lifted) { transition: translate var(--motion-base) var(--ease-out); }
+.anim-row.is-lifted { z-index: 3; scale: 1.02; background: var(--color-surface); box-shadow: 0 10px 24px rgb(0 0 0 / .45), 0 0 0 1px var(--color-accent); cursor: grabbing; }
+.anim-row.is-lifted .anim-grip { cursor: grabbing; opacity: 1; }
+.anim-row.is-settling { scale: 1; transition: translate var(--motion-base) var(--ease-out), scale var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); box-shadow: none; }
+
+/* ==== The animation panel (section 20d): along the bottom, under the slide ==== */
+.editor-timeline { grid-row: 3; grid-column: 2; height: var(--timeline-height, 230px); display: none; grid-template-rows: auto minmax(0, 1fr); position: relative; min-width: 0; overflow: hidden;
+  border-top: 1px solid var(--color-line); background: var(--color-presenter-background); user-select: none; outline: none; }
+.editor.timeline-open .editor-timeline { display: grid; }
+.timeline-resize { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; z-index: 5; }
+.timeline-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 2px; background: var(--color-accent); opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
+.timeline-resize:hover::after { opacity: .8; }
+/* the top bar: transport and time · the parts as a segmented control · tools · zoom */
+.timeline-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 5px 8px; border-bottom: 1px solid var(--color-line); font-size: .8rem; }
+.tl-title { display: flex; color: var(--color-text-muted); }
+.tl-title .ic, .editor .timeline-head button .ic { width: 14px; height: 14px; }
+.editor .timeline-head button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: .78rem; }
+.editor .timeline-head :is([data-tl="zoom-fit"], [data-tl="graph"]).is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.tl-transport { display: inline-flex; align-items: center; gap: 2px; padding: 2px 10px 2px 2px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor .tl-transport button { justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; border-color: transparent; background: none; }
+.editor .tl-transport button[data-tl="play"] { background: var(--color-accent); color: var(--color-background); }
+.editor .tl-transport button[data-tl="play"]:hover { filter: brightness(1.12); }
+.tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-mono); color: var(--color-rose); }
+.timeline-sections { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor .timeline-sections button { padding: 2px 10px; border-color: transparent; background: none; border-radius: 8px; }
+.editor .timeline-sections button:hover:not(.is-current) { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.editor .timeline-sections button.is-current { background: var(--color-surface); box-shadow: 0 1px 3px rgb(0 0 0 / .35), inset 0 0 0 1px var(--color-line); }
+.tl-zoom { display: inline-flex; gap: 2px; margin-left: auto; }   /* (a second line: still at the right) */
+.timeline-body { overflow: auto; position: relative; }
+.timeline-empty { padding: 12px 16px; }
+/* the ruler (labels and ticks) and the rows (a faint line at each label) */
+.tl-grid { position: relative; min-width: 100%; }
+.tl-ruler-row, .tl-row { display: grid; grid-template-columns: var(--tl-label) max-content; }
+.tl-ruler-row { position: sticky; top: 0; z-index: 4; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); }
+.tl-ruler { position: relative; height: 24px; cursor: ew-resize; background: linear-gradient(90deg, color-mix(in srgb, var(--color-text-muted) 55%, transparent) 1px, transparent 1px) 0 100% / var(--tl-minor) 5px repeat-x; transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-ruler:not(.is-off):hover { background-color: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.tl-ruler.is-off { cursor: default; opacity: .6; }
+.tl-ruler span { position: absolute; top: 0; bottom: 0; padding: 4px 0 0 4px; white-space: nowrap; font: .68rem var(--font-mono); color: var(--color-text-muted); border-left: 1px solid color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
+.tl-label { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; background: var(--color-presenter-background); border-right: 1px solid var(--color-line); transition: background-color var(--motion-quick) var(--ease-out); }
+.editor .tl-name { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; padding: 2px 4px; border: 0; background: none; font-size: .8rem; text-align: left; }
+.tl-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tl-name .ic { color: var(--kind); }
+.editor .tl-name:hover { color: var(--color-accent-text, var(--color-accent)); }
+.tl-row:hover .tl-label { background: color-mix(in srgb, var(--color-text) 6%, var(--color-presenter-background)); }
+.tl-row.is-selected .tl-label { background: color-mix(in srgb, var(--kind) 14%, var(--color-presenter-background)); box-shadow: inset 2px 0 0 var(--kind); }
+.tl-track { position: relative; height: 32px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 50%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px) 0 0 / var(--tl-major) 100%; transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-row:hover .tl-track { background-color: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.tl-row.is-selected .tl-track { background-color: color-mix(in srgb, var(--kind) 7%, transparent); }
+.tl-lane .tl-track { height: 24px; }
+/* a bar: rounded ends, its colour by kind, what it does written in it; the ends and the diamonds on it */
+.tl-bar { position: absolute; top: 6px; height: 20px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--kind); background: linear-gradient(180deg, color-mix(in srgb, var(--kind) 45%, transparent), color-mix(in srgb, var(--kind) 22%, transparent)); cursor: grab; transition: box-shadow var(--motion-quick) var(--ease-out); }
+.tl-bar:hover:not(.is-fixed) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 25%, transparent); }
+.tl-bar-text { display: block; overflow: hidden; padding: 0 10px; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; line-height: 18px; opacity: .85; pointer-events: none; }
+.tl-bar.is-loop { background-image: repeating-linear-gradient(90deg, transparent 0 8px, color-mix(in srgb, var(--kind) 35%, transparent) 8px 10px); }
+.tl-bar.is-fixed { cursor: default; opacity: .55; border-style: dashed; }
+.tl-bar.is-dragging { cursor: grabbing; box-shadow: 0 0 0 2px var(--kind), 0 4px 12px rgb(0 0 0 / .4); }
+.tl-handle { position: absolute; top: -1px; bottom: -1px; width: 10px; cursor: ew-resize; border-radius: 999px; transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-handle.is-start { left: -5px; } .tl-handle.is-end { right: -5px; }
+.tl-handle:hover, .tl-bar.is-dragging .tl-handle { background: color-mix(in srgb, var(--kind) 70%, transparent); }
+.tl-seg { position: absolute; top: 10px; height: 12px; cursor: pointer; z-index: 1; }
+.tl-seg::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--kind) 70%, var(--color-text)); transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-seg:hover::after { background: var(--color-text); }
+.tl-seg.is-eased::after { background: var(--color-text); }
+/* the pull of a drag: a line where it lands, and the time while it moves */
+.tl-snap { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-teal); box-shadow: 0 0 8px var(--color-teal); opacity: .85; z-index: 4; pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }
+.tl-readout { position: absolute; z-index: 6; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 16px rgb(0 0 0 / .4); font: .74rem var(--font-mono); pointer-events: none; white-space: nowrap; }
 /* the canvas while "Play slide" runs: the slide moves like in the presentation */
 .editor-stage.is-playing-preview .editor-selection { display: none; }
 /* the editor keys (? or the Keys button): in the same window as the templates */
 .editor-shortcuts { grid-column: 1 / -1; display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
 .editor-shortcuts dt { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .editor-shortcuts dd { margin: 0; }
-/* the timeline under each row: when it starts and how long it moves (a loop: striped) */
-.anim-track { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-line) 60%, transparent); }
-.anim-bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--color-accent); }
-.anim-bar.is-loop { background: repeating-linear-gradient(90deg, var(--color-accent) 0 6px, transparent 6px 10px); }
 /* several elements (Shift+click): a dashed outline around each */
 .editor-group-box { position: absolute; border: 2px dashed var(--color-accent); border-radius: 4px; pointer-events: none; }
 /* an invisible playing copy of the slide: the Animations tab reads the real timings from it */
@@ -215,12 +328,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }
 .editor .editor-zoom button { padding: 2px 9px; font-family: var(--font-mono); font-size: .82rem; }
 .editor-zoom-level { min-width: 4.2em; text-align: center; }
-/* the timeline bars "with the slide" can be dragged: later or earlier */
-.anim-track.is-draggable { height: 10px; border-radius: 5px; }
-.anim-track.is-draggable .anim-bar { cursor: grab; touch-action: none; border-radius: 5px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent); }
-.anim-track.is-draggable .anim-bar:hover { filter: brightness(1.15); }
-.anim-row.is-dragging .anim-bar { cursor: grabbing; background: var(--color-teal); }
-/* timeline (section 20b): the ruler with the playhead, Record, keyframe diamonds and the segments between them */
 .anim-ruler-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 6px 8px; }   /* the ruler exactly as wide as the bars under it */
 .anim-ruler-row .anim-record { align-self: flex-start; }
 .anim-record { padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
@@ -230,15 +337,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-ruler > span:not(.anim-playhead):first-child { translate: 0 0; }
 .anim-ruler > span { white-space: nowrap; }
 .anim-ruler > span.is-end { translate: -100% 0; }   /* the last second ends at the right edge */
-.anim-playhead { position: absolute; top: 0; bottom: -4px; width: 2px; margin-left: -1px; background: var(--color-rose); pointer-events: none; }
-.anim-playhead::after { content: attr(data-time); position: absolute; top: -2px; left: 6px; padding: 0 5px; border-radius: 4px; background: var(--color-rose); color: var(--color-on-rose); font: 600 .66rem var(--font-mono); white-space: nowrap; }
-.anim-track { overflow: visible; }
-.anim-key { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; rotate: 45deg; background: #fff; border: 2px solid var(--color-accent); box-sizing: border-box; cursor: ew-resize; z-index: 2; touch-action: none; }
-.anim-key.is-hold { border-radius: 0; background: var(--color-accent); }
-.anim-key.is-dragging { background: var(--color-teal); }
 .anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-mono); white-space: nowrap; }
 .anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
-.anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--color-teal) 40%, transparent); }
+.anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--kind) 40%, transparent); }
 .anim-segment.is-hold { background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--color-text) 35%, transparent) 4px 6px); }
 .keyframe-ease { padding: 2px 6px; font-size: .72rem; white-space: nowrap; }
 /* quick animations (section 20b): In / Emphasis / Out for the selected element */
@@ -247,7 +348,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-quick button.is-current { background: color-mix(in srgb, var(--color-accent) 24%, transparent); border-color: var(--color-accent); }
 .anim-quick-none { justify-self: start; }
 .anim-timing input[type="number"] { width: 78px; padding: 2px 6px; font-size: .78rem; }
-.anim-row.is-snapped .anim-bar { outline: 2px solid var(--color-teal); outline-offset: 1px; }   /* the bar's start meets another bar */
+.anim-quick-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }   /* (Pace, Order: the name above its buttons, never over them) */
+.anim-quick-group > span { flex-basis: 100%; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* Record: a red frame around the slide */
 .editor.is-recording .editor-stage-box { outline: 3px solid var(--color-rose); outline-offset: 3px; }
 .editor.is-recording .editor-stage.is-playing-preview .editor-selection:not([hidden]) { display: block; }   /* in Record the handles stay, to move and turn */
@@ -328,8 +430,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* locked (Layers tab, Arrange › Lock): a dotted grey edge says so on the canvas */
 .editor-stage .scene [data-editor-locked]:not([data-editor-note]) { outline: 2px dotted color-mix(in srgb, var(--color-text-muted) 80%, transparent); outline-offset: 4px; }
 /* ▲ ▼ in the Animations tab: this one earlier or later than its neighbour */
-.anim-move { display: inline-flex; gap: 2px; }
-.anim-move button { padding: 0 5px; font-size: .7rem; line-height: 1.4; }
 .editor-selection.is-locked { outline-style: dashed; }
 .editor-rotate[data-angle]::after { content: attr(data-angle); position: absolute; left: calc(100% + var(--handle) * .6); top: 50%; translate: 0 -50%; rotate: calc(-1 * var(--outline-turn, 0deg)); padding: calc(3px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: 6px; background: var(--color-presenter-background); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(13px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
 /* Grid (under the canvas, G): 40 px lines on the slide while editing; the middle lines a little stronger */
@@ -346,55 +446,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-canvas.is-pan-ready .editor-canvas-scroll, .editor-canvas.is-pan-ready .editor-canvas-scroll * { cursor: grab !important; }
 .editor-canvas.is-panning .editor-canvas-scroll, .editor-canvas.is-panning .editor-canvas-scroll * { cursor: grabbing !important; }
 
-/* ==== The animation panel (section 20d): along the bottom, under the slide ==== */
-.editor-timeline { grid-row: 3; grid-column: 2; height: var(--timeline-height, 230px); display: none; grid-template-rows: auto minmax(0, 1fr); position: relative;
-  border-top: 1px solid var(--color-line); background: var(--color-presenter-background); user-select: none; outline: none; }
-.editor.timeline-open .editor-timeline { display: grid; }
-.editor-timeline { min-width: 0; overflow: hidden; }   /* (a narrow window: it stays in its column, never under the settings panel) */
-.timeline-head { flex-wrap: wrap; row-gap: 4px; }
-.timeline-resize { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; z-index: 5; }
-.timeline-head { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--color-line); font-size: .8rem; }
-.timeline-head b { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); margin-right: 6px; }
-.editor .timeline-head button { padding: 2px 9px; font-size: .78rem; }
-.timeline-sections { display: flex; gap: 4px; flex-wrap: wrap; }
-.editor .timeline-sections button.is-current, .editor .timeline-head [data-tl="zoom-fit"].is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.timeline-body { overflow: auto; position: relative; }
-.timeline-empty { padding: 12px 16px; }
-.tl-grid { position: relative; min-width: 100%; }
-.tl-ruler-row, .tl-row { display: grid; grid-template-columns: var(--tl-label) max-content; }
-.tl-ruler-row { position: sticky; top: 0; z-index: 4; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); }
-.tl-label { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; background: var(--color-presenter-background); border-right: 1px solid var(--color-line); }
 .tl-corner { font-size: .68rem; color: var(--color-text-muted); }
-.editor .tl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; padding: 2px 4px; font-size: .8rem; text-align: left; }
-.tl-row.is-selected .tl-label { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-presenter-background)); }
-.tl-row.is-selected .tl-name { color: var(--color-accent-text, var(--color-accent)); }
 .editor .tl-twist { width: 18px; padding: 0; border: 0; background: none; color: var(--color-text-muted); text-align: center; flex: none; }
 .tl-step { width: 46px; padding: 1px 4px !important; font-size: .75rem !important; }
 .tl-lane .tl-label { padding-left: 28px; }
 .tl-lane-name { font-size: .72rem; color: var(--color-text-muted); }
-.tl-ruler { position: relative; height: 22px; cursor: ew-resize; }
-.tl-ruler.is-off { cursor: default; opacity: .6; }
-.tl-ruler span { position: absolute; top: 4px; white-space: nowrap; font: .68rem var(--font-mono); color: var(--color-text-muted); padding-left: 3px; border-left: 1px solid var(--color-line); height: 14px; }
-.tl-track { position: relative; height: 28px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 50%, transparent); }
-.tl-lane .tl-track { height: 22px; }
-.tl-bar { position: absolute; top: 5px; height: 18px; box-sizing: border-box; border-radius: 5px; border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 28%, transparent); cursor: grab; }
-.tl-bar.has-keys { background: color-mix(in srgb, var(--color-teal) 18%, transparent); border-color: var(--color-teal); }
-.tl-bar.is-loop { background-image: repeating-linear-gradient(90deg, transparent 0 8px, color-mix(in srgb, var(--color-accent) 30%, transparent) 8px 10px); }
-.tl-bar.is-fixed { cursor: default; opacity: .55; border-style: dashed; }
-.tl-bar.is-dragging { cursor: grabbing; box-shadow: 0 0 0 2px var(--color-accent); }
-.tl-handle { position: absolute; top: -1px; bottom: -1px; width: 8px; cursor: ew-resize; }
-.tl-handle.is-start { left: -4px; } .tl-handle.is-end { right: -4px; }
-.tl-handle:hover, .tl-bar.is-dragging .tl-handle { background: color-mix(in srgb, var(--color-accent) 60%, transparent); border-radius: 3px; }
-.tl-seg { position: absolute; top: 9px; height: 10px; cursor: pointer; }
-.tl-seg::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: var(--color-teal); }
-.tl-seg.is-eased::after { background: var(--color-accent); }
-.tl-key { position: absolute; top: 8px; width: 11px; height: 11px; margin-left: -6px; rotate: 45deg; box-sizing: border-box; background: #fff; border: 2px solid var(--color-teal); cursor: ew-resize; z-index: 1; }
-.tl-lane .tl-key { top: 5px; }
-.tl-key.is-selected { background: var(--color-accent); border-color: var(--color-accent); }
-.tl-key.is-fixed { cursor: default; opacity: .6; }
-.tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-rose); pointer-events: none; z-index: 5; }   /* over the ruler: its time shows there */
-.tl-playhead::before { content: attr(data-time); position: absolute; top: 2px; left: 4px; padding: 0 3px; border-radius: 3px; background: var(--color-presenter-background); font: .66rem var(--font-mono); color: var(--color-rose); white-space: nowrap; }
-.tl-readout { position: absolute; z-index: 6; padding: 3px 8px; border-radius: 6px; background: var(--color-surface); border: 1px solid var(--color-line); font: .74rem var(--font-mono); pointer-events: none; white-space: nowrap; }
 .tl-select-box { position: absolute; z-index: 6; border: 1px dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
 .tl-lane.is-graph .tl-label { align-items: flex-start; padding-top: 6px; }
 .tl-lane-name small { display: block; font: .64rem var(--font-mono); color: var(--color-text-muted); }
@@ -544,30 +600,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
 .editor:not(.show-tips) .editor-panel-body .editor-field:has(> small) > span::after { content: " ⓘ"; color: var(--color-text-muted); font-size: .85em; }
 .editor-panel-body h4 { margin-top: 14px; }
-/* Animations tab: one line per element (name · what it does · ▲▼ · its number), its timing a thin bar under it */
-.anim-transport button { padding: 4px 9px; }
-.editor .anim-row { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 3px 6px; padding: 4px 6px 5px; }
-.editor .anim-row > .anim-label { grid-column: 1; grid-row: 1; border: 0; background: none; padding: 1px 0; font-size: .86rem; }
-.editor .anim-row > .anim-label:hover { color: var(--color-accent-text, var(--color-accent)); }
-.editor .anim-row:not(:has(> .anim-move)) > .anim-label { grid-column: 1 / 3; }
-.editor .anim-row > .anim-action { grid-column: 2; grid-row: 1; max-width: 10em; font-size: .74rem; }
-.editor .anim-row > .anim-move { grid-column: 3; grid-row: 1; opacity: .45; }
-.editor .anim-row:is(:hover, :focus-within, .is-selected) > .anim-move { opacity: 1; }
-.editor .anim-row > :is(.anim-num, span:empty) { grid-column: 4; grid-row: 1; }
-.editor .anim-row > .anim-track { grid-row: 2; }
-.editor .anim-num small { display: none; }   /* (the field's tooltip says order / click) */
-.editor .anim-num input { width: 3.4em; padding: 1px 4px; font-size: .8rem; }
-.editor .anim-track { height: 4px; }
-.editor .anim-track.is-draggable { height: 6px; }
-.editor .anim-move button { background: none; }
 .anim-pace > summary { margin-top: 6px; cursor: pointer; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .anim-pace[open] > summary { margin-bottom: 10px; }
-.editor .anim-row > .anim-action { opacity: 1; }
-/* a narrow panel: the names get the room (what each does is in the name's tooltip) */
-@media (max-width: 1099px) {
-  .editor .anim-row > .anim-action { display: none; }
-  .editor .anim-row > .anim-label { grid-column: 1 / 3; }
-}
 /* Icon library window (Insert > Icon from the library, script section 19b) */
 .icon-picker { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .icon-picker-tabs { display: flex; gap: 6px; }

@@ -137,8 +137,9 @@
       const step = [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000;
       let ticks = '';
       for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? (ms / 1000).toFixed(step % 1000 ? 1 : 0) + ' s' : ms + ' ms') + '</span>';
-      const playhead = kind === 'slide' && editorMotion.playhead !== null ? '<div class="tl-playhead" style="left:' + (label + editorMotion.playhead * px).toFixed(1) + 'px" data-time="' + (editorMotion.playhead / 1000).toFixed(2) + ' s"></div>' : '';
-      let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; width:' + (label + width) + 'px">' +
+      const now = editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs;   // (the red line: where it was put, or where the playing slide is)
+      const playhead = kind === 'slide' && now !== null && now !== undefined ? '<div class="tl-playhead" style="left:' + (label + now * px).toFixed(1) + 'px" data-time="' + (now / 1000).toFixed(2) + ' s"></div>' : '';
+      let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; --tl-major:' + (step * px).toFixed(2) + 'px; --tl-minor:' + (step * px / 5).toFixed(2) + 'px; width:' + (label + width) + 'px">' +
         '<div class="tl-ruler-row"><div class="tl-label tl-corner">' + escapeHtml(ui('editor.tlRulerNote')) + '</div><div class="tl-ruler' + (kind === 'slide' ? '' : ' is-off') + '" style="width:' + width + 'px" title="' + escapeHtml(ui(kind === 'slide' ? 'editor.rulerTooltip' : 'editor.tlRulerClick')) + '">' + ticks + '</div></div>';
       rows.forEach(row => {
         const { element, path, timing, definition, own } = row;
@@ -158,10 +159,10 @@
         });
         const twist = definition && frames.length ? '<button class="tl-twist" data-tl="expand" aria-expanded="' + this.expanded.has(path) + '" title="' + escapeHtml(ui('editor.tlExpand')) + '">' + (this.expanded.has(path) ? '▾' : '▸') + '</button>' : '<span class="tl-twist"></span>';
         const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
-        html += '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '">' +
-          '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + escapeHtml(this.nameOf(element)) + '</button>' + stepField + '</div>' +
+        html += '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
+          '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + uiIcon(editorTools.iconOf(element)) + '<span>' + escapeHtml(this.nameOf(element)) + '</span></button>' + stepField + '</div>' +
           '<div class="tl-track" style="width:' + width + 'px" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: loop ? '∞' : Math.round(timing.length) }) + ' · ' + ui(what.note)) + '">' +
-            '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px">' + handles + '</div>' + keys +
+            '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px"><span class="tl-bar-text">' + escapeHtml(editorTools.actionOf(element)) + '</span>' + handles + '</div>' + keys +
           '</div></div>';
         if (this.expanded.has(path) && definition) {
           TIMELINE_LANES.filter(lane => frames.some(frame => frame[lane] !== undefined && frame[lane] !== '')).forEach(lane => {
@@ -184,6 +185,39 @@
       box.querySelector('[data-tl="zoom-fit"]').classList.toggle('is-current', !this.zoom);
       box.querySelector('[data-tl="graph"]').classList.toggle('is-current', this.graph);
       box.querySelector('[data-tl="graph"]').setAttribute('aria-pressed', String(this.graph));
+      this.showTime(editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs || 0);
+    },
+    /** The time next to Play: where the red line is. */
+    showTime(ms) {
+      const output = this.box() && this.box().querySelector('.tl-time');
+      if (output) output.textContent = (ms / 1000).toFixed(2) + ' s';
+    },
+    /** While the slide plays on the canvas: the red line glides along the ruler with the time (paused: it waits) and leaves at
+        the end of the part. A line the ruler put there (a scrub) is left alone. */
+    followPlay() {
+      cancelAnimationFrame(this.playFrame);
+      this.liveMs = null;
+      if (editorMotion.playhead !== null) return;
+      let last = performance.now(), ms = 0;
+      const tick = time => {
+        const playing = editorTools.playStep >= 0 && editorMotion.playhead === null && (!this.scale || ms < this.scale.total);
+        if (!editorTools.paused) ms += time - last;
+        last = time;
+        this.liveMs = playing ? ms : null;
+        const box = this.box(), grid = box && box.querySelector('.tl-grid');
+        let line = grid && grid.querySelector('.tl-playhead');
+        if (playing && grid && this.scale && this.scale.kind === 'slide') {
+          if (!line) { grid.insertAdjacentHTML('beforeend', '<div class="tl-playhead"></div>'); line = grid.lastElementChild; }
+          line.style.left = (CONFIG.editor.timelineLabelPx + ms * this.scale.px).toFixed(1) + 'px';
+          line.dataset.time = (ms / 1000).toFixed(2) + ' s';
+          this.showTime(ms);
+        } else if (!playing) {
+          if (line && editorMotion.playhead === null) line.remove();
+          this.showTime(editorMotion.playhead !== null ? editorMotion.playhead : 0);
+        }
+        if (playing) this.playFrame = requestAnimationFrame(tick);
+      };
+      this.playFrame = requestAnimationFrame(tick);
     },
     /** Its name as the slide shows it at the end (a number that counts up: its final value, also while the slide is paused). */
     nameOf(element) {
@@ -370,7 +404,8 @@
       }
       else if (action === 'zoom-in' || action === 'zoom-out') this.zoomBy(action === 'zoom-in' ? 1.5 : 1 / 1.5);
       else if (action === 'zoom-fit') { this.zoom = null; this.render(); }
-      else if (action === 'play') { if (editorTools.playStep >= 0) editorTools.togglePause(); else editorTools.playSlide(); }   // playing: Pause / Resume
+      else if (action === 'play') { if (editorTools.playStep >= 0 && editorMotion.playhead === null) editorTools.togglePause(); else editorTools.playSlide(); }   // playing: Pause / Resume (the red line was put by hand: play from the start)
+      else if (action === 'stop') editorTools.stopPlaying();
       else if (action === 'close') this.toggle(false);
       else if (action === 'key-here') this.addKeyAtPlayhead();
       else if (action === 'ease') this.easeButton(button);
@@ -516,7 +551,7 @@
     },
     /** Pulls a moment (ms) to a start or end of the other rows, or to the playhead, when it is a few px away. */
     pull(ms, path, alt) {
-      if (alt || !this.scale) return { ms: Math.max(0, Math.round(ms)), text: '' };
+      if (alt || !this.scale) { this.snapLine(null); return { ms: Math.max(0, Math.round(ms)), text: '' }; }
       const reach = CONFIG.editor.barPullPx / this.scale.px;
       const marks = [];
       this.rows().rows.forEach(row => {
@@ -527,7 +562,17 @@
       });
       if (this.scale.kind === 'slide' && editorMotion.playhead !== null) marks.push({ at: editorMotion.playhead, text: ui('editor.tlPlayhead') });
       const near = marks.filter(mark => Math.abs(mark.at - ms) < reach).sort((a, b) => Math.abs(a.at - ms) - Math.abs(b.at - ms))[0];
+      this.snapLine(near ? near.at : null);
       return near ? { ms: Math.max(0, Math.round(near.at)), text: near.text } : { ms: Math.max(0, Math.round(ms / 10) * 10), text: '' };
+    },
+    /** A line down the tracks at the moment a drag is pulled to (another bar's start or end, the red line); null takes it away. */
+    snapLine(ms) {
+      const grid = this.box().querySelector('.tl-grid');
+      let line = grid && grid.querySelector('.tl-snap');
+      if (ms === null) { if (line) line.remove(); return; }
+      if (!grid) return;
+      if (!line) { grid.insertAdjacentHTML('beforeend', '<div class="tl-snap"></div>'); line = grid.lastElementChild; }
+      line.style.left = (CONFIG.editor.timelineLabelPx + ms * this.scale.px) + 'px';
     },
     readout(event, text) {
       const box = this.box().querySelector('.tl-readout');
@@ -549,6 +594,7 @@
         window.removeEventListener('pointercancel', up, true);
         this.dragging = false;
         this.box().querySelector('.tl-readout').hidden = true;
+        this.snapLine(null);
         done(moved && upEvent.type !== 'pointercancel', last);
       };
       window.addEventListener('pointermove', move, true);
@@ -566,6 +612,7 @@
         editorMotion.scrubTo(ms, true);
         const line = head();
         if (line) { line.style.left = (CONFIG.editor.timelineLabelPx + ms * this.scale.px) + 'px'; line.dataset.time = (ms / 1000).toFixed(2) + ' s'; }
+        this.showTime(ms);
       }, (moved, last) => editorMotion.scrubTo(at(last.clientX)));   // drawn again with the playhead there
     },
     /** The bar (later / earlier), its left end (the start) or its right end (how long). */

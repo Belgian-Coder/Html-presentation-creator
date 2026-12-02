@@ -255,16 +255,18 @@
         '</aside>' +
         '<section class="editor-timeline" tabindex="-1" data-ui-aria-label="editor.tlTitle">' +   // the animation panel (section 20d)
           '<div class="timeline-resize" data-ui-title="editor.tlResize"></div>' +
-          '<header class="timeline-head"><b data-ui="editor.tlTitle"></b><span class="timeline-sections"></span>' +
-            '<button data-tl="play" data-ui="editor.playSlide"></button>' +
-            '<button data-tl="key-here" data-ui="editor.tlKeyHere" data-ui-title="editor.tlKeyHereTooltip"></button>' +
-            '<button data-tl="graph" aria-pressed="false" data-ui="editor.tlGraph" data-ui-title="editor.tlGraphTooltip"></button>' +
+          '<header class="timeline-head"><span class="tl-title" data-ui-title="editor.tlTitle">' + uiIcon('timeline') + '</span>' +
+            '<span class="tl-transport"><button data-tl="play" data-ui-title="editor.playSlide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '</button>' +
+            '<button data-tl="stop" disabled data-ui-title="editor.playStopTooltip" data-ui-aria-label="editor.playStop">' + uiIcon('stop') + '</button>' +
+            '<output class="tl-time" aria-hidden="true">0.00 s</output></span>' +
+            '<span class="timeline-sections"></span><span class="editor-bar-spacer"></span>' +
+            '<button data-tl="key-here" data-ui-title="editor.tlKeyHereTooltip">' + uiIcon('diamond') + '<span data-ui="editor.tlKeyHere"></span></button>' +
+            '<button data-tl="graph" aria-pressed="false" data-ui-title="editor.tlGraphTooltip">' + uiIcon('spline') + '<span data-ui="editor.tlGraph"></span></button>' +
             '<button data-tl="ease" data-ui="editor.tlEase" data-ui-title="editor.tlEaseTooltip"></button>' +
-            '<span class="editor-bar-spacer"></span>' +
-            '<button data-tl="zoom-out" data-ui-title="editor.tlZoomOut" data-ui-aria-label="editor.tlZoomOut">−</button>' +
+            '<span class="tl-zoom"><button data-tl="zoom-out" data-ui-title="editor.tlZoomOut" data-ui-aria-label="editor.tlZoomOut">' + uiIcon('minus') + '</button>' +
             '<button data-tl="zoom-fit" data-ui="editor.tlFit" data-ui-title="editor.tlFitTooltip"></button>' +
-            '<button data-tl="zoom-in" data-ui-title="editor.tlZoomIn" data-ui-aria-label="editor.tlZoomIn">+</button>' +
-            '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">×</button></header>' +
+            '<button data-tl="zoom-in" data-ui-title="editor.tlZoomIn" data-ui-aria-label="editor.tlZoomIn">' + uiIcon('plus') + '</button></span>' +
+            '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">' + uiIcon('close') + '</button></header>' +
           '<div class="timeline-body"></div><div class="tl-readout" hidden></div>' +
         '</section>' +
         '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)

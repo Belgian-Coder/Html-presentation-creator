@@ -238,15 +238,20 @@
       slide.sort((a, b) => orderOf(a) - orderOf(b));
       return { slide, clicks: new Map(Array.from(clicks.entries()).sort((a, b) => a[0] - b[0])) };
     },
-    /** ▲ / ▼ in the Animations tab: an element that comes in with the slide changes places with its neighbour in the
-        order; the order numbers of those (without an animation of their own) are then 0, 1, 2, … in one undo step. */
+    /** The elements that rise in with the slide and have no animation of their own, in order: the ones whose order can change. */
+    reorderable() { return this.animatedElements().slide.filter(item => !item.hasAttribute('data-animation')); },
+    /** ▲ / ▼ in the Animations tab: an element that comes in with the slide changes places with its neighbour in the order. */
     moveInOrder(path, direction) {
       const element = editorCanvas.elementAtPath(String(path).split('/').filter(Boolean).map(Number));
       if (!element) return;
-      const list = this.animatedElements().slide.filter(item => !item.hasAttribute('data-animation'));
+      const list = this.reorderable();
       const index = list.indexOf(element), other = index + direction;
       if (index < 0 || other < 0 || other >= list.length) { showToast(ui(direction < 0 ? 'editor.alreadyFirst' : 'editor.alreadyLast')); return; }
       [list[index], list[other]] = [list[other], list[index]];
+      this.writeOrder(list);
+    },
+    /** These elements in this order: their order numbers become 0, 1, 2, … in one undo step (▲ ▼ and the grip's drag). */
+    writeOrder(list) {
       editor.nextLabel = ui('editor.historyOrder');
       editorCanvas.change(() => list.forEach((item, order) => item.style.setProperty('--order', order)), { rerender: true });
       editor.nextLabel = null;
@@ -262,6 +267,14 @@
       if (element.matches('.shape')) return ui('editor.blockShape');
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
       return element.tagName.toLowerCase();
+    },
+    /** The small picture before an element's name in the lists: what it is. */
+    iconOf(element) {
+      if (element.matches('img, .image-frame')) return 'image';
+      if (element.matches('video, .video-frame')) return 'video';
+      if (element.matches('audio')) return 'volume';
+      if (element.matches('.shape, .icon-art')) return 'shapes';
+      return this.textOf(element) ? 'type' : 'layers';
     },
     /** Its text with a space between the texts of different elements ("49 stories delivered", not "49stories delivered"). */
     textOf(element) {
@@ -299,12 +312,13 @@
         const drag = kind === 'slide' && !name ? 'order' : ownAnimation ? 'delay' : '';
         const dragData = drag ? ' data-drag="' + drag + '" data-path="' + path + '" data-total="' + Math.round(total) + '" data-start="' + Math.round(timing.start) + '"' +
           (drag === 'order' ? ' data-order="' + value + '" data-stagger="' + Math.round(stagger) + '"' : '') : '';
-        return '<div class="anim-row' + (element === editorCanvas.selected ? ' is-selected' : '') + '" data-path="' + path + '">' +
-          '<button class="anim-label" data-action="select-path" data-path="' + path + '" title="' + escapeHtml(this.labelOf(element) + ' · ' + this.actionOf(element)) + '">' + escapeHtml(this.labelOf(element)) + '</button>' +
+        return '<div class="anim-row' + (element === editorCanvas.selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
+          (kind === 'slide' && editable ? '<span class="anim-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span>' : '') +   // (the ▲ ▼ buttons are the keyboard's way)
+          '<button class="anim-label" data-action="select-path" data-path="' + path + '" title="' + escapeHtml(this.labelOf(element) + ' · ' + this.actionOf(element)) + '">' + uiIcon(this.iconOf(element)) + '<span>' + escapeHtml(this.labelOf(element)) + '</span></button>' +
           '<span class="anim-action">' + escapeHtml(this.actionOf(element)) + '</span>' +
           // (with the slide: ▲ comes in before the one above it, ▼ after the one below it, in one undo step)
-          (kind === 'slide' && editable ? '<span class="anim-move"><button data-action="anim-earlier" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearEarlier')) + '" aria-label="' + escapeHtml(ui('editor.appearEarlier')) + '">▲</button>' +
-            '<button data-action="anim-later" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearLater')) + '" aria-label="' + escapeHtml(ui('editor.appearLater')) + '">▼</button></span>' : '') +
+          (kind === 'slide' && editable ? '<span class="anim-move"><button data-action="anim-earlier" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearEarlier')) + '" aria-label="' + escapeHtml(ui('editor.appearEarlier')) + '">' + uiIcon('chevron', 'is-up') + '</button>' +
+            '<button data-action="anim-later" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearLater')) + '" aria-label="' + escapeHtml(ui('editor.appearLater')) + '">' + uiIcon('chevron', 'is-down') + '</button></span>' : '') +
           (editable ? '<label class="anim-num"><small>' + escapeHtml(ui(kind === 'slide' ? 'editor.orderShort' : 'editor.clickShort')) + '</small><input type="number" min="' + (kind === 'slide' ? 0 : 1) + '" max="40" data-tool-field="' + (kind === 'slide' ? 'order' : 'step') + '" data-path="' + path + '" value="' + value + '" title="' + escapeHtml(ui(kind === 'slide' ? 'editor.order' : 'editor.clickNumber')) + '"></label>' : '<span></span>') +
           '<div class="anim-track' + (drag ? ' is-draggable' : '') + '"' + dragData + ' data-from="' + Math.round(timing.start) + '" data-length="' + (timing.length === Infinity ? '' : Math.round(timing.length)) + '" data-ktotal="' + Math.round(total) + '" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: timing.length === Infinity ? '∞' : Math.round(timing.length) }) + (drag ? ' · ' + ui('editor.dragTiming') : '')) + '">' +
             '<span class="anim-bar' + (timing.length === Infinity ? ' is-loop' : '') + '" style="' + bar + '"></span>' + editorMotion.keysHtml(element, timing, total) + '</div>' +
@@ -317,13 +331,12 @@
       const clickTotal = step => clickTotals.get(step) || 1000;
       const stagger = this.staggerMs();
       let html = '<p class="editor-note is-tip">' + escapeHtml(ui('editor.animationsNote')) + '</p>' +
-        '<div class="editor-buttons anim-transport"><button data-action="play-slide" data-ui="editor.playSlide"></button>' +
-        '<button data-action="play-click"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playClick"></button>' +
-        '<button data-action="play-pause"' + (this.playStep < 0 ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '" data-ui="' + (this.paused ? 'editor.playResume' : 'editor.playPause') + '"></button>' +
-        '<button data-action="play-stop"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playStop" data-ui-title="editor.playStopTooltip"></button></div>';
-      html += '<h4 data-ui="editor.withSlide"></h4>' + editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : clicks.size ? '<p class="editor-note" data-ui="editor.nothingHere"></p>' : emptyState('animations', 'editor.emptyAnimTitle', 'editor.emptyAnimNext'));
-      clicks.forEach((elements, step) => { html += '<h4>' + escapeHtml(ui('editor.onClick', { number: step })) + '</h4>' + elements.map(element => row(element, 'click')).join(''); });
-      if (!clicks.size) html += '<h4 data-ui="editor.clicksHeading"></h4><p class="editor-note" data-ui="editor.noClicks"></p>';
+        '<div class="anim-transport">' + this.transportHtml() + '</div>';
+      // each part of the show is a card: its heading with the number of items, then its rows
+      const card = (kind, icon, heading, body, count) => '<section class="anim-card" data-card="' + kind + '"><h4>' + uiIcon(icon) + '<span>' + heading + '</span>' + (count ? '<b class="anim-count">' + count + '</b>' : '') + '</h4>' + body + '</section>';
+      html += card('slide', 'slide', escapeHtml(ui('editor.withSlide')), editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : clicks.size ? '<p class="editor-note" data-ui="editor.nothingHere"></p>' : emptyState('animations', 'editor.emptyAnimTitle', 'editor.emptyAnimNext')), slide.length);
+      clicks.forEach((elements, step) => { html += card('click', 'element', escapeHtml(ui('editor.onClick', { number: step })), elements.map(element => row(element, 'click')).join(''), elements.length); });
+      if (!clicks.size) html += card('click', 'element', escapeHtml(ui('editor.clicksHeading')), '<p class="editor-note" data-ui="editor.noClicks"></p>', 0);
       // (folded unless this slide has a pace of its own; the Animations tab has no folding headings)
       html += '<details class="anim-pace"' + (this.slidePace() || this.paceOpen ? ' open' : '') + '><summary data-ui="editor.paceHeading"></summary>' + this.timingPresetsHtml(slide) + '</details>';
       // (then the quick animations for the selected element: the slide's steps come first, as a beginner looks for them)
@@ -331,6 +344,15 @@
       return html;
     },
 
+    /** The compact transport: Play slide, Next click, Pause / Resume and Stop (icons; the names are their labels). */
+    transportHtml() {
+      const idle = this.playStep < 0;
+      const button = (action, icon, key, extra) => '<button data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '"' + (extra || '') + '>' + uiIcon(icon) + '</button>';
+      return '<button class="is-primary" data-action="play-slide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '<span data-ui="editor.playSlide"></span></button>' +
+        button('play-click', 'next', 'editor.playClick', idle ? ' disabled' : '') +
+        button('play-pause', this.paused ? 'play' : 'pause', this.paused ? 'editor.playResume' : 'editor.playPause', (idle ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '"') +
+        button('play-stop', 'stop', 'editor.playStopTooltip', idle ? ' disabled' : '');
+    },
     /** Timing presets for this slide: its pace (time between items; the presentation's, calm, brisk, all at once, or a
         number) and the order (as you read it, or the other way round). The pace is the slide's own --reveal-stagger. */
     timingPresetsHtml(slide) {
@@ -484,6 +506,7 @@
       this.setPaused(false);
       runSafely('video', () => updateVideos(scene, 0));
       editor.renderPanel();
+      editorTimeline.followPlay();   // the timeline's red line glides with the time
     },
     /** Zoom in on this click, on the canvas (▶ Play): back to the whole slide at once (a new Play, the timeline, Record:
         their positions count on the slide as it is). */
@@ -525,8 +548,14 @@
     },
     setPaused(paused) {
       this.paused = paused;
-      const button = editor.element && editor.element.querySelector('.timeline-head [data-tl="play"]');   // the timeline's Play: Pause while it plays
-      if (button) button.textContent = ui(this.playStep < 0 ? 'editor.playSlide' : paused ? 'editor.playResume' : 'editor.playPause');
+      const head = editor.element && editor.element.querySelector('.timeline-head');   // the timeline's Play: Pause while it plays; Stop only while it does
+      if (!head) return;
+      const running = this.playStep >= 0 && !paused, play = head.querySelector('[data-tl="play"]'), key = this.playStep < 0 ? 'editor.playSlide' : paused ? 'editor.playResume' : 'editor.playPause';
+      play.innerHTML = uiIcon(running ? 'pause' : 'play');
+      play.setAttribute('title', ui(key));
+      play.setAttribute('aria-label', ui(key));
+      play.classList.toggle('is-playing', running);
+      head.querySelector('[data-tl="stop"]').disabled = this.playStep < 0;
     },
     /** Back to the still canvas (called by every redraw of the canvas). */
     leavePlaying() {
