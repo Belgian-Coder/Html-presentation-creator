@@ -97,6 +97,7 @@
     ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues (round 34B)
     ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // File: the operator window for the production cues (round 34B)
     ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // File: the broadcast overlay (round 34B)
+    ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // File › Share and export… (round 52A): one window of cards for the commands below
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
@@ -184,7 +185,7 @@
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['save', 'save-as', 'new', 'versions', '-',
+    ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
       ['menu.subPrint', ['export-pdf', 'print-handout', 'print-cues', 'reading-version', 'save-pictures']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
@@ -235,6 +236,7 @@
   };
   /** Everyday words for actions (as SEARCH_WORDS for settings): "new slide" finds Add a slide, "picture" Insert an image. */
   const COMMAND_WORDS = {
+    'share-export': 'share export send copy save print pdf email review feedback images audience colleague present elsewhere',
     // (from a findability test of 25 features: the words a beginner tried that found nothing)
     'insert-break': 'break pause coffee countdown timer clock', 'guide-x': 'guide ruler line alignment helper vertical', 'guide-y': 'guide ruler line alignment helper horizontal',
     tips: 'help hints explanations explain text hide show', 'check-deck': 'check errors problems proofread review before presenting mistakes', 'tab-code': 'css javascript js script code html custom developer',
