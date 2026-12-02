@@ -42,6 +42,8 @@ You can also try it online: `https://belgian-coder.github.io/Html-presentation-c
 
 Press **F** for full screen, then move with the arrow keys or a clicker. A clicker works as it is. If yours sends other keys, use *Settings › Set up a clicker*.
 
+A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**); it fades by itself. **?** opens the list of keys that work for a viewer.
+
 **Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays. Keys: **→ ↓ PageDown Space Enter** and **← ↑ PageUp Backspace**. Tip: **Home** and **End** jump to the first and last slide.
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides. Tip: **C** opens the chapter list in the presenter view.
@@ -189,6 +191,8 @@ Press **E** (or click the pencil button). The editor changes the file itself. Th
 The first time, a short **guided tour** shows the main parts. Click **Next**, or **Skip the tour**. *Help › Take the tour of the editor* shows it again.
 
 ![The guided tour](editor-tour.png)
+
+**Help.** *Help › Keyboard shortcuts* (or **?**) opens a searchable sheet of the keys, grouped by task, with keycaps; on a Mac it shows ⌘ ⌥ ⇧. *Help › What's new* shows the latest changes (once after an update). With *Tips* off in the panel, a small **ⓘ** next to a setting opens a short explanation; with Tips on, the explanations are written out.
 
 ![The editor](editor.png)
 

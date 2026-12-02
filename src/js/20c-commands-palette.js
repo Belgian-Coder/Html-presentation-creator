@@ -228,7 +228,7 @@
           return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(icon) +
             '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +
             (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</span>' +
-            (row.keys ? '<span class="palette-keys">' + row.keys.split(/\+(?=.)| /).map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span>' : '') + '</div>';
+            (row.keys ? '<span class="palette-keys">' + keycapsHtml(row.keys) + '</span>' : '') + '</div>';
         }).join('') + '</div>';
       }).join('') : '<p class="editor-note">' + escapeHtml(ui('cmd.nothing')) + '</p>';
       // nothing selected: the settings of an element can't be found yet; say how

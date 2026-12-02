@@ -321,7 +321,7 @@
         editorCanvas.selectElement(next);
         return true;
       }
-      if (event.key === '?' && !withModifier) { event.preventDefault(); this.showShortcuts(); return true; }
+      if (event.key === '?' && !withModifier) { event.preventDefault(); editorHelp.shortcuts(); return true; }
       if (event.code === 'Digit2' && event.shiftKey && !withModifier && !event.altKey) { event.preventDefault(); this.zoomToSelection(); return true; }   // Shift+2
       if (event.code === 'Digit1' && event.shiftKey && !withModifier && !event.altKey) { event.preventDefault(); this.setZoom(1); return true; }   // Shift+1: the whole slide
       return false;
@@ -335,35 +335,6 @@
       event.preventDefault();
       this.setZoom(event.key === '0' ? 1 : editorCanvas.zoom * (event.key === '-' || event.key === '_' ? 1 / 1.25 : 1.25));
       return true;
-    },
-    /** Help › Keyboard shortcuts (or ?): the keys in groups, everyday ones first, a field that finds a key by its words,
-        and the keys while presenting at the end. */
-    showShortcuts() {
-      const groups = [
-        ['editor.keysEveryday', ['ctrlS', 'ctrlShiftS', 'ctrlZ', 'ctrlY', 'ctrlC', 'ctrlX', 'ctrlV', 'ctrlD', 'delete', 'enter', 'f2', 'escape', 'ctrlK', 'ctrlF', 'f7', 'question']],
-        ['editor.keysText', ['ctrlShiftSize', 'ctrlShiftAlign']],
-        ['editor.keysArrange', ['tab', 'altUp', 'shiftClick', 'arrows', 'ctrlUpDown', 'altDrag', 'ctrlDrag', 'shiftCorner', 'ctrlResize', 'shiftRotate', 'altTurn', 'altHover', 'ctrlAltCV', 'frontBack', 'ctrlG', 'rightClick', 'doubleClick']],
-        ['editor.keysSlides', ['pages', 'ctrlM', 'ctrlShiftD', 'overview', 'zoom', 'zoomSelection', 'space', 'grid', 'f5']],
-        ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
-      ];
-      const dialog = editor.openDialog(ui('editor.shortcutsTitle'), { done: true });
-      const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<input type="search" class="editor-shortcuts-find" data-ui-placeholder="editor.keysFind" aria-label="' + escapeHtml(ui('editor.keysFind')) + '">' +
-        groups.map(([title, names]) => '<section class="editor-shortcuts-group"><h4 class="editor-shortcuts-head">' + escapeHtml(ui(title)) + '</h4><dl class="editor-shortcuts">' +
-          names.map(name => '<dt>' + escapeHtml(ui('editor.key_' + name)) + '</dt><dd>' + escapeHtml(ui('editor.key_' + name + 'Text')) + '</dd>').join('') + '</dl></section>').join('') +
-        // and the keys while presenting (the Keys drawer's list, section 11): the pen, the spotlight, a black screen…
-        '<section class="editor-shortcuts-group"><h4 class="editor-shortcuts-head">' + escapeHtml(ui('editor.shortcutsPresenting')) + '</h4><div class="editor-shortcuts-present keys-drawer-list">' + keyListHtml() + '</div></section>';
-      applyInterfaceTexts(grid);
-      const find = grid.querySelector('.editor-shortcuts-find');
-      find.addEventListener('input', () => {   // a word ("copy", "slide", "pen"): only the keys that say it
-        const words = find.value.trim().toLowerCase();
-        grid.querySelectorAll('.editor-shortcuts-group').forEach(group => {
-          let any = false;
-          group.querySelectorAll('dt').forEach(term => { const show = !words || (term.textContent + ' ' + term.nextElementSibling.textContent).toLowerCase().includes(words); term.hidden = term.nextElementSibling.hidden = !show; any = any || show; });
-          group.querySelectorAll('.editor-shortcuts-present > div').forEach(row => { const show = !words || row.textContent.toLowerCase().includes(words); row.hidden = !show; any = any || show; });
-          group.hidden = !any;
-        });
-      });
     },
 
     /* ---- Several elements (Shift+click): align, spread, move and delete together ---- */

@@ -34,6 +34,13 @@
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
   };
+  const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', ' ': 'Space', Escape: 'Esc', PageDown: 'PgDn', PageUp: 'PgUp', Backspace: '⌫', '-': '−' };
+  /** One row of a key list (the presenter's Keys drawer, the viewer's list): what the action does, its keys as keycaps. */
+  function keyRowHtml(action) {
+    // "l" and "L" show as one key; letters in capitals
+    const keys = [...new Set(KEYS[action].map(key => KEY_NAMES[key] || (key.length === 1 ? key.toUpperCase() : key.replace(/^code:/, ''))))];
+    return '<div><span>' + escapeHtml(ui('keys.' + action)) + '</span><span class="keys-list">' + keys.map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span></div>';
+  }
   const isKey = (event, action) => KEYS[action].includes(event.key) || (!!event.code && KEYS[action].includes('code:' + event.code));   // ('code:KeyX': a button that sends no readable key, kept by its code)
 
   /* ---- Clicker set-up (Settings › Set up a clicker; round 17B) ----
@@ -298,7 +305,7 @@
     else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
-    else if (isKey(event, 'keyList') && presenter.panel) keysDrawer.toggle();
+    else if (isKey(event, 'keyList')) { if (presenter.panel) keysDrawer.toggle(); else viewerKeys.toggle(); }   // (the presenter view's drawer, else the viewer's list)
     else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
     else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
     else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)

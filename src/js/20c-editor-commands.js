@@ -113,6 +113,7 @@
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
     ['welcome', 'cmd.welcome', '', () => editorTour.start(true)],
+    ['whats-new', 'cmd.whatsNew', '', () => editorHelp.whatsNew(true)],   // Help › What's new (section 20e)
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
     ['change-layout', 'cmd.changeLayout', '', { action: 'change-layout' }],
@@ -211,7 +212,7 @@
     ['view', 'menu.view', [{ heading: 'menu.secZoom' }, 'zoom-in', 'zoom-out', 'zoom-fit', ['menu.subMoreView', ['zoom-selection', 'view-form', 'language-next']],
       { heading: 'menu.secCanvas' }, 'grid', 'snap', ['menu.subGuides', ['guide-x', 'guide-y']],
       { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'fullscreen']],
-    ['help', 'menu.help', ['welcome', 'tips-again', 'shortcuts', 'pen-help', 'find']],
+    ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [
@@ -249,7 +250,7 @@
     'copy-style': 'format painter copy format formatting look', 'paste-style': 'format painter paste format formatting look', 'lock': 'lock freeze fix in place pin',
     'transition-all': 'same transition every slide all slides', 'animate-quick': 'animation effect spin loader loop forever fly in fly-in on a click appear on click reveal fly in slide in fade in zoom in', 'line-up-left': 'align left side by side', 'group': 'together combine join', 'insert-numbers': 'counter count up number',
      'undo': 'back mistake', 'save': 'store keep', 'export-pdf': 'print pdf handout paper save as pdf',
-    'comment': 'note remark review feedback', 'insert-date': 'date today day', 'tips-again': 'tips hints help again', 'crop-image': 'cut trim picture', 'delete': 'remove erase', 'find-replace': 'search find text change word everywhere all slides rename swap',
+    'comment': 'note remark review feedback', 'insert-date': 'date today day', 'tips-again': 'tips hints help again', 'whats-new': 'new news changes updates latest release changelog', 'crop-image': 'cut trim picture', 'delete': 'remove erase', 'find-replace': 'search find text change word everywhere all slides rename swap',
     'overview': 'slide sorter sorter grid all slides thumbnails reorder', 'paste': 'paste plain text without formatting unformatted',
     'align-left': 'align left text alignment', 'align-centre': 'align center centre text alignment middle', 'align-right': 'align right text alignment',
     'list-bullets': 'bullets bulleted list points dots', 'list-numbers': 'numbered list numbering 1 2 3 ordered',

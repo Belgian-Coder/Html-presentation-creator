@@ -1,0 +1,79 @@
+//@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
+//@ uses: deck, sync, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer-rehearsals, 01-config, 03-helpers, 09-controls-input, 16c-reading-notebook, 09-controls-modal)
+//@ where: shared
+  /* ===========================================================================
+     21b. KEYS FOR A VIEWER
+     Someone who opens a copy without the editor sees a small hint at the bottom once (the arrows, F, ?): it fades by itself
+     after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. ? (or K)
+     opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
+     =========================================================================== */
+  const viewerKeys = {
+    ROWS: ['next', 'back', 'first', 'last', 'fullscreen', 'blank', 'pen', 'highlighter', 'spotlight', 'zoom', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
+    element: null,
+    hintElement: null,
+
+    isOpen() { return !!this.element && !this.element.hidden; },
+    toggle() {
+      if (sync.isAudience) return;   // (the audience window shows the slides only)
+      if (this.isOpen()) this.close(); else this.open();
+    },
+    /** Does the key list show this action here? (a viewer's copy has no editor or presenter view; N and R are the notebook's) */
+    shows(action) {
+      if (action === 'notebook' || action === 'bookmark') return audienceNotebook.available();
+      return action === 'presenter' ? hasPresenterView() : action === 'editor' ? hasEditor() : true;
+    },
+    open() {
+      this.dismissHint();
+      if (!this.element) {
+        this.element = document.createElement('div');
+        this.element.className = 'slide-jump viewer-keys';
+        this.element.tabIndex = -1;
+        this.element.setAttribute('role', 'dialog');
+        this.element.addEventListener('keydown', event => this.onKey(event));
+        this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget)) this.close(true); });
+        deck.appendChild(this.element);
+      }
+      this.element.setAttribute('aria-label', ui('keys.title'));
+      this.element.innerHTML = '<h2>' + escapeHtml(ui('keys.title')) + '</h2><div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
+      this.element.hidden = false;
+      this.element.focus({ preventScroll: true });
+    },
+    close(focusMoved) {
+      if (!this.isOpen()) return;
+      this.element.hidden = true;
+      if (!focusMoved) focusReturn.restore(null);
+    },
+    /** Esc, ?, K and a clicker's page keys close the list; no slide key fires meanwhile (except the clicker's). */
+    onKey(event) {
+      if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }
+      if (event.key === 'Escape' || event.key === 'Tab' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
+      event.stopPropagation();
+    },
+
+    /** At start-up: the first-visit hint of a viewer's copy. */
+    start() {
+      if (sync.isAudience || hasEditor() || storage.read(CONFIG.storageKeys.keyHint)) return;
+      setTimeout(() => this.showHint(), CONFIG.viewerHint.delayMs);
+    },
+    showHint() {
+      if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
+      const touch = matchMedia('(pointer: coarse)').matches;
+      const part = (caps, text) => caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text));
+      const hint = this.hintElement = document.createElement('button');
+      hint.className = 'fullscreen-hint is-keys';
+      hint.tabIndex = -1;
+      hint.setAttribute('aria-hidden', 'true');   // (a screen reader has the controls and the keys; this only reminds)
+      hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')].join('<i></i>');
+      hint.addEventListener('click', () => { if (touch) this.dismissHint(); else this.open(); });
+      deck.appendChild(hint);
+      storage.write(CONFIG.storageKeys.keyHint, true);
+      const dismiss = () => this.dismissHint();
+      setTimeout(dismiss, CONFIG.viewerHint.shownMs);
+      document.addEventListener('keydown', dismiss, { once: true });
+    },
+    /** The hint goes (it fades); a hint not on screen: nothing. */
+    dismissHint() {
+      if (this.hintElement && this.hintElement.isConnected) fadeOut(this.hintElement);
+      this.hintElement = null;
+    },
+  };

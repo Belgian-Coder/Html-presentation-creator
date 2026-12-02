@@ -456,7 +456,7 @@
           if (!scene.getAttribute('style')) scene.removeAttribute('style');
         }, { node: scene }),
         'save-template': () => this.saveAsTemplate(),
-        shortcuts: () => this.showShortcuts(),
+        shortcuts: () => editorHelp.shortcuts(),
         'align-left': () => this.alignGroup('left'), 'align-centre': () => this.alignGroup('centre'), 'align-right': () => this.alignGroup('right'),
         'align-top': () => this.alignGroup('top'), 'align-middle': () => this.alignGroup('middle'), 'align-bottom': () => this.alignGroup('bottom'),
         'spread-across': () => this.spreadGroup('x'), 'spread-down': () => this.spreadGroup('y'),
