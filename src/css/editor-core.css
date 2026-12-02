@@ -19,7 +19,7 @@
 .deck.is-editing .settings-panel { z-index: 80; }
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
-.editor button:where(:not(.scene *)):disabled { opacity: .4; cursor: default; }
+.editor button:where(:not(.scene *)):disabled { opacity: var(--disabled-opacity); cursor: default; }
 /* a button is at least 24 px (round 29B): just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
@@ -35,13 +35,14 @@
 /* the menu bar (section 20c) */
 .editor-menubar { display: flex; gap: 0; }
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; }
-.editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: none; }
+.editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
-.editor-menubar-menu [aria-disabled="true"] { opacity: .45; }
+.editor-menubar-menu [aria-disabled="true"] { opacity: var(--disabled-opacity); }
+.editor-menubar-menu [aria-disabled="true"] kbd { color: inherit; }   /* (a muted hint that is also faded would fall under 3:1) */
 /* a submenu: its row folds its rows open under it (with a line at the left); the arrow turns down */
 .editor .menu-sub :is(.menu-sub-head, .menu-sub-rows button) { width: 100%; box-sizing: border-box; }
 .menu-sub-head .ic { color: var(--color-text-muted); transition: rotate var(--motion-quick) var(--ease-out); }
@@ -79,6 +80,7 @@
 .editor-statusbar .status-group > button { display: inline-flex; align-items: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
 .editor-statusbar .status-group > button + button { border-left: 1px solid var(--color-line) !important; }
 .editor-statusbar .status-group > button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor .editor-statusbar .status-group > button:focus-visible { outline-offset: -3px; }   /* (the group clips: the ring goes inside) */
 .editor-statusbar .status-group > button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 /* the save state: a dot before the words (saved: teal, unsaved: amber and breathing, saving: a turning ring) */
 .editor-status::before { content: ""; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); transition: var(--state-transition); }
@@ -231,7 +233,7 @@
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }
 .editor-panel-body .editor-section-head::before { content: "▾"; font-size: .9em; width: 1em; transition: rotate .15s; }
 .editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -90deg; }
-.editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: none; }
+.editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
 .editor :is(button, .editor-slide-list li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* the one focus ring of the editor */

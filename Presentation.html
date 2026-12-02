@@ -67,6 +67,7 @@
   --motion-quick: 120ms;                       /* a colour or a press; something closing */
   --motion-base: 180ms;                        /* something opening */
   --motion-slow: 220ms;                        /* something arriving (the selection, a moved slide) */
+  --disabled-opacity: .55;                     /* a control that cannot be used now: still readable (about 3:1) */
   --exit-transition: opacity var(--motion-quick) var(--ease-in), translate var(--motion-quick) var(--ease-in), scale var(--motion-quick) var(--ease-in), display var(--motion-quick) allow-discrete;   /* a window or menu that is hidden: it leaves instead of vanishing (display switches at the end, so nothing waits; a reopen reverses it) */
   --state-transition: background-color var(--motion-quick) var(--ease-out), border-color var(--motion-quick) var(--ease-out), color var(--motion-quick) var(--ease-out), box-shadow var(--motion-quick) var(--ease-out), scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out);
 }
@@ -78,6 +79,7 @@
 @keyframes ui-fade { from { opacity: 0; } }
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
+::placeholder { color: var(--color-text-muted); opacity: 1; }   /* the browser's grey (#757575) fails on the dark and the Launch themes; the muted text colour is checked in all ten */
 /* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
 .ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -3473,6 +3475,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools button:hover { border-color: var(--color-accent); }
 .presenter-tools button:active { scale: .96; }
 .presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
 .presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .85rem; color: var(--color-text); }
@@ -3502,7 +3505,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-checks .check.is-bad { color: var(--color-rose); font-weight: 600; }
 .presenter-checks .check.is-bad i { background: var(--color-rose); }
 .presenter-checks button { all: unset; cursor: pointer; font-size: .8rem; padding: 0 7px; border-radius: 6px; border: 1px solid var(--color-rose); color: var(--color-text); }
-.presenter-checks button:hover, .presenter-checks button:focus-visible { background: var(--color-surface); outline: none; }
+.presenter-checks button:hover, .presenter-checks button:focus-visible { background: var(--color-surface); }
+.presenter-checks button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (all: unset above took the ring) */
 
 /* pace: are we ahead of or behind the time plan? (set on the deck as data-pace) */
 .deck[data-pace="ahead"] { --pace-color: var(--color-teal); }
@@ -4248,7 +4252,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 :is(.editor-gallery-menu, .settings-card) .gallery-tile:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 26%, transparent); }
 :is(.editor-gallery-menu, .settings-card) .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
 .gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
-:is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: .4; }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: var(--disabled-opacity); }
 .gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
 .gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
@@ -4324,7 +4328,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
 .presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
-.settings-card button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
+.settings-card button:disabled { opacity: var(--disabled-opacity); cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
 .settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
 .settings-card .text-field { width: 220px; }
@@ -4440,7 +4444,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .deck.is-editing .settings-panel { z-index: 80; }
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
-.editor button:where(:not(.scene *)):disabled { opacity: .4; cursor: default; }
+.editor button:where(:not(.scene *)):disabled { opacity: var(--disabled-opacity); cursor: default; }
 /* a button is at least 24 px (round 29B): just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
@@ -4456,13 +4460,14 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* the menu bar (section 20c) */
 .editor-menubar { display: flex; gap: 0; }
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; }
-.editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); outline: none; }
+.editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
-.editor-menubar-menu [aria-disabled="true"] { opacity: .45; }
+.editor-menubar-menu [aria-disabled="true"] { opacity: var(--disabled-opacity); }
+.editor-menubar-menu [aria-disabled="true"] kbd { color: inherit; }   /* (a muted hint that is also faded would fall under 3:1) */
 /* a submenu: its row folds its rows open under it (with a line at the left); the arrow turns down */
 .editor .menu-sub :is(.menu-sub-head, .menu-sub-rows button) { width: 100%; box-sizing: border-box; }
 .menu-sub-head .ic { color: var(--color-text-muted); transition: rotate var(--motion-quick) var(--ease-out); }
@@ -4500,6 +4505,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-statusbar .status-group > button { display: inline-flex; align-items: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
 .editor-statusbar .status-group > button + button { border-left: 1px solid var(--color-line) !important; }
 .editor-statusbar .status-group > button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor .editor-statusbar .status-group > button:focus-visible { outline-offset: -3px; }   /* (the group clips: the ring goes inside) */
 .editor-statusbar .status-group > button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 /* the save state: a dot before the words (saved: teal, unsaved: amber and breathing, saving: a turning ring) */
 .editor-status::before { content: ""; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); transition: var(--state-transition); }
@@ -4652,7 +4658,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }
 .editor-panel-body .editor-section-head::before { content: "▾"; font-size: .9em; width: 1em; transition: rotate .15s; }
 .editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -90deg; }
-.editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: none; }
+.editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
 .editor :is(button, .editor-slide-list li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* the one focus ring of the editor */
@@ -5282,7 +5288,7 @@ audio.capedit-player { background: none; max-height: none; }
 .palette-row .ic { flex: none; width: 18px; height: 18px; color: var(--color-text-muted); }
 .palette-row.is-current { background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: inset 2px 0 0 var(--color-accent); }
 .palette-row.is-current .ic { color: var(--color-accent-text, var(--color-accent)); }
-.palette-row.is-disabled { opacity: .5; }
+.palette-row.is-disabled { opacity: var(--disabled-opacity); }
 .palette-text { flex: 1; min-width: 0; display: grid; }
 .palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-row small { margin-left: 6px; color: var(--color-text-muted); font-size: .75rem; }
@@ -6282,7 +6288,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
 <div class="deck" id="deck" data-deck-id="presentation"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
 <div class="glow glow-amber" aria-hidden="true"></div><div class="glow glow-teal" aria-hidden="true"></div><div class="glow glow-rose" aria-hidden="true"></div>
-<div class="stage no-transitions" id="stage">
+<div class="stage no-transitions" id="stage" role="main" data-ui-aria-label="stage.label">
   <div class="logo"><img data-asset="img/logo-placeholder.svg" alt="Logo"></div>
   <div class="spotlight" aria-hidden="true"></div><!-- spotlight (L key), drawn over the slides -->
 
@@ -8567,7 +8573,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section data-group="time">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
-        <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
+        <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
         <div class="settings-actions">
           <button id="btnResetEstimates" data-ui="settings.resetTimes"></button>
           <button id="btnUseRealizedTimes" data-ui="settings.useRealizedTimes"></button>
@@ -8889,6 +8895,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 {
   "ui.language": "en",
   "controls.label": "Presentation controls",
+  "stage.label": "Slides",
   "controls.previous": "Previous",
   "controls.next": "Next",
   "controls.chapterBar": "Go to slide",
@@ -12005,8 +12012,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fontSerif": "Classic (serif)",
   "editor.fontSystem": "Plain (system)",
   "cmd.transitionAll": "Use this slide's transition on every slide",
-  "editor.skipOn": "Hidden: presenting skips this slide; it stays in the list (open it there or from the chapter list when needed).",
-  "editor.skipOff": "Shown again: presenting includes this slide.",
   "editor.snapOn": "Snap on: what you drag lines up with the grid, the guides and the other elements.",
   "editor.snapOff": "Snap off: what you drag goes exactly where you let go.",
   "editor.gridOn": "Grid on: elements snap to it when you move them (G).",
@@ -12095,7 +12100,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_shiftF10": "Shift+F10 or the menu key",
   "editor.key_shiftF10Text": "The right-click menu of the selected element",
   "editor.key_f6": "F6 / Shift+F6",
-  "editor.key_f6Text": "The keyboard to the slide, the slide list or the panel (↑ ↓ choose a slide there)",
+  "editor.key_f6Text": "The keyboard to the slide, the slide list, the panel or the menu bar (↑ ↓ choose a slide there)",
   "cmd.alignLeft": "Align text left",
   "cmd.alignCentre": "Centre the text",
   "cmd.alignRight": "Align text right",
@@ -13582,6 +13587,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     announcer.region.textContent = '';
     announcer.timer = setTimeout(() => { announcer.region.textContent = message; }, 80);   // (a quick run of messages: the last one is said)
   }
+
+  /** A control that shows its state with a class only (is-current, is-selected, is-active, is-on) says it to a screen reader too, once for the whole interface:
+      aria-selected on a tab, aria-current on a button. A control that keeps one of the aria states itself is left alone. */
+  const choiceAria = {
+    pattern: /(^| )is-(current|selected|active|on)( |$)/,
+    own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
+    seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
+    start() {
+      const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => this.sync(element)); };
+      new MutationObserver(records => records.forEach(record => { if (record.type === 'attributes') this.sync(record.target); else record.addedNodes.forEach(scan); }))
+        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+      scan(document.body);
+    },
+    sync(element) {
+      if (!element.matches('button, [role="tab"]') || element.closest('.scene')) return;
+      const on = this.pattern.test(element.getAttribute('class') || ''), tab = element.getAttribute('role') === 'tab';
+      if (!on && !this.seen.has(element)) { if (tab && !element.hasAttribute('aria-selected')) element.setAttribute('aria-selected', 'false'); return; }
+      if (!this.seen.has(element) && this.own.some(name => element.hasAttribute(name) && !(tab && name === 'aria-selected'))) return;
+      this.seen.add(element);
+      if (tab) element.setAttribute('aria-selected', String(on));
+      else if (on) element.setAttribute('aria-current', 'true');
+      else element.removeAttribute('aria-current');
+    },
+  };
 
   /** Keeps Tab and Shift+Tab inside a window (round 29B): from its last control on to its first, and back; a keyboard left on the page comes in. */
   function trapTab(container, event) {
@@ -29326,6 +29355,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         number.textContent = index + 1;
         field.appendChild(input);
         this.estimateTitles.push(title);
+        title.id = 'estimateTitle' + index;
+        input.setAttribute('aria-labelledby', title.id + ' estimatePlanHead');   // (the field is named by its slide and its column)
         realized.className = 'realized-time';
         input.addEventListener('input', () => {
           const isInvalid = parseMinutesSeconds(input.value) === null;
@@ -33930,6 +33961,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
+      stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
@@ -33951,6 +33983,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.flushDraft();
       this.element.hidden = true;
       deck.classList.remove('is-editing');
+      stage.inert = false;
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
@@ -34980,7 +35013,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '</div>' +
         '</nav>' +
         '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
-        '<aside class="editor-panel editor-dock" data-dock="right">' +
+        '<aside class="editor-panel editor-dock" data-dock="right" data-ui-aria-label="editor.dockPanel">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
             '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></span></div>' +
@@ -35327,18 +35360,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return runs;
     },
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
-        2 the panel. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
+        2 the panel, 3 the menu bar. A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
     cycleRegion(back) {
       const active = document.activeElement;
-      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : 0;
-      for (let step = 1; step <= 3; step++) {
-        const region = (now + (back ? -step : step) + 3) % 3;
+      const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : 0;
+      for (let step = 1; step <= 4; step++) {
+        const region = (now + (back ? -step : step) + 4) % 4;
         if (this.focusRegion(region)) return;
       }
     },
     focusRegion(region) {
       const target = region === 1 ? this.element.querySelector('.editor-slide-list li[tabindex="0"]')
         : region === 2 ? this.element.querySelector('.editor-tabs button[aria-selected="true"]')
+        : region === 3 ? this.element.querySelector('.editor-menubar button')
         : this.element.querySelector('.editor-canvas');
       if (!target || !target.getClientRects().length) return false;
       const dock = target.closest('.editor-dock');
@@ -35351,7 +35385,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!sliding) return false;
         setTimeout(() => target.focus({ preventScroll: region !== 1 }), 160);   // (it becomes visible as it slides in: .14 s, css/13)
       }
-      showToast(ui('editor.regionNow', { region: ui(['editor.regionSlide', 'editor.slides', 'editor.dockPanel'][region]) }));
+      showToast(ui('editor.regionNow', { region: ui(['editor.regionSlide', 'editor.slides', 'editor.dockPanel', 'editor.menubar'][region]) }));
       return true;
     },
     /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn
@@ -35697,6 +35731,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.element.querySelectorAll('.editor-tabs button').forEach(tab => {
         tab.classList.toggle('is-selected', tab.dataset.tab === this.panelTab);
         tab.setAttribute('aria-selected', String(tab.dataset.tab === this.panelTab));
+        if (tab.dataset.tab === this.panelTab) body.setAttribute('aria-label', tab.querySelector('.tab-label').textContent);   // (the panel is named by its tab)
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
         tab.disabled = tab.dataset.tab === 'element' && !editorCanvas.selected;
       });
@@ -49422,8 +49457,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.historyList = document.createElement('div');
       this.historyButton = button;   // keyboard: Esc gives it the focus back
       list.className = 'editor-menu ' + className;
-      list.setAttribute('role', 'menu');
       list.innerHTML = innerHtml;
+      list.setAttribute('role', list.querySelector('[role="menuitem"]') ? 'menu' : 'group');   // (a menu has menu items; a gallery or a list of choices is a labelled group)
+      list.setAttribute('aria-label', button.getAttribute('aria-label') || button.textContent.trim() || button.title);   // (named by its button)
+      button.setAttribute('aria-expanded', 'true');
       editor.element.appendChild(list);
       const box = button.getBoundingClientRect();
       list.style.left = box.left + 'px';
@@ -49464,6 +49501,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.historyList) return false;
       fadeOut(this.historyList);
       this.historyList = null;
+      this.historyButton.setAttribute('aria-expanded', 'false');
       editorGallery.stopHover();   // (a preview under the pointer stops with the list)
       document.removeEventListener('pointerdown', this.historyOutside, true);
       return true;
@@ -52230,6 +52268,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = document.createElement('div');
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');   // (Tab stays in it)
       box.setAttribute('aria-label', ui('cmd.title'));
       box.innerHTML = '<div class="palette-search">' + uiIcon('search') + '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '"></div>' +
         '<div class="palette-list" id="editorPaletteList" role="listbox"></div>' +
@@ -52282,7 +52321,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     highlight(index) {
       const state = this.palette;
-      if (!state || !state.rows.length) return;
+      if (!state) return;
+      if (!state.rows.length) { state.input.removeAttribute('aria-activedescendant'); return; }   // (nothing found: no row to point at)
       state.index = clamp(index, 0, state.rows.length - 1);
       state.list.querySelectorAll('.palette-row').forEach(row => row.classList.toggle('is-current', Number(row.dataset.index) === state.index));
       const current = state.list.querySelector('#paletteRow' + state.index);
@@ -56478,6 +56518,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     window.addEventListener('resize', fitStageToWindow);
     fitStageToWindow();
     customCode.start();            // your own scripts give their hooks (section 16b; ?safe=1: off)
+    choiceAria.start();            // a control that shows its choice with a class says it to a screen reader too (section 3)
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);

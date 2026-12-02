@@ -165,7 +165,7 @@
 .palette-row .ic { flex: none; width: 18px; height: 18px; color: var(--color-text-muted); }
 .palette-row.is-current { background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: inset 2px 0 0 var(--color-accent); }
 .palette-row.is-current .ic { color: var(--color-accent-text, var(--color-accent)); }
-.palette-row.is-disabled { opacity: .5; }
+.palette-row.is-disabled { opacity: var(--disabled-opacity); }
 .palette-text { flex: 1; min-width: 0; display: grid; }
 .palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-row small { margin-left: 6px; color: var(--color-text-muted); font-size: .75rem; }
