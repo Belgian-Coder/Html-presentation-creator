@@ -62,7 +62,7 @@
       previewMaxMs: 4000,                             // a preview (▶ Preview, the pointer over a quick animation) plays at most this long
       timelineLabelPx: 200,
       timelineGraphPx: 64,                            // the timeline's graph: height of a property line                           // the timeline panel: width of the names column
-      barPullPx: 6, barPullMs: 120,                   // a timeline bar's start pulls to another bar's start or end this close (px on the track, at most ms)
+      barPullPx: 6, barPullMs: 120, rowSettleMs: 160,                   // a timeline bar's start pulls to another bar's start or end this close (px on the track, at most ms); a row dragged by its grip settles in this many ms
       staggerMs: 120,                                 // the stagger tool: the time between the elements (ms), until you set another
       guideBlocks: 80,                                // guides from at most this many of the slide's own blocks while dragging
       pathMs: 1600,                                   // a drawn motion path: how long the way takes (an own animation keeps its own)

@@ -5057,25 +5057,138 @@ audio.capedit-player { background: none; max-height: none; }
 .is-starters .starter-name { font-weight: 700; font-size: 1.02rem; }
 .is-starters .starter-tile .editor-starter-info { font-size: .8rem; color: var(--color-text-muted); opacity: 1; }
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
-.anim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 6px; border-radius: 6px; }
-/* one row per element: its name and ▲ ▼ · what it does and its order (or click) number · its timeline (v212: nothing overlaps in a narrow panel) */
-.editor .anim-row > .anim-label { grid-column: 1; grid-row: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; box-sizing: border-box; max-width: 100%; justify-self: stretch; }
-.anim-row:not(:has(> .anim-move)) > .anim-label { grid-column: 1 / -1; }
-.anim-row > .anim-move { grid-column: 2; grid-row: 1; }
-.anim-row > .anim-action { grid-column: 1; grid-row: 2; font-size: .78rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.anim-row > :is(.anim-num, span:empty) { grid-column: 2; grid-row: 2; }
-.anim-row > .anim-track { grid-row: 3; }
-.anim-row.is-selected { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+/* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
+   One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
+:is(.anim-row, .tl-row) { --kind: var(--color-accent); }
+:is(.anim-row, .tl-row)[data-kind="in"] { --kind: var(--color-teal); }
+:is(.anim-row, .tl-row)[data-kind="out"] { --kind: var(--color-rose); }
+/* a keyframe diamond, the same in the tab and in the timeline */
+.anim-key, .tl-key { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; rotate: 45deg; border-radius: 2px; box-sizing: border-box; background: #fff; border: 2px solid var(--kind); box-shadow: 0 1px 3px rgb(0 0 0 / .4); cursor: ew-resize; z-index: 2; touch-action: none; transition: scale var(--motion-quick) var(--ease-pop), box-shadow var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
+.anim-key:hover, .tl-key:hover:not(.is-fixed) { scale: 1.3; }
+.anim-key.is-hold { border-radius: 0; background: var(--kind); }
+.anim-key.is-dragging, .tl-key.is-selected { background: var(--kind); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 35%, transparent); }
+.tl-key.is-fixed { cursor: default; opacity: .6; }
+/* the red line and its time */
+.anim-playhead, .tl-playhead { position: absolute; top: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-rose); pointer-events: none; }
+.anim-playhead { bottom: -4px; }
+.tl-playhead { bottom: 0; z-index: 5; }   /* over the ruler: its time shows there */
+.anim-playhead::after, .tl-playhead::before { content: attr(data-time); position: absolute; top: -2px; left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--color-rose); color: var(--color-on-rose); font: 600 .66rem var(--font-mono); white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / .35); }
+.tl-playhead::before { top: 3px; }
+
+/* Animations tab: the transport, then one card per part (with the slide, each click), one row per element */
+.anim-transport { display: flex; gap: 2px; width: fit-content; margin: 8px 0 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor .anim-transport button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; border-color: transparent; background: none; font-size: .8rem; }
+.editor .anim-transport button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 12%, transparent); }
+.editor .anim-transport button.is-primary { background: var(--color-accent); color: var(--color-background); font-weight: 600; }
+.editor .anim-transport button.is-primary:hover:not(:disabled) { background: var(--color-accent); filter: brightness(1.1); }
+.anim-transport .ic { width: 15px; height: 15px; }
+.anim-card { position: relative; margin-top: 10px; padding: 2px 6px 6px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.editor-panel-body .anim-card > h4 { display: flex; align-items: center; gap: 6px; margin: 6px 2px 4px; }
+.anim-card > h4 .ic { width: 14px; height: 14px; }
+.anim-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; text-align: center; font: 600 .68rem var(--font-mono); letter-spacing: 0; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.anim-card > .editor-note { margin: 4px 2px; }
+/* a row: grip · icon and name (what it does under it) · ▲ ▼ · its number; its timing as a bar under the name */
+.editor .anim-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 1px 4px; align-items: center; padding: 5px 6px 7px 4px; border-radius: 8px; transition: var(--state-transition); }
+.anim-row:not(:has(> .anim-grip)) { padding-left: 22px; }   /* (the name lines up with the rows that have a grip) */
+.anim-row:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.anim-row.is-selected { background: color-mix(in srgb, var(--kind) 14%, transparent); box-shadow: inset 2px 0 0 var(--kind); }
+.anim-grip { grid-column: 1; grid-row: 1 / 3; align-self: stretch; display: flex; align-items: center; width: 16px; color: var(--color-text-muted); opacity: .55; cursor: grab; touch-action: none; transition: opacity var(--motion-quick) var(--ease-out); }
+.anim-row:hover .anim-grip { opacity: 1; }
+.anim-grip .ic { width: 16px; height: 16px; }
+.editor .anim-row > .anim-label { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 1px 0; border: 0; background: none; font-size: .86rem; text-align: left; }
+.anim-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.anim-label .ic { width: 15px; height: 15px; color: var(--kind); }
+.editor .anim-row > .anim-label:hover { color: var(--color-accent-text, var(--color-accent)); }
+.anim-row > .anim-action { grid-column: 2; grid-row: 2; min-width: 0; padding-left: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: color-mix(in srgb, var(--kind) 75%, var(--color-text)); }
+.anim-row > .anim-move { grid-column: 3; grid-row: 1 / 3; display: inline-flex; gap: 0; }
+.anim-row > :is(.anim-num, span:empty) { grid-column: 4; grid-row: 1 / 3; }
+.anim-move button { padding: 0 3px; line-height: 0; background: none; }
+.anim-move .ic { width: 14px; height: 14px; }
+.anim-move .is-up { rotate: -90deg; }
+.anim-move .is-down { rotate: 90deg; }
+.editor .anim-num small { display: none; }   /* (the field's tooltip says order / click) */
+.editor .anim-num input { width: 3.2em; padding: 1px 4px; font-size: .8rem; }
+.anim-track { position: relative; grid-column: 2 / -1; grid-row: 3; height: 8px; margin-top: 3px; border-radius: 4px; background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.anim-bar { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--kind) 65%, transparent), var(--kind)); transition: box-shadow var(--motion-quick) var(--ease-out), filter var(--motion-quick) var(--ease-out); }
+.anim-bar.is-loop { background: repeating-linear-gradient(90deg, var(--kind) 0 6px, transparent 6px 10px); }
+.anim-track.is-draggable .anim-bar { cursor: grab; touch-action: none; }   /* (with the slide: later or earlier) */
+.anim-track.is-draggable .anim-bar:hover { filter: brightness(1.15); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 30%, transparent); }
+.anim-row.is-dragging .anim-bar { cursor: grabbing; box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 45%, transparent); }
+.anim-row.is-snapped .anim-bar { outline: 2px solid var(--color-teal); outline-offset: 2px; }   /* the bar's start meets another bar */
+/* dragging a row by its grip: it lifts, the others make room (translate, set by startRowDrag), it settles where it lands */
+.anim-card.is-sorting { user-select: none; }
+.anim-card.is-sorting .anim-row:not(.is-lifted) { transition: translate var(--motion-base) var(--ease-out); }
+.anim-row.is-lifted { z-index: 3; scale: 1.02; background: var(--color-surface); box-shadow: 0 10px 24px rgb(0 0 0 / .45), 0 0 0 1px var(--color-accent); cursor: grabbing; }
+.anim-row.is-lifted .anim-grip { cursor: grabbing; opacity: 1; }
+.anim-row.is-settling { scale: 1; transition: translate var(--motion-base) var(--ease-out), scale var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); box-shadow: none; }
+
+/* ==== The animation panel (section 20d): along the bottom, under the slide ==== */
+.editor-timeline { grid-row: 3; grid-column: 2; height: var(--timeline-height, 230px); display: none; grid-template-rows: auto minmax(0, 1fr); position: relative; min-width: 0; overflow: hidden;
+  border-top: 1px solid var(--color-line); background: var(--color-presenter-background); user-select: none; outline: none; }
+.editor.timeline-open .editor-timeline { display: grid; }
+.timeline-resize { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; z-index: 5; }
+.timeline-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 2px; background: var(--color-accent); opacity: 0; transition: opacity var(--motion-quick) var(--ease-out); }
+.timeline-resize:hover::after { opacity: .8; }
+/* the top bar: transport and time · the parts as a segmented control · tools · zoom */
+.timeline-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 5px 8px; border-bottom: 1px solid var(--color-line); font-size: .8rem; }
+.tl-title { display: flex; color: var(--color-text-muted); }
+.tl-title .ic, .editor .timeline-head button .ic { width: 14px; height: 14px; }
+.editor .timeline-head button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: .78rem; }
+.editor .timeline-head :is([data-tl="zoom-fit"], [data-tl="graph"]).is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.tl-transport { display: inline-flex; align-items: center; gap: 2px; padding: 2px 10px 2px 2px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor .tl-transport button { justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; border-color: transparent; background: none; }
+.editor .tl-transport button[data-tl="play"] { background: var(--color-accent); color: var(--color-background); }
+.editor .tl-transport button[data-tl="play"]:hover { filter: brightness(1.12); }
+.tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-mono); color: var(--color-rose); }
+.timeline-sections { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor .timeline-sections button { padding: 2px 10px; border-color: transparent; background: none; border-radius: 8px; }
+.editor .timeline-sections button:hover:not(.is-current) { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.editor .timeline-sections button.is-current { background: var(--color-surface); box-shadow: 0 1px 3px rgb(0 0 0 / .35), inset 0 0 0 1px var(--color-line); }
+.tl-zoom { display: inline-flex; gap: 2px; margin-left: auto; }   /* (a second line: still at the right) */
+.timeline-body { overflow: auto; position: relative; }
+.timeline-empty { padding: 12px 16px; }
+/* the ruler (labels and ticks) and the rows (a faint line at each label) */
+.tl-grid { position: relative; min-width: 100%; }
+.tl-ruler-row, .tl-row { display: grid; grid-template-columns: var(--tl-label) max-content; }
+.tl-ruler-row { position: sticky; top: 0; z-index: 4; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); }
+.tl-ruler { position: relative; height: 24px; cursor: ew-resize; background: linear-gradient(90deg, color-mix(in srgb, var(--color-text-muted) 55%, transparent) 1px, transparent 1px) 0 100% / var(--tl-minor) 5px repeat-x; transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-ruler:not(.is-off):hover { background-color: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.tl-ruler.is-off { cursor: default; opacity: .6; }
+.tl-ruler span { position: absolute; top: 0; bottom: 0; padding: 4px 0 0 4px; white-space: nowrap; font: .68rem var(--font-mono); color: var(--color-text-muted); border-left: 1px solid color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
+.tl-label { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; background: var(--color-presenter-background); border-right: 1px solid var(--color-line); transition: background-color var(--motion-quick) var(--ease-out); }
+.editor .tl-name { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; padding: 2px 4px; border: 0; background: none; font-size: .8rem; text-align: left; }
+.tl-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tl-name .ic { color: var(--kind); }
+.editor .tl-name:hover { color: var(--color-accent-text, var(--color-accent)); }
+.tl-row:hover .tl-label { background: color-mix(in srgb, var(--color-text) 6%, var(--color-presenter-background)); }
+.tl-row.is-selected .tl-label { background: color-mix(in srgb, var(--kind) 14%, var(--color-presenter-background)); box-shadow: inset 2px 0 0 var(--kind); }
+.tl-track { position: relative; height: 32px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 50%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px) 0 0 / var(--tl-major) 100%; transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-row:hover .tl-track { background-color: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.tl-row.is-selected .tl-track { background-color: color-mix(in srgb, var(--kind) 7%, transparent); }
+.tl-lane .tl-track { height: 24px; }
+/* a bar: rounded ends, its colour by kind, what it does written in it; the ends and the diamonds on it */
+.tl-bar { position: absolute; top: 6px; height: 20px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--kind); background: linear-gradient(180deg, color-mix(in srgb, var(--kind) 45%, transparent), color-mix(in srgb, var(--kind) 22%, transparent)); cursor: grab; transition: box-shadow var(--motion-quick) var(--ease-out); }
+.tl-bar:hover:not(.is-fixed) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 25%, transparent); }
+.tl-bar-text { display: block; overflow: hidden; padding: 0 10px; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; line-height: 18px; opacity: .85; pointer-events: none; }
+.tl-bar.is-loop { background-image: repeating-linear-gradient(90deg, transparent 0 8px, color-mix(in srgb, var(--kind) 35%, transparent) 8px 10px); }
+.tl-bar.is-fixed { cursor: default; opacity: .55; border-style: dashed; }
+.tl-bar.is-dragging { cursor: grabbing; box-shadow: 0 0 0 2px var(--kind), 0 4px 12px rgb(0 0 0 / .4); }
+.tl-handle { position: absolute; top: -1px; bottom: -1px; width: 10px; cursor: ew-resize; border-radius: 999px; transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-handle.is-start { left: -5px; } .tl-handle.is-end { right: -5px; }
+.tl-handle:hover, .tl-bar.is-dragging .tl-handle { background: color-mix(in srgb, var(--kind) 70%, transparent); }
+.tl-seg { position: absolute; top: 10px; height: 12px; cursor: pointer; z-index: 1; }
+.tl-seg::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--kind) 70%, var(--color-text)); transition: background-color var(--motion-quick) var(--ease-out); }
+.tl-seg:hover::after { background: var(--color-text); }
+.tl-seg.is-eased::after { background: var(--color-text); }
+/* the pull of a drag: a line where it lands, and the time while it moves */
+.tl-snap { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-teal); box-shadow: 0 0 8px var(--color-teal); opacity: .85; z-index: 4; pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }
+.tl-readout { position: absolute; z-index: 6; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 16px rgb(0 0 0 / .4); font: .74rem var(--font-mono); pointer-events: none; white-space: nowrap; }
 /* the canvas while "Play slide" runs: the slide moves like in the presentation */
 .editor-stage.is-playing-preview .editor-selection { display: none; }
 /* the editor keys (? or the Keys button): in the same window as the templates */
 .editor-shortcuts { grid-column: 1 / -1; display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
 .editor-shortcuts dt { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .editor-shortcuts dd { margin: 0; }
-/* the timeline under each row: when it starts and how long it moves (a loop: striped) */
-.anim-track { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-line) 60%, transparent); }
-.anim-bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--color-accent); }
-.anim-bar.is-loop { background: repeating-linear-gradient(90deg, var(--color-accent) 0 6px, transparent 6px 10px); }
 /* several elements (Shift+click): a dashed outline around each */
 .editor-group-box { position: absolute; border: 2px dashed var(--color-accent); border-radius: 4px; pointer-events: none; }
 /* an invisible playing copy of the slide: the Animations tab reads the real timings from it */
@@ -5270,12 +5383,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }
 .editor .editor-zoom button { padding: 2px 9px; font-family: var(--font-mono); font-size: .82rem; }
 .editor-zoom-level { min-width: 4.2em; text-align: center; }
-/* the timeline bars "with the slide" can be dragged: later or earlier */
-.anim-track.is-draggable { height: 10px; border-radius: 5px; }
-.anim-track.is-draggable .anim-bar { cursor: grab; touch-action: none; border-radius: 5px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent); }
-.anim-track.is-draggable .anim-bar:hover { filter: brightness(1.15); }
-.anim-row.is-dragging .anim-bar { cursor: grabbing; background: var(--color-teal); }
-/* timeline (section 20b): the ruler with the playhead, Record, keyframe diamonds and the segments between them */
 .anim-ruler-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 6px 8px; }   /* the ruler exactly as wide as the bars under it */
 .anim-ruler-row .anim-record { align-self: flex-start; }
 .anim-record { padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
@@ -5285,15 +5392,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-ruler > span:not(.anim-playhead):first-child { translate: 0 0; }
 .anim-ruler > span { white-space: nowrap; }
 .anim-ruler > span.is-end { translate: -100% 0; }   /* the last second ends at the right edge */
-.anim-playhead { position: absolute; top: 0; bottom: -4px; width: 2px; margin-left: -1px; background: var(--color-rose); pointer-events: none; }
-.anim-playhead::after { content: attr(data-time); position: absolute; top: -2px; left: 6px; padding: 0 5px; border-radius: 4px; background: var(--color-rose); color: var(--color-on-rose); font: 600 .66rem var(--font-mono); white-space: nowrap; }
-.anim-track { overflow: visible; }
-.anim-key { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; rotate: 45deg; background: #fff; border: 2px solid var(--color-accent); box-sizing: border-box; cursor: ew-resize; z-index: 2; touch-action: none; }
-.anim-key.is-hold { border-radius: 0; background: var(--color-accent); }
-.anim-key.is-dragging { background: var(--color-teal); }
 .anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-mono); white-space: nowrap; }
 .anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
-.anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--color-teal) 40%, transparent); }
+.anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--kind) 40%, transparent); }
 .anim-segment.is-hold { background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--color-text) 35%, transparent) 4px 6px); }
 .keyframe-ease { padding: 2px 6px; font-size: .72rem; white-space: nowrap; }
 /* quick animations (section 20b): In / Emphasis / Out for the selected element */
@@ -5302,7 +5403,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-quick button.is-current { background: color-mix(in srgb, var(--color-accent) 24%, transparent); border-color: var(--color-accent); }
 .anim-quick-none { justify-self: start; }
 .anim-timing input[type="number"] { width: 78px; padding: 2px 6px; font-size: .78rem; }
-.anim-row.is-snapped .anim-bar { outline: 2px solid var(--color-teal); outline-offset: 1px; }   /* the bar's start meets another bar */
+.anim-quick-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }   /* (Pace, Order: the name above its buttons, never over them) */
+.anim-quick-group > span { flex-basis: 100%; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* Record: a red frame around the slide */
 .editor.is-recording .editor-stage-box { outline: 3px solid var(--color-rose); outline-offset: 3px; }
 .editor.is-recording .editor-stage.is-playing-preview .editor-selection:not([hidden]) { display: block; }   /* in Record the handles stay, to move and turn */
@@ -5383,8 +5485,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* locked (Layers tab, Arrange › Lock): a dotted grey edge says so on the canvas */
 .editor-stage .scene [data-editor-locked]:not([data-editor-note]) { outline: 2px dotted color-mix(in srgb, var(--color-text-muted) 80%, transparent); outline-offset: 4px; }
 /* ▲ ▼ in the Animations tab: this one earlier or later than its neighbour */
-.anim-move { display: inline-flex; gap: 2px; }
-.anim-move button { padding: 0 5px; font-size: .7rem; line-height: 1.4; }
 .editor-selection.is-locked { outline-style: dashed; }
 .editor-rotate[data-angle]::after { content: attr(data-angle); position: absolute; left: calc(100% + var(--handle) * .6); top: 50%; translate: 0 -50%; rotate: calc(-1 * var(--outline-turn, 0deg)); padding: calc(3px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: 6px; background: var(--color-presenter-background); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(13px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
 /* Grid (under the canvas, G): 40 px lines on the slide while editing; the middle lines a little stronger */
@@ -5401,55 +5501,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-canvas.is-pan-ready .editor-canvas-scroll, .editor-canvas.is-pan-ready .editor-canvas-scroll * { cursor: grab !important; }
 .editor-canvas.is-panning .editor-canvas-scroll, .editor-canvas.is-panning .editor-canvas-scroll * { cursor: grabbing !important; }
 
-/* ==== The animation panel (section 20d): along the bottom, under the slide ==== */
-.editor-timeline { grid-row: 3; grid-column: 2; height: var(--timeline-height, 230px); display: none; grid-template-rows: auto minmax(0, 1fr); position: relative;
-  border-top: 1px solid var(--color-line); background: var(--color-presenter-background); user-select: none; outline: none; }
-.editor.timeline-open .editor-timeline { display: grid; }
-.editor-timeline { min-width: 0; overflow: hidden; }   /* (a narrow window: it stays in its column, never under the settings panel) */
-.timeline-head { flex-wrap: wrap; row-gap: 4px; }
-.timeline-resize { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; z-index: 5; }
-.timeline-head { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--color-line); font-size: .8rem; }
-.timeline-head b { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); margin-right: 6px; }
-.editor .timeline-head button { padding: 2px 9px; font-size: .78rem; }
-.timeline-sections { display: flex; gap: 4px; flex-wrap: wrap; }
-.editor .timeline-sections button.is-current, .editor .timeline-head [data-tl="zoom-fit"].is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.timeline-body { overflow: auto; position: relative; }
-.timeline-empty { padding: 12px 16px; }
-.tl-grid { position: relative; min-width: 100%; }
-.tl-ruler-row, .tl-row { display: grid; grid-template-columns: var(--tl-label) max-content; }
-.tl-ruler-row { position: sticky; top: 0; z-index: 4; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); }
-.tl-label { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; background: var(--color-presenter-background); border-right: 1px solid var(--color-line); }
 .tl-corner { font-size: .68rem; color: var(--color-text-muted); }
-.editor .tl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; padding: 2px 4px; font-size: .8rem; text-align: left; }
-.tl-row.is-selected .tl-label { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-presenter-background)); }
-.tl-row.is-selected .tl-name { color: var(--color-accent-text, var(--color-accent)); }
 .editor .tl-twist { width: 18px; padding: 0; border: 0; background: none; color: var(--color-text-muted); text-align: center; flex: none; }
 .tl-step { width: 46px; padding: 1px 4px !important; font-size: .75rem !important; }
 .tl-lane .tl-label { padding-left: 28px; }
 .tl-lane-name { font-size: .72rem; color: var(--color-text-muted); }
-.tl-ruler { position: relative; height: 22px; cursor: ew-resize; }
-.tl-ruler.is-off { cursor: default; opacity: .6; }
-.tl-ruler span { position: absolute; top: 4px; white-space: nowrap; font: .68rem var(--font-mono); color: var(--color-text-muted); padding-left: 3px; border-left: 1px solid var(--color-line); height: 14px; }
-.tl-track { position: relative; height: 28px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 50%, transparent); }
-.tl-lane .tl-track { height: 22px; }
-.tl-bar { position: absolute; top: 5px; height: 18px; box-sizing: border-box; border-radius: 5px; border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 28%, transparent); cursor: grab; }
-.tl-bar.has-keys { background: color-mix(in srgb, var(--color-teal) 18%, transparent); border-color: var(--color-teal); }
-.tl-bar.is-loop { background-image: repeating-linear-gradient(90deg, transparent 0 8px, color-mix(in srgb, var(--color-accent) 30%, transparent) 8px 10px); }
-.tl-bar.is-fixed { cursor: default; opacity: .55; border-style: dashed; }
-.tl-bar.is-dragging { cursor: grabbing; box-shadow: 0 0 0 2px var(--color-accent); }
-.tl-handle { position: absolute; top: -1px; bottom: -1px; width: 8px; cursor: ew-resize; }
-.tl-handle.is-start { left: -4px; } .tl-handle.is-end { right: -4px; }
-.tl-handle:hover, .tl-bar.is-dragging .tl-handle { background: color-mix(in srgb, var(--color-accent) 60%, transparent); border-radius: 3px; }
-.tl-seg { position: absolute; top: 9px; height: 10px; cursor: pointer; }
-.tl-seg::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: var(--color-teal); }
-.tl-seg.is-eased::after { background: var(--color-accent); }
-.tl-key { position: absolute; top: 8px; width: 11px; height: 11px; margin-left: -6px; rotate: 45deg; box-sizing: border-box; background: #fff; border: 2px solid var(--color-teal); cursor: ew-resize; z-index: 1; }
-.tl-lane .tl-key { top: 5px; }
-.tl-key.is-selected { background: var(--color-accent); border-color: var(--color-accent); }
-.tl-key.is-fixed { cursor: default; opacity: .6; }
-.tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--color-rose); pointer-events: none; z-index: 5; }   /* over the ruler: its time shows there */
-.tl-playhead::before { content: attr(data-time); position: absolute; top: 2px; left: 4px; padding: 0 3px; border-radius: 3px; background: var(--color-presenter-background); font: .66rem var(--font-mono); color: var(--color-rose); white-space: nowrap; }
-.tl-readout { position: absolute; z-index: 6; padding: 3px 8px; border-radius: 6px; background: var(--color-surface); border: 1px solid var(--color-line); font: .74rem var(--font-mono); pointer-events: none; white-space: nowrap; }
 .tl-select-box { position: absolute; z-index: 6; border: 1px dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
 .tl-lane.is-graph .tl-label { align-items: flex-start; padding-top: 6px; }
 .tl-lane-name small { display: block; font: .64rem var(--font-mono); color: var(--color-text-muted); }
@@ -5598,30 +5654,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
 .editor:not(.show-tips) .editor-panel-body .editor-field:has(> small) > span::after { content: " ⓘ"; color: var(--color-text-muted); font-size: .85em; }
 .editor-panel-body h4 { margin-top: 14px; }
-/* Animations tab: one line per element (name · what it does · ▲▼ · its number), its timing a thin bar under it */
-.anim-transport button { padding: 4px 9px; }
-.editor .anim-row { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 3px 6px; padding: 4px 6px 5px; }
-.editor .anim-row > .anim-label { grid-column: 1; grid-row: 1; border: 0; background: none; padding: 1px 0; font-size: .86rem; }
-.editor .anim-row > .anim-label:hover { color: var(--color-accent-text, var(--color-accent)); }
-.editor .anim-row:not(:has(> .anim-move)) > .anim-label { grid-column: 1 / 3; }
-.editor .anim-row > .anim-action { grid-column: 2; grid-row: 1; max-width: 10em; font-size: .74rem; }
-.editor .anim-row > .anim-move { grid-column: 3; grid-row: 1; opacity: .45; }
-.editor .anim-row:is(:hover, :focus-within, .is-selected) > .anim-move { opacity: 1; }
-.editor .anim-row > :is(.anim-num, span:empty) { grid-column: 4; grid-row: 1; }
-.editor .anim-row > .anim-track { grid-row: 2; }
-.editor .anim-num small { display: none; }   /* (the field's tooltip says order / click) */
-.editor .anim-num input { width: 3.4em; padding: 1px 4px; font-size: .8rem; }
-.editor .anim-track { height: 4px; }
-.editor .anim-track.is-draggable { height: 6px; }
-.editor .anim-move button { background: none; }
 .anim-pace > summary { margin-top: 6px; cursor: pointer; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .anim-pace[open] > summary { margin-bottom: 10px; }
-.editor .anim-row > .anim-action { opacity: 1; }
-/* a narrow panel: the names get the room (what each does is in the name's tooltip) */
-@media (max-width: 1099px) {
-  .editor .anim-row > .anim-action { display: none; }
-  .editor .anim-row > .anim-label { grid-column: 1 / 3; }
-}
 /* Icon library window (Insert > Icon from the library, script section 19b) */
 .icon-picker { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .icon-picker-tabs { display: flex; gap: 6px; }
@@ -10774,10 +10808,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.appearByAnimation": "This element plays its own animation: the animation decides how and when it appears (Animation below).",
   "editor.tabAnimations": "Animations",
   "editor.shortcutsTitle": "Keyboard shortcuts",
-  "editor.animationsNote": "Everything on this slide that appears or moves, in playing order. Change the order or the click number here, or drag a bar earlier or later; click a name to select it. ▶ Play slide shows the slide as in the presentation, Next click ▶ plays each click.",
-  "editor.playSlide": "▶ Play slide",
-  "editor.playClick": "Next click ▶",
-  "editor.playStop": "■ Stop",
+  "editor.animationsNote": "Everything on this slide that appears or moves, in playing order. Change the order or the click number here, or drag a bar earlier or later; click a name to select it. Play slide shows the slide as in the presentation, Next click plays each click. Drag the grip of a row to change the order.",
+  "editor.playSlide": "Play slide",
+  "editor.playClick": "Next click",
+  "editor.playStop": "Stop",
   "editor.playStopTooltip": "Stop playing (Esc)",
   "editor.paceHeading": "Pace and order",
   "editor.tips": "Tips",
@@ -10956,7 +10990,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tlZoomOut": "Zoom out (Ctrl+wheel)",
   "editor.tlFit": "Fit",
   "editor.tlFitTooltip": "The whole part in view",
-  "editor.tlKeyHere": "◆ at the playhead",
+  "editor.tlKeyHere": "Add key",
   "editor.tlKeyHereTooltip": "A key moment for the selected element at the red line, with the values it shows there",
   "editor.tlKeyHereNote": "Put the red line on a moment (click the ruler of “With the slide”) and select an element with an animation of its own.",
   "editor.tlKeyNeedsOwn": "Key moments need an animation of its own: pick one in the Element tab, Animation (or use Draw a path or a quick animation).",
@@ -12297,8 +12331,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.shapeCoversText": "The shape lies over the slide's text: drag it to a free place, or Arrange › To the back.",
   "editor.quickSpinForever": "Spin, keeps going (a loader)",
   "editor.quickReplaced": "(It replaces {old}: an element has one animation; Ctrl+Z brings it back.)",
-  "editor.playPause": "❚❚ Pause",
-  "editor.playResume": "▶ Resume",
+  "editor.playPause": "Pause",
+  "editor.playResume": "Resume",
   "editor.animAfterPrevious": "⏭ After the one before",
   "editor.animAfterPreviousTooltip": "Its delay becomes the moment the last animation before it on this slide ends",
   "editor.animNothingBefore": "Nothing before it comes in with the slide: it can start at once (delay 0).",
@@ -12407,6 +12441,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_zoom": "Ctrl + / Ctrl − / Ctrl+0",
   "editor.key_zoomText": "Zoom the slide in / out / fit it again (also Ctrl+wheel, and while typing)",
   "editor.dragOrder": "order {order}",
+  "editor.dragReorder": "Drag to change the order",
   "editor.shapeThickness": "Thickness",
   "editor.tabLayers": "Layers",
   "editor.layersNote": "Every element of this slide, in the order of the file (a later one lies on top; freely placed ones lie above the rest, and To the front / To the back change that). Click to select, Shift+click to add to the selection or take out again, double-click to give it a name. 👁 hides an element while you edit, to reach what is under it; 🔒 locks it, so it cannot be clicked, dragged, moved or deleted, not even with the block that holds it (it does go along when that block moves); nothing new goes inside a locked block. Presenting shows the slide as always.",
@@ -12716,7 +12751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       previewMaxMs: 4000,                             // a preview (▶ Preview, the pointer over a quick animation) plays at most this long
       timelineLabelPx: 200,
       timelineGraphPx: 64,                            // the timeline's graph: height of a property line                           // the timeline panel: width of the names column
-      barPullPx: 6, barPullMs: 120,                   // a timeline bar's start pulls to another bar's start or end this close (px on the track, at most ms)
+      barPullPx: 6, barPullMs: 120, rowSettleMs: 160,                   // a timeline bar's start pulls to another bar's start or end this close (px on the track, at most ms); a row dragged by its grip settles in this many ms
       staggerMs: 120,                                 // the stagger tool: the time between the elements (ms), until you set another
       guideBlocks: 80,                                // guides from at most this many of the slide's own blocks while dragging
       pathMs: 1600,                                   // a drawn motion path: how long the way takes (an own animation keeps its own)
@@ -13141,6 +13176,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
     toFront: '<rect x="3" y="3" width="12" height="12" rx="2" stroke-dasharray="3 3"/><rect x="9" y="9" width="12" height="12" rx="2"/>',
     toBack: '<rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2" stroke-dasharray="3 3"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    next: '<path d="M21 4v16"/><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/>',
+    minus: '<path d="M5 12h14"/>',
+    diamond: '<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
+    spline: '<circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 17A12 12 0 0 1 17 5"/>',
+    grip: '<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',
+    type: '<path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/>',
+    video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+    volume: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+    shapes: '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>',
   };
   /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
   function uiIcon(name, extraClass) { return '<svg class="ic' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
@@ -34597,16 +34642,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '</aside>' +
         '<section class="editor-timeline" tabindex="-1" data-ui-aria-label="editor.tlTitle">' +   // the animation panel (section 20d)
           '<div class="timeline-resize" data-ui-title="editor.tlResize"></div>' +
-          '<header class="timeline-head"><b data-ui="editor.tlTitle"></b><span class="timeline-sections"></span>' +
-            '<button data-tl="play" data-ui="editor.playSlide"></button>' +
-            '<button data-tl="key-here" data-ui="editor.tlKeyHere" data-ui-title="editor.tlKeyHereTooltip"></button>' +
-            '<button data-tl="graph" aria-pressed="false" data-ui="editor.tlGraph" data-ui-title="editor.tlGraphTooltip"></button>' +
+          '<header class="timeline-head"><span class="tl-title" data-ui-title="editor.tlTitle">' + uiIcon('timeline') + '</span>' +
+            '<span class="tl-transport"><button data-tl="play" data-ui-title="editor.playSlide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '</button>' +
+            '<button data-tl="stop" disabled data-ui-title="editor.playStopTooltip" data-ui-aria-label="editor.playStop">' + uiIcon('stop') + '</button>' +
+            '<output class="tl-time" aria-hidden="true">0.00 s</output></span>' +
+            '<span class="timeline-sections"></span><span class="editor-bar-spacer"></span>' +
+            '<button data-tl="key-here" data-ui-title="editor.tlKeyHereTooltip">' + uiIcon('diamond') + '<span data-ui="editor.tlKeyHere"></span></button>' +
+            '<button data-tl="graph" aria-pressed="false" data-ui-title="editor.tlGraphTooltip">' + uiIcon('spline') + '<span data-ui="editor.tlGraph"></span></button>' +
             '<button data-tl="ease" data-ui="editor.tlEase" data-ui-title="editor.tlEaseTooltip"></button>' +
-            '<span class="editor-bar-spacer"></span>' +
-            '<button data-tl="zoom-out" data-ui-title="editor.tlZoomOut" data-ui-aria-label="editor.tlZoomOut">−</button>' +
+            '<span class="tl-zoom"><button data-tl="zoom-out" data-ui-title="editor.tlZoomOut" data-ui-aria-label="editor.tlZoomOut">' + uiIcon('minus') + '</button>' +
             '<button data-tl="zoom-fit" data-ui="editor.tlFit" data-ui-title="editor.tlFitTooltip"></button>' +
-            '<button data-tl="zoom-in" data-ui-title="editor.tlZoomIn" data-ui-aria-label="editor.tlZoomIn">+</button>' +
-            '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">×</button></header>' +
+            '<button data-tl="zoom-in" data-ui-title="editor.tlZoomIn" data-ui-aria-label="editor.tlZoomIn">' + uiIcon('plus') + '</button></span>' +
+            '<button data-tl="close" data-ui-title="editor.tlHide" data-ui-aria-label="editor.tlHide">' + uiIcon('close') + '</button></header>' +
           '<div class="timeline-body"></div><div class="tl-readout" hidden></div>' +
         '</section>' +
         '<div class="editor-bottom"><div class="editor-bottom-bar"><p class="editor-bottom-hint" data-ui="editor.bottomBarHint"></p></div>' +   // an upright tablet: the selection's controls and the slides in the room under the slide (js 20f editorFilmstrip)
@@ -44047,15 +44094,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slide.sort((a, b) => orderOf(a) - orderOf(b));
       return { slide, clicks: new Map(Array.from(clicks.entries()).sort((a, b) => a[0] - b[0])) };
     },
-    /** ▲ / ▼ in the Animations tab: an element that comes in with the slide changes places with its neighbour in the
-        order; the order numbers of those (without an animation of their own) are then 0, 1, 2, … in one undo step. */
+    /** The elements that rise in with the slide and have no animation of their own, in order: the ones whose order can change. */
+    reorderable() { return this.animatedElements().slide.filter(item => !item.hasAttribute('data-animation')); },
+    /** ▲ / ▼ in the Animations tab: an element that comes in with the slide changes places with its neighbour in the order. */
     moveInOrder(path, direction) {
       const element = editorCanvas.elementAtPath(String(path).split('/').filter(Boolean).map(Number));
       if (!element) return;
-      const list = this.animatedElements().slide.filter(item => !item.hasAttribute('data-animation'));
+      const list = this.reorderable();
       const index = list.indexOf(element), other = index + direction;
       if (index < 0 || other < 0 || other >= list.length) { showToast(ui(direction < 0 ? 'editor.alreadyFirst' : 'editor.alreadyLast')); return; }
       [list[index], list[other]] = [list[other], list[index]];
+      this.writeOrder(list);
+    },
+    /** These elements in this order: their order numbers become 0, 1, 2, … in one undo step (▲ ▼ and the grip's drag). */
+    writeOrder(list) {
       editor.nextLabel = ui('editor.historyOrder');
       editorCanvas.change(() => list.forEach((item, order) => item.style.setProperty('--order', order)), { rerender: true });
       editor.nextLabel = null;
@@ -44071,6 +44123,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('.shape')) return ui('editor.blockShape');
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
       return element.tagName.toLowerCase();
+    },
+    /** The small picture before an element's name in the lists: what it is. */
+    iconOf(element) {
+      if (element.matches('img, .image-frame')) return 'image';
+      if (element.matches('video, .video-frame')) return 'video';
+      if (element.matches('audio')) return 'volume';
+      if (element.matches('.shape, .icon-art')) return 'shapes';
+      return this.textOf(element) ? 'type' : 'layers';
     },
     /** Its text with a space between the texts of different elements ("49 stories delivered", not "49stories delivered"). */
     textOf(element) {
@@ -44108,12 +44168,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const drag = kind === 'slide' && !name ? 'order' : ownAnimation ? 'delay' : '';
         const dragData = drag ? ' data-drag="' + drag + '" data-path="' + path + '" data-total="' + Math.round(total) + '" data-start="' + Math.round(timing.start) + '"' +
           (drag === 'order' ? ' data-order="' + value + '" data-stagger="' + Math.round(stagger) + '"' : '') : '';
-        return '<div class="anim-row' + (element === editorCanvas.selected ? ' is-selected' : '') + '" data-path="' + path + '">' +
-          '<button class="anim-label" data-action="select-path" data-path="' + path + '" title="' + escapeHtml(this.labelOf(element) + ' · ' + this.actionOf(element)) + '">' + escapeHtml(this.labelOf(element)) + '</button>' +
+        return '<div class="anim-row' + (element === editorCanvas.selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
+          (kind === 'slide' && editable ? '<span class="anim-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span>' : '') +   // (the ▲ ▼ buttons are the keyboard's way)
+          '<button class="anim-label" data-action="select-path" data-path="' + path + '" title="' + escapeHtml(this.labelOf(element) + ' · ' + this.actionOf(element)) + '">' + uiIcon(this.iconOf(element)) + '<span>' + escapeHtml(this.labelOf(element)) + '</span></button>' +
           '<span class="anim-action">' + escapeHtml(this.actionOf(element)) + '</span>' +
           // (with the slide: ▲ comes in before the one above it, ▼ after the one below it, in one undo step)
-          (kind === 'slide' && editable ? '<span class="anim-move"><button data-action="anim-earlier" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearEarlier')) + '" aria-label="' + escapeHtml(ui('editor.appearEarlier')) + '">▲</button>' +
-            '<button data-action="anim-later" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearLater')) + '" aria-label="' + escapeHtml(ui('editor.appearLater')) + '">▼</button></span>' : '') +
+          (kind === 'slide' && editable ? '<span class="anim-move"><button data-action="anim-earlier" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearEarlier')) + '" aria-label="' + escapeHtml(ui('editor.appearEarlier')) + '">' + uiIcon('chevron', 'is-up') + '</button>' +
+            '<button data-action="anim-later" data-path="' + path + '" title="' + escapeHtml(ui('editor.appearLater')) + '" aria-label="' + escapeHtml(ui('editor.appearLater')) + '">' + uiIcon('chevron', 'is-down') + '</button></span>' : '') +
           (editable ? '<label class="anim-num"><small>' + escapeHtml(ui(kind === 'slide' ? 'editor.orderShort' : 'editor.clickShort')) + '</small><input type="number" min="' + (kind === 'slide' ? 0 : 1) + '" max="40" data-tool-field="' + (kind === 'slide' ? 'order' : 'step') + '" data-path="' + path + '" value="' + value + '" title="' + escapeHtml(ui(kind === 'slide' ? 'editor.order' : 'editor.clickNumber')) + '"></label>' : '<span></span>') +
           '<div class="anim-track' + (drag ? ' is-draggable' : '') + '"' + dragData + ' data-from="' + Math.round(timing.start) + '" data-length="' + (timing.length === Infinity ? '' : Math.round(timing.length)) + '" data-ktotal="' + Math.round(total) + '" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: timing.length === Infinity ? '∞' : Math.round(timing.length) }) + (drag ? ' · ' + ui('editor.dragTiming') : '')) + '">' +
             '<span class="anim-bar' + (timing.length === Infinity ? ' is-loop' : '') + '" style="' + bar + '"></span>' + editorMotion.keysHtml(element, timing, total) + '</div>' +
@@ -44126,13 +44187,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const clickTotal = step => clickTotals.get(step) || 1000;
       const stagger = this.staggerMs();
       let html = '<p class="editor-note is-tip">' + escapeHtml(ui('editor.animationsNote')) + '</p>' +
-        '<div class="editor-buttons anim-transport"><button data-action="play-slide" data-ui="editor.playSlide"></button>' +
-        '<button data-action="play-click"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playClick"></button>' +
-        '<button data-action="play-pause"' + (this.playStep < 0 ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '" data-ui="' + (this.paused ? 'editor.playResume' : 'editor.playPause') + '"></button>' +
-        '<button data-action="play-stop"' + (this.playStep < 0 ? ' disabled' : '') + ' data-ui="editor.playStop" data-ui-title="editor.playStopTooltip"></button></div>';
-      html += '<h4 data-ui="editor.withSlide"></h4>' + editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : clicks.size ? '<p class="editor-note" data-ui="editor.nothingHere"></p>' : emptyState('animations', 'editor.emptyAnimTitle', 'editor.emptyAnimNext'));
-      clicks.forEach((elements, step) => { html += '<h4>' + escapeHtml(ui('editor.onClick', { number: step })) + '</h4>' + elements.map(element => row(element, 'click')).join(''); });
-      if (!clicks.size) html += '<h4 data-ui="editor.clicksHeading"></h4><p class="editor-note" data-ui="editor.noClicks"></p>';
+        '<div class="anim-transport">' + this.transportHtml() + '</div>';
+      // each part of the show is a card: its heading with the number of items, then its rows
+      const card = (kind, icon, heading, body, count) => '<section class="anim-card" data-card="' + kind + '"><h4>' + uiIcon(icon) + '<span>' + heading + '</span>' + (count ? '<b class="anim-count">' + count + '</b>' : '') + '</h4>' + body + '</section>';
+      html += card('slide', 'slide', escapeHtml(ui('editor.withSlide')), editorMotion.rulerHtml(slideTotal) + (slide.length ? slide.map(element => row(element, 'slide')).join('') : clicks.size ? '<p class="editor-note" data-ui="editor.nothingHere"></p>' : emptyState('animations', 'editor.emptyAnimTitle', 'editor.emptyAnimNext')), slide.length);
+      clicks.forEach((elements, step) => { html += card('click', 'element', escapeHtml(ui('editor.onClick', { number: step })), elements.map(element => row(element, 'click')).join(''), elements.length); });
+      if (!clicks.size) html += card('click', 'element', escapeHtml(ui('editor.clicksHeading')), '<p class="editor-note" data-ui="editor.noClicks"></p>', 0);
       // (folded unless this slide has a pace of its own; the Animations tab has no folding headings)
       html += '<details class="anim-pace"' + (this.slidePace() || this.paceOpen ? ' open' : '') + '><summary data-ui="editor.paceHeading"></summary>' + this.timingPresetsHtml(slide) + '</details>';
       // (then the quick animations for the selected element: the slide's steps come first, as a beginner looks for them)
@@ -44140,6 +44200,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return html;
     },
 
+    /** The compact transport: Play slide, Next click, Pause / Resume and Stop (icons; the names are their labels). */
+    transportHtml() {
+      const idle = this.playStep < 0;
+      const button = (action, icon, key, extra) => '<button data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '"' + (extra || '') + '>' + uiIcon(icon) + '</button>';
+      return '<button class="is-primary" data-action="play-slide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '<span data-ui="editor.playSlide"></span></button>' +
+        button('play-click', 'next', 'editor.playClick', idle ? ' disabled' : '') +
+        button('play-pause', this.paused ? 'play' : 'pause', this.paused ? 'editor.playResume' : 'editor.playPause', (idle ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '"') +
+        button('play-stop', 'stop', 'editor.playStopTooltip', idle ? ' disabled' : '');
+    },
     /** Timing presets for this slide: its pace (time between items; the presentation's, calm, brisk, all at once, or a
         number) and the order (as you read it, or the other way round). The pace is the slide's own --reveal-stagger. */
     timingPresetsHtml(slide) {
@@ -44293,6 +44362,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.setPaused(false);
       runSafely('video', () => updateVideos(scene, 0));
       editor.renderPanel();
+      editorTimeline.followPlay();   // the timeline's red line glides with the time
     },
     /** Zoom in on this click, on the canvas (▶ Play): back to the whole slide at once (a new Play, the timeline, Record:
         their positions count on the slide as it is). */
@@ -44334,8 +44404,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     setPaused(paused) {
       this.paused = paused;
-      const button = editor.element && editor.element.querySelector('.timeline-head [data-tl="play"]');   // the timeline's Play: Pause while it plays
-      if (button) button.textContent = ui(this.playStep < 0 ? 'editor.playSlide' : paused ? 'editor.playResume' : 'editor.playPause');
+      const head = editor.element && editor.element.querySelector('.timeline-head');   // the timeline's Play: Pause while it plays; Stop only while it does
+      if (!head) return;
+      const running = this.playStep >= 0 && !paused, play = head.querySelector('[data-tl="play"]'), key = this.playStep < 0 ? 'editor.playSlide' : paused ? 'editor.playResume' : 'editor.playPause';
+      play.innerHTML = uiIcon(running ? 'pause' : 'play');
+      play.setAttribute('title', ui(key));
+      play.setAttribute('aria-label', ui(key));
+      play.classList.toggle('is-playing', running);
+      head.querySelector('[data-tl="stop"]').disabled = this.playStep < 0;
     },
     /** Back to the still canvas (called by every redraw of the canvas). */
     leavePlaying() {
@@ -47163,7 +47239,52 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ms = /ms$/.test(value) ? parseFloat(value) : (parseFloat(value) || 0) * 1000;
       return ms > 0 ? ms : 130;
     },
+    /** The grip of a row "with the slide": drag it up or down. The other rows make room as it passes, and it settles where it is
+        let go (one undo step, as ▲ ▼). A press that does not move changes nothing. */
+    startRowDrag(event, grip) {
+      event.preventDefault();
+      const row = grip.closest('.anim-row'), card = row.closest('.anim-card');
+      const rows = Array.from(card.querySelectorAll('.anim-row')).filter(item => item.querySelector(':scope > .anim-grip'));   // (the ones whose order can change, as shown)
+      const tops = rows.map(item => item.offsetTop), from = rows.indexOf(row), startY = event.clientY;
+      let to = from, moved = false;
+      const shiftOthers = () => rows.forEach((item, index) => {
+        if (item === row) return;
+        const down = from < to && index > from && index <= to, up = from > to && index >= to && index < from;
+        item.style.translate = down || up ? '0 ' + (tops[index + (down ? -1 : 1)] - tops[index]) + 'px' : '';
+      });
+      try { grip.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone */ }
+      const onMove = moveEvent => {
+        const dy = clamp(moveEvent.clientY - startY, tops[0] - tops[from], tops[rows.length - 1] - tops[from]);
+        if (!moved && Math.abs(dy) < 4) return;
+        if (!moved) { moved = true; card.classList.add('is-sorting'); row.classList.add('is-lifted'); }
+        row.style.translate = '0 ' + dy + 'px';
+        to = tops.reduce((best, top, index) => (Math.abs(top - (tops[from] + dy)) < Math.abs(tops[best] - (tops[from] + dy)) ? index : best), 0);
+        shiftOthers();
+      };
+      const onUp = upEvent => {
+        grip.removeEventListener('pointermove', onMove);
+        grip.removeEventListener('pointerup', onUp);
+        grip.removeEventListener('pointercancel', onUp);
+        if (!moved) return;
+        const cancelled = upEvent.type === 'pointercancel';
+        if (cancelled) to = from;
+        row.classList.add('is-settling');   // glides to its place, then the order is written
+        row.style.translate = '0 ' + (tops[to] - tops[from]) + 'px';
+        setTimeout(() => {
+          const paths = rows.map(item => item.dataset.path);
+          paths.splice(to, 0, paths.splice(from, 1)[0]);
+          if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it
+          const list = paths.map(path => editorCanvas.elementAtPath(path.split('/').filter(Boolean).map(Number)));
+          if (to !== from && list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
+        }, CONFIG.editor.rowSettleMs);
+      };
+      grip.addEventListener('pointermove', onMove);
+      grip.addEventListener('pointerup', onUp);
+      grip.addEventListener('pointercancel', onUp);
+    },
     startTimelineDrag(event) {
+      const grip = event.target.closest('.anim-grip');
+      if (grip && event.button === 0) { this.startRowDrag(event, grip); return; }
       const bar = event.target.closest('.anim-track.is-draggable .anim-bar');
       if (!bar || event.button !== 0) return;
       event.preventDefault();
@@ -49220,6 +49341,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           ' title="' + escapeHtml(ui('editor.keyTooltip', { at: frame.at, time: Math.round(timing.start + frame.at / 100 * duration) })) + '"></span>';
       });
       return html;
+    },
+    /** What an animation is for: 'in' (comes in), 'emphasis' (draws the eye) or 'out' (goes away). From the Animate lists; an own
+        animation by its first and last opacity; a click effect by its name. The timeline colours its bars by this. */
+    kindOf(element) {
+      const name = element.getAttribute('data-animation');
+      if (!name) {
+        const effect = element.getAttribute('data-reveal-effect');
+        return ['leave', 'fade-out'].includes(effect) ? 'out' : EMPHASIS_EFFECTS.includes(effect) || element.matches(':is(video, audio)[data-play-step]') ? 'emphasis' : 'in';
+      }
+      const group = QUICK_ANIMATIONS.findIndex(([, presets]) => presets.some(([preset]) => preset === name));
+      if (group >= 0) return ['in', 'emphasis', 'out'][group];
+      const definition = editor.animations()[name];
+      if (!definition || definition.repeat === 'infinite') return 'emphasis';
+      const frames = sortedKeyframes(definition), first = editorTimeline.valueOf(frames[0], 'opacity'), last = editorTimeline.valueOf(frames[frames.length - 1], 'opacity');
+      return first < .5 && last >= .5 ? 'in' : first >= .5 && last < .5 ? 'out' : 'emphasis';
     },
     easeLabel(value) {
       const choice = EASE_CHOICES.find(([key]) => key === value);
@@ -51898,8 +52034,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const step = [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000;
       let ticks = '';
       for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? (ms / 1000).toFixed(step % 1000 ? 1 : 0) + ' s' : ms + ' ms') + '</span>';
-      const playhead = kind === 'slide' && editorMotion.playhead !== null ? '<div class="tl-playhead" style="left:' + (label + editorMotion.playhead * px).toFixed(1) + 'px" data-time="' + (editorMotion.playhead / 1000).toFixed(2) + ' s"></div>' : '';
-      let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; width:' + (label + width) + 'px">' +
+      const now = editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs;   // (the red line: where it was put, or where the playing slide is)
+      const playhead = kind === 'slide' && now !== null && now !== undefined ? '<div class="tl-playhead" style="left:' + (label + now * px).toFixed(1) + 'px" data-time="' + (now / 1000).toFixed(2) + ' s"></div>' : '';
+      let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; --tl-major:' + (step * px).toFixed(2) + 'px; --tl-minor:' + (step * px / 5).toFixed(2) + 'px; width:' + (label + width) + 'px">' +
         '<div class="tl-ruler-row"><div class="tl-label tl-corner">' + escapeHtml(ui('editor.tlRulerNote')) + '</div><div class="tl-ruler' + (kind === 'slide' ? '' : ' is-off') + '" style="width:' + width + 'px" title="' + escapeHtml(ui(kind === 'slide' ? 'editor.rulerTooltip' : 'editor.tlRulerClick')) + '">' + ticks + '</div></div>';
       rows.forEach(row => {
         const { element, path, timing, definition, own } = row;
@@ -51919,10 +52056,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         const twist = definition && frames.length ? '<button class="tl-twist" data-tl="expand" aria-expanded="' + this.expanded.has(path) + '" title="' + escapeHtml(ui('editor.tlExpand')) + '">' + (this.expanded.has(path) ? '▾' : '▸') + '</button>' : '<span class="tl-twist"></span>';
         const stepField = kind === 'click' && !definition ? '<input class="tl-step" type="number" min="1" max="40" data-tl-step data-path="' + path + '" value="' + (revealStepOf(element) || playStepOf(element)) + '"' + ' title="' + escapeHtml(ui('editor.clickNumber')) + '">' : '';
-        html += '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '">' +
-          '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + escapeHtml(this.nameOf(element)) + '</button>' + stepField + '</div>' +
+        html += '<div class="tl-row' + (selected ? ' is-selected' : '') + '" data-path="' + path + '" data-kind="' + editorMotion.kindOf(element) + '">' +
+          '<div class="tl-label">' + twist + '<button class="tl-name" data-tl="select" title="' + escapeHtml(editorTools.actionOf(element)) + '">' + uiIcon(editorTools.iconOf(element)) + '<span>' + escapeHtml(this.nameOf(element)) + '</span></button>' + stepField + '</div>' +
           '<div class="tl-track" style="width:' + width + 'px" title="' + escapeHtml(ui('editor.timing', { start: Math.round(timing.start), length: loop ? '∞' : Math.round(timing.length) }) + ' · ' + ui(what.note)) + '">' +
-            '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px">' + handles + '</div>' + keys +
+            '<div class="tl-bar' + (loop ? ' is-loop' : '') + (what.bar ? '' : ' is-fixed') + (definition ? ' has-keys' : '') + '" data-tl="bar" style="left:' + x(timing.start) + 'px; width:' + barWidth.toFixed(1) + 'px"><span class="tl-bar-text">' + escapeHtml(editorTools.actionOf(element)) + '</span>' + handles + '</div>' + keys +
           '</div></div>';
         if (this.expanded.has(path) && definition) {
           TIMELINE_LANES.filter(lane => frames.some(frame => frame[lane] !== undefined && frame[lane] !== '')).forEach(lane => {
@@ -51945,6 +52082,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('[data-tl="zoom-fit"]').classList.toggle('is-current', !this.zoom);
       box.querySelector('[data-tl="graph"]').classList.toggle('is-current', this.graph);
       box.querySelector('[data-tl="graph"]').setAttribute('aria-pressed', String(this.graph));
+      this.showTime(editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs || 0);
+    },
+    /** The time next to Play: where the red line is. */
+    showTime(ms) {
+      const output = this.box() && this.box().querySelector('.tl-time');
+      if (output) output.textContent = (ms / 1000).toFixed(2) + ' s';
+    },
+    /** While the slide plays on the canvas: the red line glides along the ruler with the time (paused: it waits) and leaves at
+        the end of the part. A line the ruler put there (a scrub) is left alone. */
+    followPlay() {
+      cancelAnimationFrame(this.playFrame);
+      this.liveMs = null;
+      if (editorMotion.playhead !== null) return;
+      let last = performance.now(), ms = 0;
+      const tick = time => {
+        const playing = editorTools.playStep >= 0 && editorMotion.playhead === null && (!this.scale || ms < this.scale.total);
+        if (!editorTools.paused) ms += time - last;
+        last = time;
+        this.liveMs = playing ? ms : null;
+        const box = this.box(), grid = box && box.querySelector('.tl-grid');
+        let line = grid && grid.querySelector('.tl-playhead');
+        if (playing && grid && this.scale && this.scale.kind === 'slide') {
+          if (!line) { grid.insertAdjacentHTML('beforeend', '<div class="tl-playhead"></div>'); line = grid.lastElementChild; }
+          line.style.left = (CONFIG.editor.timelineLabelPx + ms * this.scale.px).toFixed(1) + 'px';
+          line.dataset.time = (ms / 1000).toFixed(2) + ' s';
+          this.showTime(ms);
+        } else if (!playing) {
+          if (line && editorMotion.playhead === null) line.remove();
+          this.showTime(editorMotion.playhead !== null ? editorMotion.playhead : 0);
+        }
+        if (playing) this.playFrame = requestAnimationFrame(tick);
+      };
+      this.playFrame = requestAnimationFrame(tick);
     },
     /** Its name as the slide shows it at the end (a number that counts up: its final value, also while the slide is paused). */
     nameOf(element) {
@@ -52131,7 +52301,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       else if (action === 'zoom-in' || action === 'zoom-out') this.zoomBy(action === 'zoom-in' ? 1.5 : 1 / 1.5);
       else if (action === 'zoom-fit') { this.zoom = null; this.render(); }
-      else if (action === 'play') { if (editorTools.playStep >= 0) editorTools.togglePause(); else editorTools.playSlide(); }   // playing: Pause / Resume
+      else if (action === 'play') { if (editorTools.playStep >= 0 && editorMotion.playhead === null) editorTools.togglePause(); else editorTools.playSlide(); }   // playing: Pause / Resume (the red line was put by hand: play from the start)
+      else if (action === 'stop') editorTools.stopPlaying();
       else if (action === 'close') this.toggle(false);
       else if (action === 'key-here') this.addKeyAtPlayhead();
       else if (action === 'ease') this.easeButton(button);
@@ -52277,7 +52448,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Pulls a moment (ms) to a start or end of the other rows, or to the playhead, when it is a few px away. */
     pull(ms, path, alt) {
-      if (alt || !this.scale) return { ms: Math.max(0, Math.round(ms)), text: '' };
+      if (alt || !this.scale) { this.snapLine(null); return { ms: Math.max(0, Math.round(ms)), text: '' }; }
       const reach = CONFIG.editor.barPullPx / this.scale.px;
       const marks = [];
       this.rows().rows.forEach(row => {
@@ -52288,7 +52459,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       if (this.scale.kind === 'slide' && editorMotion.playhead !== null) marks.push({ at: editorMotion.playhead, text: ui('editor.tlPlayhead') });
       const near = marks.filter(mark => Math.abs(mark.at - ms) < reach).sort((a, b) => Math.abs(a.at - ms) - Math.abs(b.at - ms))[0];
+      this.snapLine(near ? near.at : null);
       return near ? { ms: Math.max(0, Math.round(near.at)), text: near.text } : { ms: Math.max(0, Math.round(ms / 10) * 10), text: '' };
+    },
+    /** A line down the tracks at the moment a drag is pulled to (another bar's start or end, the red line); null takes it away. */
+    snapLine(ms) {
+      const grid = this.box().querySelector('.tl-grid');
+      let line = grid && grid.querySelector('.tl-snap');
+      if (ms === null) { if (line) line.remove(); return; }
+      if (!grid) return;
+      if (!line) { grid.insertAdjacentHTML('beforeend', '<div class="tl-snap"></div>'); line = grid.lastElementChild; }
+      line.style.left = (CONFIG.editor.timelineLabelPx + ms * this.scale.px) + 'px';
     },
     readout(event, text) {
       const box = this.box().querySelector('.tl-readout');
@@ -52310,6 +52491,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         window.removeEventListener('pointercancel', up, true);
         this.dragging = false;
         this.box().querySelector('.tl-readout').hidden = true;
+        this.snapLine(null);
         done(moved && upEvent.type !== 'pointercancel', last);
       };
       window.addEventListener('pointermove', move, true);
@@ -52327,6 +52509,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorMotion.scrubTo(ms, true);
         const line = head();
         if (line) { line.style.left = (CONFIG.editor.timelineLabelPx + ms * this.scale.px) + 'px'; line.dataset.time = (ms / 1000).toFixed(2) + ' s'; }
+        this.showTime(ms);
       }, (moved, last) => editorMotion.scrubTo(at(last.clientX)));   // drawn again with the playhead there
     },
     /** The bar (later / earlier), its left end (the start) or its right end (how long). */
