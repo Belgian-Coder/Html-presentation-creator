@@ -367,5 +367,5 @@
   .editor-form-where { flex-direction: column; gap: 8px; }
   .editor-form-body { padding-top: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .editor-form-body.is-entering, .editor .editor-canvas.is-entering { animation: none; } .editor-form-thumb { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-form-body.is-entering, .editor .editor-canvas.is-entering) { animation: none; } html:not(.force-motion) .editor-form-thumb { transition: none; } }
 /* EDITOR-ONLY-END */

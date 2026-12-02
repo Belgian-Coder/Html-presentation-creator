@@ -139,14 +139,14 @@
       const gradient = scene.style.getPropertyValue('--background-gradient').trim(), colour = scene.style.backgroundColor, picture = scene.getAttribute('data-asset-background');
       const colours = [['--color-background', 'editor.bgThemeBackground'], ['--color-surface', 'editor.bgThemeSurface'], ['--color-accent', 'editor.colourAccent'], ['--color-teal', 'editor.colourTeal'],
         ['--color-violet', 'editor.colourViolet'], ['--color-rose', 'editor.colourRose']].map(([token, label]) => editorGallery.tile({
-        attrs: 'data-action="pick-background" data-colour="var(' + token + ')"', name: ui(label), current: colour === 'var(' + token + ')', preview: 'c:var(' + token + ')',
+        attrs: 'data-action="set-background" data-colour="var(' + token + ')"', name: ui(label), current: colour === 'var(' + token + ')', preview: 'c:var(' + token + ')',
         demo: '<span class="gallery-demo" aria-hidden="true" style="background: var(' + token + ')"></span>' })).join('');
       const gradients = BACKGROUND_GRADIENTS.map(([value, label]) => editorGallery.tile({
         attrs: 'data-action="pick-gradient" data-value="' + escapeHtml(value) + '"', name: ui(label), current: value === gradient, preview: 'g:' + value,
         demo: '<span class="gallery-demo" aria-hidden="true" style="background: ' + escapeHtml(value ? value + ', ' : '') + 'var(--color-background)"></span>' })).join('');
       // (the pictures are filled in by fillBackgroundPictures: their data is not repeated in this text)
       const pictures = Object.keys(assets).filter(name => /^data:image\//.test(assets[name])).slice(0, 12).map(name => editorGallery.tile({
-        attrs: 'data-action="pick-background" data-asset="' + escapeHtml(name) + '"', name: name.replace(/^.*\//, ''), current: name === picture,
+        attrs: 'data-action="set-background" data-asset="' + escapeHtml(name) + '"', name: name.replace(/^.*\//, ''), current: name === picture,
         demo: '<span class="gallery-demo gallery-look" aria-hidden="true"><img alt="" data-source="' + escapeHtml(name) + '"></span>' })).join('');
       return editorGallery.group(ui('editor.bgGroupColours'), colours) + editorGallery.group(ui('editor.backgroundGradient'), gradients) + (pictures ? editorGallery.group(ui('editor.bgGroupPictures'), pictures) : '');
     },

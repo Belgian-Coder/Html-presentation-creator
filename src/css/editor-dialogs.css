@@ -355,7 +355,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
 .editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
 .editor.is-narrow .editor-find-count { min-width: 3.4em; }
-@media (prefers-reduced-motion: reduce) { .editor-find.is-entering { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-find.is-entering { animation: none; } }
 /* ==== Outline, Translations and Talk versions polish (round 51F) ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: .78rem; }
@@ -392,4 +392,4 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: 14px; }
-@media (prefers-reduced-motion: reduce) { .trans-meter::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .trans-meter::after { transition: none; } }

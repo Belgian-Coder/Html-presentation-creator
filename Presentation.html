@@ -5274,7 +5274,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
 .editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
 .editor.is-narrow .editor-find-count { min-width: 3.4em; }
-@media (prefers-reduced-motion: reduce) { .editor-find.is-entering { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-find.is-entering { animation: none; } }
 /* ==== Outline, Translations and Talk versions polish (round 51F) ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: .78rem; }
@@ -5311,7 +5311,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: 14px; }
-@media (prefers-reduced-motion: reduce) { .trans-meter::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .trans-meter::after { transition: none; } }
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -6058,15 +6058,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* ==== Comments (round 51E; js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
 .comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 .68rem var(--font-body); letter-spacing: .02em; }
 .comment-avatar.is-small { width: 22px; height: 22px; font-size: .6rem; }
-.editor .editor-overlay .editor-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
-.editor-pin .comment-avatar { width: 100%; height: 100%; border-radius: inherit; font-size: calc(12px / var(--editor-scale, 1)); }
-.editor-pin:hover, .editor-pin.is-active { scale: 1.18; }
-.editor-pin:focus-visible { outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); outline-offset: calc(2px / var(--editor-scale, 1)); }
-.editor-pin.is-active { z-index: 4; box-shadow: 0 0 0 calc(3px / var(--editor-scale, 1)) var(--color-accent), 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); }
-.editor-pin-done { display: none; position: absolute; inset: 0; place-items: center; border-radius: inherit; background: rgb(0 0 0 / .55); color: #fff; }
-.editor-pin-done .ic { width: 55%; height: 55%; }
-.editor-pin.is-done { opacity: .6; }
-.editor-pin.is-done .editor-pin-done { display: grid; }
+.editor .editor-overlay .comment-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
+.comment-pin .comment-avatar { width: 100%; height: 100%; border-radius: inherit; font-size: calc(12px / var(--editor-scale, 1)); }
+.comment-pin:hover, .comment-pin.is-active { scale: 1.18; }
+.comment-pin:focus-visible { outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); outline-offset: calc(2px / var(--editor-scale, 1)); }
+.comment-pin.is-active { z-index: 4; box-shadow: 0 0 0 calc(3px / var(--editor-scale, 1)) var(--color-accent), 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); }
+.comment-pin-done { display: none; position: absolute; inset: 0; place-items: center; border-radius: inherit; background: rgb(0 0 0 / .55); color: #fff; }
+.comment-pin-done .ic { width: 55%; height: 55%; }
+.comment-pin.is-done { opacity: .6; }
+.comment-pin.is-done .comment-pin-done { display: grid; }
 .editor-comment-pulse { position: absolute; border-radius: calc(6px / var(--editor-scale, 1)); outline: calc(3px / var(--editor-scale, 1)) solid var(--color-violet); outline-offset: calc(4px / var(--editor-scale, 1)); pointer-events: none; animation: comment-pulse 1.4s var(--ease-out) both; }
 @keyframes comment-pulse { 0% { opacity: 0; outline-offset: calc(14px / var(--editor-scale, 1)); } 25% { opacity: 1; } 55% { opacity: 1; outline-offset: calc(4px / var(--editor-scale, 1)); } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-comment-pulse { animation: none; opacity: .9; } }
@@ -6564,7 +6564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor-form-where { flex-direction: column; gap: 8px; }
   .editor-form-body { padding-top: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .editor-form-body.is-entering, .editor .editor-canvas.is-entering { animation: none; } .editor-form-thumb { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-form-body.is-entering, .editor .editor-canvas.is-entering) { animation: none; } html:not(.force-motion) .editor-form-thumb { transition: none; } }
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -12017,7 +12017,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.linkMissing": "{name} (no such slide any more)",
   "editor.authorNote": "Comment (only in the editor)",
   "editor.authorNotePlaceholder": "e.g. check this number with Ann",
-  "editor.authorNoteNote": "Only in the editor (a dashed violet outline; listed in the Slide tab). Never shown when presenting, left out of the copies without editor.",
+  "editor.authorNoteNote": "Only in the editor (a pin on the slide; listed in the Comments tab). Never shown when presenting, left out of the copies without editor.",
   "editor.checkDeck": "✓ Check my slides",
   "editor.checkAgain": "Check again",
   "editor.checkAllGood": "Nothing left to look at: every text fits and reads well, every image has a description, and no slide has too many words, a missing title or link, a comment or an example text.",
@@ -13377,6 +13377,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   // "Save a copy with these settings" starts from this. A copy of the tree is kept now (its text is shared, so it is quick) and written out
   // as text only when something asks (the editor, a copy, the file's fingerprint): opening a big file does not first write out all of it.
   const originalTree = document.implementation.createHTMLDocument('').importNode(document.documentElement, true);
+  originalTree.style.removeProperty('--color-background');   // (set by the first-paint script of the stage: not part of the file)
+  if (!originalTree.getAttribute('style')) originalTree.removeAttribute('style');
   let originalText = null;
   function originalHtml() { return originalText || (originalText = originalTree.outerHTML); }
 
@@ -35868,6 +35870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
       // the panel's tabs: ← → go to the next tab and open it (as tabs do everywhere)
+      element.addEventListener('keydown', () => { this.byKeyboard = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
       element.querySelector('.editor-tabs').addEventListener('keydown', event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
         const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]')).filter(tab => !tab.disabled);
@@ -47557,14 +47560,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const gradient = scene.style.getPropertyValue('--background-gradient').trim(), colour = scene.style.backgroundColor, picture = scene.getAttribute('data-asset-background');
       const colours = [['--color-background', 'editor.bgThemeBackground'], ['--color-surface', 'editor.bgThemeSurface'], ['--color-accent', 'editor.colourAccent'], ['--color-teal', 'editor.colourTeal'],
         ['--color-violet', 'editor.colourViolet'], ['--color-rose', 'editor.colourRose']].map(([token, label]) => editorGallery.tile({
-        attrs: 'data-action="pick-background" data-colour="var(' + token + ')"', name: ui(label), current: colour === 'var(' + token + ')', preview: 'c:var(' + token + ')',
+        attrs: 'data-action="set-background" data-colour="var(' + token + ')"', name: ui(label), current: colour === 'var(' + token + ')', preview: 'c:var(' + token + ')',
         demo: '<span class="gallery-demo" aria-hidden="true" style="background: var(' + token + ')"></span>' })).join('');
       const gradients = BACKGROUND_GRADIENTS.map(([value, label]) => editorGallery.tile({
         attrs: 'data-action="pick-gradient" data-value="' + escapeHtml(value) + '"', name: ui(label), current: value === gradient, preview: 'g:' + value,
         demo: '<span class="gallery-demo" aria-hidden="true" style="background: ' + escapeHtml(value ? value + ', ' : '') + 'var(--color-background)"></span>' })).join('');
       // (the pictures are filled in by fillBackgroundPictures: their data is not repeated in this text)
       const pictures = Object.keys(assets).filter(name => /^data:image\//.test(assets[name])).slice(0, 12).map(name => editorGallery.tile({
-        attrs: 'data-action="pick-background" data-asset="' + escapeHtml(name) + '"', name: name.replace(/^.*\//, ''), current: name === picture,
+        attrs: 'data-action="set-background" data-asset="' + escapeHtml(name) + '"', name: name.replace(/^.*\//, ''), current: name === picture,
         demo: '<span class="gallery-demo gallery-look" aria-hidden="true"><img alt="" data-source="' + escapeHtml(name) + '"></span>' })).join('');
       return editorGallery.group(ui('editor.bgGroupColours'), colours) + editorGallery.group(ui('editor.backgroundGradient'), gradients) + (pictures ? editorGallery.group(ui('editor.bgGroupPictures'), pictures) : '');
     },
@@ -49489,7 +49492,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'preview-appear': () => this.previewAppear(editorCanvas.selected),
         'preview-transition': () => this.previewTransition(),
         'pick-gradient': () => { this.closeHistory(); editorTools.setBackgroundGradient(button.dataset.value); },
-        'pick-background': () => { this.closeHistory(); editorTools.setBackground({ colour: button.dataset.colour, asset: button.dataset.asset }); },
+        'set-background': () => { this.closeHistory(); editorTools.setBackground({ colour: button.dataset.colour, asset: button.dataset.asset }); },
         'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
@@ -50981,26 +50984,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     openCount() { return editor.model ? editor.model.querySelectorAll('section.scene [data-editor-note]:not([data-editor-note-done])').length : 0; },
 
     /* ---- The pins on the canvas ---- */
-    /** An avatar pin on each commented element of the slide (built once per drawing of the slide, placed every time). */
+    /** An avatar pin on each commented element of the slide (drawn again on every call). */
     drawPins() {
       const overlay = editorCanvas.stageElement.querySelector('.editor-overlay');
       if (!overlay || !editorCanvas.scene) return;
       const noted = Array.from(editorCanvas.scene.querySelectorAll('[data-editor-note]'));
-      if (noted.length && !overlay.querySelector('.editor-pin')) noted.forEach((element, n) => {
+      overlay.querySelectorAll('.comment-pin').forEach(pin => pin.remove());   // (drawn again each time: a comment added or cleared shows at once)
+      noted.forEach((element, n) => {
         const [first] = this.lines(element.getAttribute('data-editor-note'));
         if (!first || !element.getClientRects().length) return;   // (a hidden element, e.g. the speaker notes, has no pin)
         const pin = document.createElement('button');
         pin.type = 'button';
-        pin.className = 'editor-pin';
+        pin.className = 'comment-pin';
         pin.dataset.n = n;
-        pin.innerHTML = this.avatarHtml(first.who) + '<i class="editor-pin-done">' + uiIcon('check') + '</i>';
+        pin.innerHTML = this.avatarHtml(first.who) + '<i class="comment-pin-done">' + uiIcon('check') + '</i>';
         pin.title = ui('editor.commentPin', { who: first.who, text: first.text.length > 90 ? first.text.slice(0, 89) + '…' : first.text });
         pin.setAttribute('aria-label', pin.title);
         pin.addEventListener('pointerdown', event => event.stopPropagation());
         pin.addEventListener('click', event => { event.stopPropagation(); this.show(editor.selected, n); });
         overlay.appendChild(pin);
       });
-      overlay.querySelectorAll('.editor-pin').forEach(pin => {
+      overlay.querySelectorAll('.comment-pin').forEach(pin => {
         const element = noted[Number(pin.dataset.n)];
         if (!element) return;
         const box = editorCanvas.boxInStage(element), size = 30 / editorCanvas.scale;
@@ -51024,7 +51028,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The Comments tab ---- */
     /** A thread opened (a pin, a card): its slide and element shown with a pulse; the tab on its card. */
     show(scene, n) {
-      const thread = this.threads(false).find(item => item.scene === scene && item.n === n);
+      const thread = this.threads(true).find(item => item.scene === scene && item.n === n);
       if (!thread) return;
       editorTools.goToFinding(scene, thread.element);
       editor.panelTab = 'comments';
@@ -54270,7 +54274,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the picture under the pointer takes the file in place of its own (Replace image); anywhere else the slide gets a new picture
       let marked = null;
       const mark = (event, over) => {
-        const target = over && event.target.closest ? event.target.closest('img') : null;
+        const target = over && event.target.closest && editorCanvas.scene && editorCanvas.scene.contains(event.target) ? event.target.closest('img') : null;   // (a picture of the slide, not the logo drawn beside it)
         if (marked && marked !== target) marked.classList.remove('is-drop-target');
         marked = target;
         if (target) target.classList.add('is-drop-target');

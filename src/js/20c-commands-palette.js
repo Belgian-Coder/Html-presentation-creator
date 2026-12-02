@@ -502,7 +502,7 @@
       // the picture under the pointer takes the file in place of its own (Replace image); anywhere else the slide gets a new picture
       let marked = null;
       const mark = (event, over) => {
-        const target = over && event.target.closest ? event.target.closest('img') : null;
+        const target = over && event.target.closest && editorCanvas.scene && editorCanvas.scene.contains(event.target) ? event.target.closest('img') : null;   // (a picture of the slide, not the logo drawn beside it)
         if (marked && marked !== target) marked.classList.remove('is-drop-target');
         marked = target;
         if (target) target.classList.add('is-drop-target');

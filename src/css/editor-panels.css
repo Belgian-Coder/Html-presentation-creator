@@ -747,15 +747,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* ==== Comments (round 51E; js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
 .comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 .68rem var(--font-body); letter-spacing: .02em; }
 .comment-avatar.is-small { width: 22px; height: 22px; font-size: .6rem; }
-.editor .editor-overlay .editor-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
-.editor-pin .comment-avatar { width: 100%; height: 100%; border-radius: inherit; font-size: calc(12px / var(--editor-scale, 1)); }
-.editor-pin:hover, .editor-pin.is-active { scale: 1.18; }
-.editor-pin:focus-visible { outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); outline-offset: calc(2px / var(--editor-scale, 1)); }
-.editor-pin.is-active { z-index: 4; box-shadow: 0 0 0 calc(3px / var(--editor-scale, 1)) var(--color-accent), 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); }
-.editor-pin-done { display: none; position: absolute; inset: 0; place-items: center; border-radius: inherit; background: rgb(0 0 0 / .55); color: #fff; }
-.editor-pin-done .ic { width: 55%; height: 55%; }
-.editor-pin.is-done { opacity: .6; }
-.editor-pin.is-done .editor-pin-done { display: grid; }
+.editor .editor-overlay .comment-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
+.comment-pin .comment-avatar { width: 100%; height: 100%; border-radius: inherit; font-size: calc(12px / var(--editor-scale, 1)); }
+.comment-pin:hover, .comment-pin.is-active { scale: 1.18; }
+.comment-pin:focus-visible { outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); outline-offset: calc(2px / var(--editor-scale, 1)); }
+.comment-pin.is-active { z-index: 4; box-shadow: 0 0 0 calc(3px / var(--editor-scale, 1)) var(--color-accent), 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); }
+.comment-pin-done { display: none; position: absolute; inset: 0; place-items: center; border-radius: inherit; background: rgb(0 0 0 / .55); color: #fff; }
+.comment-pin-done .ic { width: 55%; height: 55%; }
+.comment-pin.is-done { opacity: .6; }
+.comment-pin.is-done .comment-pin-done { display: grid; }
 .editor-comment-pulse { position: absolute; border-radius: calc(6px / var(--editor-scale, 1)); outline: calc(3px / var(--editor-scale, 1)) solid var(--color-violet); outline-offset: calc(4px / var(--editor-scale, 1)); pointer-events: none; animation: comment-pulse 1.4s var(--ease-out) both; }
 @keyframes comment-pulse { 0% { opacity: 0; outline-offset: calc(14px / var(--editor-scale, 1)); } 25% { opacity: 1; } 55% { opacity: 1; outline-offset: calc(4px / var(--editor-scale, 1)); } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-comment-pulse { animation: none; opacity: .9; } }

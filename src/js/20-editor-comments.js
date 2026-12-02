@@ -42,26 +42,27 @@
     openCount() { return editor.model ? editor.model.querySelectorAll('section.scene [data-editor-note]:not([data-editor-note-done])').length : 0; },
 
     /* ---- The pins on the canvas ---- */
-    /** An avatar pin on each commented element of the slide (built once per drawing of the slide, placed every time). */
+    /** An avatar pin on each commented element of the slide (drawn again on every call). */
     drawPins() {
       const overlay = editorCanvas.stageElement.querySelector('.editor-overlay');
       if (!overlay || !editorCanvas.scene) return;
       const noted = Array.from(editorCanvas.scene.querySelectorAll('[data-editor-note]'));
-      if (noted.length && !overlay.querySelector('.editor-pin')) noted.forEach((element, n) => {
+      overlay.querySelectorAll('.comment-pin').forEach(pin => pin.remove());   // (drawn again each time: a comment added or cleared shows at once)
+      noted.forEach((element, n) => {
         const [first] = this.lines(element.getAttribute('data-editor-note'));
         if (!first || !element.getClientRects().length) return;   // (a hidden element, e.g. the speaker notes, has no pin)
         const pin = document.createElement('button');
         pin.type = 'button';
-        pin.className = 'editor-pin';
+        pin.className = 'comment-pin';
         pin.dataset.n = n;
-        pin.innerHTML = this.avatarHtml(first.who) + '<i class="editor-pin-done">' + uiIcon('check') + '</i>';
+        pin.innerHTML = this.avatarHtml(first.who) + '<i class="comment-pin-done">' + uiIcon('check') + '</i>';
         pin.title = ui('editor.commentPin', { who: first.who, text: first.text.length > 90 ? first.text.slice(0, 89) + '…' : first.text });
         pin.setAttribute('aria-label', pin.title);
         pin.addEventListener('pointerdown', event => event.stopPropagation());
         pin.addEventListener('click', event => { event.stopPropagation(); this.show(editor.selected, n); });
         overlay.appendChild(pin);
       });
-      overlay.querySelectorAll('.editor-pin').forEach(pin => {
+      overlay.querySelectorAll('.comment-pin').forEach(pin => {
         const element = noted[Number(pin.dataset.n)];
         if (!element) return;
         const box = editorCanvas.boxInStage(element), size = 30 / editorCanvas.scale;
@@ -85,7 +86,7 @@
     /* ---- The Comments tab ---- */
     /** A thread opened (a pin, a card): its slide and element shown with a pulse; the tab on its card. */
     show(scene, n) {
-      const thread = this.threads(false).find(item => item.scene === scene && item.n === n);
+      const thread = this.threads(true).find(item => item.scene === scene && item.n === n);
       if (!thread) return;
       editorTools.goToFinding(scene, thread.element);
       editor.panelTab = 'comments';

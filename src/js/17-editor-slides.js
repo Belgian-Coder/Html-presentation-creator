@@ -300,6 +300,7 @@
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
       // the panel's tabs: ← → go to the next tab and open it (as tabs do everywhere)
+      element.addEventListener('keydown', () => { this.byKeyboard = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
       element.querySelector('.editor-tabs').addEventListener('keydown', event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
         const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]')).filter(tab => !tab.disabled);
