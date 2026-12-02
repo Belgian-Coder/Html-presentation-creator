@@ -245,7 +245,6 @@
 .empty-art .play { fill: var(--color-background); stroke: none; }
 .empty-art .float { animation: empty-float 2.4s ease-in-out infinite alternate; }
 @keyframes empty-float { to { transform: translateY(-5px); } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .empty-art .float { animation: none; } }
 /* a transition tile: an old slide A and a new slide B; B comes in from --from-* (tile-in), A goes to --to-* (tile-out); each kind only sets these variables */
 .gallery-transition { perspective: 160px; background: #0b0f14; }
 .gallery-transition, .gallery-theme { aspect-ratio: 16 / 9; }
@@ -698,7 +697,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .icon-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .editor-template-grid .icon-chip { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 8px; }
 .icon-chip svg { width: 22px; height: 22px; color: var(--icon-colour, var(--color-text)); }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell svg { transition: none; } html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
@@ -783,7 +782,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .comment-lines p { margin: 1px 0 0; font-size: .84rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
 .comment-lost { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-rose); color: var(--color-rose); font-size: .7rem; }
 .comment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
-.comment-actions .comment-reply { flex: 1 1 120px; min-width: 0; border-radius: 999px; padding: 4px 12px; }
+.comment-actions .comment-reply, .comment-new { flex: 1 1 120px; min-width: 0; border-radius: 999px; padding: 4px 12px; }
 .editor .comment-actions button { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; }
 .comment-actions .ic, .comments-top + .editor-buttons .ic { width: 14px; height: 14px; }
 .editor .comments-top + .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }

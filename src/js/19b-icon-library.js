@@ -1,5 +1,5 @@
 //@ Section 19b: icon library window (Insert > Icon from the library).
-//@ uses: editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, clamp (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras)
+//@ uses: editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 18-canvas-controls, 20f-editor-touch, 20-editor-extras)
 //@ where: editor-only
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)
@@ -192,21 +192,23 @@
     },
     /** Colour and size of a new icon (before it is inserted): the grid shows the icons in the colour. */
     optionsHtml() {
-      const colours = this.COLOURS.map(value => '<button type="button" class="ctl-swatch" data-icon-colour="' + value + '" style="--swatch: ' + value + '" title="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-label="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-pressed="' + (value === this.colour) + '"></button>').join('');
+      const colours = this.COLOURS.map(value => '<option value="' + value + '"' + (value === this.colour ? ' selected' : '') + '>' + escapeHtml(ui(STYLE_COLOURS[value])) + '</option>').join('');
       const sizes = this.SIZES.map(([key, value]) => '<button type="button" class="icon-size" data-icon-size="' + value + '" aria-pressed="' + (value === this.size) + '">' + escapeHtml(ui(key)) + '</button>').join('');
-      return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><div class="ctl-swatches" role="group" aria-label="' + escapeHtml(ui('editor.iconColour')) + '">' + colours + '</div>' +
+      return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><select>' + colours + '</select>' +   // (drawn as swatches by editorControls.swatches, in wireOptions)
         '<span>' + escapeHtml(ui('editor.iconSize')) + '</span><div class="icon-sizes" role="group" aria-label="' + escapeHtml(ui('editor.iconSize')) + '">' + sizes + '</div></div>';
     },
     wireOptions(picker) {
       const options = picker.querySelector('.icon-options');
       if (!options) return;
+      const select = options.querySelector('select');
       picker.style.setProperty('--icon-colour', this.colour);
+      editorControls.swatches(select);
+      select.addEventListener('change', () => { this.colour = select.value; picker.style.setProperty('--icon-colour', this.colour); });
       options.addEventListener('click', event => {
-        const button = event.target.closest('button');
+        const button = event.target.closest('[data-icon-size]');
         if (!button) return;
-        if (button.dataset.iconColour) { this.colour = button.dataset.iconColour; picker.style.setProperty('--icon-colour', this.colour); }
-        else this.size = Number(button.dataset.iconSize);
-        options.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.iconColour ? other.dataset.iconColour === this.colour : Number(other.dataset.iconSize) === this.size)));
+        this.size = Number(button.dataset.iconSize);
+        options.querySelectorAll('[data-icon-size]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
       });
     },
     /** The online tab: opt-in, one search at a time, results of allowed icon sets only. */

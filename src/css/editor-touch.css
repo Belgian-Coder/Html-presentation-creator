@@ -358,5 +358,4 @@
   .editor-form-where { flex-direction: column; align-items: flex-start; gap: 8px; }
   .editor-form-body { padding-top: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-form-doc.is-entering, .editor-form-card, .editor .editor-canvas.is-entering) { animation: none; } html:not(.force-motion) .editor-form-thumb { transition: none; } }
 /* EDITOR-ONLY-END */

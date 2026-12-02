@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 2: contrast, findings, rows, Fix, example texts.
 //@ inside: const editorTools = { ... } (from 19-tools-check-fit)
-//@ uses: editor, editorCanvas, escapeHtml, scenes, deck, showToast, editorLayers, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20-editor-extras, 07-components-charts)
+//@ uses: editor, wcagContrast, editorCanvas, escapeHtml, scenes, deck, showToast, editorLayers, stage (from 13-settings, 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20-editor-extras, 07-components-charts)
 //@ where: editor-only
     /** A CSS colour as [r, g, b, alpha] (any form the browser knows: hex, rgb(), color(srgb …), oklch …), or null. */
     rgbaOf(css) {
@@ -27,8 +27,6 @@
       const alpha = top[3];
       return [0, 1, 2].map(index => top[index] * alpha + bottom[index] * (1 - alpha)).concat(1);
     },
-    /** The WCAG contrast ratio of two opaque colours (1 to 21): wcagContrast, section 13. */
-    contrastRatio(first, second) { return wcagContrast(first, second); },
     /** The colours that can be behind an element's text: its own background and the ones under it, down to the slide
         and the theme's background. A gradient counts with each of its colour stops (and the colour under it, where it
         is see-through or does not reach), so a card with a soft gradient is measured at its worst point. Null when a
@@ -111,7 +109,7 @@
       // the worst of the colours that can be behind it (one for a plain background; each stop of a gradient)
       let worst = null;
       backs.forEach(back => {
-        const ratio = this.contrastRatio(this.blendColours(fill, back), back);
+        const ratio = wcagContrast(this.blendColours(fill, back), back);
         if (!worst || ratio < worst.ratio) worst = { ratio, back };
       });
       return { ratio: worst.ratio, need: this.contrastNeedOf(style), back: worst.back };
@@ -152,8 +150,8 @@
         const fill = this.rgbaOf(style.webkitTextFillColor || style.color);
         (backs || []).forEach(back => {
           const front = this.blendColours(fill, back);
-          const projected = this.contrastRatio(adjust(front), adjust(back));
-          if (text.projected === null || projected < text.projected) { text.projected = projected; text.ratio = this.contrastRatio(front, back); }
+          const projected = wcagContrast(adjust(front), adjust(back));
+          if (text.projected === null || projected < text.projected) { text.projected = projected; text.ratio = wcagContrast(front, back); }
         });
         texts.push(text);
       });

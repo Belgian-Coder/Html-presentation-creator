@@ -438,7 +438,7 @@
         return true;
       }
       if (action === 'bar-theme') {   // the themes (the pointer on one shows it on the slides until it leaves)
-        editorGallery.open(button, 'editor-theme-menu', editor.themePaneHtml(), tile => colorSettings.preview(tile.dataset.preview));
+        editorGallery.open(button, 'editor-theme-menu', editor.themePaneHtml(), tile => colorSettings.tryOut(tile.dataset.preview));
         return true;
       }
       if (action === 'bar-animate') {   // the quick animations under the button (the pointer over one plays it)

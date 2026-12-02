@@ -112,7 +112,8 @@
     },
     /** The Colour select as a row of round swatches; the colour picker (.ctl-custom, drawn with the field) is the last one. */
     swatches(select) {
-      const custom = select.parentElement.querySelector('.ctl-custom'), chosen = this.chosenOf(select);
+      const custom = select.parentElement.querySelector('.ctl-custom');
+      let chosen = this.chosenOf(select);
       const row = document.createElement('div');
       row.className = 'ctl-swatches';
       row.setAttribute('role', 'group');
@@ -124,7 +125,10 @@
       select.after(row);
       row.addEventListener('click', event => {
         const button = event.target.closest('button');
-        if (button && button.dataset.value !== chosen) { select.value = button.dataset.value; select.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (!button || button.dataset.value === chosen) return;
+        chosen = select.value = button.dataset.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        row.querySelectorAll('.ctl-swatch').forEach(other => other.setAttribute('aria-pressed', String(other === button)));   // (a panel that is not drawn again: the picked one shows)
       });
     },
     /** A number or time field with a minus and a plus button (the input stays first in its label, so a click on the name focuses it, not a button).

@@ -121,7 +121,7 @@
       return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
         switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
         switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
-        '<div class="editor-buttons"><button data-action="comment-add"' + (editorCanvas.selected ? '' : ' disabled') + '>' + uiIcon('plus') + '<span>' + escapeHtml(ui('editor.commentsAdd')) + '</span></button>' +
+        '<div class="editor-buttons"><input class="comment-new" maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
         '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
         '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : '<p class="editor-note">' + escapeHtml(empty) + '</p>') + '</div>';
     },
@@ -129,7 +129,11 @@
     afterRender(body) {
       if (this.boundBody !== body) {
         this.boundBody = body;
-        body.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('.comment-reply')) { event.preventDefault(); this.reply(Number(event.target.dataset.commentReply), event.target.value); } });
+        body.addEventListener('keydown', event => {   // Enter sends a reply, or a new comment on the selected element
+          if (event.key !== 'Enter') return;
+          if (event.target.matches('.comment-reply')) { event.preventDefault(); this.reply(Number(event.target.dataset.commentReply), event.target.value); }
+          else if (event.target.matches('.comment-new')) { event.preventDefault(); this.add(event.target.value); }
+        });
       }
       const active = body.querySelector('.comment-card.is-active');
       if (active) active.scrollIntoView({ block: 'nearest' });
@@ -152,7 +156,6 @@
         'comments-done': () => { this.resolved = true; },
         'comments-slide': () => { this.everySlide = false; },
         'comments-every': () => { this.everySlide = true; },
-        'comment-add': () => editorTools.openComment(editorCanvas.selected),
         'review-import': () => editorReview.importFile(),
         'comment-go': () => { if (item) { this.fresh.delete(item.element); this.show(item.scene, item.n); } },
         'comment-done': () => item && this.change(item, item.done ? 'editor.commentReopenHistory' : 'editor.commentResolveHistory', element => { if (item.done) element.removeAttribute('data-editor-note-done'); else element.setAttribute('data-editor-note-done', ''); }),
@@ -168,6 +171,16 @@
       const item = this.items[index];
       text = String(text).replace(/\s+/g, ' ').trim();
       if (item && text) this.change(item, 'editor.commentReplyHistory', element => element.setAttribute('data-editor-note', element.getAttribute('data-editor-note').trim() + '\n' + text));
+    },
+    /** A new comment on the selected element: a line in its note (one undo step). */
+    add(text) {
+      const element = editorCanvas.selected;
+      text = String(text).replace(/\s+/g, ' ').trim();
+      if (!element || !text) return;
+      const note = (element.getAttribute('data-editor-note') || '').trim();
+      editor.nextLabel = ui('editor.commentAddHistory');
+      try { editorCanvas.change(() => element.setAttribute('data-editor-note', note ? note + '\n' + text : text)); } finally { editor.nextLabel = null; }
+      editor.renderPanel();
     },
     /** One change to a thread's element (in the model, so any slide), as one undo step with its name. */
     change(item, label, work) {

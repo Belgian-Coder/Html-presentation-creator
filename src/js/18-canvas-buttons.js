@@ -334,6 +334,8 @@
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
       }, { rerender: true });
       crossfade();
+      const image = media.matches('img') && this.selected && (this.selected.matches('img') ? this.selected : this.selected.querySelector('img'));
+      if (image && !image.complete) image.addEventListener('load', () => this.drawSelection(), { once: true });   // (the outline was drawn around the picture before it had its size)
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
@@ -831,13 +833,7 @@
         const grip = event.target.closest('.fx-grip');
         if (!grip || event.button !== 0) return;
         event.preventDefault();
-        const item = grip.closest('.fx-row'), items = Array.from(box.querySelectorAll('.fx-row')), from = items.indexOf(item);
-        editorTools.dragRow(event, item, y => {
-          const others = items.filter(other => other !== item), index = others.findIndex(other => { const rect = other.getBoundingClientRect(); return y < rect.top + rect.height / 2; });
-          const to = index < 0 ? others.length : index, last = others[others.length - 1];
-          if (to === from) return null;
-          return { top: to < others.length ? others[to].offsetTop : last.offsetTop + last.offsetHeight, apply: () => move(from, to) };
-        });
+        editorTools.dragRow(event, grip.closest('.fx-row'), Array.from(box.querySelectorAll('.fx-row')), move);
       });
     },
     /** The name of the data table whose numbers the effect's element shows ('' when it is not linked). */

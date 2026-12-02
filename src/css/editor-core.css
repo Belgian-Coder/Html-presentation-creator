@@ -403,7 +403,6 @@
 .editor .help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
 .editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); }
 @media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.help-pop, .help-new) { animation: none; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
 .editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }

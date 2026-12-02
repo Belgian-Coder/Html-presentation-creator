@@ -860,7 +860,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* while playing: the segments start empty and the script sweeps them in */
 .fx-donut.fx-live .fx-donut-seg { stroke-dasharray: 0 100; }
 .fx-donut.fx-live.is-done .fx-donut-seg { stroke-dasharray: var(--dash); }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-donut .fx-donut-seg, html:not(.force-motion) .fx-donut .fx-donut-data li { transition: none; } }
 
 /* ---- fx-bar-race: a bar chart race, one click per period ---- */
 .fx-bar-race { position: relative; --br-track: 780px; --br-name: 230px; }
@@ -900,7 +899,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-bar-race .fx-br-c4 { --seg: var(--color-violet); }
 .fx-bar-race .fx-br-c5 { --seg: var(--color-text-muted); }
 .fx-bar-race .fx-br-c6 { --seg: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-bar-race :is(.fx-br-row, .fx-br-bar, .fx-br-num) { transition: none; } }
 
 /* ---- fx-waffle: a 10 x 10 grid where N of 100 squares fill with the accent colour ---- */
 .fx-waffle { display: grid; align-items: center; row-gap: 10px; }
@@ -1037,9 +1035,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* Back, or less motion: no travelling */
 .fx-funnel.is-instant li, .fx-funnel.is-instant .badge { transition: none !important; }
 
-@media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-funnel li, html:not(.force-motion) .fx-funnel .badge { transition: none !important; }
-}
 
 /* ---- fx-heatmap: GitHub-style calendar heatmap, the squares light up week by week ---- */
 .fx-heatmap, .fx-heatmap-legend { --l0: color-mix(in srgb, var(--color-text) 9%, var(--color-background)); --l1: color-mix(in srgb, var(--color-accent) 28%, var(--color-background));
@@ -1181,7 +1176,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-mind-map.fx-live .mm-bubble[data-mm-step] { opacity: 0; transform: translate(-50%, -50%) scale(.2); transition: opacity .2s, transform .3s var(--ease-in); }
 .fx-mind-map.fx-live .mm-bubble[data-mm-step].is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: opacity .2s .5s, transform .7s var(--ease-pop) .5s; }
 .fx-mind-map.fx-live.mm-instant .mm-line, .fx-mind-map.fx-live.mm-instant .mm-bubble { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-mind-map .mm-line, html:not(.force-motion) .fx-mind-map .mm-bubble { transition: none !important; } }
 
 /* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
 .fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
@@ -1208,9 +1202,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a box slides down out of its parent once its connectors are drawn */
 .fx-org-tree .node[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-120px) scale(.85); transition: opacity .15s, transform .2s var(--ease-in); }
 .fx-org-tree .node[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .3s var(--ease-out) .65s, transform .7s var(--ease-pop) .65s; }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-org-tree .node, html:not(.force-motion) .fx-org-tree ul::before, html:not(.force-motion) .fx-org-tree li::before, html:not(.force-motion) .fx-org-tree li::after { transition: none !important; }
-}
 
 /* ---- fx-venn: three translucent circles slide together, then the overlap lights up ---- */
 .fx-venn { position: relative; width: 1280px; height: 540px; }
@@ -1279,7 +1270,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cycle.fx-live .cy-comet { opacity: 0; transition: opacity .3s; }
 .fx-cycle.fx-live .cy-comet.is-flying { opacity: 1; }
 .fx-cycle.fx-live.cy-instant .cy-node, .fx-cycle.fx-live.cy-instant .cy-comet, .fx-cycle.fx-live.cy-instant .cy-progress, .fx-cycle.fx-live.cy-instant .cy-arrow { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-cycle .cy-node, html:not(.force-motion) .fx-cycle .cy-comet, html:not(.force-motion) .fx-cycle .cy-progress, html:not(.force-motion) .fx-cycle .cy-arrow { transition: none !important; } }
 
 /* ---- fx-pyramid: layers drop in from the bottom up, each with a side note on a drawn line ---- */
 .fx-pyramid { --W: 880px; --n: 5; list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; gap: 8px; }
@@ -1322,7 +1312,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-pyramid .layer { animation: none !important; }
-  html:not(.force-motion) .fx-pyramid .note, html:not(.force-motion) .fx-pyramid > li::before, html:not(.force-motion) .fx-pyramid > li::after { transition: none !important; }
 }
 
 /* ---- fx-iceberg: an iceberg with a water line; click 1 drops the camera below the water ---- */
@@ -1396,7 +1385,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-iceberg.fx-instant, .fx-iceberg.fx-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-iceberg.fx-live .fx-wave { animation: none; }
-  html:not(.force-motion) .fx-iceberg.fx-live, html:not(.force-motion) .fx-iceberg.fx-live * { transition: none !important; }
 }
 
 /* ---- fx-matrix: a 2x2 matrix; chips fly in from off the slide, one per click ---- */
@@ -1638,7 +1626,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-constellation.fx-instant, .fx-constellation.fx-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
-  html:not(.force-motion) .fx-constellation.fx-live, html:not(.force-motion) .fx-constellation.fx-live * { transition: none !important; }
 }
 
 /* ---- fx-kinetic: words slam in one at a time (scale from big and blurred); the line shakes and flashes on each hit ---- */
@@ -1887,9 +1874,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-190px) rotate(-6deg); }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-balance, html:not(.force-motion) .fx-balance .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
-}
 
 /* ---- fx-versus: versus screen, two diagonal halves slide in and a VS slams down ---- */
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
@@ -2181,7 +2165,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in); }
 .fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s; }
 .fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; transform: none; transition: height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-code-diff .fx-hunk :is(.del, .add) { transition: none !important; } }
 
 /* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */
 .fx-photo-pile { position: relative; box-sizing: border-box; height: 470px; overflow: hidden; border-radius: calc(22px * var(--radius-scale));
@@ -2304,7 +2287,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-scratch.fx-live.is-open:not(.is-instant) .scratch-text { animation: fx-scratch-pop .7s var(--ease-pop); }
 @keyframes fx-scratch-pop { from { transform: scale(.85); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-scratch .scratch-foil { transition: none; }
   html:not(.force-motion) .fx-scratch .scratch-text { animation: none; }
 }
 
@@ -2331,7 +2313,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .fx-poll .poll-label { transform-origin: 0 50%; }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-poll .poll-fill, html:not(.force-motion) .fx-poll .poll-percent { transition: none; }
   html:not(.force-motion) .fx-poll .poll-label { animation: none; }
 }
 
@@ -2364,7 +2345,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-checklist.fx-instant .big-list > li::after, .fx-checklist.fx-instant .cl-fill { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-checklist .big-list > li::after { animation: none; }
-  html:not(.force-motion) .fx-checklist .cl-fill, html:not(.force-motion) .fx-checklist .big-list > li > span { transition: none; }
 }
 
 /* ---- fx-particles: a headline of particles that assemble, burst apart and re-form as a second line ---- */
@@ -2437,7 +2417,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-parallax.fx-live .fx-parallax-drift { animation: none; }
-  html:not(.force-motion) .fx-parallax .fx-parallax-layer { transition: none; }
 }
 
 /* ---- fx-cube: a 3D cube with one topic on each face; each click turns it to the next face ---- */
@@ -2527,7 +2506,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-zoom-detail.fx-paused .zd-spot::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-zoom-detail .zd-spot::after { animation: none; }
-  html:not(.force-motion) .fx-zoom-detail .zd-caption { transition: none; }
 }
 
 /* ---- fx-fireworks: fireworks over the whole slide behind a big glowing title ---- */
@@ -2587,7 +2565,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-waterfall.fx-live li.is-now b { color: var(--color-text); }
 .fx-waterfall.is-instant :is(.bar, .link, li, em) { transition: none !important; }
 .still-slide .fx-waterfall.fx-first li[data-reveal-step] { opacity: 0 !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-waterfall :is(.bar, .link, li, em) { transition: none !important; } }
 
 /* ---- fx-multiples: 4 to 6 small line or bar charts on one shared scale; each click lights up one period in all of them ---- */
 .fx-multiples { width: 1280px; display: grid; gap: 16px; }
@@ -2666,7 +2643,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-sankey.is-instant .bands { animation: none !important; }
 @keyframes fx-sankey-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .still-slide .fx-sankey.fx-first .trace { clip-path: inset(0 100% 0 0) !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-sankey :is(.band, .nd, .trace) { transition: none !important; } html:not(.force-motion) .fx-sankey .bands { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-sankey .bands { animation: none !important; } }
 
 /* ---- fx-decision: a question, its alternatives one per click, the chosen branch opens; a breadcrumb shows the path ---- */
 .fx-decision { width: 1280px; }
@@ -2715,7 +2692,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
 .fx-decision.is-instant * { transition: none !important; }
 .still-slide .fx-decision.fx-first li[data-reveal-step] { opacity: 0 !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-decision * { transition: none !important; } }
 /* ---- fx-what-if: one slider (or the preset buttons) drives linked measures and a small chart together; the baseline stays in view ---- */
 .fx-what-if { position: relative; width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-areas: "inp ctl" "mea cht" "pre pre"; gap: 18px 44px; align-items: center; }
 .fx-what-if > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }   /* (the empty click markers: one per preset) */
@@ -2807,7 +2783,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-dot { scale: 1; transition: scale .5s var(--ease-pop) calc(.1s + var(--j, 0) * .08s); }
 .fx-interval.is-instant :is(.iv-bar, .iv-dot) { transition: none !important; }
 .still-slide .fx-interval.fx-first > ul > li[data-reveal-step] { opacity: 0 !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-what-if :is(.wi-now-line, .wi-now-dot, button), html:not(.force-motion) .fx-interval :is(.iv-bar, .iv-dot) { transition: none !important; } }
 
 /* ==== EFFECTS CSS END ==== */
 
@@ -3262,7 +3237,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 /* ==== A phone or tablet in the hand (round 50C; js 9 touchView) ==== */
 .stage.is-gliding { transition: transform var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .stage.is-gliding { transition: none; } }
 /* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
 .sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
 .sheet-handle::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
@@ -3767,7 +3741,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-cue-wait { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-teal) 50%, var(--color-line)); color: var(--color-teal); font-size: .8em; white-space: nowrap; vertical-align: 1px; }
 .presenter-cue-wait::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: cue-wait 1.6s ease-in-out infinite; }
 @keyframes cue-wait { 50% { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-cue-wait::before { animation: none; } }
 /* ==== Private Q&A preview (js 11b qaPreview): Ctrl+F or / in the presenter view. A search over the slide area, a
    private still copy of the chosen slide (the audience window gets nothing), and the way back to where the talk was ==== */
 .qa-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
@@ -3889,7 +3862,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .conf-message { padding: 1.4vmin 2.4vmin; border-radius: 1.8vmin; background: var(--conf-accent); color: var(--conf-bg); font-size: clamp(1.8rem, 6.6vmin, 5.2rem); font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; }
 .conf-message.is-new { animation: conf-flash .6s ease 3; }
 @keyframes conf-flash { 50% { background: var(--conf-fg); } }
-@media (prefers-reduced-motion: reduce) { .conf-message.is-new { animation: none; } }
 .conf-main { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; overflow: hidden; }
 .conf-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(3rem, 13vmin, 12rem); line-height: 1.04; overflow-wrap: anywhere; }
 .conf-notes { flex: 1 1 0; min-height: 0; overflow: auto; font-size: clamp(1.3rem, 3.6vmin, 2.8rem); line-height: 1.3; color: var(--conf-fg); border-top: .3vmin solid var(--conf-line); padding-top: 1.4vmin; }
@@ -4013,7 +3985,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-cue-light[data-state="go"] i { background: #2ecc71; animation: cue-pulse .6s ease-in-out infinite; }
 .presenter-cue-light[data-state="acked"] i { background: transparent; border: 3px solid #2ecc71; }
 @keyframes cue-pulse { 50% { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { .presenter-cue-light i { animation: none !important; } }
 .presenter-overlay-row select { font: inherit; font-size: .82rem; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
 .is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
@@ -4193,7 +4164,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .notebook-items li { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .notebook-item-title { font-weight: 600; overflow-wrap: anywhere; }
 .notebook-item-note { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { .rv-captions { transition: none; } }
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
    A still copy of a slide in its end state: the presenter's next-slide
@@ -4364,7 +4334,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-compare span { white-space: nowrap; }
 .rehearsal-compare-total { margin: 0; font: .8rem var(--font-mono); color: var(--color-text-muted); }
 @media (max-width: 520px) { .rehearsal-view .rehearsal-block { font-size: 0; } .rehearsal-strip { grid-template-columns: 6.5em minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rehearsal-slide.is-flash { animation: none; } }
 .rehearsal-clicks { font-size: .75rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .rehearsal-early { font-size: .78rem; color: var(--color-rose); }
 .rehearsal-measured { font: .72rem var(--font-mono); color: var(--color-text-muted); }
@@ -4496,7 +4465,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
   .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .theme-mini { transition: none; } }
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -4958,7 +4926,6 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor .help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
 .editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); }
 @media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.help-pop, .help-new) { animation: none; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
 .editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }
@@ -5291,7 +5258,6 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-wave { width: 100%; height: 64px; cursor: pointer; --rest: var(--color-text-muted); --played: var(--color-accent); --live: var(--color-rose); --mark: var(--color-teal); }
 .narr-length { font: .8rem var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
 @media (max-width: 520px) { .narr-studio { grid-template-columns: minmax(0, 1fr); justify-items: center; } .narr-live { justify-items: center; justify-self: stretch; text-align: center; } .narr-take { grid-template-columns: auto minmax(0, 1fr); } .narr-length { grid-column: 1 / -1; } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.narr-rec, .narr-count) { animation: none; } html:not(.force-motion) .narr-meter i { transition: none; } }
 .editor.is-touch .narr button { min-height: 44px; }
 .editor-check-item.is-narration { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* slides without narration (quiet) */
 .editor-template-grid .media-row :is(.media-relink, .media-replace) { align-self: flex-start; }
@@ -5374,7 +5340,6 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
 .editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
 .editor.is-narrow .editor-find-count { min-width: 3.4em; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-find.is-entering { animation: none; } }
 /* ==== Outline, Translations and Talk versions polish (round 51F) ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: .78rem; }
@@ -5411,7 +5376,6 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: 14px; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .trans-meter::after { transition: none; } }
 /* ==== File › Share and export… (js 20e editorShare; round 52A): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
@@ -5699,7 +5663,6 @@ audio.capedit-player { background: none; max-height: none; }
 .empty-art .play { fill: var(--color-background); stroke: none; }
 .empty-art .float { animation: empty-float 2.4s ease-in-out infinite alternate; }
 @keyframes empty-float { to { transform: translateY(-5px); } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .empty-art .float { animation: none; } }
 /* a transition tile: an old slide A and a new slide B; B comes in from --from-* (tile-in), A goes to --to-* (tile-out); each kind only sets these variables */
 .gallery-transition { perspective: 160px; background: #0b0f14; }
 .gallery-transition, .gallery-theme { aspect-ratio: 16 / 9; }
@@ -6152,7 +6115,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .icon-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .editor-template-grid .icon-chip { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 8px; }
 .icon-chip svg { width: 22px; height: 22px; color: var(--icon-colour, var(--color-text)); }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell svg { transition: none; } html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
@@ -6237,7 +6200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .comment-lines p { margin: 1px 0 0; font-size: .84rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
 .comment-lost { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-rose); color: var(--color-rose); font-size: .7rem; }
 .comment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
-.comment-actions .comment-reply { flex: 1 1 120px; min-width: 0; border-radius: 999px; padding: 4px 12px; }
+.comment-actions .comment-reply, .comment-new { flex: 1 1 120px; min-width: 0; border-radius: 999px; padding: 4px 12px; }
 .editor .comment-actions button { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; }
 .comment-actions .ic, .comments-top + .editor-buttons .ic { width: 14px; height: 14px; }
 .editor .comments-top + .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
@@ -6316,7 +6279,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .ctl-swatches .ctl-swatch::after { content: ""; position: absolute; inset: -6px; }
 .editor.is-touch .ctl-slider { height: 44px; }
 .editor.is-touch .ctl-slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .ctl-slider::-webkit-slider-thumb, html:not(.force-motion) .ctl-swatch, html:not(.force-motion) .editor-more-text > summary::before { transition: none; } }
 /* ==== Effect fields (round 51D, js 18 editorEffects): the Preview, list fields as rows ==== */
 .fx-preview { gap: 6px; }
 .fx-preview-box { border-radius: 8px; overflow: hidden; border: 1px solid var(--color-line); box-shadow: 0 6px 18px rgb(0 0 0 / .25); animation: ui-in var(--motion-base) var(--ease-out); }
@@ -6344,7 +6306,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .fx-add .ic { width: 14px; height: 14px; }
 .editor.is-touch .fx-grip, .editor-form .fx-grip { width: 32px; height: 44px; }
 .editor.is-touch .fx-row input, .editor-form .fx-row input { min-height: 44px; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-preview-box { animation: none; } }
 .editor-field:has(> .help-dot) > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */
 /* video and sound switches (18 mediaTogglesHtml): chips with a picture; the tick box itself is hidden, the chip shows the state */
 .media-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -6712,7 +6673,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor-form-where { flex-direction: column; align-items: flex-start; gap: 8px; }
   .editor-form-body { padding-top: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-form-doc.is-entering, .editor-form-card, .editor .editor-canvas.is-entering) { animation: none; } html:not(.force-motion) .editor-form-thumb { transition: none; } }
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -12235,9 +12195,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.linkNone": "— (nothing)",
   "editor.linkBack": "Next on that slide comes back here",
   "editor.linkMissing": "{name} (no such slide any more)",
-  "editor.authorNote": "Comment (only in the editor)",
-  "editor.authorNotePlaceholder": "e.g. check this number with Ann",
-  "editor.authorNoteNote": "Only in the editor (a pin on the slide; listed in the Comments tab). Never shown when presenting, left out of the copies without editor.",
   "editor.checkDeck": "✓ Check my slides",
   "editor.checkAgain": "Check again",
   "editor.checkAllGood": "Nothing left to look at: every text fits and reads well, every image has a description, and no slide has too many words, a missing title or link, a comment or an example text.",
@@ -13469,6 +13426,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.commentLost": "Its element is gone: the comment sits on the slide's first heading.",
   "editor.commentSlide": "Slide {number}",
   "editor.commentPin": "{who}: {text}",
+  "editor.commentAddHistory": "Add comment",
   "editor.commentResolveHistory": "Resolve comment",
   "editor.commentReopenHistory": "Reopen comment",
   "editor.commentReplyHistory": "Reply to comment",
@@ -29757,22 +29715,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       storage.write(CONFIG.storageKeys.colors, overrides);
       this.apply();
     },
-    /** Shows changes without keeping them: the function it returns puts the colours and fonts back. */
+    /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
-      const before = storage.read(CONFIG.storageKeys.colors);
-      this.set(values);
-      return () => { storage.write(CONFIG.storageKeys.colors, before); this.apply(); };
+      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors], before = keys.map(key => storage.read(key));
+      if (typeof values === 'string') this.useTheme(values); else this.set(values);
+      return () => { keys.forEach((key, at) => storage.write(key, before[at])); this.apply(); };
     },
     useTheme(name) {
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
       this.apply();
-    },
-    /** Shows a theme without keeping it: the function it returns puts the earlier theme and colours back. */
-    preview(name) {
-      const theme = storage.read(CONFIG.storageKeys.theme), colors = storage.read(CONFIG.storageKeys.colors);
-      this.useTheme(name);
-      return () => { storage.write(CONFIG.storageKeys.theme, theme); storage.write(CONFIG.storageKeys.colors, colors); this.apply(); };
     },
     /** Back to the theme the HTML file starts with. */
     reset() {
@@ -30362,7 +30314,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [
-        ['themePane', tile => tile.dataset.name, name => { colorSettings.useTheme(name); }, name => colorSettings.preview(name)],
+        ['themePane', tile => tile.dataset.name, name => { colorSettings.useTheme(name); }, name => colorSettings.tryOut(name)],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors)],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens)],
       ];
@@ -36507,7 +36459,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyInterfaceTexts(list);
       scaleSlideList(list, freshStages);
       const selectedItem = list.querySelector('.is-selected');
-      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest' });
+      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });   // (Find or the form view went to another slide: its picture glides into view)
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
     },
@@ -36940,7 +36892,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     foldSections(body) {
       const remembered = this.foldedSections(), selected = editorCanvas.selected;
       const FOLDED_AT_FIRST = {
-        'editor.sectionAdvanced': () => !(selected && ['data-animation', 'data-morph', 'data-goto', 'data-href', 'data-editor-name', 'data-editor-note'].some(name => selected.hasAttribute(name))),
+        'editor.sectionAdvanced': () => !(selected && ['data-animation', 'data-morph', 'data-goto', 'data-href', 'data-editor-name'].some(name => selected.hasAttribute(name))),
         'editor.sectionTemplate': () => true, 'editor.sectionFind': () => true, 'media.section': () => true, 'linkmap.section': () => true, 'data.panelSection': () => true,   // (the rare ones of the Slide and All slides tabs)
       };
       const cards = body.classList.contains('is-cards');
@@ -37942,14 +37894,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grip = event.target.closest('.outline-grip'), row = grip && grip.closest('li');
       if (!row || event.button !== 0) return;
       event.preventDefault();
-      const rows = Array.from(row.parentElement.children), own = rows.indexOf(row);
-      editorTools.dragRow(event, row, y => {
-        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
-        const index = at < 0 ? others.length : at;
-        if (index === own) return null;
-        const last = others[others.length - 1];
-        return { top: index < others.length ? others[index].offsetTop : last.offsetTop + last.offsetHeight, apply: () => this.moveSlide(textarea, getResult(), own, index) };
-      });
+      editorTools.dragRow(event, row, Array.from(row.parentElement.children), (from, to) => this.moveSlide(textarea, getResult(), from, to));
     },
     /** A click on a slide of the list: its first line is selected in the text. */
     findLines(textarea, slide) {
@@ -43076,7 +43021,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (list && this.scene.contains(list)) html += '<h4 data-ui="editor.sectionList"></h4>' + field('editor.bullets', '<select data-element-field="bullets">' +
         LIST_BULLETS.map(value => option(value, ui('editor.bullets_' + (value || 'square')), list.getAttribute('data-bullets') || '')).join('') + '</select>', ui('editor.bulletsNote'));
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
-      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote" placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
+      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
       html += editorTools.styleSectionHtml(element);
       // where it sits, how it turns, its layer, lined up on the slide
       html += '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
@@ -43309,7 +43254,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (!answer) return;
           if (value) answer.setAttribute('data-branch', value); else answer.removeAttribute('data-branch');
         },
-        authorNote: () => { const text = String(value).trim().slice(0, 20000); if (text) element.setAttribute('data-editor-note', text); else element.removeAttribute('data-editor-note'); },   // (editor only)
         linkSlide: () => { if (value) { element.setAttribute('data-goto', value); element.removeAttribute('data-href'); } else { element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back'); } },
         linkUrl: () => {   // a web address (or mail) instead of a slide (checked above: never javascript: and the like)
           if (!linkAddress) { element.removeAttribute('data-href'); return; }
@@ -43835,6 +43779,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
       }, { rerender: true });
       crossfade();
+      const image = media.matches('img') && this.selected && (this.selected.matches('img') ? this.selected : this.selected.querySelector('img'));
+      if (image && !image.complete) image.addEventListener('load', () => this.drawSelection(), { once: true });   // (the outline was drawn around the picture before it had its size)
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
@@ -44332,13 +44278,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const grip = event.target.closest('.fx-grip');
         if (!grip || event.button !== 0) return;
         event.preventDefault();
-        const item = grip.closest('.fx-row'), items = Array.from(box.querySelectorAll('.fx-row')), from = items.indexOf(item);
-        editorTools.dragRow(event, item, y => {
-          const others = items.filter(other => other !== item), index = others.findIndex(other => { const rect = other.getBoundingClientRect(); return y < rect.top + rect.height / 2; });
-          const to = index < 0 ? others.length : index, last = others[others.length - 1];
-          if (to === from) return null;
-          return { top: to < others.length ? others[to].offsetTop : last.offsetTop + last.offsetHeight, apply: () => move(from, to) };
-        });
+        editorTools.dragRow(event, grip.closest('.fx-row'), Array.from(box.querySelectorAll('.fx-row')), move);
       });
     },
     /** The name of the data table whose numbers the effect's element shows ('' when it is not linked). */
@@ -44481,7 +44421,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The Colour select as a row of round swatches; the colour picker (.ctl-custom, drawn with the field) is the last one. */
     swatches(select) {
-      const custom = select.parentElement.querySelector('.ctl-custom'), chosen = this.chosenOf(select);
+      const custom = select.parentElement.querySelector('.ctl-custom');
+      let chosen = this.chosenOf(select);
       const row = document.createElement('div');
       row.className = 'ctl-swatches';
       row.setAttribute('role', 'group');
@@ -44493,7 +44434,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       select.after(row);
       row.addEventListener('click', event => {
         const button = event.target.closest('button');
-        if (button && button.dataset.value !== chosen) { select.value = button.dataset.value; select.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (!button || button.dataset.value === chosen) return;
+        chosen = select.value = button.dataset.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        row.querySelectorAll('.ctl-swatch').forEach(other => other.setAttribute('aria-pressed', String(other === button)));   // (a panel that is not drawn again: the picked one shows)
       });
     },
     /** A number or time field with a minus and a plus button (the input stays first in its label, so a click on the name focuses it, not a button).
@@ -45999,21 +45943,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Colour and size of a new icon (before it is inserted): the grid shows the icons in the colour. */
     optionsHtml() {
-      const colours = this.COLOURS.map(value => '<button type="button" class="ctl-swatch" data-icon-colour="' + value + '" style="--swatch: ' + value + '" title="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-label="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-pressed="' + (value === this.colour) + '"></button>').join('');
+      const colours = this.COLOURS.map(value => '<option value="' + value + '"' + (value === this.colour ? ' selected' : '') + '>' + escapeHtml(ui(STYLE_COLOURS[value])) + '</option>').join('');
       const sizes = this.SIZES.map(([key, value]) => '<button type="button" class="icon-size" data-icon-size="' + value + '" aria-pressed="' + (value === this.size) + '">' + escapeHtml(ui(key)) + '</button>').join('');
-      return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><div class="ctl-swatches" role="group" aria-label="' + escapeHtml(ui('editor.iconColour')) + '">' + colours + '</div>' +
+      return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><select>' + colours + '</select>' +   // (drawn as swatches by editorControls.swatches, in wireOptions)
         '<span>' + escapeHtml(ui('editor.iconSize')) + '</span><div class="icon-sizes" role="group" aria-label="' + escapeHtml(ui('editor.iconSize')) + '">' + sizes + '</div></div>';
     },
     wireOptions(picker) {
       const options = picker.querySelector('.icon-options');
       if (!options) return;
+      const select = options.querySelector('select');
       picker.style.setProperty('--icon-colour', this.colour);
+      editorControls.swatches(select);
+      select.addEventListener('change', () => { this.colour = select.value; picker.style.setProperty('--icon-colour', this.colour); });
       options.addEventListener('click', event => {
-        const button = event.target.closest('button');
+        const button = event.target.closest('[data-icon-size]');
         if (!button) return;
-        if (button.dataset.iconColour) { this.colour = button.dataset.iconColour; picker.style.setProperty('--icon-colour', this.colour); }
-        else this.size = Number(button.dataset.iconSize);
-        options.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.iconColour ? other.dataset.iconColour === this.colour : Number(other.dataset.iconSize) === this.size)));
+        this.size = Number(button.dataset.iconSize);
+        options.querySelectorAll('[data-icon-size]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
       });
     },
     /** The online tab: opt-in, one search at a time, results of allowed icon sets only. */
@@ -47456,8 +47402,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const alpha = top[3];
       return [0, 1, 2].map(index => top[index] * alpha + bottom[index] * (1 - alpha)).concat(1);
     },
-    /** The WCAG contrast ratio of two opaque colours (1 to 21): wcagContrast, section 13. */
-    contrastRatio(first, second) { return wcagContrast(first, second); },
     /** The colours that can be behind an element's text: its own background and the ones under it, down to the slide
         and the theme's background. A gradient counts with each of its colour stops (and the colour under it, where it
         is see-through or does not reach), so a card with a soft gradient is measured at its worst point. Null when a
@@ -47540,7 +47484,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the worst of the colours that can be behind it (one for a plain background; each stop of a gradient)
       let worst = null;
       backs.forEach(back => {
-        const ratio = this.contrastRatio(this.blendColours(fill, back), back);
+        const ratio = wcagContrast(this.blendColours(fill, back), back);
         if (!worst || ratio < worst.ratio) worst = { ratio, back };
       });
       return { ratio: worst.ratio, need: this.contrastNeedOf(style), back: worst.back };
@@ -47581,8 +47525,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const fill = this.rgbaOf(style.webkitTextFillColor || style.color);
         (backs || []).forEach(back => {
           const front = this.blendColours(fill, back);
-          const projected = this.contrastRatio(adjust(front), adjust(back));
-          if (text.projected === null || projected < text.projected) { text.projected = projected; text.ratio = this.contrastRatio(front, back); }
+          const projected = wcagContrast(adjust(front), adjust(back));
+          if (text.projected === null || projected < text.projected) { text.projected = projected; text.ratio = wcagContrast(front, back); }
         });
         texts.push(text);
       });
@@ -48134,17 +48078,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Leaves crop mode without writing anything (the slide is drawn again, another slide opens, Esc). */
     cancelCrop() { if (this.cropEnd) this.cropEnd(); },
-    /** Add a comment (right-click, Edit menu, Ctrl+K): the Element tab with the cursor in the element's Comment field. */
+    /** Add a comment (right-click, Edit menu, Ctrl+K): the Comments tab with the cursor in its new-comment field. */
     openComment(element) {
       if (!element) { showToast(ui('cmd.needsElement')); return; }
-      editor.panelTab = 'element';
+      editor.panelTab = 'comments';
       editor.renderPanel();
       editorCommands.openDock('right');
-      const field = editor.element.querySelector('.editor-panel-body [data-element-field="authorNote"]');
-      if (!field) return;
-      editor.unfoldAround(field);
-      field.scrollIntoView({ block: 'center' });
-      field.focus();
+      const field = editor.element.querySelector('.editor-panel-body .comment-new');
+      if (field) field.focus();
     },
     /** The slide's background pane: the theme's colours, the gradients and patterns (each on the slide's own colour) and the
         pictures already in the presentation. The pointer on a colour or gradient shows it on the slide. */
@@ -48229,7 +48170,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     toHex(colour) {
       const match = String(colour).match(/\d+/g);
       if (!match || match.length < 3) return /^#[0-9a-f]{6}$/i.test(colour) ? colour : '';
-      return '#' + match.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
+      return rgbToHex(match.slice(0, 3).map(Number));
     },
 
     /* ---- Changes from the panel ---- */
@@ -49676,8 +49617,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- Dragging a list row (an animation row by its grip, a Layers row): one helper, one look ---- */
     /** A copy of the row lifts and follows the pointer, a line shows where the row lands, and the copy settles into the line.
         Esc cancels; a press that does not move is a click. `where(y)` says for the pointer's height where the row would land:
-        { top (the line's offsetTop in the row's offsetParent), depth, apply } or null where it cannot land. */
-    dragRow(event, row, where) {
+        { top (the line's offsetTop in the row's offsetParent), depth, apply } or null where it cannot land.
+        `rows` is the list of sibling rows (this one included) and `reorder(from, to)` reorders them; or `rows` is the function `where` itself. */
+    dragRow(event, row, rows, reorder) {
+      const where = typeof rows === 'function' ? rows : y => {
+        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
+        const from = rows.indexOf(row), to = at < 0 ? others.length : at, last = others[others.length - 1];
+        return to === from ? null : { top: to < others.length ? others[to].offsetTop : last.offsetTop + last.offsetHeight, apply: () => reorder(from, to) };
+      };
       const box = row.offsetParent, rect = row.getBoundingClientRect(), startY = event.clientY;
       let ghost = null, line = null, spot = null;
       const move = e => {
@@ -49722,18 +49669,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       event.preventDefault();
       const row = grip.closest('.anim-row');
       const rows = Array.from(row.closest('.anim-card').querySelectorAll('.anim-row')).filter(item => item.querySelector(':scope > .anim-grip'));   // (the ones whose order can change, as shown)
-      this.dragRow(event, row, y => {
-        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
-        const index = at < 0 ? others.length : at;
-        if (index === rows.indexOf(row)) return null;
-        const last = others[others.length - 1];
-        return { top: index < others.length ? others[index].offsetTop : last.offsetTop + last.offsetHeight, apply: () => {
-          const paths = others.map(item => item.dataset.path);
-          paths.splice(index, 0, row.dataset.path);
-          if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it
-          const list = paths.map(path => editorCanvas.elementAtPath(path.split('/').filter(Boolean).map(Number)));
-          if (list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
-        } };
+      this.dragRow(event, row, rows, (from, to) => {
+        const paths = rows.map(item => item.dataset.path);
+        paths.splice(to, 0, paths.splice(from, 1)[0]);
+        if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it
+        const list = paths.map(path => editorCanvas.elementAtPath(path.split('/').filter(Boolean).map(Number)));
+        if (list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
       });
     },
     startTimelineDrag(event) {
@@ -51175,9 +51116,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const index = items.indexOf(document.activeElement);
       if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: a gallery is a grid)
         event.preventDefault();
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) + items.length) % items.length;
-        const grid = event.key.endsWith('Up') || event.key.endsWith('Down') ? this.tileBeside(items, index, event.key === 'ArrowDown') : null;   // (↑ ↓: the tile above or below, in a gallery)
-        const target = grid || items[next];
+        const target = index < 0 ? items[0] : gridNeighbour(items, index, event.key);   // (works in a gallery grid and in a plain list)
         if (target) target.focus();
       } else if (event.key !== 'Enter' && event.key !== ' ') {
         event.preventDefault();
@@ -51186,15 +51125,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (button && button.isConnected) button.focus();
       }
       return true;
-    },
-    /** In a list of tiles side by side: the nearest tile in the row below (or above) the focused one, else null (a plain list: the next item). */
-    tileBeside(items, index, down) {
-      const from = items[index] && items[index].getBoundingClientRect();
-      if (!from) return null;
-      const row = items.map(item => [item, item.getBoundingClientRect()]).filter(([, box]) => (down ? box.top > from.bottom - 4 : box.bottom < from.top + 4));
-      if (!row.length || !items.some(item => item !== items[index] && Math.abs(item.getBoundingClientRect().top - from.top) < 4)) return null;   // (no other tile in its row: a list)
-      const edge = down ? Math.min(...row.map(([, box]) => box.top)) : Math.max(...row.map(([, box]) => box.top));
-      return row.filter(([, box]) => Math.abs(box.top - edge) < 4).sort((a, b) => Math.abs(a[1].left - from.left) - Math.abs(b[1].left - from.left))[0][0];
     },
     /** True when the list was open. */
     closeHistory() {
@@ -51658,7 +51588,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
         switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
         switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
-        '<div class="editor-buttons"><button data-action="comment-add"' + (editorCanvas.selected ? '' : ' disabled') + '>' + uiIcon('plus') + '<span>' + escapeHtml(ui('editor.commentsAdd')) + '</span></button>' +
+        '<div class="editor-buttons"><input class="comment-new" maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
         '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
         '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : '<p class="editor-note">' + escapeHtml(empty) + '</p>') + '</div>';
     },
@@ -51666,7 +51596,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     afterRender(body) {
       if (this.boundBody !== body) {
         this.boundBody = body;
-        body.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('.comment-reply')) { event.preventDefault(); this.reply(Number(event.target.dataset.commentReply), event.target.value); } });
+        body.addEventListener('keydown', event => {   // Enter sends a reply, or a new comment on the selected element
+          if (event.key !== 'Enter') return;
+          if (event.target.matches('.comment-reply')) { event.preventDefault(); this.reply(Number(event.target.dataset.commentReply), event.target.value); }
+          else if (event.target.matches('.comment-new')) { event.preventDefault(); this.add(event.target.value); }
+        });
       }
       const active = body.querySelector('.comment-card.is-active');
       if (active) active.scrollIntoView({ block: 'nearest' });
@@ -51689,7 +51623,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'comments-done': () => { this.resolved = true; },
         'comments-slide': () => { this.everySlide = false; },
         'comments-every': () => { this.everySlide = true; },
-        'comment-add': () => editorTools.openComment(editorCanvas.selected),
         'review-import': () => editorReview.importFile(),
         'comment-go': () => { if (item) { this.fresh.delete(item.element); this.show(item.scene, item.n); } },
         'comment-done': () => item && this.change(item, item.done ? 'editor.commentReopenHistory' : 'editor.commentResolveHistory', element => { if (item.done) element.removeAttribute('data-editor-note-done'); else element.setAttribute('data-editor-note-done', ''); }),
@@ -51705,6 +51638,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const item = this.items[index];
       text = String(text).replace(/\s+/g, ' ').trim();
       if (item && text) this.change(item, 'editor.commentReplyHistory', element => element.setAttribute('data-editor-note', element.getAttribute('data-editor-note').trim() + '\n' + text));
+    },
+    /** A new comment on the selected element: a line in its note (one undo step). */
+    add(text) {
+      const element = editorCanvas.selected;
+      text = String(text).replace(/\s+/g, ' ').trim();
+      if (!element || !text) return;
+      const note = (element.getAttribute('data-editor-note') || '').trim();
+      editor.nextLabel = ui('editor.commentAddHistory');
+      try { editorCanvas.change(() => element.setAttribute('data-editor-note', note ? note + '\n' + text : text)); } finally { editor.nextLabel = null; }
+      editor.renderPanel();
     },
     /** One change to a thread's element (in the model, so any slide), as one undo step with its name. */
     change(item, label, work) {
@@ -51843,8 +51786,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (first) this.current = this.matches.findIndex(match => order.indexOf(match.spot.scene) >= shown);
       this.current = this.matches.length ? Math.min(Math.max(this.current, 0), this.matches.length - 1) : -1;
     },
-    /** The bar's own typing or option: look again, and show the match. */
-    search(first) { this.scan(first); this.show(); },
+    /** The bar's own typing or option: look again and light the matches (the slide goes to a match only on Enter, Shift+Enter or the arrows). */
+    search(first) { this.scan(first); this.paint(true); },
     /** The editor drew a slide or a change: look again and light the matches (called from editor.renderPanel). */
     refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
     step(by) {
@@ -54834,7 +54777,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return true;
       }
       if (action === 'bar-theme') {   // the themes (the pointer on one shows it on the slides until it leaves)
-        editorGallery.open(button, 'editor-theme-menu', editor.themePaneHtml(), tile => colorSettings.preview(tile.dataset.preview));
+        editorGallery.open(button, 'editor-theme-menu', editor.themePaneHtml(), tile => colorSettings.tryOut(tile.dataset.preview));
         return true;
       }
       if (action === 'bar-animate') {   // the quick animations under the button (the pointer over one plays it)
@@ -57835,6 +57778,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     focusKey: null,     // the field that gets the keyboard after the next drawing (a new point)
     thumbTimer: null,
     labelNumber: 0,
+    cardNumber: 0,      // (the ids of the cards: one counter of their own, labelNumber restarts with every card's fields)
     cardId: '',
 
     /** Once, when the editor is built: the form's box and what it listens to. */
@@ -57933,7 +57877,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** An empty card (its picture and fields come when it is near the screen). */
     newCard(name) {
-      const element = document.createElement('article'), id = 'form-card-' + (++this.labelNumber);
+      const element = document.createElement('article'), id = 'form-card-' + (++this.cardNumber);
       element.className = 'editor-form-card';
       element.dataset.formSlide = name;
       element.setAttribute('aria-labelledby', id);
@@ -57970,8 +57914,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         Object.assign(card, { model, lang: this.lang });
         if (editorCanvas.scene && editorCanvas.scene.getAttribute('data-name') === card.name) this.fillCard(card, editorCanvas.scene);   // (the canvas shows the slide: while it is being chosen it still shows the one before, and the form is drawn again after)
         this.thumbLater(0);
-      } else if (card.model !== model || card.lang !== this.lang) {   // (changed in the file, by undo or Find, or the language shown changed: drawn anew when it is near the screen)
-        Object.assign(card, { model, lang: this.lang });
+      } else if (card.model !== model || card.lang !== this.lang || card.revision !== editor.revision) {   // (changed in the file, by undo, Find or Replace all, or the language shown changed: drawn anew when it is near the screen)
+        Object.assign(card, { model, lang: this.lang, revision: editor.revision });
         card.drawn = false;
         if (card.visible || !this.watcher) this.drawCard(card); else card.element.querySelector('.editor-form-body').replaceChildren();
       }
@@ -58239,6 +58183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const setting = input.closest('.editor-field').querySelector('[data-fx-setting]').dataset.fxSetting;
           input.dataset.formKey = 'F:' + section.dataset.formFx + ':' + setting + '#' + input.dataset.fxRow + '.' + input.dataset.fxCell;
         });
+        section.querySelectorAll('input, select, button, textarea, [tabindex="0"]').forEach((control, at) => { if (!control.dataset.formKey) control.dataset.formKey = 'F:' + section.dataset.formFx + ':control' + at; });   // (sliders, stepper buttons, help dots: the keyboard stays on them after a drawing)
       });
     },
     /** Each field shows what the card's slide holds now (not the one being typed in). `all`: also that one. */
@@ -58371,6 +58316,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const after = !next && this.cards[this.cards.indexOf(this.cards.find(card => card.element.contains(input))) + 1];   // (the end of a card: the first field of the next one)
       if (after) { if (!after.drawn) this.drawCard(after); next = Array.from(after.element.querySelectorAll(FORM_FIELDS)).find(usable); }
       if (next) next.focus(); else input.blur();
+    },
+    /** A line break at the caret (a second one at the very end, so the new line shows). */
+    insertLineBreak(input) {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !input.contains(selection.anchorNode)) return;
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      const lineBreak = document.createElement('br');
+      range.insertNode(lineBreak);
+      let after = lineBreak.nextSibling;
+      while (after && after.nodeType === Node.TEXT_NODE && !after.nodeValue) after = after.nextSibling;
+      if (!after) lineBreak.after(document.createElement('br'));
+      range.setStartAfter(lineBreak);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      this.onInput(input);
     },
     /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew). */
     onEffectChange(input) {

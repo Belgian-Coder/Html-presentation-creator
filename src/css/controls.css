@@ -71,7 +71,6 @@
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 /* ==== A phone or tablet in the hand (round 50C; js 9 touchView) ==== */
 .stage.is-gliding { transition: transform var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .stage.is-gliding { transition: none; } }
 /* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
 .sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
 .sheet-handle::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }

@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours, changes from the panel, buttons, inserted blocks.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
-//@ uses: editor, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
+//@ uses: editor, rgbToHex, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage (from 13-settings, 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
     /** ✂ Crop (Image section, double-click a picture, right-click, Ctrl+K "crop"): crop mode on the slide itself. The whole
         picture shows over the slide with a frame on the part that stays (the rest dimmed, a rule-of-thirds grid while
@@ -170,17 +170,14 @@
     },
     /** Leaves crop mode without writing anything (the slide is drawn again, another slide opens, Esc). */
     cancelCrop() { if (this.cropEnd) this.cropEnd(); },
-    /** Add a comment (right-click, Edit menu, Ctrl+K): the Element tab with the cursor in the element's Comment field. */
+    /** Add a comment (right-click, Edit menu, Ctrl+K): the Comments tab with the cursor in its new-comment field. */
     openComment(element) {
       if (!element) { showToast(ui('cmd.needsElement')); return; }
-      editor.panelTab = 'element';
+      editor.panelTab = 'comments';
       editor.renderPanel();
       editorCommands.openDock('right');
-      const field = editor.element.querySelector('.editor-panel-body [data-element-field="authorNote"]');
-      if (!field) return;
-      editor.unfoldAround(field);
-      field.scrollIntoView({ block: 'center' });
-      field.focus();
+      const field = editor.element.querySelector('.editor-panel-body .comment-new');
+      if (field) field.focus();
     },
     /** The slide's background pane: the theme's colours, the gradients and patterns (each on the slide's own colour) and the
         pictures already in the presentation. The pointer on a colour or gradient shows it on the slide. */
@@ -265,7 +262,7 @@
     toHex(colour) {
       const match = String(colour).match(/\d+/g);
       if (!match || match.length < 3) return /^#[0-9a-f]{6}$/i.test(colour) ? colour : '';
-      return '#' + match.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
+      return rgbToHex(match.slice(0, 3).map(Number));
     },
 
     /* ---- Changes from the panel ---- */
