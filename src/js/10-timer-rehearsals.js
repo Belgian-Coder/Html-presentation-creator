@@ -1,5 +1,5 @@
 //@ Section 10: presenter timer, time plan, pace tracker, rehearsals (kept runs).
-//@ uses: CONFIG, rehearsalAudio, formatMinutesSeconds, state, storage, hasOwn, showToast, editor (from 01-config, 10-timer-rehearsal-audio, 03-helpers, 02-state, 17-editor-core, 10-timer-routes-stills)
+//@ uses: CONFIG, rehearsalAudio, formatMinutesSeconds, state, storage, hasOwn, playAgain, showToast, editor (from 01-config, 10-timer-rehearsal-audio, 03-helpers, 02-state, 17-editor-core, 10-timer-routes-stills)
 //@ where: shared
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
@@ -163,6 +163,14 @@
     },
   };
 
+  /** A new element in `parent`, with a class and a text. */
+  function addNode(parent, tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
      Rehearse is on, or on every run once you said yes to "Keep a record of each run?" (asked once; Settings ›
@@ -177,6 +185,8 @@
     passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
     run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
+    pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
+    comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
     /** The kept runs, oldest first. */
@@ -378,8 +388,19 @@
       if (date.toDateString() === new Date().toDateString()) return ui('rehearse.today', { time: formatClockTime(date) });
       return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + formatClockTime(date);
     },
-    /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs, then per slide the plan
-        and each run as a bar, the last run's time per click and the clicks pressed before the slide had finished. */
+    /** How a run went against the plan: its time, the plan of the slides it reached, and 'ahead', 'ontime' or 'behind' ('' without a plan). */
+    runStatus(run, slides) {
+      const reached = slides.filter(slide => hasOwn(run.slides, slide.name));
+      const planMs = reached.reduce((sum, slide) => sum + slide.planSeconds * 1000, 0), ms = reached.reduce((sum, slide) => sum + (Number(run.slides[slide.name].ms) || 0), 0);
+      return { reached, ms, planMs, diff: ms - planMs, status: planMs ? this.statusOf(ms - planMs, Math.max(CONFIG.pace.slideMarginMs, planMs * 0.05)) : '' };
+    },
+    /** 'ahead', 'ontime' or 'behind' for a difference to the plan. */
+    statusOf(diffMs, marginMs) { return diffMs > marginMs ? 'behind' : diffMs < -marginMs ? 'ahead' : 'ontime'; },
+    /** "+0:12" or "−0:08". */
+    deltaText(ms) { return (ms < 0 ? '\u2212' : '+') + formatMinutesSeconds(Math.abs(ms) / 1000); },
+    /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs to pick, the picked run as a timeline
+        against the plan (and against a second run), then per slide the plan and each run as a bar, the last run's time per click and the
+        clicks pressed before the slide had finished. */
     renderView(box, inEditor) {
       if (!box) return;
       const runs = this.saved();
@@ -387,32 +408,26 @@
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
-      const add = (parent, tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        parent.appendChild(node);
-        return node;
-      };
+      const add = addNode;
       add(box, 'p', noteClass, ui('rehearse.note'));
-      const always = add(box, 'label', 'rehearsal-always');
-      const checkbox = add(always, 'input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = this.recordAlways() === 'yes';
-      checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
-      add(always, 'span', '', ui('rehearse.always'));
-      const voiceLabel = add(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
-      const voiceBox = add(voiceLabel, 'input');
-      voiceBox.type = 'checkbox';
-      voiceBox.checked = rehearsalAudio.wanted();
-      voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
-      add(voiceLabel, 'span', '', ui('rehearse.voice'));
-      add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
       this.renderSpeakers(box, slides, runs, add);   // (round 27B: the time per speaker)
-      if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); return; }
-      const runList = add(box, 'ol', 'rehearsal-runs');
-      runs.forEach(run => add(runList, 'li', '', ui('rehearse.runLine', { when: this.whenText(run.at), kind: ui(run.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'),
-        slides: Object.keys(run.slides).length, time: formatMinutesSeconds((Number(run.totalMs) || 0) / 1000) })));
+      const options = () => {   // the two switches: a record of each run, and the voice
+        const always = add(box, 'label', 'rehearsal-always');
+        const checkbox = add(always, 'input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = this.recordAlways() === 'yes';
+        checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
+        add(always, 'span', '', ui('rehearse.always'));
+        const voiceLabel = add(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
+        const voiceBox = add(voiceLabel, 'input');
+        voiceBox.type = 'checkbox';
+        voiceBox.checked = rehearsalAudio.wanted();
+        voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
+        add(voiceLabel, 'span', '', ui('rehearse.voice'));
+        add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
+      };
+      if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); options(); return; }
+      this.drawPicked(add(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
@@ -435,14 +450,19 @@
           const row = add(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
           row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
           if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
-          add(row, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
-          add(row, 'em', '', formatMinutesSeconds(ms / 1000));
+          const track = add(row, 'span', 'rehearsal-track');
+          add(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
+          const time = add(row, 'em', '', formatMinutesSeconds(ms / 1000));
+          if (runAt !== undefined && slide.planSeconds) {
+            track.style.setProperty('--plan', clamp(slide.planSeconds * 1000 / longest * 100, 0, 100).toFixed(1) + '%');   // (a tick where the plan ends)
+            add(time, 'small', '', this.deltaText(ms - slide.planSeconds * 1000));
+          }
         };
         bar(slide.planSeconds * 1000, ['is-plan'], ui('rehearse.planLabel'));
         const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
-        timed.forEach(({ run, slide: entry }, index) => {
-          const over = slide.planSeconds > 0 && entry.ms > slide.planSeconds * 1000 + CONFIG.pace.slideMarginMs;
-          bar(Number(entry.ms) || 0, [index < timed.length - 1 ? 'is-older' : '', over ? 'is-over' : ''], this.whenText(run.at), run.at);
+        timed.forEach(({ run, slide: entry }) => {
+          const ms = Number(entry.ms) || 0, status = slide.planSeconds ? this.statusOf(ms - slide.planSeconds * 1000, CONFIG.pace.slideMarginMs) : '';
+          bar(ms, status && 'is-' + status, this.whenText(run.at), run.at);
         });
         const last = timed.length ? timed[timed.length - 1].slide : null;
         if (last && Array.isArray(last.steps) && last.steps.length > 1) {
@@ -459,6 +479,7 @@
         });
         if (worst) add(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
       });
+      this.markPicked(box);
       const actions = add(box, 'div', 'rehearsal-actions');
       const usePlan = add(actions, 'button', '', ui('rehearse.usePlan'));
       usePlan.type = 'button';
@@ -473,6 +494,75 @@
         this.renderView(box, inEditor);
       });
       add(box, 'div', 'rehearsal-numbers').hidden = true;
+      options();
+    },
+    /** The bars of the picked run stand out; the bars of the other runs are quieter. */
+    markPicked(box) {
+      box.querySelectorAll('.rehearsal-bar[data-run]').forEach(bar => bar.classList.toggle('is-picked', bar.dataset.run === String(this.pickedAt)));
+    },
+    /** The runs as buttons (newest first), the picked run as a timeline (one block per slide, as wide as its time, coloured ahead / on time /
+        behind against the plan) over a strip of the plan, and, when a second run is chosen, that run's strip with the difference. */
+    drawPicked(holder, runs, slides, box) {
+      const run = runs.find(one => one.at === this.pickedAt) || runs[runs.length - 1];
+      const before = runs[runs.indexOf(run) - 1];
+      const other = this.comparedAt === 0 ? null : runs.find(one => one.at === this.comparedAt && one !== run) || before || null;   // (the run before it, until another is chosen)
+      this.pickedAt = run.at;
+      holder.innerHTML = '';
+      const chips = addNode(holder, 'div', 'rehearsal-runs');
+      runs.slice().reverse().forEach(one => {
+        const result = this.runStatus(one, slides), chip = addNode(chips, 'button', 'rehearsal-run' + (result.status ? ' is-' + result.status : ''));
+        chip.type = 'button';
+        chip.setAttribute('aria-pressed', String(one === run));
+        chip.title = ui('rehearse.runLine', { when: this.whenText(one.at), kind: ui(one.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'), slides: Object.keys(one.slides).length, time: formatMinutesSeconds((Number(one.totalMs) || 0) / 1000) });
+        addNode(chip, 'b', '', this.whenText(one.at));
+        addNode(chip, 'small', '', formatMinutesSeconds(result.ms / 1000) + (result.status ? ' · ' + this.deltaText(result.diff) : ''));
+        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); });
+      });
+      const mine = this.runStatus(run, slides), total = addNode(holder, 'p', 'rehearsal-total');
+      addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
+      if (mine.status) {
+        addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
+        addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
+      }
+      const reached = mine.reached, margin = CONFIG.pace.slideMarginMs;
+      const sum = list => list.reduce((all, ms) => all + ms, 0), msOf = (source, slide) => Number(source.slides[slide.name] && source.slides[slide.name].ms) || 0;
+      const widest = Math.max(1, mine.planMs, mine.ms, other ? sum(reached.map(slide => msOf(other, slide))) : 0);
+      const strip = (label, valueOf, coloured) => {   // one strip of blocks, one per slide the picked run reached
+        const row = addNode(holder, 'div', 'rehearsal-strip');
+        addNode(row, 'span', 'rehearsal-strip-label', label);
+        const track = addNode(row, 'div', 'rehearsal-strip-track');
+        track.style.width = (sum(reached.map(valueOf)) / widest * 100).toFixed(1) + '%';
+        reached.forEach(slide => {
+          const ms = valueOf(slide);
+          if (!ms) return;
+          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), String(slide.number));
+          block.type = 'button';
+          block.style.flexGrow = String(ms);
+          block.title = slide.number + '. ' + slide.title + ': ' + formatMinutesSeconds(ms / 1000) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
+          block.addEventListener('click', () => {
+            const card = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(slide.name) + '"]');
+            if (!card) return;
+            card.scrollIntoView({ block: 'nearest' });
+            playAgain(card, 'is-flash');
+          });
+        });
+      };
+      if (mine.planMs) strip(ui('rehearse.legendPlan'), slide => slide.planSeconds * 1000, false);
+      strip(this.whenText(run.at), slide => msOf(run, slide), true);
+      if (other) strip(this.whenText(other.at), slide => msOf(other, slide), false);
+      if (other) addNode(holder, 'p', 'rehearsal-compare-total', ui('rehearse.compareTotal', { diff: this.deltaText(mine.ms - sum(reached.map(slide => msOf(other, slide)))), when: this.whenText(other.at) }));
+      if (runs.length > 1) {
+        const label = addNode(holder, 'label', 'rehearsal-compare');
+        addNode(label, 'span', '', ui('rehearse.compareWith'));
+        const select = addNode(label, 'select');
+        [{ at: 0, text: ui('rehearse.compareNone') }].concat(runs.filter(one => one !== run).map(one => ({ at: one.at, text: this.whenText(one.at) }))).forEach(item => {
+          const option = addNode(select, 'option', '', item.text);
+          option.value = String(item.at);
+          option.selected = item.at === (other ? other.at : 0);
+        });
+        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); });
+      }
+      if (box) this.markPicked(box);
     },
     /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */

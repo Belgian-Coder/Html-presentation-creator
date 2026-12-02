@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player).
-//@ uses: editor, rehearsals, showToast, byId, deck, editorIsOpen, state, formatMinutesSeconds (from 17-editor-core, 10-timer-rehearsals, 03-helpers, 02-state, 01-config, 17-editor-narration)
+//@ uses: editor, rehearsals, showToast, byId, deck, editorIsOpen, state, formatMinutesSeconds, listenToLevel, presenter (from 17-editor-core, 10-timer-rehearsals, 03-helpers, 02-state, 01-config, 17-editor-narration)
 //@ where: shared
   /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
@@ -52,6 +52,7 @@
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
+      recording.stopMeter = listenToLevel(stream, level => { const voice = presenter.panel && presenter.panel.querySelector('.presenter-rehearse-voice'); if (voice) voice.style.setProperty('--level', level.toFixed(2)); });   // (the dot of the Voice button swells with the voice)
       this.current = recording;
       this.journal(recording);
       if (this.pending) this.mark(this.pending.name, this.pending.step);
@@ -90,6 +91,7 @@
       const finished = recording.recorder.state === 'inactive' ? Promise.resolve() : new Promise(resolve => recording.recorder.addEventListener('stop', resolve, { once: true }));
       stopRecorder(recording.recorder);
       releaseMicrophone(recording.stream);
+      recording.stopMeter();
       if (!keep) { finished.then(() => recording.writes).then(() => { recording.done = true; return this.forget(recording.id); }); return ''; }
       if (this.leaving) {
         if (!recording.seq) { recording.done = true; this.forget(recording.id); return ''; }   // (no sound stored yet: nothing to name)

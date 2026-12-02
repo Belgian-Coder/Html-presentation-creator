@@ -192,6 +192,35 @@
     if (recorder.state === 'inactive') return;
     try { recorder.stop(); } catch (error) { /* it had stopped */ }
   }
+  /** Calls onLevel(0..1) with how loud the stream is, every frame, until the returned function is called (a level meter). */
+  function listenToLevel(stream, onLevel) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return () => {};
+    let frame = 0;
+    const context = new Context(), analyser = context.createAnalyser(), data = new Uint8Array(1024);
+    context.resume().catch(() => {});
+    context.createMediaStreamSource(stream).connect(analyser);
+    const tick = () => {
+      analyser.getByteTimeDomainData(data);
+      onLevel(Math.min(1, Math.max(...data.map(value => Math.abs(value - 128))) / 90));
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => { cancelAnimationFrame(frame); context.close().catch(() => {}); };
+  }
+  /** The loudness of a sound (a data: URL) in `bins` slices, each 0..1; [] when this browser cannot read it. */
+  async function soundPeaks(url, bins) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    try {
+      const context = new Context();
+      const buffer = await context.decodeAudioData(await (await fetch(url)).arrayBuffer());
+      context.close().catch(() => {});
+      const samples = buffer.getChannelData(0), size = Math.max(1, Math.floor(samples.length / bins));
+      const peaks = Array.from({ length: bins }, (unused, slice) => samples.subarray(slice * size, (slice + 1) * size).reduce((top, value) => Math.max(top, Math.abs(value)), 0));
+      const loudest = Math.max(0.01, ...peaks);
+      return peaks.map(peak => peak / loudest);
+    } catch (error) { return []; }
+  }
 
   /** Text made safe to put inside innerHTML. */
   function escapeHtml(text) {
@@ -297,6 +326,8 @@
     pen: '<path d="m18 13-.654-4.736a4 4 0 00-2.756-3.266l-9.163-2.9a2 2 0 00-2.017.493l-.82.819a2 2 0 00-.492 2.017l2.9 9.163a4 4 0 003.266 2.756L13 18"/><path d="M18.648 12.352a1.205 1.205 0 011.704 0l1.296 1.296a1.205 1.205 0 010 1.704l-6.296 6.296a1.205 1.205 0 01-1.704 0l-1.296-1.296a1.205 1.205 0 010-1.704z"/><path d="m3 3 6.586 6.586"/><circle cx="11" cy="11" r="2"/>',
     edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    rotateCcw: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    upload: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
     pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
     fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',

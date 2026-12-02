@@ -3513,11 +3513,17 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools button:focus-visible, .presenter-chapters button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
-.presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
-.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .85rem; color: var(--color-text); }
-.rehearse-ask span { flex: 1 1 200px; }
-.rehearse-ask button { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
-.rehearse-ask button:hover { border-color: var(--color-accent); }
+.presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; animation: rehearse-dot 1.6s ease-out infinite; }
+@keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.presenter-rehearse.is-on::before, .rehearse-ask) { animation: none; } }
+.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); backdrop-filter: blur(8px); font-size: .9rem; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
+.rehearse-ask .ic { width: 1.5em; height: 1.5em; color: var(--color-accent-text, var(--color-accent)); }
+.rehearse-ask span { flex: 1 1 220px; }
+.rehearse-ask button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
+.rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); font-weight: 600; }
+.rehearse-ask button:hover { border-color: var(--color-accent); color: var(--color-text); }
+.rehearse-ask button[data-answer="yes"]:hover { color: var(--color-background); filter: brightness(1.1); }
+.rehearse-ask button:active { scale: .96; }
 .rehearse-ask button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-label { font-family: var(--font-mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); margin-top: 6px; }
 .presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
@@ -4313,23 +4319,53 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .clicker-row small { color: var(--color-text-muted); }
 .clicker-status { color: var(--color-text); font-weight: 600; }
 /* ==== Rehearsals (Settings › Rehearsals and the editor's Rehearsals…, js 10 rehearsals): per slide the plan and the last runs as small bars ==== */
-.rehearsal-view { display: grid; gap: 10px; min-width: 0; }
+.rehearsal-view { --ahead: var(--color-teal); --ontime: var(--color-accent); --behind: var(--color-rose); display: grid; gap: 10px; min-width: 0; }
+.rehearsal-view .is-ahead { --status: var(--ahead); }
+.rehearsal-view .is-ontime { --status: var(--ontime); }
+.rehearsal-view .is-behind { --status: var(--behind); }
 .rehearsal-view p { margin: 0; }
 .rehearsal-always { display: flex; align-items: center; gap: 8px; }
 .rehearsal-always input { width: auto; margin: 0; }
-.rehearsal-runs { margin: 0; padding-left: 1.6em; font-size: .85rem; color: var(--color-text-muted); }
 .rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
 .rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
 .rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .rehearsal-head b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .rehearsal-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rehearsal-head small { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-muted); white-space: nowrap; }
-.rehearsal-bar { display: grid; grid-template-columns: 1fr 3.6em; align-items: center; gap: 8px; font: .72rem var(--font-mono); color: var(--color-text-muted); }
-.rehearsal-bar i { display: block; height: 6px; min-width: 2px; width: var(--bar, 0%); border-radius: 3px; background: var(--color-accent); }
+.rehearsal-bar { display: grid; grid-template-columns: 1fr 7.2em; align-items: center; gap: 8px; transition: var(--state-transition); font: .72rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-track { position: relative; display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--color-line) 60%, transparent); }
+.rehearsal-track i { display: block; height: 100%; min-width: 2px; width: var(--bar, 0%); border-radius: 4px; background: var(--status, var(--color-accent)); }
+.rehearsal-track[style*="--plan"]::after { content: ""; position: absolute; left: var(--plan); top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--color-text); opacity: .65; }
 .rehearsal-bar.is-plan i { background: var(--color-text-muted); opacity: .45; }
-.rehearsal-bar.is-older i { opacity: .55; }
-.rehearsal-bar.is-over i { background: var(--color-rose); }
+.rehearsal-bar[data-run]:not(.is-picked) { opacity: .6; }
+.rehearsal-bar em small { margin-left: 6px; font-size: .9em; }
+.rehearsal-slide.is-flash { animation: rehearsal-flash 1.4s ease-out; }
+@keyframes rehearsal-flash { 0% { box-shadow: 0 0 0 3px var(--color-accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .rehearsal-bar em { font-style: normal; text-align: right; }
+.rehearsal-picked { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-background); }
+.rehearsal-runs { display: flex; flex-wrap: wrap; gap: 8px; }
+.rehearsal-view .rehearsal-run { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 1px; padding: 6px 12px; border: 1px solid var(--color-line); border-left: 4px solid var(--status, var(--color-line)); border-radius: 10px; background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
+.rehearsal-view .rehearsal-run b { font-size: .85rem; }
+.rehearsal-view .rehearsal-run small { font: .75rem var(--font-mono); color: var(--color-text-muted); }
+.rehearsal-view .rehearsal-run:hover { border-color: var(--color-accent); border-left-color: var(--status, var(--color-accent)); }
+.rehearsal-view .rehearsal-run[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); border-color: var(--color-accent); border-left-color: var(--status, var(--color-accent)); }
+.rehearsal-view .rehearsal-run:focus-visible, .rehearsal-view .rehearsal-block:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.rehearsal-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.rehearsal-total b { font: 600 1.8rem/1 var(--font-mono); }
+.rehearsal-total span { color: var(--color-text-muted); }
+.rehearsal-badge { font-style: normal; font-weight: 600; font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--status) 20%, transparent); }
+.rehearsal-badge::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 6px; border-radius: 50%; background: var(--status); }
+.rehearsal-strip { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 8px; align-items: center; }
+.rehearsal-strip-label { font: .75rem var(--font-mono); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rehearsal-strip-track { display: flex; gap: 2px; height: 28px; min-width: 0; }
+.rehearsal-view .rehearsal-block { all: unset; box-sizing: border-box; flex-basis: 0; min-width: 2px; overflow: hidden; display: grid; place-items: center; border-radius: 4px; background: var(--status, color-mix(in srgb, var(--color-text-muted) 45%, var(--color-background))); color: var(--color-background); font: 600 .7rem var(--font-mono); cursor: pointer; transition: var(--state-transition); }
+.rehearsal-view .rehearsal-block:hover { filter: brightness(1.2); }
+.rehearsal-compare { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--color-text-muted); }
+.rehearsal-compare select { font: inherit; max-width: 16em; }
+.rehearsal-compare span { white-space: nowrap; }
+.rehearsal-compare-total { margin: 0; font: .8rem var(--font-mono); color: var(--color-text-muted); }
+@media (max-width: 520px) { .rehearsal-view .rehearsal-block { font-size: 0; } .rehearsal-strip { grid-template-columns: 6.5em minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rehearsal-slide.is-flash { animation: none; } }
 .rehearsal-clicks { font-size: .75rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .rehearsal-early { font-size: .78rem; color: var(--color-rose); }
 .rehearsal-measured { font: .72rem var(--font-mono); color: var(--color-text-muted); }
@@ -4367,7 +4403,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-recordings button:hover { border-color: var(--color-accent); }
 .rehearsal-voice-note { font-size: .8rem; color: var(--color-text-muted); }
 .presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
-.presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; box-shadow: 0 0 0 calc(var(--level, 0) * 6px) color-mix(in srgb, var(--color-rose) 40%, transparent); }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
 .settings-card button:disabled { opacity: var(--disabled-opacity); cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
@@ -5188,10 +5224,41 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .trans :is(button, input, select, textarea) { min-height: 44px; }
 @media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
 /* ==== Narration of a slide (js 17 editorNarration, round 24B): the recording window ==== */
-.narr { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.narr { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .narr-status { margin: 0; font-weight: 600; }
 .narr-steps, .narr-captions { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
+.narr-steps:empty { display: none; }
 .narr-buttons { flex-wrap: wrap; }
+.narr-buttons button, .narr [data-narr="next-click"] { display: inline-flex; align-items: center; gap: 6px; }
+/* the studio: a big record button with a pulse, the clock, a live level meter */
+.narr-studio { --level: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 22px; align-items: center; padding: 16px 18px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-background); }
+.narr-rec-wrap { display: grid; justify-items: center; gap: 6px; min-width: 96px; }
+.narr .narr-rec { display: grid; place-items: center; box-sizing: border-box; width: 76px; height: 76px; min-height: 76px; padding: 0; border: 0; border-radius: 50%; background: var(--color-rose); color: var(--color-on-rose); box-shadow: 0 0 0 calc(var(--level) * 16px) color-mix(in srgb, var(--color-rose) 30%, transparent); transition: var(--state-transition); }
+.narr .narr-rec .ic { width: 32px; height: 32px; stroke-width: 2.2; }
+.narr .narr-rec:hover:not(:disabled) { scale: 1.06; }
+.narr .narr-rec:active { scale: .95; }
+.narr-studio[data-state="recording"] .narr-rec { animation: narr-pulse 1.5s ease-out infinite; }
+.narr-studio[data-state="counting"] .narr-rec { background: var(--color-surface); color: var(--color-text); box-shadow: inset 0 0 0 3px var(--color-rose); }
+.narr-count { font: 700 2.4rem var(--font-mono); animation: narr-pop 1s ease-out; }
+.narr-rec-label { font-size: .8rem; font-weight: 600; color: var(--color-text-muted); }
+.narr-countin { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--color-text-muted); cursor: pointer; }
+.narr-countin input { width: auto; margin: 0; accent-color: var(--color-accent); }
+.narr-live { display: grid; gap: 8px; min-width: 0; justify-items: start; }
+.narr-time { margin: 0; font: 600 2rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.narr-studio[data-state="recording"] .narr-time { color: var(--color-rose); }
+.narr-meter { justify-self: stretch; height: 10px; border-radius: 5px; background: var(--color-line); overflow: hidden; }
+.narr-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--color-teal) 0, var(--color-teal) 55%, var(--color-accent) 80%, var(--color-rose) 100%); clip-path: inset(0 calc((1 - var(--level)) * 100%) 0 0); transition: clip-path 70ms linear; }
+@keyframes narr-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 55%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
+@keyframes narr-pop { 0% { scale: 1.5; opacity: 0; } 25% { scale: 1; opacity: 1; } 100% { scale: .85; opacity: .6; } }
+/* the take: play, the waveform with the marked clicks, re-record and delete */
+.narr-take { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-background); }
+.narr-take[hidden] { display: none; }
+.narr .narr-play { display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--color-accent); color: var(--color-background); }
+.narr .narr-play:hover:not(:disabled) { filter: brightness(1.1); scale: 1.05; }
+.narr-wave { width: 100%; height: 64px; cursor: pointer; --rest: var(--color-text-muted); --played: var(--color-accent); --live: var(--color-rose); --mark: var(--color-teal); }
+.narr-length { font: .8rem var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
+@media (max-width: 520px) { .narr-studio { grid-template-columns: minmax(0, 1fr); justify-items: center; } .narr-live { justify-items: center; justify-self: stretch; text-align: center; } .narr-take { grid-template-columns: auto minmax(0, 1fr); } .narr-length { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.narr-rec, .narr-count) { animation: none; } html:not(.force-motion) .narr-meter i { transition: none; } }
 .editor.is-touch .narr button { min-height: 44px; }
 .editor-check-item.is-narration { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* slides without narration (quiet) */
 .editor-template-grid .media-row :is(.media-relink, .media-replace) { align-self: flex-start; }
@@ -9956,9 +10023,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.calmNote": "Stops the decorative movement that never ends (floating, drifting, glowing, flowing colours). Things still appear one after the other.",
   "settings.calmOn": "Calm motion (for the whole presentation, in this browser)",
   "editor.narrationTitle": "Narration of this slide",
-  "editor.narrationIntro": "Record your voice for this slide. It plays in Play narrated and in a narrated copy. While you record, press Next click (or the Right arrow key) at the moment each click step should appear.",
-  "editor.narrationNone": "This slide has no narration yet.",
-  "editor.narrationInfo": "Narration: {length}.",
+  "editor.narrationIntro": "Record your voice for this slide. While you speak, press Next click (or the Right arrow key) when a click step should appear.",
+  "editor.narrationNone": "No recording yet. Press the red button and speak.",
+  "editor.narrationInfo": "Recorded: {length}.",
   "editor.narrationStepsInfo": "Click steps marked: {done} of {total} ({times}). Steps without a time are spread over the narration.",
   "editor.narrationNoSteps": "This slide has no click steps.",
   "editor.narrationSeconds": "{seconds} s",
@@ -9966,13 +10033,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationStop": "Stop",
   "editor.narrationPlay": "Play",
   "editor.narrationPause": "Pause",
-  "editor.narrationDelete": "Delete narration",
+  "editor.narrationDelete": "Delete",
   "editor.narrationImport": "Use an audio file…",
   "editor.narrationNextClick": "Next click",
-  "editor.narrationRecording": "Recording… {time}",
+  "editor.narrationRecording": "Recording. Speak now.",
   "editor.narrationClickMarked": "Click {number} of {total} marked at {time}.",
   "editor.narrationAllMarked": "All {total} click steps are marked.",
-  "editor.narrationNoMic": "The microphone could not be used. Allow it for this file, then press Record again.",
+  "editor.narrationNoMic": "The microphone is blocked. Allow it for this file, then try again.",
   "editor.narrationNoRecorder": "This browser cannot record sound. Use an audio file instead.",
   "editor.narrationNoSound": "Nothing was recorded.",
   "editor.narrationHistory": "Record narration",
@@ -9989,6 +10056,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationCaptionsRemove": "Remove captions",
   "editor.narrationCaptionsBad": "No captions were found in that file. Use a WebVTT (.vtt) or SubRip (.srt) file.",
   "editor.narrationBusy": "The file is being saved. Try again in a moment.",
+  "editor.narrationRerecord": "Re-record",
+  "editor.narrationCancel": "Cancel",
+  "editor.narrationCountIn": "Count in 3-2-1",
+  "editor.narrationCountingIn": "Get ready…",
   "editor.narrationNoneAnywhere": "No slide has a narration yet. Open Slide › Narration… and record one first.",
   "editor.checkNoNarration": "{count} slides have no narration: {names}",
   "editor.checkSummaryNarration": "1 slide without narration",
@@ -11252,21 +11323,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.rehearsals": "Rehearsals…",
   "rehearse.button": "Rehearse",
   "rehearse.buttonTooltip": "Records this run with the time per slide and per click, to compare with your plan (Settings › Rehearsals)",
-  "rehearse.askText": "Keep a record of each run, to compare it with your time plan later?",
-  "rehearse.askYes": "Yes, record my runs",
-  "rehearse.askNo": "No",
+  "rehearse.askText": "Record your runs to compare them with your plan? They stay on this device.",
+  "rehearse.askYes": "Yes, record",
+  "rehearse.askNo": "Not now",
   "rehearse.started": "Rehearsal started: every slide and click is timed. Press Rehearse again to stop.",
   "rehearse.kept": "Rehearsal kept: {slides} slides in {time}. Settings › Rehearsals compares it with your plan.",
   "rehearse.tooShort": "Rehearsal stopped. It was too short to keep.",
   "rehearse.heading": "Rehearsals",
   "rehearse.title": "Rehearsals",
-  "rehearse.note": "Your last 5 runs in the presenter view, per slide: the plan (grey) and each run, newest last. A run is recorded while Rehearse is on in the presenter view, or every time when you allow it here.",
+  "rehearse.note": "Your last 5 runs, slide by slide, against your plan. Press Rehearse in the presenter view to add one.",
   "rehearse.always": "Record every run in the presenter view",
-  "rehearse.none": "No rehearsals yet. Open the presenter view (P) and press Rehearse.",
+  "rehearse.none": "No runs yet. Press P for the presenter view, then Rehearse.",
   "rehearse.today": "Today {time}",
   "rehearse.runLine": "{when} · {kind} · {slides} slides · {time}",
   "rehearse.kindRehearsal": "rehearsal",
   "rehearse.kindRun": "run",
+  "rehearse.statusAhead": "ahead",
+  "rehearse.statusOnTime": "on time",
+  "rehearse.statusBehind": "behind",
+  "rehearse.totalLine": "of {plan} planned",
+  "rehearse.compareWith": "Compare with",
+  "rehearse.compareNone": "No comparison",
+  "rehearse.compareTotal": "{diff} against {when}",
+  "rehearse.legendPlan": "Planned",
   "rehearse.planLabel": "Plan",
   "rehearse.summaryNoRuns": "plan {plan}",
   "rehearse.clicks": "Last run, per click: {times}",
@@ -13901,6 +13980,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (recorder.state === 'inactive') return;
     try { recorder.stop(); } catch (error) { /* it had stopped */ }
   }
+  /** Calls onLevel(0..1) with how loud the stream is, every frame, until the returned function is called (a level meter). */
+  function listenToLevel(stream, onLevel) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return () => {};
+    let frame = 0;
+    const context = new Context(), analyser = context.createAnalyser(), data = new Uint8Array(1024);
+    context.resume().catch(() => {});
+    context.createMediaStreamSource(stream).connect(analyser);
+    const tick = () => {
+      analyser.getByteTimeDomainData(data);
+      onLevel(Math.min(1, Math.max(...data.map(value => Math.abs(value - 128))) / 90));
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => { cancelAnimationFrame(frame); context.close().catch(() => {}); };
+  }
+  /** The loudness of a sound (a data: URL) in `bins` slices, each 0..1; [] when this browser cannot read it. */
+  async function soundPeaks(url, bins) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    try {
+      const context = new Context();
+      const buffer = await context.decodeAudioData(await (await fetch(url)).arrayBuffer());
+      context.close().catch(() => {});
+      const samples = buffer.getChannelData(0), size = Math.max(1, Math.floor(samples.length / bins));
+      const peaks = Array.from({ length: bins }, (unused, slice) => samples.subarray(slice * size, (slice + 1) * size).reduce((top, value) => Math.max(top, Math.abs(value)), 0));
+      const loudest = Math.max(0.01, ...peaks);
+      return peaks.map(peak => peak / loudest);
+    } catch (error) { return []; }
+  }
 
   /** Text made safe to put inside innerHTML. */
   function escapeHtml(text) {
@@ -14006,6 +14114,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pen: '<path d="m18 13-.654-4.736a4 4 0 00-2.756-3.266l-9.163-2.9a2 2 0 00-2.017.493l-.82.819a2 2 0 00-.492 2.017l2.9 9.163a4 4 0 003.266 2.756L13 18"/><path d="M18.648 12.352a1.205 1.205 0 011.704 0l1.296 1.296a1.205 1.205 0 010 1.704l-6.296 6.296a1.205 1.205 0 01-1.704 0l-1.296-1.296a1.205 1.205 0 010-1.704z"/><path d="m3 3 6.586 6.586"/><circle cx="11" cy="11" r="2"/>',
     edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    rotateCcw: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    upload: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
     pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
     fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
@@ -24239,6 +24349,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** A new element in `parent`, with a class and a text. */
+  function addNode(parent, tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
      Rehearse is on, or on every run once you said yes to "Keep a record of each run?" (asked once; Settings ›
@@ -24253,6 +24371,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     passMs: 3000,         // a shorter visit of a slide was passing through it: not part of a proposed plan
     run: null,            // the run being recorded: { at, kind, slides: { name: { ms, steps: [ms per click], early: [clicks], visits: [ms per visit] } } }
     rehearsing: false,    // Rehearse is on (presenter view)
+    pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
+    comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
     /** The kept runs, oldest first. */
@@ -24454,8 +24574,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (date.toDateString() === new Date().toDateString()) return ui('rehearse.today', { time: formatClockTime(date) });
       return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + formatClockTime(date);
     },
-    /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs, then per slide the plan
-        and each run as a bar, the last run's time per click and the clicks pressed before the slide had finished. */
+    /** How a run went against the plan: its time, the plan of the slides it reached, and 'ahead', 'ontime' or 'behind' ('' without a plan). */
+    runStatus(run, slides) {
+      const reached = slides.filter(slide => hasOwn(run.slides, slide.name));
+      const planMs = reached.reduce((sum, slide) => sum + slide.planSeconds * 1000, 0), ms = reached.reduce((sum, slide) => sum + (Number(run.slides[slide.name].ms) || 0), 0);
+      return { reached, ms, planMs, diff: ms - planMs, status: planMs ? this.statusOf(ms - planMs, Math.max(CONFIG.pace.slideMarginMs, planMs * 0.05)) : '' };
+    },
+    /** 'ahead', 'ontime' or 'behind' for a difference to the plan. */
+    statusOf(diffMs, marginMs) { return diffMs > marginMs ? 'behind' : diffMs < -marginMs ? 'ahead' : 'ontime'; },
+    /** "+0:12" or "−0:08". */
+    deltaText(ms) { return (ms < 0 ? '\u2212' : '+') + formatMinutesSeconds(Math.abs(ms) / 1000); },
+    /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs to pick, the picked run as a timeline
+        against the plan (and against a second run), then per slide the plan and each run as a bar, the last run's time per click and the
+        clicks pressed before the slide had finished. */
     renderView(box, inEditor) {
       if (!box) return;
       const runs = this.saved();
@@ -24463,32 +24594,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
-      const add = (parent, tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        parent.appendChild(node);
-        return node;
-      };
+      const add = addNode;
       add(box, 'p', noteClass, ui('rehearse.note'));
-      const always = add(box, 'label', 'rehearsal-always');
-      const checkbox = add(always, 'input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = this.recordAlways() === 'yes';
-      checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
-      add(always, 'span', '', ui('rehearse.always'));
-      const voiceLabel = add(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
-      const voiceBox = add(voiceLabel, 'input');
-      voiceBox.type = 'checkbox';
-      voiceBox.checked = rehearsalAudio.wanted();
-      voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
-      add(voiceLabel, 'span', '', ui('rehearse.voice'));
-      add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
       this.renderSpeakers(box, slides, runs, add);   // (round 27B: the time per speaker)
-      if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); return; }
-      const runList = add(box, 'ol', 'rehearsal-runs');
-      runs.forEach(run => add(runList, 'li', '', ui('rehearse.runLine', { when: this.whenText(run.at), kind: ui(run.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'),
-        slides: Object.keys(run.slides).length, time: formatMinutesSeconds((Number(run.totalMs) || 0) / 1000) })));
+      const options = () => {   // the two switches: a record of each run, and the voice
+        const always = add(box, 'label', 'rehearsal-always');
+        const checkbox = add(always, 'input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = this.recordAlways() === 'yes';
+        checkbox.addEventListener('change', () => this.setRecordAlways(checkbox.checked));
+        add(always, 'span', '', ui('rehearse.always'));
+        const voiceLabel = add(box, 'label', 'rehearsal-always');   // Record my voice while I rehearse (round 33B)
+        const voiceBox = add(voiceLabel, 'input');
+        voiceBox.type = 'checkbox';
+        voiceBox.checked = rehearsalAudio.wanted();
+        voiceBox.addEventListener('change', () => rehearsalAudio.setWanted(voiceBox.checked));
+        add(voiceLabel, 'span', '', ui('rehearse.voice'));
+        add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
+      };
+      if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); options(); return; }
+      this.drawPicked(add(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
@@ -24511,14 +24636,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const row = add(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
           row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
           if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it, round 33B)
-          add(row, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
-          add(row, 'em', '', formatMinutesSeconds(ms / 1000));
+          const track = add(row, 'span', 'rehearsal-track');
+          add(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
+          const time = add(row, 'em', '', formatMinutesSeconds(ms / 1000));
+          if (runAt !== undefined && slide.planSeconds) {
+            track.style.setProperty('--plan', clamp(slide.planSeconds * 1000 / longest * 100, 0, 100).toFixed(1) + '%');   // (a tick where the plan ends)
+            add(time, 'small', '', this.deltaText(ms - slide.planSeconds * 1000));
+          }
         };
         bar(slide.planSeconds * 1000, ['is-plan'], ui('rehearse.planLabel'));
         const timed = runs.map(run => (hasOwn(run.slides, slide.name) ? { run, slide: run.slides[slide.name] } : null)).filter(Boolean);
-        timed.forEach(({ run, slide: entry }, index) => {
-          const over = slide.planSeconds > 0 && entry.ms > slide.planSeconds * 1000 + CONFIG.pace.slideMarginMs;
-          bar(Number(entry.ms) || 0, [index < timed.length - 1 ? 'is-older' : '', over ? 'is-over' : ''], this.whenText(run.at), run.at);
+        timed.forEach(({ run, slide: entry }) => {
+          const ms = Number(entry.ms) || 0, status = slide.planSeconds ? this.statusOf(ms - slide.planSeconds * 1000, CONFIG.pace.slideMarginMs) : '';
+          bar(ms, status && 'is-' + status, this.whenText(run.at), run.at);
         });
         const last = timed.length ? timed[timed.length - 1].slide : null;
         if (last && Array.isArray(last.steps) && last.steps.length > 1) {
@@ -24535,6 +24665,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         if (worst) add(card, 'p', 'rehearsal-early', ui('rehearse.earlyClickAt', worst));
       });
+      this.markPicked(box);
       const actions = add(box, 'div', 'rehearsal-actions');
       const usePlan = add(actions, 'button', '', ui('rehearse.usePlan'));
       usePlan.type = 'button';
@@ -24549,6 +24680,75 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.renderView(box, inEditor);
       });
       add(box, 'div', 'rehearsal-numbers').hidden = true;
+      options();
+    },
+    /** The bars of the picked run stand out; the bars of the other runs are quieter. */
+    markPicked(box) {
+      box.querySelectorAll('.rehearsal-bar[data-run]').forEach(bar => bar.classList.toggle('is-picked', bar.dataset.run === String(this.pickedAt)));
+    },
+    /** The runs as buttons (newest first), the picked run as a timeline (one block per slide, as wide as its time, coloured ahead / on time /
+        behind against the plan) over a strip of the plan, and, when a second run is chosen, that run's strip with the difference. */
+    drawPicked(holder, runs, slides, box) {
+      const run = runs.find(one => one.at === this.pickedAt) || runs[runs.length - 1];
+      const before = runs[runs.indexOf(run) - 1];
+      const other = this.comparedAt === 0 ? null : runs.find(one => one.at === this.comparedAt && one !== run) || before || null;   // (the run before it, until another is chosen)
+      this.pickedAt = run.at;
+      holder.innerHTML = '';
+      const chips = addNode(holder, 'div', 'rehearsal-runs');
+      runs.slice().reverse().forEach(one => {
+        const result = this.runStatus(one, slides), chip = addNode(chips, 'button', 'rehearsal-run' + (result.status ? ' is-' + result.status : ''));
+        chip.type = 'button';
+        chip.setAttribute('aria-pressed', String(one === run));
+        chip.title = ui('rehearse.runLine', { when: this.whenText(one.at), kind: ui(one.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'), slides: Object.keys(one.slides).length, time: formatMinutesSeconds((Number(one.totalMs) || 0) / 1000) });
+        addNode(chip, 'b', '', this.whenText(one.at));
+        addNode(chip, 'small', '', formatMinutesSeconds(result.ms / 1000) + (result.status ? ' · ' + this.deltaText(result.diff) : ''));
+        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); });
+      });
+      const mine = this.runStatus(run, slides), total = addNode(holder, 'p', 'rehearsal-total');
+      addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
+      if (mine.status) {
+        addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
+        addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
+      }
+      const reached = mine.reached, margin = CONFIG.pace.slideMarginMs;
+      const sum = list => list.reduce((all, ms) => all + ms, 0), msOf = (source, slide) => Number(source.slides[slide.name] && source.slides[slide.name].ms) || 0;
+      const widest = Math.max(1, mine.planMs, mine.ms, other ? sum(reached.map(slide => msOf(other, slide))) : 0);
+      const strip = (label, valueOf, coloured) => {   // one strip of blocks, one per slide the picked run reached
+        const row = addNode(holder, 'div', 'rehearsal-strip');
+        addNode(row, 'span', 'rehearsal-strip-label', label);
+        const track = addNode(row, 'div', 'rehearsal-strip-track');
+        track.style.width = (sum(reached.map(valueOf)) / widest * 100).toFixed(1) + '%';
+        reached.forEach(slide => {
+          const ms = valueOf(slide);
+          if (!ms) return;
+          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), String(slide.number));
+          block.type = 'button';
+          block.style.flexGrow = String(ms);
+          block.title = slide.number + '. ' + slide.title + ': ' + formatMinutesSeconds(ms / 1000) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
+          block.addEventListener('click', () => {
+            const card = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(slide.name) + '"]');
+            if (!card) return;
+            card.scrollIntoView({ block: 'nearest' });
+            playAgain(card, 'is-flash');
+          });
+        });
+      };
+      if (mine.planMs) strip(ui('rehearse.legendPlan'), slide => slide.planSeconds * 1000, false);
+      strip(this.whenText(run.at), slide => msOf(run, slide), true);
+      if (other) strip(this.whenText(other.at), slide => msOf(other, slide), false);
+      if (other) addNode(holder, 'p', 'rehearsal-compare-total', ui('rehearse.compareTotal', { diff: this.deltaText(mine.ms - sum(reached.map(slide => msOf(other, slide)))), when: this.whenText(other.at) }));
+      if (runs.length > 1) {
+        const label = addNode(holder, 'label', 'rehearsal-compare');
+        addNode(label, 'span', '', ui('rehearse.compareWith'));
+        const select = addNode(label, 'select');
+        [{ at: 0, text: ui('rehearse.compareNone') }].concat(runs.filter(one => one !== run).map(one => ({ at: one.at, text: this.whenText(one.at) }))).forEach(item => {
+          const option = addNode(select, 'option', '', item.text);
+          option.value = String(item.at);
+          option.selected = item.at === (other ? other.at : 0);
+        });
+        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); });
+      }
+      if (box) this.markPicked(box);
     },
     /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
@@ -24665,6 +24865,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
+      recording.stopMeter = listenToLevel(stream, level => { const voice = presenter.panel && presenter.panel.querySelector('.presenter-rehearse-voice'); if (voice) voice.style.setProperty('--level', level.toFixed(2)); });   // (the dot of the Voice button swells with the voice)
       this.current = recording;
       this.journal(recording);
       if (this.pending) this.mark(this.pending.name, this.pending.step);
@@ -24703,6 +24904,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const finished = recording.recorder.state === 'inactive' ? Promise.resolve() : new Promise(resolve => recording.recorder.addEventListener('stop', resolve, { once: true }));
       stopRecorder(recording.recorder);
       releaseMicrophone(recording.stream);
+      recording.stopMeter();
       if (!keep) { finished.then(() => recording.writes).then(() => { recording.done = true; return this.forget(recording.id); }); return ''; }
       if (this.leaving) {
         if (!recording.seq) { recording.done = true; this.forget(recording.id); return ''; }   // (no sound stored yet: nothing to name)
@@ -26243,8 +26445,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (rehearsals.recordAlways() !== null) return;
     const ask = document.createElement('div');
     ask.className = 'rehearse-ask';
-    ask.innerHTML = '<span></span><button type="button" data-answer="yes"></button><button type="button" data-answer="no"></button>';
+    ask.setAttribute('role', 'group');
+    ask.innerHTML = uiIcon('timer') + '<span></span><button type="button" data-answer="yes"></button><button type="button" data-answer="no"></button>';
     ask.querySelector('span').textContent = ui('rehearse.askText');
+    ask.setAttribute('aria-label', ui('rehearse.askText'));
     ask.querySelector('[data-answer="yes"]').textContent = ui('rehearse.askYes');
     ask.querySelector('[data-answer="no"]').textContent = ui('rehearse.askNo');
     ask.addEventListener('click', event => {
@@ -40501,7 +40705,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy. */
   const editorNarration = {
     ALLOWED: { 'audio/webm': 'audio/webm', 'audio/ogg': 'audio/ogg', 'audio/mp4': 'audio/mp4', 'audio/mpeg': 'audio/mpeg', 'audio/mp3': 'audio/mpeg', 'audio/wav': 'audio/wav', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav', 'audio/x-m4a': 'audio/x-m4a', 'audio/aac': 'audio/aac' },
-    state: 'idle',        // 'idle' or 'recording'
+    state: 'idle',        // 'idle', 'counting' (the 3-2-1 before the recording) or 'recording'
     box: null,            // the window's content while it is open
     name: '',             // the data-name of the slide the window is about (its element is found again each time: Undo replaces the model)
     recorder: null,
@@ -40515,6 +40719,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     watcher: null,        // watches the window being closed
     player: null,         // the preview sound
     note: '',             // the last click marked, shown under the status
+    countIn: true,        // the 3-2-1 before recording starts
+    count: 0,             // the number of the count-in on screen
+    stopMeter: null,      // stops the level meter
+    history: [],          // the live waveform while recording: one loudness per 0.1 s
+    peak: 0,              // the loudest moment since the last history entry
+    peaks: {},            // the waveform of each narration sound by file name (read once)
 
     /** "12.4 s". */
     secondsText(seconds) { return ui('editor.narrationSeconds', { seconds: (Math.round(seconds * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); },
@@ -40535,48 +40745,115 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!editor.selected) return;
       this.name = editor.selected.getAttribute('data-name');
       this.note = '';
+      this.peaks = {};
       const dialog = editor.openDialog(ui('editor.narrationTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
-      const button = (name, key, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + escapeHtml(ui(key)) + '</button>';
-      grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + escapeHtml(ui('editor.narrationIntro')) + '</p>' +
-        '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' +
-        '<div class="editor-buttons narr-buttons">' + button('record', 'editor.narrationRecord', ' class="is-primary"') + button('next-click', 'editor.narrationNextClick') + button('play', 'editor.narrationPlay') +
-        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + '</div>' +
-        '<h4>' + escapeHtml(ui('editor.narrationCaptions')) + '</h4><p class="narr-captions"></p>' +
+      const text = key => escapeHtml(ui(key));
+      const button = (name, key, icon, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + (icon ? uiIcon(icon) : '') + '<span>' + text(key) + '</span></button>';
+      grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + text('editor.narrationIntro') + '</p>' +
+        '<div class="narr-studio"><div class="narr-rec-wrap"><button type="button" class="narr-rec" data-narr="record"></button><span class="narr-rec-label"></span>' +
+        '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label></div>' +
+        '<div class="narr-live"><p class="narr-time" aria-hidden="true"></p><div class="narr-meter" aria-hidden="true"><i></i></div>' +
+        '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' + button('next-click', 'editor.narrationNextClick', 'next') + '</div></div>' +
+        '<div class="narr-take"><button type="button" class="narr-play" data-narr="play"></button><canvas class="narr-wave" aria-hidden="true"></canvas><span class="narr-length"></span></div>' +
+        '<div class="editor-buttons narr-buttons">' + button('delete', 'editor.narrationDelete', 'trash') + button('import', 'editor.narrationImport', 'upload') + '</div>' +
+        '<h4>' + text('editor.narrationCaptions') + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
-        '<h4>' + escapeHtml(ui('editor.narrationMedia')) + '</h4><p class="narr-media-note"></p>' +
-        '<select class="narr-media" data-narr-media aria-label="' + escapeHtml(ui('editor.narrationMedia')) + '"><option value="duck">' + escapeHtml(ui('editor.narrationMediaDuck')) + '</option><option value="pause">' + escapeHtml(ui('editor.narrationMediaPause')) + '</option><option value="both">' + escapeHtml(ui('editor.narrationMediaBoth')) + '</option></select></div>';
+        '<h4>' + text('editor.narrationMedia') + '</h4><p class="narr-media-note"></p>' +
+        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div>';
       this.box = grid.querySelector('.narr');
-      this.box.addEventListener('click', event => { const target = event.target.closest('[data-narr]'); if (target) this.onClick(target.dataset.narr); });
-      this.box.addEventListener('change', event => { if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value); });
+      this.box.addEventListener('click', event => {
+        const target = event.target.closest('[data-narr]');
+        if (target) this.onClick(target.dataset.narr);
+        else if (event.target.closest('.narr-wave')) this.seek(event);
+      });
+      this.box.addEventListener('change', event => {
+        if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value);
+        else if (event.target.matches('[data-narr-countin]')) this.countIn = event.target.checked;
+      });
       this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
       this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
     },
+    /** "1:05.3" */
+    clock(seconds) { return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0') + '.' + Math.floor(seconds * 10) % 10; },
     /** The window's lines and buttons from what the slide has now. */
     draw() {
       const box = this.box, scene = this.sceneNow();
       if (!box || !box.isConnected || !scene) return;
-      const has = scene.hasAttribute('data-narration'), recording = this.state === 'recording', total = stepsOf(scene);
+      const has = scene.hasAttribute('data-narration'), recording = this.state === 'recording', counting = this.state === 'counting', busy = recording || counting, total = stepsOf(scene);
       const length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       const marked = recording ? this.steps : this.markedTimes(scene);
       const set = (selector, text) => { box.querySelector(selector).textContent = text; };
-      set('.narr-status', recording ? ui('editor.narrationRecording', { time: this.secondsText((performance.now() - this.startedAt) / 1000) }) : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
+      box.querySelector('.narr-studio').dataset.state = this.state;
+      const record = box.querySelector('.narr-rec'), shown = counting ? 'count' + this.count : recording ? 'stop' : 'mic';
+      const label = ui(counting ? 'editor.narrationCancel' : recording ? 'editor.narrationStop' : has ? 'editor.narrationRerecord' : 'editor.narrationRecord');
+      record.setAttribute('aria-label', label);
+      if (record.dataset.shown !== shown) { record.dataset.shown = shown; record.innerHTML = counting ? '<b class="narr-count">' + this.count + '</b>' : uiIcon(recording ? 'stop' : 'mic'); }
+      set('.narr-rec-label', label);
+      box.querySelector('[data-narr-countin]').disabled = busy;
+      if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
+      set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
       set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.length ? marked.map(time => this.secondsText(time)).join(', ') : '–' }) : ''));
-      const setButton = (name, text, disabled) => { const item = box.querySelector('[data-narr="' + name + '"]'); if (text) item.textContent = text; item.disabled = !!disabled; };
-      setButton('record', ui(recording ? 'editor.narrationStop' : 'editor.narrationRecord'), false);
-      setButton('next-click', '', !recording || !total);
-      setButton('play', ui(this.player && !this.player.paused ? 'editor.narrationPause' : 'editor.narrationPlay'), recording || !has);
-      setButton('delete', '', recording || !has);
-      setButton('import', '', recording);
-      const cues = this.captionCount(scene);
+      const setButton = (name, text, disabled) => { const item = box.querySelector('[data-narr="' + name + '"]'); if (text) item.querySelector('span').textContent = text; item.disabled = !!disabled; return item; };
+      setButton('next-click', '', !recording || !total).hidden = !recording || !total;
+      const playing = this.player && !this.player.paused, play = setButton('play', '', busy || !has);
+      play.innerHTML = uiIcon(playing ? 'pause' : 'play');
+      play.setAttribute('aria-label', ui(playing ? 'editor.narrationPause' : 'editor.narrationPlay'));
+      box.querySelector('.narr-take').hidden = !has && !recording;
+      setButton('delete', '', busy || !has);
+      setButton('import', '', busy);
+      const cues = this.captionCount(scene), name = scene.getAttribute('data-narration');
       set('.narr-captions', cues ? ui('editor.narrationCaptionsCount', { count: cues }) : ui('editor.narrationCaptionsNone'));
-      setButton('captions-add', '', recording || !has);
-      setButton('captions-remove', '', recording || !scene.hasAttribute('data-narration-captions'));
+      setButton('captions-add', '', busy || !has);
+      setButton('captions-remove', '', busy || !scene.hasAttribute('data-narration-captions'));
       const hasClips = !!scene.querySelector(MEDIA_PLAYED), policy = box.querySelector('[data-narr-media]');   // (the slide's own video or sound: how it shares the sound with the voice)
       policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
-      policy.disabled = recording || !hasClips;
+      policy.disabled = busy || !hasClips;
       set('.narr-media-note', hasClips ? '' : ui('editor.narrationMediaNone'));
+      if (name && !this.peaks[name]) {   // (the waveform of the sound is read once)
+        this.peaks[name] = [];
+        soundPeaks(editor.modelAssets()[name], 160).then(peaks => { this.peaks[name] = peaks; this.paintWave(); });
+      }
+      this.paintWave();
+    },
+    /** The waveform: the live one while recording, else the saved sound with the playhead and the marked click moments. */
+    paintWave() {
+      const canvas = this.box && this.box.querySelector('.narr-wave'), scene = this.sceneNow();
+      if (!canvas || !scene || !canvas.clientWidth) return;
+      const busy = this.state !== 'idle', length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
+      const peaks = busy ? this.history : this.peaks[scene.getAttribute('data-narration')] || [];
+      const played = !busy && this.player ? this.player.currentTime : 0;
+      const marks = busy || !length ? [] : this.markedTimes(scene).map(time => time / length);
+      const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight, colours = getComputedStyle(canvas);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const paint = canvas.getContext('2d');
+      paint.scale(ratio, ratio);
+      const count = Math.floor(width / 5), shift = busy ? peaks.length - count : 0;
+      for (let bar = 0; bar < count; bar++) {
+        const value = busy ? peaks[shift + bar] || 0 : peaks.length ? peaks[Math.floor(bar / count * peaks.length)] : 0;
+        const tall = Math.max(3, value * height * 0.92);
+        const heard = length && bar / count <= played / length;
+        paint.globalAlpha = busy || heard ? 1 : 0.5;
+        paint.fillStyle = colours.getPropertyValue(busy ? '--live' : heard ? '--played' : '--rest');
+        paint.beginPath();
+        paint.roundRect(bar * 5, (height - tall) / 2, 3, tall, 1.5);
+        paint.fill();
+      }
+      paint.globalAlpha = 1;
+      paint.fillStyle = colours.getPropertyValue('--mark');
+      marks.forEach(mark => paint.fillRect(Math.min(width - 2, mark * width), 0, 2, height));
+      const clockText = this.box.querySelector('.narr-length');
+      clockText.textContent = busy ? '' : length ? this.clock(played) + ' / ' + this.clock(length) : '';
+    },
+    /** A click on the waveform: play from there. */
+    seek(event) {
+      const scene = this.sceneNow(), length = scene ? parseFloat(scene.getAttribute('data-narration-length')) || 0 : 0;
+      if (this.state !== 'idle' || !length || !this.readyPlayer()) return;
+      const box = event.target.getBoundingClientRect();
+      this.player.currentTime = Math.min(length, Math.max(0, (event.clientX - box.left) / box.width * length));
+      if (this.player.paused) this.togglePlay(); else this.paintWave();
     },
     /** The slide's own clips and the voice: "duck" (the default), "pause" or "both" (data-narration-media; one undo step). */
     setMediaPolicy(value) {
@@ -40586,7 +40863,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.change('editor.narrationHistoryMedia', (assets, scene) => { if (value === 'duck') scene.removeAttribute('data-narration-media'); else scene.setAttribute('data-narration-media', value); });
     },
     onClick(what) {
-      if (what === 'record') { if (this.state === 'recording') this.stop(); else this.record(); }
+      if (what === 'record') { if (this.state === 'recording') this.stop(); else if (this.state === 'counting') { this.discard(); this.draw(); } else this.record(); }
       else if (what === 'next-click') this.markClick();
       else if (what === 'play') this.togglePlay();
       else if (what === 'delete') this.remove();
@@ -40597,7 +40874,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
       if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
-      if (this.state === 'recording') { if (replaced) this.discard(); else this.stop(); }
+      if (this.state !== 'idle') { if (replaced || this.state === 'counting') this.discard(); else this.stop(); }
       this.stopPlayer();
       this.box = null;
     },
@@ -40607,6 +40884,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     discard() {
       clearInterval(this.timer);
       this.timer = 0;
+      this.stopLevel();
       if (this.keyHandler) { document.removeEventListener('keydown', this.keyHandler, true); this.keyHandler = null; }
       const recorder = this.recorder, stream = this.stream;
       this.recorder = null;
@@ -40618,8 +40896,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       releaseMicrophone(stream);
     },
 
+    /** The level meter stops and falls back to zero. */
+    stopLevel() {
+      if (this.stopMeter) { this.stopMeter(); this.stopMeter = null; }
+      if (this.box) this.box.querySelector('.narr-studio').style.setProperty('--level', '0');
+    },
+
     /* ---- Recording ---- */
-    /** Starts recording: the browser asks for the microphone now, not before. */
+    /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */
     async record() {
       if (this.state !== 'idle' || !this.sceneNow()) return;
       if (!canRecordSound()) { showToast(ui('editor.narrationNoRecorder')); return; }
@@ -40633,7 +40917,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.recorder = recorder;
       this.chunks = [];
       this.steps = [];
+      this.history = [];
+      this.peak = 0;
       this.note = '';
+      this.stopMeter = listenToLevel(stream, level => this.onLevel(level));   // (the meter moves during the count-in too: the voice can be checked first)
+      this.state = 'counting';
+      for (this.count = this.countIn ? 3 : 0; this.count > 0; this.count--) {
+        this.draw();
+        await new Promise(done => setTimeout(done, 1000));
+        if (this.recorder !== recorder) return;   // (cancelled, or the window closed: discard has freed the microphone)
+      }
+      this.startRecording(recorder);
+    },
+    /** The count-in is over: the recorder starts, the Next click key works. */
+    startRecording(recorder) {
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.chunks.push(event.data); });
       recorder.addEventListener('stop', () => this.recorded(recorder));
       recorder.start(500);
@@ -40647,7 +40944,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.timer = setInterval(() => { if (!this.box || !this.box.isConnected) this.discard(); else this.draw(); }, 200);
       this.draw();
       const next = this.box.querySelector('[data-narr="next-click"]');
-      (next.disabled ? this.box.querySelector('[data-narr="record"]') : next).focus();
+      (next.hidden ? this.box.querySelector('[data-narr="record"]') : next).focus();
+    },
+    /** A frame of the level meter: the bar, the clock and the live waveform. */
+    onLevel(level) {
+      if (!this.box || !this.box.isConnected) return;
+      this.box.querySelector('.narr-studio').style.setProperty('--level', level.toFixed(2));
+      if (this.state !== 'recording') return;
+      const seconds = (performance.now() - this.startedAt) / 1000;
+      this.box.querySelector('.narr-time').textContent = this.clock(seconds);
+      this.peak = Math.max(this.peak, level);
+      if (this.history.length < seconds * 10) { this.history.push(this.peak); this.peak = 0; }
+      this.paintWave();
     },
     /** Next click: the time of the next click step is marked. */
     markClick() {
@@ -40664,6 +40972,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stoppedAt = performance.now();
       this.state = 'idle';
       clearInterval(this.timer);
+      this.stopLevel();
       document.removeEventListener('keydown', this.keyHandler, true);
       this.keyHandler = null;
       stopRecorder(this.recorder);
@@ -40794,20 +41103,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Preview ---- */
-    togglePlay() {
-      if (this.player && !this.player.paused) { this.player.pause(); this.draw(); return; }
-      const scene = this.sceneNow(), name = scene && scene.getAttribute('data-narration');
-      const url = name ? editor.modelAssets()[name] : '';
-      if (!url) return;
+    /** The preview sound, made when first needed (null: the slide has none). */
+    readyPlayer() {
+      const scene = this.sceneNow(), name = scene && scene.getAttribute('data-narration'), url = name ? editor.modelAssets()[name] : '';
+      if (!url) return null;
       if (!this.player) {
         this.player = new Audio();
-        this.player.addEventListener('ended', () => this.draw());
+        this.player.addEventListener('ended', () => { this.player.currentTime = 0; this.draw(); });
         this.player.addEventListener('pause', () => this.draw());
         this.player.src = url;
       }
+      return this.player;
+    },
+    togglePlay() {
+      if (this.player && !this.player.paused) { this.player.pause(); return; }
+      if (!this.readyPlayer()) return;
       const started = this.player.play();
       if (started && started.catch) started.catch(() => {});
       this.draw();
+      const follow = () => { if (this.player && !this.player.paused && this.box && this.box.isConnected) { this.paintWave(); requestAnimationFrame(follow); } };   // (the playhead moves smoothly)
+      requestAnimationFrame(follow);
     },
     stopPlayer() {
       if (!this.player) return;

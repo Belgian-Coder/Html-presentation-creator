@@ -1,5 +1,5 @@
 //@ Section 17: editorNarration, editorLesson (narration and branching lessons).
-//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, releaseMicrophone (from 17-editor-core, 03-helpers, 16-lesson-paths, 02-state, 18-editor-canvas, 07-components-media)
+//@ uses: editor, showToast, lessonPaths, state, escapeHtml, editorCanvas, mediaCaptions, releaseMicrophone, listenToLevel, soundPeaks, uiIcon (from 17-editor-core, 03-helpers, 16-lesson-paths, 02-state, 18-editor-canvas, 07-components-media)
 //@ where: editor-only
   /* ---- Narration (round 24B; the player is narratedPlay, section 16) ----
      Slide › Narration…: a window to record your voice for the slide on screen (the microphone is asked for only when you press
@@ -9,7 +9,7 @@
      kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy. */
   const editorNarration = {
     ALLOWED: { 'audio/webm': 'audio/webm', 'audio/ogg': 'audio/ogg', 'audio/mp4': 'audio/mp4', 'audio/mpeg': 'audio/mpeg', 'audio/mp3': 'audio/mpeg', 'audio/wav': 'audio/wav', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav', 'audio/x-m4a': 'audio/x-m4a', 'audio/aac': 'audio/aac' },
-    state: 'idle',        // 'idle' or 'recording'
+    state: 'idle',        // 'idle', 'counting' (the 3-2-1 before the recording) or 'recording'
     box: null,            // the window's content while it is open
     name: '',             // the data-name of the slide the window is about (its element is found again each time: Undo replaces the model)
     recorder: null,
@@ -23,6 +23,12 @@
     watcher: null,        // watches the window being closed
     player: null,         // the preview sound
     note: '',             // the last click marked, shown under the status
+    countIn: true,        // the 3-2-1 before recording starts
+    count: 0,             // the number of the count-in on screen
+    stopMeter: null,      // stops the level meter
+    history: [],          // the live waveform while recording: one loudness per 0.1 s
+    peak: 0,              // the loudest moment since the last history entry
+    peaks: {},            // the waveform of each narration sound by file name (read once)
 
     /** "12.4 s". */
     secondsText(seconds) { return ui('editor.narrationSeconds', { seconds: (Math.round(seconds * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); },
@@ -43,48 +49,115 @@
       if (!editor.selected) return;
       this.name = editor.selected.getAttribute('data-name');
       this.note = '';
+      this.peaks = {};
       const dialog = editor.openDialog(ui('editor.narrationTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
-      const button = (name, key, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + escapeHtml(ui(key)) + '</button>';
-      grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + escapeHtml(ui('editor.narrationIntro')) + '</p>' +
-        '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' +
-        '<div class="editor-buttons narr-buttons">' + button('record', 'editor.narrationRecord', ' class="is-primary"') + button('next-click', 'editor.narrationNextClick') + button('play', 'editor.narrationPlay') +
-        button('delete', 'editor.narrationDelete') + button('import', 'editor.narrationImport') + '</div>' +
-        '<h4>' + escapeHtml(ui('editor.narrationCaptions')) + '</h4><p class="narr-captions"></p>' +
+      const text = key => escapeHtml(ui(key));
+      const button = (name, key, icon, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + (icon ? uiIcon(icon) : '') + '<span>' + text(key) + '</span></button>';
+      grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + text('editor.narrationIntro') + '</p>' +
+        '<div class="narr-studio"><div class="narr-rec-wrap"><button type="button" class="narr-rec" data-narr="record"></button><span class="narr-rec-label"></span>' +
+        '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label></div>' +
+        '<div class="narr-live"><p class="narr-time" aria-hidden="true"></p><div class="narr-meter" aria-hidden="true"><i></i></div>' +
+        '<p class="narr-status" role="status" aria-live="polite"></p><p class="narr-steps"></p>' + button('next-click', 'editor.narrationNextClick', 'next') + '</div></div>' +
+        '<div class="narr-take"><button type="button" class="narr-play" data-narr="play"></button><canvas class="narr-wave" aria-hidden="true"></canvas><span class="narr-length"></span></div>' +
+        '<div class="editor-buttons narr-buttons">' + button('delete', 'editor.narrationDelete', 'trash') + button('import', 'editor.narrationImport', 'upload') + '</div>' +
+        '<h4>' + text('editor.narrationCaptions') + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
-        '<h4>' + escapeHtml(ui('editor.narrationMedia')) + '</h4><p class="narr-media-note"></p>' +
-        '<select class="narr-media" data-narr-media aria-label="' + escapeHtml(ui('editor.narrationMedia')) + '"><option value="duck">' + escapeHtml(ui('editor.narrationMediaDuck')) + '</option><option value="pause">' + escapeHtml(ui('editor.narrationMediaPause')) + '</option><option value="both">' + escapeHtml(ui('editor.narrationMediaBoth')) + '</option></select></div>';
+        '<h4>' + text('editor.narrationMedia') + '</h4><p class="narr-media-note"></p>' +
+        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div>';
       this.box = grid.querySelector('.narr');
-      this.box.addEventListener('click', event => { const target = event.target.closest('[data-narr]'); if (target) this.onClick(target.dataset.narr); });
-      this.box.addEventListener('change', event => { if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value); });
+      this.box.addEventListener('click', event => {
+        const target = event.target.closest('[data-narr]');
+        if (target) this.onClick(target.dataset.narr);
+        else if (event.target.closest('.narr-wave')) this.seek(event);
+      });
+      this.box.addEventListener('change', event => {
+        if (event.target.matches('[data-narr-media]')) this.setMediaPolicy(event.target.value);
+        else if (event.target.matches('[data-narr-countin]')) this.countIn = event.target.checked;
+      });
       this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
       this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
     },
+    /** "1:05.3" */
+    clock(seconds) { return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0') + '.' + Math.floor(seconds * 10) % 10; },
     /** The window's lines and buttons from what the slide has now. */
     draw() {
       const box = this.box, scene = this.sceneNow();
       if (!box || !box.isConnected || !scene) return;
-      const has = scene.hasAttribute('data-narration'), recording = this.state === 'recording', total = stepsOf(scene);
+      const has = scene.hasAttribute('data-narration'), recording = this.state === 'recording', counting = this.state === 'counting', busy = recording || counting, total = stepsOf(scene);
       const length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       const marked = recording ? this.steps : this.markedTimes(scene);
       const set = (selector, text) => { box.querySelector(selector).textContent = text; };
-      set('.narr-status', recording ? ui('editor.narrationRecording', { time: this.secondsText((performance.now() - this.startedAt) / 1000) }) : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
+      box.querySelector('.narr-studio').dataset.state = this.state;
+      const record = box.querySelector('.narr-rec'), shown = counting ? 'count' + this.count : recording ? 'stop' : 'mic';
+      const label = ui(counting ? 'editor.narrationCancel' : recording ? 'editor.narrationStop' : has ? 'editor.narrationRerecord' : 'editor.narrationRecord');
+      record.setAttribute('aria-label', label);
+      if (record.dataset.shown !== shown) { record.dataset.shown = shown; record.innerHTML = counting ? '<b class="narr-count">' + this.count + '</b>' : uiIcon(recording ? 'stop' : 'mic'); }
+      set('.narr-rec-label', label);
+      box.querySelector('[data-narr-countin]').disabled = busy;
+      if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
+      set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
       set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.length ? marked.map(time => this.secondsText(time)).join(', ') : '–' }) : ''));
-      const setButton = (name, text, disabled) => { const item = box.querySelector('[data-narr="' + name + '"]'); if (text) item.textContent = text; item.disabled = !!disabled; };
-      setButton('record', ui(recording ? 'editor.narrationStop' : 'editor.narrationRecord'), false);
-      setButton('next-click', '', !recording || !total);
-      setButton('play', ui(this.player && !this.player.paused ? 'editor.narrationPause' : 'editor.narrationPlay'), recording || !has);
-      setButton('delete', '', recording || !has);
-      setButton('import', '', recording);
-      const cues = this.captionCount(scene);
+      const setButton = (name, text, disabled) => { const item = box.querySelector('[data-narr="' + name + '"]'); if (text) item.querySelector('span').textContent = text; item.disabled = !!disabled; return item; };
+      setButton('next-click', '', !recording || !total).hidden = !recording || !total;
+      const playing = this.player && !this.player.paused, play = setButton('play', '', busy || !has);
+      play.innerHTML = uiIcon(playing ? 'pause' : 'play');
+      play.setAttribute('aria-label', ui(playing ? 'editor.narrationPause' : 'editor.narrationPlay'));
+      box.querySelector('.narr-take').hidden = !has && !recording;
+      setButton('delete', '', busy || !has);
+      setButton('import', '', busy);
+      const cues = this.captionCount(scene), name = scene.getAttribute('data-narration');
       set('.narr-captions', cues ? ui('editor.narrationCaptionsCount', { count: cues }) : ui('editor.narrationCaptionsNone'));
-      setButton('captions-add', '', recording || !has);
-      setButton('captions-remove', '', recording || !scene.hasAttribute('data-narration-captions'));
+      setButton('captions-add', '', busy || !has);
+      setButton('captions-remove', '', busy || !scene.hasAttribute('data-narration-captions'));
       const hasClips = !!scene.querySelector(MEDIA_PLAYED), policy = box.querySelector('[data-narr-media]');   // (the slide's own video or sound: how it shares the sound with the voice)
       policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
-      policy.disabled = recording || !hasClips;
+      policy.disabled = busy || !hasClips;
       set('.narr-media-note', hasClips ? '' : ui('editor.narrationMediaNone'));
+      if (name && !this.peaks[name]) {   // (the waveform of the sound is read once)
+        this.peaks[name] = [];
+        soundPeaks(editor.modelAssets()[name], 160).then(peaks => { this.peaks[name] = peaks; this.paintWave(); });
+      }
+      this.paintWave();
+    },
+    /** The waveform: the live one while recording, else the saved sound with the playhead and the marked click moments. */
+    paintWave() {
+      const canvas = this.box && this.box.querySelector('.narr-wave'), scene = this.sceneNow();
+      if (!canvas || !scene || !canvas.clientWidth) return;
+      const busy = this.state !== 'idle', length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
+      const peaks = busy ? this.history : this.peaks[scene.getAttribute('data-narration')] || [];
+      const played = !busy && this.player ? this.player.currentTime : 0;
+      const marks = busy || !length ? [] : this.markedTimes(scene).map(time => time / length);
+      const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight, colours = getComputedStyle(canvas);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const paint = canvas.getContext('2d');
+      paint.scale(ratio, ratio);
+      const count = Math.floor(width / 5), shift = busy ? peaks.length - count : 0;
+      for (let bar = 0; bar < count; bar++) {
+        const value = busy ? peaks[shift + bar] || 0 : peaks.length ? peaks[Math.floor(bar / count * peaks.length)] : 0;
+        const tall = Math.max(3, value * height * 0.92);
+        const heard = length && bar / count <= played / length;
+        paint.globalAlpha = busy || heard ? 1 : 0.5;
+        paint.fillStyle = colours.getPropertyValue(busy ? '--live' : heard ? '--played' : '--rest');
+        paint.beginPath();
+        paint.roundRect(bar * 5, (height - tall) / 2, 3, tall, 1.5);
+        paint.fill();
+      }
+      paint.globalAlpha = 1;
+      paint.fillStyle = colours.getPropertyValue('--mark');
+      marks.forEach(mark => paint.fillRect(Math.min(width - 2, mark * width), 0, 2, height));
+      const clockText = this.box.querySelector('.narr-length');
+      clockText.textContent = busy ? '' : length ? this.clock(played) + ' / ' + this.clock(length) : '';
+    },
+    /** A click on the waveform: play from there. */
+    seek(event) {
+      const scene = this.sceneNow(), length = scene ? parseFloat(scene.getAttribute('data-narration-length')) || 0 : 0;
+      if (this.state !== 'idle' || !length || !this.readyPlayer()) return;
+      const box = event.target.getBoundingClientRect();
+      this.player.currentTime = Math.min(length, Math.max(0, (event.clientX - box.left) / box.width * length));
+      if (this.player.paused) this.togglePlay(); else this.paintWave();
     },
     /** The slide's own clips and the voice: "duck" (the default), "pause" or "both" (data-narration-media; one undo step). */
     setMediaPolicy(value) {
@@ -94,7 +167,7 @@
       this.change('editor.narrationHistoryMedia', (assets, scene) => { if (value === 'duck') scene.removeAttribute('data-narration-media'); else scene.setAttribute('data-narration-media', value); });
     },
     onClick(what) {
-      if (what === 'record') { if (this.state === 'recording') this.stop(); else this.record(); }
+      if (what === 'record') { if (this.state === 'recording') this.stop(); else if (this.state === 'counting') { this.discard(); this.draw(); } else this.record(); }
       else if (what === 'next-click') this.markClick();
       else if (what === 'play') this.togglePlay();
       else if (what === 'delete') this.remove();
@@ -105,7 +178,7 @@
     /** The window closed (replaced: another window took its place): a closed window keeps its recording, a replaced one throws it away; the preview stops. */
     finish(replaced) {
       if (this.watcher) { this.watcher.disconnect(); this.watcher = null; }
-      if (this.state === 'recording') { if (replaced) this.discard(); else this.stop(); }
+      if (this.state !== 'idle') { if (replaced || this.state === 'counting') this.discard(); else this.stop(); }
       this.stopPlayer();
       this.box = null;
     },
@@ -115,6 +188,7 @@
     discard() {
       clearInterval(this.timer);
       this.timer = 0;
+      this.stopLevel();
       if (this.keyHandler) { document.removeEventListener('keydown', this.keyHandler, true); this.keyHandler = null; }
       const recorder = this.recorder, stream = this.stream;
       this.recorder = null;
@@ -126,8 +200,14 @@
       releaseMicrophone(stream);
     },
 
+    /** The level meter stops and falls back to zero. */
+    stopLevel() {
+      if (this.stopMeter) { this.stopMeter(); this.stopMeter = null; }
+      if (this.box) this.box.querySelector('.narr-studio').style.setProperty('--level', '0');
+    },
+
     /* ---- Recording ---- */
-    /** Starts recording: the browser asks for the microphone now, not before. */
+    /** Starts recording: the browser asks for the microphone now, not before; then the 3-2-1 count-in (it can be switched off). */
     async record() {
       if (this.state !== 'idle' || !this.sceneNow()) return;
       if (!canRecordSound()) { showToast(ui('editor.narrationNoRecorder')); return; }
@@ -141,7 +221,20 @@
       this.recorder = recorder;
       this.chunks = [];
       this.steps = [];
+      this.history = [];
+      this.peak = 0;
       this.note = '';
+      this.stopMeter = listenToLevel(stream, level => this.onLevel(level));   // (the meter moves during the count-in too: the voice can be checked first)
+      this.state = 'counting';
+      for (this.count = this.countIn ? 3 : 0; this.count > 0; this.count--) {
+        this.draw();
+        await new Promise(done => setTimeout(done, 1000));
+        if (this.recorder !== recorder) return;   // (cancelled, or the window closed: discard has freed the microphone)
+      }
+      this.startRecording(recorder);
+    },
+    /** The count-in is over: the recorder starts, the Next click key works. */
+    startRecording(recorder) {
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.chunks.push(event.data); });
       recorder.addEventListener('stop', () => this.recorded(recorder));
       recorder.start(500);
@@ -155,7 +248,18 @@
       this.timer = setInterval(() => { if (!this.box || !this.box.isConnected) this.discard(); else this.draw(); }, 200);
       this.draw();
       const next = this.box.querySelector('[data-narr="next-click"]');
-      (next.disabled ? this.box.querySelector('[data-narr="record"]') : next).focus();
+      (next.hidden ? this.box.querySelector('[data-narr="record"]') : next).focus();
+    },
+    /** A frame of the level meter: the bar, the clock and the live waveform. */
+    onLevel(level) {
+      if (!this.box || !this.box.isConnected) return;
+      this.box.querySelector('.narr-studio').style.setProperty('--level', level.toFixed(2));
+      if (this.state !== 'recording') return;
+      const seconds = (performance.now() - this.startedAt) / 1000;
+      this.box.querySelector('.narr-time').textContent = this.clock(seconds);
+      this.peak = Math.max(this.peak, level);
+      if (this.history.length < seconds * 10) { this.history.push(this.peak); this.peak = 0; }
+      this.paintWave();
     },
     /** Next click: the time of the next click step is marked. */
     markClick() {
@@ -172,6 +276,7 @@
       this.stoppedAt = performance.now();
       this.state = 'idle';
       clearInterval(this.timer);
+      this.stopLevel();
       document.removeEventListener('keydown', this.keyHandler, true);
       this.keyHandler = null;
       stopRecorder(this.recorder);
@@ -302,20 +407,26 @@
     },
 
     /* ---- Preview ---- */
-    togglePlay() {
-      if (this.player && !this.player.paused) { this.player.pause(); this.draw(); return; }
-      const scene = this.sceneNow(), name = scene && scene.getAttribute('data-narration');
-      const url = name ? editor.modelAssets()[name] : '';
-      if (!url) return;
+    /** The preview sound, made when first needed (null: the slide has none). */
+    readyPlayer() {
+      const scene = this.sceneNow(), name = scene && scene.getAttribute('data-narration'), url = name ? editor.modelAssets()[name] : '';
+      if (!url) return null;
       if (!this.player) {
         this.player = new Audio();
-        this.player.addEventListener('ended', () => this.draw());
+        this.player.addEventListener('ended', () => { this.player.currentTime = 0; this.draw(); });
         this.player.addEventListener('pause', () => this.draw());
         this.player.src = url;
       }
+      return this.player;
+    },
+    togglePlay() {
+      if (this.player && !this.player.paused) { this.player.pause(); return; }
+      if (!this.readyPlayer()) return;
       const started = this.player.play();
       if (started && started.catch) started.catch(() => {});
       this.draw();
+      const follow = () => { if (this.player && !this.player.paused && this.box && this.box.isConnected) { this.paintWave(); requestAnimationFrame(follow); } };   // (the playhead moves smoothly)
+      requestAnimationFrame(follow);
     },
     stopPlayer() {
       if (!this.player) return;
