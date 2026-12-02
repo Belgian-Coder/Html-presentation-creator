@@ -442,6 +442,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-textbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-textbar[hidden] { display: none; }
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
+.editor:has(.editor-dialog:not([hidden])) :is(.editor-textbar, .editor-quickbar) { visibility: hidden; }   /* (a window is open: the bars of the selection stay behind it) */
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck:has(.editor-menu:not([hidden])) > .toast { visibility: hidden; }
 .editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
