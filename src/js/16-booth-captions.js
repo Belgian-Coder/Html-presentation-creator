@@ -328,6 +328,7 @@
       }
       this.statusBox.textContent = text;
       this.statusBox.hidden = !text;
+      deck.classList.toggle('is-narrated-paused', !!text);   // (the controls bar's button shows Play)
     },
 
     /** The Start screen: a click is needed before the browser plays sound. */
@@ -339,16 +340,16 @@
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', ui('narrated.button'));
-      box.innerHTML = '<h2></h2><p></p><button type="button"></button>';
+      box.innerHTML = '<h2></h2><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
       box.querySelector('h2').textContent = DEFAULT_TITLE;
       box.querySelector('p').textContent = ui('narrated.startNote');
-      const button = box.querySelector('button');
-      button.textContent = ui('narrated.start');
+      const button = box.querySelector('button'), label = button.querySelector('span');
+      label.textContent = ui('narrated.start');
       const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over: round 28B)
       button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
       if (saved) {
         box.querySelector('p').textContent = ui('narrated.startNote') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });
-        button.textContent = ui('lesson.resume');
+        label.textContent = ui('lesson.resume');
         const again = document.createElement('button');
         again.type = 'button';
         again.className = 'is-secondary';
