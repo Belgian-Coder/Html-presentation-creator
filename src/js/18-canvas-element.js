@@ -198,16 +198,13 @@
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
         html += '<h4 data-ui="editor.sectionVideo"></h4><div class="editor-buttons"><button data-action="replace-video" data-ui="editor.replaceVideo"></button></div>' +
-          field('editor.videoPlays', '<select data-element-field="playStep">' + option('0', ui('editor.videoWithSlide'), String(playStepOf(video))) + [1, 2, 3, 4].map(n => option(String(n), ui('editor.onClick', { number: n }), String(playStepOf(video)))).join('') + '</select>') +
-          '<label class="editor-check"><input type="checkbox" data-element-field="sound"' + (video.hasAttribute('muted') ? '' : ' checked') + '><span>' + escapeHtml(ui('editor.videoSound')) + '</span></label>' +
+          this.mediaTogglesHtml(video, ['sound', 'loop', 'autoplay']) +
           editorTools.frameFieldHtml(video) +   // a browser window, a phone or a polaroid around it
           editorCaptions.sectionHtml(video);   // Captions…
       } else if (kind === 'sound') {   // a sound (Insert › Sound): when it plays, again and again, its speaker shown or not
         const audio = element.querySelector('audio');
         html += '<h4 data-ui="editor.sectionSound"></h4><div class="editor-buttons"><button data-action="replace-sound" data-ui="editor.replaceSound"></button></div>' +
-          field('editor.videoPlays', '<select data-element-field="playStep">' + option('0', ui('editor.videoWithSlide'), String(playStepOf(audio))) + [1, 2, 3, 4].map(n => option(String(n), ui('editor.onClick', { number: n }), String(playStepOf(audio)))).join('') + '</select>') +
-          '<label class="editor-check"><input type="checkbox" data-element-field="loop"' + (audio.hasAttribute('loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.soundLoop')) + '</span></label>' +
-          '<label class="editor-check"><input type="checkbox" data-element-field="soundHidden"' + (element.hasAttribute('data-badge-hidden') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.soundHidden')) + '</span></label>' +
+          this.mediaTogglesHtml(audio, ['loop', 'autoplay', 'hidden']) +
           '<p class="editor-note is-tip">' + escapeHtml(ui('editor.soundNote')) + '</p>' + editorCaptions.sectionHtml(audio);
       } else if (kind === 'number') {
         const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
@@ -383,6 +380,24 @@
     },
 
     /* ---- Element changes ---- */
+    /** The switches of a video or sound in the Element tab, as small chips with a picture: Sound (not muted), Loop, Autoplay
+        (with the slide; off: on a click, its number chosen next to them) and, for a sound, Hide its speaker. They are the
+        fields `sound`, `loop`, `autoplay` and `soundHidden` of onPanelChange. */
+    mediaTogglesHtml(media, names) {
+      const TOGGLES = {
+        sound: ['volume', 'editor.toggleSound', 'sound', !media.hasAttribute('muted')],
+        loop: ['repeat', 'editor.toggleLoop', 'loop', media.hasAttribute('loop')],
+        autoplay: ['play', 'editor.toggleAutoplay', 'autoplay', !playStepOf(media)],
+        hidden: ['eyeOff', 'editor.toggleHidden', 'soundHidden', !!media.parentElement && media.parentElement.hasAttribute('data-badge-hidden')],
+      };
+      const chips = names.map(name => {
+        const [icon, label, field, on] = TOGGLES[name];
+        return '<label class="media-toggle"><input type="checkbox" data-element-field="' + field + '"' + (on ? ' checked' : '') + '>' + uiIcon(icon) + '<span>' + escapeHtml(ui(label)) + '</span></label>';
+      }).join('');
+      const clicks = playStepOf(media) ? editor.field('editor.videoPlays', '<select data-element-field="playStep">' + [1, 2, 3, 4].map(n =>
+        '<option value="' + n + '"' + (n === playStepOf(media) ? ' selected' : '') + '>' + escapeHtml(ui('editor.onClick', { number: n })) + '</option>').join('') + '</select>') : '';
+      return '<div class="media-toggles" role="group" aria-label="' + escapeHtml(ui('editor.mediaToggles')) + '">' + chips + '</div>' + clicks;
+    },
     onPanelChange(event) {
       const input = event.target;
       if (input.matches('[data-anim-add-property]')) {   // + property: stretch or slant in every keyframe at its normal value
@@ -422,7 +437,8 @@
         captionPlace: () => { if (['below', 'top', 'bottom'].includes(value)) media.setAttribute('data-caption-place', value); else media.removeAttribute('data-caption-place'); },   // where the captions sit (round 22B)
         playStep: () => { if (Number(value)) media.setAttribute('data-play-step', value); else media.removeAttribute('data-play-step'); },
         sound: () => { media.toggleAttribute('muted', !value); },
-        loop: () => { media.toggleAttribute('loop', !!value); },   // a sound that starts again at its end (background music)
+        loop: () => { media.toggleAttribute('loop', !!value); },   // a clip or sound that starts again at its end (background music)
+        autoplay: () => { if (value) media.removeAttribute('data-play-step'); else media.setAttribute('data-play-step', '1'); },   // with the slide, or on its first click (the number is chosen next to it)
         soundHidden: () => { element.toggleAttribute('data-badge-hidden', !!value); },   // its speaker not shown while presenting (css/05)
         countUp: () => {
           const number = parseCountUpValue(value);

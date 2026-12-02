@@ -247,37 +247,59 @@
 /* pictures dragged over the slide; a slide whose content runs off its bottom */
 .editor-canvas.is-dropping { outline: 3px dashed var(--color-accent); outline-offset: -10px; background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
 .editor-canvas.is-dropping::after { content: attr(data-drop-label); position: absolute; left: 50%; bottom: 24px; translate: -50% 0; z-index: 30; padding: 8px 18px; border-radius: 999px; background: var(--color-accent); color: var(--color-background, #000); font: 600 .95rem var(--font-body); box-shadow: 0 8px 24px rgb(0 0 0 / .35); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
-.editor-canvas img.is-drop-target { outline: 3px solid var(--color-accent); outline-offset: -3px; filter: brightness(.7); }
+.editor-canvas :is(img, video, .video-frame, .sound-badge).is-drop-target { outline: 3px solid var(--color-accent); outline-offset: -3px; filter: brightness(.7); }
+/* a video with a file on the canvas (18 render shows its frame at 0.1 s): a soft shade at the foot and a glass play button, as a poster; the slide itself has neither */
+.editor-stage .video-frame:not(.is-free):has(> video:not([data-asset=""])) { position: relative; }
+.editor-stage .video-frame:has(> video:not([data-asset=""]))::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(transparent 55%, rgb(0 0 0 / .5)); }
+.editor-stage .video-frame:has(> video:not([data-asset=""]))::after { content: ""; position: absolute; left: 50%; top: 50%; z-index: 1; width: 84px; height: 84px; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 2px solid rgb(255 255 255 / .75);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E") 54% 50% / 38% no-repeat, rgb(0 0 0 / .42);
+  backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgb(0 0 0 / .4); transition: scale var(--motion-quick) var(--ease-out), background-color var(--motion-quick); }
+.editor-stage .video-frame:hover::after { scale: 1.08; }
+.editor-stage.is-playing-preview .video-frame::before, .editor-stage.is-playing-preview .video-frame::after { display: none; }
 .status-overflow { color: var(--color-rose); font-weight: 600; cursor: pointer; text-decoration: underline dotted; }
 /* Image › Brightness, Contrast, Colour: three sliders side by side */
 /* Style › More text options: a folded group (a line with ▸ / ▾) */
 .editor-more-text { display: grid; gap: 8px; }
 .editor-more-text > summary { cursor: pointer; color: var(--color-teal); font-size: .82rem; padding: 4px 0; }
 .editor-more-text[open] > summary { margin-bottom: 2px; }
-/* ✂ Crop… (19 openCrop): the whole picture, the part that shows in a frame (the rest darkened), four corners */
-.crop-tool { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: center; align-content: start; }
-.crop-area { align-self: start; height: fit-content; position: relative; overflow: hidden; touch-action: none; user-select: none; line-height: 0; }
-.crop-area img { display: block; max-width: min(900px, 80vw); max-height: 60vh; }
-.crop-box { position: absolute; outline: 2px solid var(--color-accent); box-shadow: 0 0 0 9999px rgb(0 0 0 / .6); cursor: move; }
-.crop-box:focus-visible { outline-width: 3px; }
-/* (the handles sit just inside the frame: the area cuts what is outside it) */
-/* the rule-of-thirds grid shows while the frame is dragged */
-.crop-box::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--motion-quick); background:
+/* ✂ Crop on the slide (19 openCrop): the whole picture over the slide, the part that stays in a frame (the rest dimmed), a floating bar of shapes.
+   Sizes are in slide pixels, so they are divided by the canvas scale to keep one size on screen. */
+.crop-layer { position: absolute; inset: 0; z-index: 31; touch-action: none; user-select: none; cursor: grab; animation: ui-fade var(--motion-base) var(--ease-out); --crop-handle: 18px; }
+.crop-layer.is-dragging { cursor: grabbing; }
+.crop-pic { position: absolute; max-width: none; pointer-events: none; }
+.crop-frame { position: absolute; box-sizing: border-box; outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); box-shadow: 0 0 0 9999px rgb(0 0 0 / .62); }
+.crop-frame:focus-visible { outline-width: calc(3px / var(--editor-scale, 1)); }
+/* the rule-of-thirds grid shows while something is dragged */
+.crop-frame::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--motion-quick); background:
   linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 33.33% 0 / 1px 100% no-repeat, linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 66.66% 0 / 1px 100% no-repeat,
   linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 0 33.33% / 100% 1px no-repeat, linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 0 66.66% / 100% 1px no-repeat; }
-.crop-tool.is-dragging .crop-box::before { opacity: 1; }
-.crop-box i { position: absolute; width: 18px; height: 18px; border-radius: 4px; background: var(--color-accent); box-shadow: 0 0 0 2px rgb(0 0 0 / .35); }
-.crop-box [data-edge="nw"] { left: -3px; top: -3px; cursor: nwse-resize; }
-.crop-box [data-edge="se"] { right: -3px; bottom: -3px; cursor: nwse-resize; }
-.crop-box [data-edge="ne"] { right: -3px; top: -3px; cursor: nesw-resize; }
-.crop-box [data-edge="sw"] { left: -3px; bottom: -3px; cursor: nesw-resize; }
-.crop-box :is([data-edge="n"], [data-edge="s"], [data-edge="e"], [data-edge="w"]) { display: none; }
-.crop-tool.is-free .crop-box :is([data-edge="n"], [data-edge="s"]) { display: block; left: calc(50% - 12px); width: 24px; height: 10px; }
-.crop-tool.is-free .crop-box :is([data-edge="e"], [data-edge="w"]) { display: block; top: calc(50% - 12px); width: 10px; height: 24px; }
-.crop-box [data-edge="n"] { top: -3px; cursor: ns-resize; }
-.crop-box [data-edge="s"] { bottom: -3px; cursor: ns-resize; }
-.crop-box [data-edge="e"] { right: -3px; cursor: ew-resize; }
-.crop-box [data-edge="w"] { left: -3px; cursor: ew-resize; }
+.crop-layer.is-dragging .crop-frame::before { opacity: 1; }
+.crop-frame i { position: absolute; width: calc(var(--crop-handle) / var(--editor-scale, 1)); height: calc(var(--crop-handle) / var(--editor-scale, 1)); border-radius: calc(4px / var(--editor-scale, 1)); background: var(--color-accent); box-shadow: 0 0 0 calc(2px / var(--editor-scale, 1)) rgb(0 0 0 / .35); }
+.crop-frame [data-edge="nw"] { left: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); top: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); cursor: nwse-resize; }
+.crop-frame [data-edge="se"] { right: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); bottom: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); cursor: nwse-resize; }
+.crop-frame [data-edge="ne"] { right: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); top: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); cursor: nesw-resize; }
+.crop-frame [data-edge="sw"] { left: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); bottom: calc(var(--crop-handle) / var(--editor-scale, 1) / -2); cursor: nesw-resize; }
+.crop-frame :is([data-edge="n"], [data-edge="s"], [data-edge="e"], [data-edge="w"]) { display: none; }
+.crop-layer.is-free .crop-frame :is([data-edge="n"], [data-edge="s"]) { display: block; left: calc(50% - var(--crop-handle) / var(--editor-scale, 1)); width: calc(var(--crop-handle) * 2 / var(--editor-scale, 1)); height: calc(var(--crop-handle) / 2 / var(--editor-scale, 1)); }
+.crop-layer.is-free .crop-frame :is([data-edge="e"], [data-edge="w"]) { display: block; top: calc(50% - var(--crop-handle) / var(--editor-scale, 1)); height: calc(var(--crop-handle) * 2 / var(--editor-scale, 1)); width: calc(var(--crop-handle) / 2 / var(--editor-scale, 1)); }
+.crop-frame [data-edge="n"] { top: calc(var(--crop-handle) / var(--editor-scale, 1) / -4); cursor: ns-resize; }
+.crop-frame [data-edge="s"] { bottom: calc(var(--crop-handle) / var(--editor-scale, 1) / -4); cursor: ns-resize; }
+.crop-frame [data-edge="e"] { right: calc(var(--crop-handle) / var(--editor-scale, 1) / -4); cursor: ew-resize; }
+.crop-frame [data-edge="w"] { left: calc(var(--crop-handle) / var(--editor-scale, 1) / -4); cursor: ew-resize; }
+.editor.is-touch .crop-layer { --crop-handle: 30px; }
+.editor-stage img.is-cropping { visibility: hidden; }
+.editor.is-cropping :is(.editor-overlay, .editor-quickbar, .editor-textbar) { visibility: hidden; }
+/* the bar of shapes under the frame: a glass pill like the bar above a selection */
+.editor-cropbar { position: fixed; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; box-sizing: border-box; max-width: calc(100vw - 16px); padding: 4px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  background: color-mix(in srgb, var(--color-presenter-background) 74%, transparent); backdrop-filter: blur(16px) saturate(1.5); box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-cropbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: .82rem; border: 0; background: none; border-radius: 14px; transition: var(--state-transition); }
+.editor-cropbar button.is-icon { width: 30px; padding: 0; }
+.editor-cropbar .ic { width: 16px; height: 16px; }
+.editor-cropbar button:hover:not([aria-pressed="true"], .is-primary) { background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-cropbar button:active { scale: .92; }
+.editor-cropbar button.is-primary { background: var(--color-accent); color: var(--color-background); }
+.editor-cropbar button.is-primary:hover { filter: brightness(1.1); }
+.editor.is-touch .editor-cropbar button { min-height: 44px; min-width: 44px; }
 /* Animations tab: a word before each order / click number; the Slide tab's transition list hidden (the pictures choose; its speed stays) */
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
