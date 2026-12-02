@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c).
-//@ uses: presenter, talkRoutes, stage, CONFIG, scenes, state, escapeHtml, presenterTimer (from 10-timer-rehearsals, 10-timer-routes-stills, 02-state, 01-config, 03-helpers, 12c-confidence-prompter)
+//@ uses: presenter, talkRoutes, stage, CONFIG, scenes, state, escapeHtml, presenterTimer, uiIcon (from 10-timer-rehearsals, 10-timer-routes-stills, 02-state, 01-config, 03-helpers, 12c-confidence-prompter)
 //@ where: presenter-only
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves the presenter view (sections 10b-12) out */
   /* ===========================================================================
@@ -616,8 +616,10 @@
     if (rehearsals.recordAlways() !== null) return;
     const ask = document.createElement('div');
     ask.className = 'rehearse-ask';
-    ask.innerHTML = '<span></span><button type="button" data-answer="yes"></button><button type="button" data-answer="no"></button>';
+    ask.setAttribute('role', 'group');
+    ask.innerHTML = uiIcon('timer') + '<span></span><button type="button" data-answer="yes"></button><button type="button" data-answer="no"></button>';
     ask.querySelector('span').textContent = ui('rehearse.askText');
+    ask.setAttribute('aria-label', ui('rehearse.askText'));
     ask.querySelector('[data-answer="yes"]').textContent = ui('rehearse.askYes');
     ask.querySelector('[data-answer="no"]').textContent = ui('rehearse.askNo');
     ask.addEventListener('click', event => {

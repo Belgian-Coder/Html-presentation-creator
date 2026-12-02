@@ -269,10 +269,41 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .trans :is(button, input, select, textarea) { min-height: 44px; }
 @media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
 /* ==== Narration of a slide (js 17 editorNarration, round 24B): the recording window ==== */
-.narr { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.narr { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .narr-status { margin: 0; font-weight: 600; }
 .narr-steps, .narr-captions { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
+.narr-steps:empty { display: none; }
 .narr-buttons { flex-wrap: wrap; }
+.narr-buttons button, .narr [data-narr="next-click"] { display: inline-flex; align-items: center; gap: 6px; }
+/* the studio: a big record button with a pulse, the clock, a live level meter */
+.narr-studio { --level: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 22px; align-items: center; padding: 16px 18px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-background); }
+.narr-rec-wrap { display: grid; justify-items: center; gap: 6px; min-width: 96px; }
+.narr .narr-rec { display: grid; place-items: center; box-sizing: border-box; width: 76px; height: 76px; min-height: 76px; padding: 0; border: 0; border-radius: 50%; background: var(--color-rose); color: var(--color-on-rose); box-shadow: 0 0 0 calc(var(--level) * 16px) color-mix(in srgb, var(--color-rose) 30%, transparent); transition: var(--state-transition); }
+.narr .narr-rec .ic { width: 32px; height: 32px; stroke-width: 2.2; }
+.narr .narr-rec:hover:not(:disabled) { scale: 1.06; }
+.narr .narr-rec:active { scale: .95; }
+.narr-studio[data-state="recording"] .narr-rec { animation: narr-pulse 1.5s ease-out infinite; }
+.narr-studio[data-state="counting"] .narr-rec { background: var(--color-surface); color: var(--color-text); box-shadow: inset 0 0 0 3px var(--color-rose); }
+.narr-count { font: 700 2.4rem var(--font-mono); animation: narr-pop 1s ease-out; }
+.narr-rec-label { font-size: .8rem; font-weight: 600; color: var(--color-text-muted); }
+.narr-countin { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--color-text-muted); cursor: pointer; }
+.narr-countin input { width: auto; margin: 0; accent-color: var(--color-accent); }
+.narr-live { display: grid; gap: 8px; min-width: 0; justify-items: start; }
+.narr-time { margin: 0; font: 600 2rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.narr-studio[data-state="recording"] .narr-time { color: var(--color-rose); }
+.narr-meter { justify-self: stretch; height: 10px; border-radius: 5px; background: var(--color-line); overflow: hidden; }
+.narr-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--color-teal) 0, var(--color-teal) 55%, var(--color-accent) 80%, var(--color-rose) 100%); clip-path: inset(0 calc((1 - var(--level)) * 100%) 0 0); transition: clip-path 70ms linear; }
+@keyframes narr-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 55%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
+@keyframes narr-pop { 0% { scale: 1.5; opacity: 0; } 25% { scale: 1; opacity: 1; } 100% { scale: .85; opacity: .6; } }
+/* the take: play, the waveform with the marked clicks, re-record and delete */
+.narr-take { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-background); }
+.narr-take[hidden] { display: none; }
+.narr .narr-play { display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--color-accent); color: var(--color-background); }
+.narr .narr-play:hover:not(:disabled) { filter: brightness(1.1); scale: 1.05; }
+.narr-wave { width: 100%; height: 64px; cursor: pointer; --rest: var(--color-text-muted); --played: var(--color-accent); --live: var(--color-rose); --mark: var(--color-teal); }
+.narr-length { font: .8rem var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
+@media (max-width: 520px) { .narr-studio { grid-template-columns: minmax(0, 1fr); justify-items: center; } .narr-live { justify-items: center; justify-self: stretch; text-align: center; } .narr-take { grid-template-columns: auto minmax(0, 1fr); } .narr-length { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.narr-rec, .narr-count) { animation: none; } html:not(.force-motion) .narr-meter i { transition: none; } }
 .editor.is-touch .narr button { min-height: 44px; }
 .editor-check-item.is-narration { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* slides without narration (quiet) */
 .editor-template-grid .media-row :is(.media-relink, .media-replace) { align-self: flex-start; }
