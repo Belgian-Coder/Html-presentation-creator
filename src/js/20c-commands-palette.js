@@ -372,7 +372,7 @@
       if (editorTouch.on) { bar.style.opacity = ''; bar.classList.remove('is-faded'); return; }   // (a finger is not near it between taps)
       const box = bar.getBoundingClientRect();
       const distance = Math.hypot(Math.max(box.left - this.pointerAt.x, 0, this.pointerAt.x - box.right), Math.max(box.top - this.pointerAt.y, 0, this.pointerAt.y - box.bottom));
-      const opacity = clamp(1 - (distance - CONFIG.editor.barNearPx) / CONFIG.editor.barFadePx, 0, 1);
+      const opacity = this.pointerAt.onSlide ? clamp(1 - (distance - CONFIG.editor.barNearPx) / CONFIG.editor.barFadePx, 0, 1) : 1;   // (only a pointer on the slide fades it; one in a panel or gallery does not)
       bar.style.opacity = opacity;
       bar.classList.toggle('is-faded', opacity < 0.35);
     },

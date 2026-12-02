@@ -149,8 +149,6 @@
   /** Text fill (Style): a gradient through the letters, in --text-gradient (css/05); theme colours, so a theme change follows. */
   const TEXT_GRADIENTS = [['', 'editor.textFillPlain'], ['linear-gradient(90deg, var(--color-accent), var(--color-rose))', 'editor.textFillSunset'],
     ['linear-gradient(90deg, var(--color-accent), var(--color-teal))', 'editor.textFillAccentTeal'], ['linear-gradient(90deg, var(--color-teal), var(--color-violet))', 'editor.textFillTealViolet'], ['outline', 'editor.textFillOutline']];   // (Outline: only the letters' edges, --text-outline)
-  /** Opacity (Style): '' is fully visible; the rest in --element-opacity. */
-  const OPACITIES = ['', '.8', '.6', '.4', '.2'];
   const SHAPE_FILLS = [['', 'editor.fillLight'], ['.5', 'editor.fillHalf'], ['1', 'editor.fillSolid'], ['0', 'editor.fillNone']];
   const SHAPE_STROKES = [['', 'editor.strokeNormal'], ['1.5px', 'editor.strokeThin'], ['6px', 'editor.strokeThick'], ['0px', 'editor.strokeNone']];
 

@@ -224,8 +224,10 @@
         editorCanvas.change(() => targets.forEach(item => { item.style.color = input.value; }));
         return true;
       }
-      if (field === 'fontSize') {   // Text size: in % of each one's own designed size (writeTextSize)
-        editorCanvas.change(() => targets.forEach(item => { writeTextSize(item, input.value); tidy(item); }));
+      if (field === 'fontSize') {   // Text size: a number in % (100: as designed) of each one's own designed size (writeTextSize)
+        if (input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
+        const choice = Number(input.value) === 100 || input.value === '' ? '' : clamp(Number(input.value), 25, 400) + '%';
+        editorCanvas.change(() => targets.forEach(item => { writeTextSize(item, choice); tidy(item); }));
         return true;
       }
       if (field === 'connectFollow') {   // an ordinary arrow from now on: it no longer follows the two elements
@@ -344,8 +346,10 @@
         }));
         return true;
       }
-      if (field === 'opacity') {   // its own opacity: --element-opacity (css/05; the ways it appears keep it)
-        const value = OPACITIES.includes(input.value) ? input.value : '';
+      if (field === 'opacity') {   // its own opacity, 5 to 100 %: --element-opacity (css/05; the ways it appears keep it)
+        if (input.value === '' && targets.length > 1) return true;   // "mixed" left empty: no change
+        const percent = clamp(Math.round(Number(input.value)), 5, 100);
+        const value = input.value === '' || percent >= 100 ? '' : String(percent / 100);
         editorCanvas.change(() => targets.forEach(item => { if (value) item.style.setProperty('--element-opacity', value); else item.style.removeProperty('--element-opacity'); tidy(item); }));
         return true;
       }

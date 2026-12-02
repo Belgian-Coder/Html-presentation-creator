@@ -337,11 +337,9 @@
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
       applyInterfaceTexts(body);
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
+      if (this.panelTab === 'element') runSafely('element controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       // nothing selected: the first thing the panel says is how to start (not the slide's technical fields)
-      // More text options (Style): opened or folded, it stays so for the next element (this visit)
-      // (only a click on its line counts, not a panel or Ctrl+K opening it)
-      body.querySelectorAll('details.editor-more-text > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.moreTextOpen = !summary.parentElement.open; }));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', '<p class="editor-start-hint">' + escapeHtml(ui('cmd.panelStartHint')) + '</p>');
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
@@ -366,11 +364,7 @@
     foldSections(body) {
       const remembered = this.foldedSections(), selected = editorCanvas.selected;
       const FOLDED_AT_FIRST = {
-        'editor.sectionAnimation': () => !(selected && selected.hasAttribute('data-animation')),
-        'editor.sectionMorph': () => !(selected && selected.hasAttribute('data-morph')),
-        'editor.sectionInsert': () => true,
-        'editor.sectionLink': () => !(selected && (selected.hasAttribute('data-goto') || selected.hasAttribute('data-href'))),
-        'editor.sectionMore': () => !(selected && (selected.hasAttribute('data-editor-name') || selected.hasAttribute('data-editor-note'))),
+        'editor.sectionAdvanced': () => !(selected && ['data-animation', 'data-morph', 'data-goto', 'data-href', 'data-editor-name', 'data-editor-note'].some(name => selected.hasAttribute(name))),
       };
       Array.from(body.querySelectorAll(':scope > h4')).forEach(head => {
         const key = head.getAttribute('data-ui') || head.textContent.trim();
@@ -379,6 +373,7 @@
         for (let node = head.nextSibling; node && !(node.nodeType === 1 && node.matches('h4'));) { const next = node.nextSibling; section.appendChild(node); node = next; }
         head.after(section);
         head.classList.add('editor-section-head');
+        if (head.dataset.icon) head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon));   // (a section's small picture: Element tab)
         head.setAttribute('role', 'button');
         head.tabIndex = 0;
         head.dataset.section = key;
