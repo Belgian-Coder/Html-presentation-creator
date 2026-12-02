@@ -118,6 +118,7 @@ js/20-extras-canvas-slides.js
 js/20-editor-gallery.js
 js/20-insert-gallery.js
 js/20-editor-comments.js
+js/20-editor-find.js
 js/20b-editor-motion.js
 js/20b-motion-path.js
 js/20c-editor-commands.js

@@ -1,12 +1,14 @@
 //@ Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures).
-//@ uses: editor, scenes, state, root, exportScope, deck, titleOf, slugOf (from 17-editor-core, 02-state, 17-editor-export, 03-helpers, 18-editor-canvas, 13-settings)
+//@ uses: editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon (from 17-editor-core, 02-state, 17-editor-export, 03-helpers, 18-editor-canvas, 13-settings)
 //@ where: editor-only
   /* ---- Slide › Slides from an outline… (round 8A) ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
      and a label ("42% fewer errors") a big number, "notes:" speaker notes; other lines are points. Each block becomes
      a slide in a layout that fits it (a chapter divider, title and points, cards for 3-5 short points, numbers, a
      quote); the window lists them as you type, and Insert puts them after the selected slide as ONE undo step, with
-     titles and planned times. At most MAX slides at once. */
+     titles and planned times. At most MAX slides at once. The outline is typed like an outliner: Tab and Shift+Tab change a line's
+     level (chapter, slide, point), Alt+↑ ↓ move the slide the caret is in, Enter goes on with the next line's mark; the list on
+     the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
   const outlineSlides = {
     MAX: 60,
     SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40 },
@@ -16,11 +18,12 @@
       const dialog = editor.openDialog(ui('editor.outlineTitle'));
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
-        '<textarea class="outline-text" spellcheck="true"></textarea>' +
+        '<div class="outline-edit"><textarea class="outline-text" spellcheck="true"></textarea><p class="editor-note outline-keys"></p></div>' +
         '<div class="outline-preview"><p class="outline-summary" role="status"></p><ol class="outline-list"></ol><p class="editor-note is-warning outline-warn" hidden></p></div></div>' +
         '<div class="editor-buttons outline-actions"><button type="button" class="is-primary outline-insert"></button></div></div>';
       const box = grid.querySelector('.outline-box'), textarea = box.querySelector('textarea'), go = box.querySelector('.outline-insert');
       box.querySelector('.outline-intro').textContent = ui('editor.outlineIntro');
+      box.querySelector('.outline-keys').textContent = ui('editor.outlineKeys');
       textarea.placeholder = ui('editor.outlinePlaceholder');
       textarea.setAttribute('aria-label', ui('editor.outlineTitle'));
       textarea.value = this.text;
@@ -33,9 +36,98 @@
         go.disabled = !result.slides.length;
       };
       textarea.addEventListener('input', update);
-      textarea.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && result && result.slides.length) { event.preventDefault(); this.insert(result.slides); } });   // Ctrl+Enter: Insert
+      textarea.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (result && result.slides.length) this.insert(result.slides); }   // Ctrl+Enter: Insert
+        else this.onKey(event, textarea, result);
+      });
+      box.querySelector('.outline-list').addEventListener('pointerdown', event => this.onDrag(event, textarea, () => result));
+      box.querySelector('.outline-list').addEventListener('click', event => { const row = event.target.closest('li'); if (row) this.findLines(textarea, result.slides[Number(row.dataset.index)]); });
       go.addEventListener('click', () => { if (result && result.slides.length) this.insert(result.slides); });
       update();
+    },
+    /** Keys in the outline: Tab / Shift+Tab (level), Alt+↑ ↓ (move the slide), Enter (the next line's mark). */
+    onKey(event, textarea, result) {
+      const plain = !event.ctrlKey && !event.metaKey;
+      if (event.key === 'Tab' && plain && !event.altKey && this.changeLevel(textarea, event.shiftKey ? -1 : 1)) event.preventDefault();   // (nothing to change: Tab moves on as ever)
+      else if (event.altKey && plain && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && result) {
+        event.preventDefault();
+        const caret = textarea.value.slice(0, textarea.selectionStart).split('\n').length - 1;
+        const from = result.slides.findIndex((slide, index) => slide.line <= caret && !(result.slides[index + 1] && result.slides[index + 1].line <= caret));
+        if (from >= 0) this.moveSlide(textarea, result, from, from + (event.key === 'ArrowUp' ? -1 : 1));
+      } else if (event.key === 'Enter' && plain && !event.shiftKey && !event.altKey) this.continueLine(textarea, event);
+    },
+    /** The text of the textarea becomes `value`, as typing (the browser's own undo keeps working); the caret goes to [start, end]. */
+    write(textarea, value, start, end) {
+      textarea.focus();
+      textarea.select();
+      if (!document.execCommand('insertText', false, value)) textarea.value = value;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.setSelectionRange(start, end === undefined ? start : end);
+    },
+    /** Tab (+1) turns the selected lines down a level (# chapter, ## slide, - point); Shift+Tab (-1) up. False when no line changes. */
+    changeLevel(textarea, step) {
+      const text = textarea.value, from = text.lastIndexOf('\n', textarea.selectionStart - 1) + 1;
+      let to = text.indexOf('\n', textarea.selectionEnd);
+      if (to < 0) to = text.length;
+      const marks = ['# ', '## ', '- '];
+      let changed = 0;
+      const lines = text.slice(from, to).split('\n').map(line => {
+        const found = /^\s*(#{1,6}\s+|[-*+•]\s+)?(.*\S.*)$/.exec(line);
+        if (!found || /^\s*(>|notes?\s*:)/i.test(line)) return line;
+        const level = !found[1] ? 2 : found[1][0] === '#' ? (found[1].trim().length === 1 ? 0 : 1) : 2;
+        const next = level + step;
+        if (next < 0 || next > 2 || (!found[1] && step > 0)) return line;
+        changed++;
+        return marks[next] + found[2];
+      });
+      if (!changed) return false;
+      const block = lines.join('\n');
+      this.write(textarea, text.slice(0, from) + block + text.slice(to), from, from + block.length);
+      return true;
+    },
+    /** Enter at the end of a line goes on with a line of the same kind: after a point another point, after a title a first point
+        (an empty point: the mark goes, as in any outliner). */
+    continueLine(textarea, event) {
+      const text = textarea.value, caret = textarea.selectionStart;
+      const from = text.lastIndexOf('\n', caret - 1) + 1, end = text.indexOf('\n', caret) < 0 ? text.length : text.indexOf('\n', caret);
+      const found = /^(\s*)(#{1,2}\s+|[-*+]\s+)(.*)$/.exec(text.slice(from, end));
+      if (!found || caret !== end || textarea.selectionEnd !== end) return;
+      event.preventDefault();
+      if (!found[3].trim()) { this.write(textarea, text.slice(0, from) + found[1] + text.slice(end), from + found[1].length); return; }
+      const mark = found[2][0] === '#' ? (found[2].trim().length === 1 ? '## ' : '- ') : found[2];
+      this.write(textarea, text.slice(0, end) + '\n' + found[1] + mark + text.slice(end), end + 1 + found[1].length + mark.length);
+    },
+    /** The slide `from` goes to place `to` (its lines with it): the text is written anew; the caret is at its first line. */
+    moveSlide(textarea, result, from, to) {
+      if (to < 0 || to >= result.slides.length || to === from) return;
+      const lines = textarea.value.split('\n'), starts = result.slides.map(slide => slide.line);
+      const blocks = starts.map((start, index) => lines.slice(start, index + 1 < starts.length ? starts[index + 1] : lines.length));
+      const [moved] = blocks.splice(from, 1);
+      blocks.splice(to, 0, moved);
+      const head = lines.slice(0, starts[0]), value = head.concat(...blocks).join('\n');
+      const caret = head.concat(...blocks.slice(0, to)).join('\n').length + (head.length || to ? 1 : 0);
+      this.write(textarea, value, caret);
+    },
+    /** A press on a slide's grip drags it (the shared row drag: a line shows where it lands). */
+    onDrag(event, textarea, getResult) {
+      const grip = event.target.closest('.outline-grip'), row = grip && grip.closest('li');
+      if (!row || event.button !== 0) return;
+      event.preventDefault();
+      const rows = Array.from(row.parentElement.children), own = rows.indexOf(row);
+      editorTools.dragRow(event, row, y => {
+        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
+        const index = at < 0 ? others.length : at;
+        if (index === own) return null;
+        const last = others[others.length - 1];
+        return { top: index < others.length ? others[index].offsetTop : last.offsetTop + last.offsetHeight, apply: () => this.moveSlide(textarea, getResult(), own, index) };
+      });
+    },
+    /** A click on a slide of the list: its first line is selected in the text. */
+    findLines(textarea, slide) {
+      if (!slide) return;
+      const lines = textarea.value.split('\n'), start = lines.slice(0, slide.line).join('\n').length + (slide.line ? 1 : 0);
+      textarea.focus();
+      textarea.setSelectionRange(start, start + (lines[slide.line] || '').length);
     },
     /** Inline marks out (**bold**, `code`, [text](link)), spaces tidied: the words of a line. */
     clean(text) {
@@ -56,11 +148,12 @@
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
       const slides = [];
-      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, fence = '', comment = false;
+      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, fence = '', comment = false, at = 0;
       const pendingNotes = [];
-      const start = title => { open = { kind: '', title, chapter, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
-      String(text || '').split(/\r?\n/).forEach(raw => {
+      const start = title => { open = { kind: '', title, chapter, line: at, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
+      String(text || '').split(/\r?\n/).forEach((raw, lineNumber) => {
         const line = raw.trim();
+        at = lineNumber;
         let found;
         // a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text: left out as a whole
         // (it closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside the block is code)
@@ -79,7 +172,7 @@
         if ((found = /^#\s+(.*)$/.exec(line))) {
           chapter = this.clean(found[1]);
           chapters++;
-          last = { kind: 'chapter', title: chapter, chapter, number: chapters, points: [], numbers: [], notes: pendingNotes.splice(0) };
+          last = { kind: 'chapter', title: chapter, chapter, line: at, number: chapters, points: [], numbers: [], notes: pendingNotes.splice(0) };
           slides.push(last);
           open = null; quote = null;
           return;
@@ -137,9 +230,10 @@
       result.slides.forEach(slide => {
         const item = document.createElement('li');
         const extra = slide.kind === 'points' || slide.kind === 'cards' ? ui('editor.outlinePoints', { count: slide.points.length }) : slide.kind === 'numbers' ? ui('editor.outlineNumbers', { count: slide.numbers.length }) : '';
-        item.innerHTML = '<b></b> <span></span>';
+        item.dataset.index = String(list.children.length);
+        item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
-        item.querySelector('span').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
+        item.querySelector('span:not(.outline-grip)').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
         const content = this.contentOf(slide);   // what goes on the slide, so a line read the wrong way shows before Insert
         if (content) { const words = document.createElement('small'); words.className = 'outline-content'; words.textContent = content; item.appendChild(words); }
         list.appendChild(item);

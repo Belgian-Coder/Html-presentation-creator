@@ -143,7 +143,7 @@
     ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
     ['crop-image', 'cmd.crop', '', { action: 'crop-image' }, 'image'],
-    ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorCommands.revealSetting('deck', { attribute: 'data-find-field', value: 'find', nth: 0 })], ['export-pdf', 'cmd.exportPdf', '', { action: 'export-pdf' }],
+    ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorFind.open()], ['export-pdf', 'cmd.exportPdf', '', { action: 'export-pdf' }],
     ['settings', 'cmd.settings', '', { action: 'settings' }], ['shortcuts', 'cmd.shortcuts', '?', { action: 'shortcuts' }], ['close', 'cmd.close', 'Esc', { action: 'close' }],
     // (v190, from a check against PowerPoint and Google Slides: where a basic user looks for these there)
     ['align-left', 'cmd.alignLeft', 'Ctrl+Shift+L', () => editorCommands.applySetting('element', 'data-tool-field', 'textAlign', 'left'), 'text'],
