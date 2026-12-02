@@ -3216,6 +3216,12 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle:has(> .slide-jump:not([hidden])) .controls { opacity: 1; translate: 0; pointer-events: auto; }
 .controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
 .controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
+/* a finger: every button 44 px; the chapter bar is one 44 px strip a finger can also drag along (js 9 buildChapterBar), as the segments of a long talk are narrower than a finger */
+@media (pointer: coarse) {
+  .controls > button, .controls button.slide-counter { height: 44px; }
+  .controls > button:not(.slide-counter) { width: 44px; }
+  .controls .chapter-bar { height: 44px; touch-action: none; }
+}
 .slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 12; --ui-shift: 10px; transform-origin: bottom right;
   width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
   background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
@@ -5614,25 +5620,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-scrim { display: none; }
 .editor.is-touch { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }   /* (no page zoom with two fingers or a double-tap: the canvas zooms itself, js 20f) */
 .editor.is-touch :is(input, textarea, select, [contenteditable="true"]) { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.editor-hold-ring, .editor-zoom-chip { display: none; }
+.editor.is-touch .editor-hold-ring { display: block; position: fixed; z-index: 120; width: 76px; height: 76px; margin: -38px 0 0 -38px; box-sizing: border-box; border: 3px solid var(--color-accent); border-radius: 50%; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor.is-touch .editor-hold-ring.is-holding { animation: hold-grow calc(var(--hold-ms, 500ms) - 120ms) 120ms var(--ease-out) both; }   /* a finger that stays: a ring closes in on it until the menu opens */
+.editor.is-touch .editor-hold-ring.is-done { animation: hold-pop 280ms var(--ease-out) both; }
+@keyframes hold-grow { from { opacity: 0; scale: 1.7; } to { opacity: 1; scale: 1; } }
+@keyframes hold-pop { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 1.5; } }
+.editor.is-touch .editor-zoom-chip { display: block; position: absolute; top: calc(var(--editor-bar-height, 52px) + 10px); left: 50%; z-index: 40; translate: -50% 0; padding: 6px 14px; border-radius: 999px; font: 700 .9rem var(--font-mono); pointer-events: none;
+  color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: 0 6px 20px rgb(0 0 0 / .35); opacity: 0; transition: opacity var(--motion-base) var(--ease-out); }
+.editor.is-touch .editor-zoom-chip.is-shown { opacity: 1; }   /* the zoom in % while two fingers pinch, and a moment after */
 .editor.is-touch :is(.editor-canvas, .editor-canvas-scroll) { touch-action: none; }   /* one finger selects, moves and draws a box; two fingers zoom and pan (js 20f) */
-.editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move) button {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; }
-.editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; }
-.editor.is-touch .menu-sub button { min-height: 44px; box-sizing: border-box; }
+.editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move, .editor-statusbar) button {
+  display: inline-flex; align-items: center; justify-content: center; }
+.editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; }
 .editor.is-touch .editor-menu .insert-tile { min-height: 64px; }
-.editor.is-touch .editor-statusbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 40px; box-sizing: border-box; }
+/* the one size rule: every control, however it was made, is 44 px or more (the handles on the slide are the only exception) */
+.editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+.editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
+.editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button { position: relative; width: 32px; height: 32px; }
+.editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button::after { content: ""; position: absolute; inset: -6px; }
 .editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
 .editor.is-touch :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; font-size: 16px; }   /* (16 px: iOS does not zoom the page into a field) */
 .editor.is-touch textarea { font-size: 16px; }
 .editor.is-touch input[type="range"] { min-height: 36px; }
-.editor.is-touch .editor-check { min-height: 44px; align-items: center; }
+.editor.is-touch :is(.editor-check, label:has(> input[type="checkbox"], > input[type="radio"])) { align-items: center; }
 .editor.is-touch .editor-check input { width: 22px; height: 22px; margin: 0; flex: none; }
-.editor.is-touch .editor-swatches button, .editor.is-touch .editor-textbar-colours button { width: 36px; height: 36px; }
 .editor.is-touch .editor-slide-list li { padding: 8px; }
 .editor.is-touch .editor-slide-list li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
 .editor.is-touch :is(.layer-toggle, .anim-row > .anim-move) { opacity: 1; }   /* (no hover to show them) */
 .editor.is-touch .layer-row { min-height: 44px; }
-.editor.is-touch .layer-row button { min-height: 40px; min-width: 40px; }
 .editor.is-touch .editor-path button { padding: 8px 4px; }
 .editor.is-touch { --tab-width: 40px; }
 /* big handles: twice the size, and an invisible ring around each that a finger can find */
@@ -5650,7 +5667,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.hides-menubar .editor-more-menu-icon { display: inline; }
 .editor.is-compact .editor-bar [data-action="play"] { padding-inline: 12px; }
 .editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
-.editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (Redo is under ⋯) */
+.editor.is-compact .editor-lang-group, .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (the language, and on a phone Redo, are under the Menu sheet) */
+/* Save is the one filled button of the bar, with a dot while there is something to save */
+.editor.is-compact .editor-bar [data-action="save"] { position: relative; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+.editor.is-compact:has(.editor-status.is-unsaved) .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
+.editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: .9rem; }
+.editor .editor-more-lang select { max-width: 55%; }
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
@@ -5670,14 +5692,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact.right-unpinned .editor-panel { right: 0; left: auto; width: min(420px, 92vw); }
 .editor.is-sheet.right-unpinned .editor-panel { left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top: 1px solid var(--color-line); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
 .editor.is-sheet.right-unpinned .editor-panel.is-open { translate: 0 0; }
+.editor.is-sheet .editor-panel .editor-dock-head { cursor: grab; }
 .editor.is-sheet .editor-panel .editor-dock-head { position: relative; padding-top: 14px; touch-action: none; }
 .editor.is-sheet .editor-panel .editor-dock-head::before { content: ""; position: absolute; left: 50%; top: 6px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
 .editor.sheet-open .editor-canvas-scroll { bottom: var(--sheet-cover, 0px); }   /* the slide stays in view above the sheet */
 .editor.is-compact .editor-dock { padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
-.editor.has-drawer .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); }
+/* ==== Sheets (round 48C; js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
+   A grab handle drags them: down closes (a tall one gets short first), up makes them tall. The back button and Esc close them, a dimmed
+   backdrop behind them closes on a tap. The properties sheet is dimmed only when tall (short, the slide above it stays in use). */
+.editor.is-touch { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
+@keyframes sheet-up { from { translate: 0 100%; } }
+@keyframes sheet-down { to { translate: 0 100%; } }
+.editor.is-compact .editor-menu:not([hidden]) { animation: sheet-up 380ms var(--spring); transition: max-height 380ms var(--spring); }
+.editor.is-compact .editor-menu.is-leaving { animation: sheet-down var(--motion-base) var(--ease-in) both; }
+.editor.is-compact .editor-menu.is-tall { max-height: calc(100% - 56px) !important; }
+.editor.is-compact :is(.editor-menu, .editor-dock).is-dragging { transition: none !important; }
+.editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { transition: translate 360ms var(--spring), height 360ms var(--spring), visibility 360ms; }
+.sheet-grip { position: sticky; top: -8px; z-index: 1; display: block; height: 28px; margin: -8px -8px 0; touch-action: none; cursor: grab; background: var(--color-presenter-background); }
+.sheet-grip::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
+.editor.has-drawer .editor-scrim, .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim, .editor.is-sheet:has(.editor-panel.is-open.is-tall) .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); animation: ui-fade var(--motion-base) var(--ease-out); }
+.editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
 .editor.is-compact .editor-more-menu button small { margin-left: auto; color: var(--color-text-muted); }
 /* the bar above the selection and the text bar: one row that scrolls sideways */
@@ -5758,6 +5796,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
 .editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
+.editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
 .editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
@@ -5816,8 +5855,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to left, transparent, var(--color-presenter-background) 65%); pointer-events: none; }
 /* a finger: no keyboard shortcuts in the menus; targets of 44 px; no caption under 13 px; the Insert tiles in three columns on a phone */
 .editor.is-touch .editor-menu kbd { display: none; }
-.editor.is-touch :is(.editor-tour-foot, .editor-zoom) button { min-height: 44px; min-width: 44px; }
-.editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; vertical-align: middle; }
+.editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
 .editor.is-touch :is(.editor-menu .insert-tile, .editor-badge, .editor-tips-toggle, .editor-check-heading, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
 .editor.is-touch .editor-menu .insert-tile { white-space: normal; }
 .editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
@@ -5875,7 +5913,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-form-input :is(b, strong, i, em, u, s, mark, small, sup, sub, code, a, span[class], span[style]) { box-shadow: inset 0 -2px color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .editor .editor-form :is(input, select, textarea) { font-size: max(16px, 1rem); }
 .editor .editor-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; }
-.editor .editor-form button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; font-size: 1rem; }
+.editor .editor-form button { display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; }
 .editor-form-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
 .editor-form-row-number { padding-top: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
@@ -5888,7 +5926,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
 .editor .editor-form-switch { font-weight: 600; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-.editor.is-touch .editor-statusbar .editor-form-switch { min-height: 44px; padding-inline: 12px; }
+.editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
 .editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
 .editor.is-narrow .editor-form-switch .is-short { display: inline; }
 .editor.is-form-view .editor-statusbar :is(.editor-zoom, .editor-pan-button) { display: none; }   /* (zoom and pan are for the slide) */
@@ -13007,6 +13045,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     guideH: '<path d="M3 12h18" stroke-dasharray="3 3"/><path d="M12 5v4M12 15v4"/>',
     timeline: '<path d="M3 5h8M7 12h10M13 19h8"/>',
     back: '<path d="m15 18-6-6 6-6"/>',
+    panel: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    sliders: '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
+    menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+    more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     pen: '<path d="m18 13-.654-4.736a4 4 0 00-2.756-3.266l-9.163-2.9a2 2 0 00-2.017.493l-.82.819a2 2 0 00-.492 2.017l2.9 9.163a4 4 0 003.266 2.756L13 18"/><path d="M18.648 12.352a1.205 1.205 0 011.704 0l1.296 1.296a1.205 1.205 0 010 1.704l-6.296 6.296a1.205 1.205 0 01-1.704 0l-1.296-1.296a1.205 1.205 0 010-1.704z"/><path d="m3 3 6.586 6.586"/><circle cx="11" cy="11" r="2"/>',
     edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
@@ -21919,6 +21961,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
+    chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
+      const hit = event.pointerType === 'touch' && document.elementFromPoint(event.clientX, event.clientY);
+      const segment = hit && hit.closest('.chapter-bar button');
+      if (segment && !segment.classList.contains('is-current')) segment.click();
+    });
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
   }
@@ -34369,7 +34416,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.className = 'editor';
       element.innerHTML =
         '<header class="editor-bar">' +
-          '<button class="editor-compact-button editor-compact-slides" data-action="touch-slides" aria-pressed="false" data-ui-title="editor.touchSlidesTooltip"><span aria-hidden="true">▤</span><span class="editor-compact-label" data-ui="editor.touchSlides"></span></button>' +   // tablets and phones (20f)
+          '<button class="editor-compact-button editor-compact-slides" data-action="touch-slides" aria-pressed="false" data-ui-title="editor.touchSlidesTooltip"><span aria-hidden="true">' + uiIcon('panel') + '</span><span class="editor-compact-label" data-ui="editor.touchSlides"></span></button>' +   // tablets and phones (20f)
           '<b class="editor-title" data-ui="editor.title"></b>' +
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
           '<span class="editor-bar-group">' +
@@ -34385,8 +34432,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
             '<button class="is-primary" data-action="save" data-ui-title="editor.saveTooltip">' + uiIcon('save') + '<span class="bar-label" data-ui="editor.save"></span></button>' +
             '<button data-action="close">' + uiIcon('close') + '<span class="bar-label" data-ui="editor.close"></span></button>' +
-            '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">⋯</span><span class="editor-more-menu-icon" aria-hidden="true">☰</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
-            '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">⚙&#xFE0E;</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
+            '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">' + uiIcon('more') + '</span><span class="editor-more-menu-icon" aria-hidden="true">' + uiIcon('menu') + '</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
+            '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">' + uiIcon('sliders') + '</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
         '</header>' +
         '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
@@ -53133,8 +53180,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      bottom) that a swipe, × or a tap beside them closes; the timeline hidden. The keyboard: the editor shrinks to the
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
-  /* ---- Upright tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
-     can-bottom: the screen is a tablet held upright (a finger, compact, taller than wide, 600 px or more wide); has-bottom:
+  /* ---- Tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
+     can-bottom: the screen is a tablet (a finger, compact, 600 px or more wide, held upright or lying down with 700 px of height); has-bottom:
      and the person has not switched it off (the Strip button in the status bar; remembered in this browser). The row shows a
      small picture of every slide, the open one marked; a tap opens it. The selection bar (the same one that floats over the slide
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
@@ -53298,6 +53345,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.appendChild(scrim);
       element.querySelectorAll('.editor-dock').forEach(dock => this.watchSwipe(dock));
       this.setUpSlideList(element.querySelector('.editor-slide-list'));
+      this.setUpSheets(element);
       if (window.visualViewport) {
         const later = () => { cancelAnimationFrame(this.viewFrame); this.viewFrame = requestAnimationFrame(() => this.onViewport()); };
         window.visualViewport.addEventListener('resize', later);
@@ -53316,7 +53364,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('is-phone', width < 600 || height < 500);
       element.classList.toggle('is-narrow', width < 600);
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
-      runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && height > width && width >= 600));
+      runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && width >= 600 && (height > width || height >= 700)));   // (a tablet upright, or lying down with room under the slide)
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
       interfaceTexts.adapt = this.on ? key => this.touchWording(key) : null;   // "Tap", "↶ Undo": no keyboard shortcuts or clicks in the texts
       if (this.titlesTouch !== this.on) this.wordTitles(element);   // (the tooltips built with the editor were worded before the pointer was known)
@@ -53387,13 +53435,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!element) return;
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const sheetOpen = this.sheet && open('right');
-      const height = Math.round(clamp(element.clientHeight * 0.55, 240, 640));
+      const properties = editorCommands.dockOf('right'), normal = Math.round(clamp(element.clientHeight * 0.55, 240, 640));
+      if (!open('right')) properties.classList.remove('is-tall');
+      const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
       element.style.setProperty('--sheet-height', height + 'px');
       element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach)
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();
-        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - Math.min(height, box.height - 48))));
+        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - Math.min(normal, box.height - 48))));
       }
       const changed = element.classList.contains('sheet-open') !== sheetOpen || element.style.getPropertyValue('--sheet-cover') !== cover + 'px';
       // a phone lying down: the properties drawer lies beside the slide, which moves left of it (no shade over it)
@@ -53410,22 +53460,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
       if ((changed || besideChanged) && editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room above the sheet (or beside the drawer)
       if (this.compact) this.updateCues();   // (the rows of a drawer that scroll sideways: their fades)
+      this.sheetsChanged();
     },
-    /** A swipe towards its edge closes a drawer (the sheet: down, from its head). Touch events: they keep coming when the
+    /** A swipe towards its edge closes a side drawer (the sheet under a slide has its handle: dragSheet). Touch events: they keep coming when the
         browser takes the finger over to scroll (pointer events stop with pointercancel); a cancel judges the last spot. */
     watchSwipe(dock) {
       let start = null;
       const judge = () => {
         if (!start) return;
         const dx = start.lastX - start.x, dy = start.lastY - start.y, side = dock.dataset.dock;
-        const sheet = this.sheet && side === 'right';
-        const closes = sheet ? start.head && dy > 50 && dy > Math.abs(dx) : Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (side === 'left' ? dx < 0 : dx > 0);
+        const closes = Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (side === 'left' ? dx < 0 : dx > 0);
         start = null;
         if (closes) this.closeDock(side);
       };
       dock.addEventListener('touchstart', event => {
         const touch = event.touches.length === 1 && event.touches[0];
-        start = touch && this.isFolded(dock.dataset.dock) && !this.swipeStaysIn(event.target, dock) ? { x: touch.clientX, y: touch.clientY, lastX: touch.clientX, lastY: touch.clientY, head: !!event.target.closest('.editor-dock-head') } : null;
+        start = touch && this.isFolded(dock.dataset.dock) && !(this.sheet && dock.dataset.dock === 'right') && !this.swipeStaysIn(event.target, dock) ? { x: touch.clientX, y: touch.clientY, lastX: touch.clientX, lastY: touch.clientY } : null;
       }, { passive: true });
       dock.addEventListener('touchmove', event => {
         if (!start) return;
@@ -53449,6 +53499,72 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return false;
     },
 
+    /* ---- Sheets: a handle that drags, the back button, a backdrop (css/13 "Sheets") ---- */
+    /** Once: a handle on every menu that is a sheet, and the back button and Esc close what is open. */
+    setUpSheets(element) {
+      new MutationObserver(records => {
+        records.forEach(record => record.addedNodes.forEach(node => { if (this.compact && node.matches && node.matches('.editor-menu')) this.addGrip(node); }));
+        this.sheetsChanged();
+      }).observe(element, { childList: true });
+      new MutationObserver(() => this.sheetsChanged()).observe(element.querySelector('.editor-dialog'), { attributes: true, attributeFilter: ['hidden'] });
+      this.dragSheet(editorCommands.dockOf('right').querySelector('.editor-dock-head'), editorCommands.dockOf('right'), () => this.closeDock('right'));
+      window.addEventListener('popstate', () => { if (this.backEntry) { this.backEntry = false; this.closeSheets(); } });
+    },
+    addGrip(menu) {
+      const grip = document.createElement('div');
+      grip.className = 'sheet-grip';
+      grip.setAttribute('aria-hidden', 'true');
+      menu.prepend(grip);
+      this.dragSheet(grip, menu, () => this.closeSheets());
+    },
+    /** A finger on a sheet's handle pulls the sheet along: down closes it (a tall one gets short first), up makes it tall;
+        a short pull springs back. */
+    dragSheet(handle, sheet, close) {
+      handle.addEventListener('pointerdown', event => {
+        if (event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;
+        const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
+        let dy = 0;
+        handle.setPointerCapture(event.pointerId);
+        sheet.classList.add('is-dragging');
+        handle.addEventListener('pointermove', moved => { dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
+        const end = ended => {
+          stop.abort();
+          sheet.classList.remove('is-dragging');
+          if (ended.type === 'pointercancel') dy = 0;
+          const far = Math.abs(dy) > 70 || (Math.abs(dy) > 24 && Math.abs(dy) / Math.max(1, ended.timeStamp - startTime) > 0.5);   // a long pull, or a quick flick
+          if (far && dy < 0) this.setTall(sheet, true);
+          else if (far && sheet.classList.contains('is-tall')) this.setTall(sheet, false);
+          else if (far) close();
+          if (!sheet.classList.contains('is-leaving')) sheet.style.translate = '';   // (a closing menu keeps going down from where the finger left it)
+        };
+        handle.addEventListener('pointerup', end, { signal: stop.signal });
+        handle.addEventListener('pointercancel', end, { signal: stop.signal });
+      });
+    },
+    setTall(sheet, tall) {
+      sheet.classList.toggle('is-tall', tall);
+      this.docksChanged();
+    },
+    /** True when a menu sheet, a drawer or a window is open (what the back button closes). */
+    sheetOpen() {
+      const element = editor.element;
+      return !!(element && editor.isOpen() && (element.querySelector(':scope > .editor-menu:not([hidden], .is-leaving)') || !element.querySelector('.editor-dialog').hidden ||
+        ['left', 'right'].some(side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open'))));
+    },
+    /** Closes the sheet or window on top (Esc, the backdrop, the back button). True when one closed. */
+    closeSheets() {
+      if (editorLayers.closeHistory() || editorCommands.closeMenu() || editorTools.closeMenu() || this.closeOnEscape()) return true;
+      if (editor.element.querySelector('.editor-dialog').hidden) return false;
+      editor.closeDialog();
+      return true;
+    },
+    /** A sheet opened or closed: while one is open the page has one history step of its own, so the back button closes the sheet. */
+    sheetsChanged() {
+      const open = this.compact && this.sheetOpen();
+      if (open && !this.backEntry) { history.pushState({ sheet: true }, ''); this.backEntry = true; }
+      else if (!open && this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) history.back(); }
+    },
+
     /* ---- ⋯: the menus and what does not fit in the compact top bar ---- */
     openMore() {
       if (this.closeMore()) return;
@@ -53464,6 +53580,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.setAttribute('role', 'menu');
       box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
         escapeHtml(label) + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
+      this.addLanguageRow(box);
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();
       box.style.left = Math.max(8, anchor.right - box.offsetWidth) + 'px';
@@ -53484,6 +53601,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.moreOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-more-button')) this.closeMore(); };
       document.addEventListener('pointerdown', this.moreOutside, true);
       this.more = box;
+    },
+    /** The compact top bar has no room for the language: its switcher is a row of the Menu sheet (the same list, the same change). */
+    addLanguageRow(box) {
+      const bar = editor.element.querySelector('.editor-lang-select');
+      if (!bar || !this.compact) return;
+      const row = document.createElement('label'), copy = bar.cloneNode(true);
+      row.className = 'editor-more-lang';
+      row.innerHTML = '<span>' + escapeHtml(ui('editor.langSwitchLabel')) + '</span>';
+      copy.value = bar.value;
+      copy.addEventListener('change', () => { this.closeMore(); bar.value = copy.value; bar.dispatchEvent(new Event('change')); });
+      row.append(copy);
+      box.querySelector('.editor-more-file').after(row);
     },
     /** True when the ⋯ menu was open. */
     closeMore() {
@@ -53528,6 +53657,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.endPress();
       const press = this.press = { x: touch.clientX, y: touch.clientY, time: event.timeStamp, target: event.target, moved: false, long: false };
       press.timer = setTimeout(() => this.onHold(press), this.holdMs);
+      this.ring.style.left = touch.clientX + 'px';
+      this.ring.style.top = touch.clientY + 'px';
+      this.ring.className = 'editor-hold-ring is-holding';
     },
     onTouchMove(event) {
       if (!this.on) return;
@@ -53544,7 +53676,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The finger moved more than a little: no hold, no tap (a drag, a box drawn). */
     onFingerMove(x, y) {
       const press = this.press;
-      if (press && !press.moved && Math.hypot(x - press.x, y - press.y) > 8) { press.moved = true; clearTimeout(press.timer); }
+      if (press && !press.moved && Math.hypot(x - press.x, y - press.y) > 8) { press.moved = true; clearTimeout(press.timer); this.ring.className = 'editor-hold-ring'; }
     },
     /** Two fingers apart or together: the zoom (the slide point between them stays under them); moved: the slide pans. */
     applyPinch() {
@@ -53557,6 +53689,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       area.scrollLeft -= x - pinch.x;
       area.scrollTop -= y - pinch.y;
       pinch.x = x; pinch.y = y;
+      this.chip.textContent = Math.round(editorCanvas.scale * 100) + '%';
+      this.chip.classList.add('is-shown');
+      clearTimeout(this.chipTimer);
+      this.chipTimer = setTimeout(() => this.chip.classList.remove('is-shown'), 700);
     },
     onTouchEnd(event) {
       if (!this.on) return;
@@ -53591,6 +53727,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const onHandles = press.target.closest && press.target.closest('.editor-selection') && editorCanvas.selected;   // (a handle or the grip: the selected element's menu)
       if (!onHandles && editor.element.matches('.is-moving, .is-dragging-handle')) return;   // a slow drag already under way: it goes on
       press.long = true;
+      this.ring.className = 'editor-hold-ring is-done';
       this.longAt = Date.now();
       this.swallowClicksUntil = Date.now() + 10000;   // (until the finger lifts: onTouchEnd; at most 10 s)
       this.cancelPointer();   // (a handle's drag that has not moved ends where it began)
@@ -53601,6 +53738,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     recentLong() { return Date.now() - (this.longAt || 0) < 1500; },
     endPress() {
       if (this.press) clearTimeout(this.press.timer);
+      if (this.ring && !this.ring.classList.contains('is-done')) this.ring.className = 'editor-hold-ring';
       this.press = null;
     },
     /** Ends what a finger started on the canvas (a waiting drag, a box being drawn, a drag) where it is. */
@@ -53785,6 +53923,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (className) button.className = className;
         return button;
       };
+      this.ring = document.createElement('div');   // the ring under a held finger, and the zoom in % while two fingers pinch (css/13)
+      this.ring.className = 'editor-hold-ring';
+      this.ring.style.setProperty('--hold-ms', this.holdMs + 'ms');
+      this.chip = document.createElement('div');
+      this.chip.className = 'editor-zoom-chip';
+      this.chip.setAttribute('aria-hidden', 'true');
+      element.append(this.ring, this.chip);
       const done = make('touch-done', 'editor.touchDone', 'editor.touchDoneTooltip', 'editor-typing-done');
       ['pointerdown', 'mousedown'].forEach(type => done.addEventListener(type, event => event.preventDefault()));   // (the text keeps the keyboard until the click)
       element.appendChild(done);
