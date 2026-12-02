@@ -1,7 +1,10 @@
 <!--@ Start of #deck and #stage: glows, logo. -->
 <!--@ used by: built as is -->
 <!--@ where: shared -->
-<div class="deck" id="deck" data-deck-id="presentation"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<div class="deck" id="deck" data-deck-id="presentation" data-backdrop="#0b1a20"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<script>/* first paint: the background of this browser's theme (kept by js/13 colorSettings.apply under the key "<deck id>-deck.backdrop"), else the file's own (data-backdrop, written at save): no flash of the dark default while a big file opens */
+(function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {} })();
+</script>
 <div class="glow glow-amber" aria-hidden="true"></div><div class="glow glow-teal" aria-hidden="true"></div><div class="glow glow-rose" aria-hidden="true"></div>
 <div class="stage no-transitions" id="stage" role="main" data-ui-aria-label="stage.label">
   <div class="logo"><img data-asset="img/logo-placeholder.svg" alt="Logo"></div>

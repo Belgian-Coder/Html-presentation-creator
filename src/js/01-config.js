@@ -118,6 +118,7 @@
       colors: 'colors',                               //   each key gets the deck id in front, e.g. "talk-deck.colors",
       theme: 'theme',                                 //   so two presentations never share settings
       themes: 'themes',
+      backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
       estimates: 'estimates',
       notesScale: 'notesScale',
       previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview (round 32A)
@@ -141,18 +142,19 @@
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"
   };
 
-  // colours you can change in the settings panel: CSS token -> its label in the interface texts
+  // colours you can change in the settings panel: CSS token -> its label in the interface texts; against and min: the colour it is read on
+  // and the contrast it needs there (Settings shows a badge: 4.5 for text, 3 for big shapes)
   const COLOR_SETTINGS = [
     { token: '--color-background', labelKey: 'color.background' },
-    { token: '--color-surface', labelKey: 'color.surface' },
+    { token: '--color-surface', labelKey: 'color.surface', against: '--color-text', min: 4.5 },
     { token: '--color-line', labelKey: 'color.line' },
-    { token: '--color-text', labelKey: 'color.text' },
-    { token: '--color-text-muted', labelKey: 'color.textMuted' },
-    { token: '--color-accent', labelKey: 'color.accent' },
-    { token: '--color-teal', labelKey: 'color.teal' },
-    { token: '--color-rose', labelKey: 'color.rose' },
-    { token: '--color-violet', labelKey: 'color.violet' },
-    { token: '--color-presenter-background', labelKey: 'color.presenterBackground' },
+    { token: '--color-text', labelKey: 'color.text', against: '--color-background', min: 4.5 },
+    { token: '--color-text-muted', labelKey: 'color.textMuted', against: '--color-background', min: 4.5 },
+    { token: '--color-accent', labelKey: 'color.accent', against: '--color-background', min: 3 },
+    { token: '--color-teal', labelKey: 'color.teal', against: '--color-background', min: 4.5 },
+    { token: '--color-rose', labelKey: 'color.rose', against: '--color-background', min: 4.5 },
+    { token: '--color-violet', labelKey: 'color.violet', against: '--color-background', min: 4.5 },
+    { token: '--color-presenter-background', labelKey: 'color.presenterBackground', against: '--color-text', min: 4.5 },
   ];
   /** Besides its colours, a theme can set its look: the three fonts (titles, text, labels), how round the corners are
       (a factor: 0 square, 1 as designed), the letter spacing of titles, how wide titles are drawn (font-stretch), and a

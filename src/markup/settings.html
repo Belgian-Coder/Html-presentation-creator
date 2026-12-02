@@ -20,12 +20,37 @@
           <span class="theme-current" id="themeCurrent"></span>
           <button id="btnDeleteTheme" data-ui="settings.deleteTheme"></button>
         </div>
-        <h4 data-ui="settings.coloursHeading"></h4>
-        <div class="color-grid" id="colorPickers"></div>
-        <div class="settings-actions">
-          <input class="text-field" id="themeName" maxlength="40" data-ui-placeholder="settings.themeNamePlaceholder" data-ui-aria-label="settings.themeNamePlaceholder">
-          <button id="btnSaveTheme" data-ui="settings.saveTheme"></button>
-          <button id="btnResetColors" data-ui="settings.resetColours"></button>
+        <div class="theme-editor">
+          <div class="theme-edit-main">
+            <h4 data-ui="settings.coloursHeading"></h4>
+            <div class="color-grid" id="colorPickers"></div>
+            <h4 data-ui="theme.paletteHeading"></h4>
+            <p class="settings-note" data-ui="theme.paletteNote"></p>
+            <div class="settings-actions palette-start">
+              <span class="swatch-chip-label" data-ui="theme.paletteStart"></span>
+              <button type="button" class="swatch-chip" id="paletteAccent" aria-haspopup="dialog"></button>
+              <span class="pill-group" role="group" data-ui-aria-label="theme.paletteMode">
+                <button type="button" id="paletteDark" data-ui="theme.paletteDark"></button>
+                <button type="button" id="paletteLight" data-ui="theme.paletteLight"></button>
+              </span>
+            </div>
+            <div class="theme-pane" id="palettePane" role="group" data-ui-aria-label="theme.paletteHeading"></div>
+            <h4 data-ui="theme.fontsHeading"></h4>
+            <p class="settings-note" data-ui="theme.fontsNote"></p>
+            <div class="theme-pane font-pane" id="fontPane" role="group" data-ui-aria-label="theme.fontsHeading"></div>
+          </div>
+          <aside class="theme-edit-side">
+            <div class="theme-mini" aria-hidden="true">
+              <b data-ui="theme.miniTitle"></b><i></i>
+              <p data-ui="theme.miniText"></p>
+              <div class="tm-row"><div class="tm-card"><small data-ui="theme.miniMuted"></small><span><u></u><u></u><u></u></span></div><em data-ui="theme.miniButton"></em></div>
+            </div>
+            <div class="theme-save">
+              <input class="text-field" id="themeName" maxlength="40" data-ui-placeholder="settings.themeNamePlaceholder" data-ui-aria-label="settings.themeNamePlaceholder">
+              <button id="btnSaveTheme" data-ui="settings.saveTheme"></button>
+              <button id="btnResetColors" data-ui="settings.resetColours"></button>
+            </div>
+          </aside>
         </div>
       </section>
       <section id="routeSection" data-group="time" hidden>
@@ -171,6 +196,12 @@
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
         </div>
+      </div>
+      <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">
+        <div class="cp-area" id="cpArea" tabindex="0" role="application" data-ui-aria-label="theme.pickerArea"><i></i></div>
+        <input type="range" class="cp-hue" id="cpHue" min="0" max="359" data-ui-aria-label="theme.pickerHue">
+        <input class="text-field" id="cpHex" maxlength="7" spellcheck="false" autocomplete="off" data-ui-aria-label="theme.pickerHex">
+        <div class="cp-theme" id="cpTheme" role="group" data-ui-aria-label="theme.pickerTheme"></div>
       </div>
     </div>
   </div>
