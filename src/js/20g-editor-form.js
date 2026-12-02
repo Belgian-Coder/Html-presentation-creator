@@ -103,6 +103,7 @@
         this.element.scrollTop = 0;
       } else {
         requestAnimationFrame(() => { if (editor.isOpen()) editorCanvas.fit(); });
+        playAgain(editor.element.querySelector('.editor-canvas'), 'is-entering');   // (the slide fades back in)
       }
       this.drawSwitch();
     },
@@ -319,6 +320,7 @@
       this.signature = signature;
       this.labelNumber = 0;
       this.element.innerHTML = this.formHtml(plan);
+      if (!sameSlide) playAgain(this.element.querySelector('.editor-form-body'), 'is-entering');   // (another slide, or the form opening: the fields come in softly)
       applyInterfaceTexts(this.element);
       this.element.querySelectorAll('[data-form-fx] [data-fx-setting]').forEach(input => {   // (found again after a drawing)
         input.dataset.formKey = 'F:' + input.closest('[data-form-fx]').dataset.formFx + ':' + input.dataset.fxSetting;

@@ -413,14 +413,13 @@
       const dialog = editor.openDialog(ui('editor.transTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
-        '<div class="trans-bar"><label class="trans-pick"><span data-t="language"></span><select class="trans-lang"></select></label>' +
+        '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
           '<label class="editor-check trans-only"><input type="checkbox" data-trans="missing"><span data-t="only"></span></label></div>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="trans-pick"><span data-t="name"></span><input type="text" class="trans-name" maxlength="40" autocomplete="off"></label>' +
           '<button type="button" class="is-primary" data-trans="add-ok"></button><button type="button" data-trans="add-cancel"></button>' +
           '<datalist id="transLanguageCodes"></datalist></div>' +
-        '<ul class="trans-progress"></ul>' +
         '<div class="trans-head" aria-hidden="true"><span></span><b data-t="original"></b><b data-t="translation"></b><span></span></div>' +
         '<div class="trans-table"></div>' +
         '<div class="editor-buttons trans-buttons"><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
@@ -429,7 +428,8 @@
       const box = this.box = grid.querySelector('.trans');
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
       box.querySelector('.trans-intro').textContent = ui('editor.transIntro');
-      say('language', 'editor.transLanguage'); say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('name', 'editor.transAddName');
+      box.querySelector('.trans-progress').setAttribute('aria-label', ui('editor.transLanguage'));
+      say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
       [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
         ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
@@ -457,10 +457,6 @@
       if (!box) return;
       const list = this.list();
       if (!list.some(entry => entry.code === this.target)) this.target = list.length ? list[0].code : '';
-      const select = box.querySelector('.trans-lang');
-      select.replaceChildren(...list.map(entry => new Option(entry.name + ' (' + entry.code + ')', entry.code)));
-      select.value = this.target;
-      select.disabled = !list.length;
       ['remove', 'csv', 'xliff', 'import', 'copy-empty'].forEach(name => { box.querySelector('[data-trans="' + name + '"]').disabled = !this.target; });
       const rows = this.rowList = this.rows();
       this.signature = this.signatureOf(rows, list);
@@ -489,8 +485,8 @@
         const line = document.createElement('div');
         line.className = 'trans-row';
         line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
-        line.querySelector('.trans-kind').textContent = ui('editor.transKind_' + row.label);
+        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
+        line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
         line.querySelector('textarea').setAttribute('aria-label', ui('editor.transRowLabel', { number: index + 1 }));
@@ -510,6 +506,7 @@
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
       line.classList.toggle('is-missing', translation === null);
+      line.querySelector('.trans-chip').textContent = ui(translation === null ? 'editor.transToDo' : 'editor.transDone');
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -536,11 +533,8 @@
         const { done, total } = this.progress(entry.code, rows), percent = total ? Math.round(100 * done / total) : 100;
         const item = document.createElement('li');
         item.classList.toggle('is-current', entry.code === this.target);
-        item.innerHTML = '<b></b><meter min="0" max="100"></meter><span></span>';
+        item.innerHTML = '<button type="button" data-trans="pick" data-code="' + escapeHtml(entry.code) + '" aria-pressed="' + (entry.code === this.target) + '"><b></b><i class="trans-meter" style="--p:' + percent + '%"></i><span></span></button>';
         item.querySelector('b').textContent = entry.name;
-        const meter = item.querySelector('meter');
-        meter.value = percent;
-        meter.setAttribute('aria-label', entry.name);
         item.querySelector('span').textContent = ui('editor.transProgress', { done, total, percent });
         list.appendChild(item);
       });
@@ -558,6 +552,7 @@
           box.querySelector('.trans-add').hidden = true;
         }
       }
+      else if (name === 'pick') { this.target = button.dataset.code; this.signature = ''; this.render(); }
       else if (name === 'remove') this.removeLanguage(this.target);
       else if (name === 'copy') { const row = this.rowList[Number(button.closest('.trans-row').dataset.row)]; if (row) this.commit(row, this.toText(row.kind, deckLanguages.readUnit(row.element)), true); }
       else if (name === 'copy-empty') this.copyEmpty();
@@ -567,7 +562,6 @@
     },
     onChange(event) {
       const target = event.target;
-      if (target.matches('.trans-lang')) { this.target = target.value; this.signature = ''; this.render(); return; }
       if (target.matches('[data-trans="missing"]')) { this.onlyMissing = target.checked; this.filterRows(); return; }
       if (target.matches('.trans-row textarea')) { const row = this.rowList[Number(target.closest('.trans-row').dataset.row)]; if (row) this.commit(row, target.value, false); }
     },

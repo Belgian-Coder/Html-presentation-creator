@@ -349,6 +349,7 @@
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       this.restoreFocus(body, focusBefore);
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
+      runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)
     },
     /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again. */
     placeTabLine() {

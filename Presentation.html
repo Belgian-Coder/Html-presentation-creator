@@ -4849,7 +4849,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-route-summary { margin: 0 0 8px; padding-left: 18px; font-size: .85rem; color: var(--color-text-muted); }
 .editor-route-summary b { color: var(--color-text); }
 .editor-route-summary .is-over, .editor-route-total.is-over, .editor-route-tabs .is-over small { color: var(--color-rose); }
-.editor-routes { grid-column: 1 / -1; display: grid; gap: 12px; }
+.editor-routes { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .editor-route-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .editor-route-tabs button { display: grid; gap: 2px; text-align: left; }
 .editor-route-tabs button small { color: var(--color-text-muted); font-size: .8rem; }
@@ -4982,12 +4982,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .outline-intro { margin: 0; }
 .outline-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
 .outline-text { min-height: min(52vh, 460px); resize: vertical; font: .95rem/1.5 var(--font-mono); padding: 10px 12px; box-sizing: border-box; width: 100%; }
-.outline-preview { min-width: 0; max-height: min(52vh, 460px); overflow-y: auto; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.outline-preview { position: relative; min-width: 0; max-height: min(52vh, 460px); overflow-y: auto; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
 .outline-summary { margin: 0 0 6px; font-weight: 700; }
-.outline-list { margin: 0; padding-left: 1.6em; display: grid; gap: 3px; }
-.outline-list li { overflow-wrap: anywhere; }
-.outline-list b { color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
-.outline-content { display: block; font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }   /* the slide's words, under its line */
 .outline-warn[hidden] { display: none; }
 .outline-actions { justify-content: flex-end; }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
@@ -5169,6 +5165,73 @@ audio.capedit-player { background: none; max-height: none; }
 .is-starters .starter-tile.is-blank { border-style: dashed; }
 .is-starters .starter-name { font-weight: 700; font-size: 1.02rem; }
 .is-starters .starter-tile .editor-starter-info { font-size: .8rem; color: var(--color-text-muted); opacity: 1; }
+/* ==== Find and replace bar (js 20 editorFind): floats over the top right of the slide area; the matches are lit on the slide ==== */
+.editor .editor-find { grid-row: 2; grid-column: 2; justify-self: end; align-self: start; z-index: 8; display: flex; align-items: flex-start; gap: 2px; margin: 10px 16px 0 0; padding: 6px; max-width: calc(100% - 32px); box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor .editor-find[hidden] { display: none; }
+.editor-find.is-entering { animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-find-rows { display: grid; gap: 4px; min-width: 0; }
+.editor-find-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.editor-find-row[hidden] { display: none; }
+.editor .editor-find button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0 6px; border-radius: 7px; border: 1px solid transparent; background: none; color: var(--color-text-muted); font-size: .8rem; font-weight: 600; cursor: pointer; transition: var(--state-transition); }
+.editor .editor-find button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+.editor .editor-find button:active:not(:disabled) { scale: .94; }
+.editor .editor-find button:disabled { opacity: .4; cursor: default; }
+.editor .editor-find button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.editor .editor-find [data-find="toggle"] { align-self: stretch; min-width: 22px; padding: 0; }
+.editor-find [data-find="toggle"] .ic { transition: rotate var(--motion-base) var(--ease-out); }
+.editor-find [data-find="toggle"][aria-expanded="true"] .ic { rotate: 90deg; }
+.editor-find .ic.is-up { rotate: -90deg; }
+.editor-find .ic.is-down { rotate: 90deg; }
+.editor .editor-find .editor-find-input { box-sizing: border-box; width: 220px; min-width: 0; flex: 1 1 auto; height: 28px; padding: 0 8px; font-size: .85rem; border-radius: 7px; }
+.editor .editor-find .editor-find-input.is-none { border-color: var(--color-rose); }
+.editor-find-count { min-width: 4.6em; padding: 0 4px; text-align: center; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--color-text-muted); white-space: nowrap; }
+.editor-find-count.is-none { color: var(--color-rose); }
+.editor .editor-find .is-replace button { padding: 0 10px; }
+::highlight(editor-find) { background-color: rgb(255 196 0 / .38); color: inherit; }
+::highlight(editor-find-current) { background-color: rgb(255 140 0 / .85); color: #000; }
+.editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
+.editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
+.editor.is-narrow .editor-find-count { min-width: 3.4em; }
+@media (prefers-reduced-motion: reduce) { .editor-find.is-entering { animation: none; } }
+/* ==== Outline, Translations and Talk versions polish (round 51F) ==== */
+.outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.outline-keys { margin: 0; font-size: .78rem; }
+.outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: slide; }
+.outline-list li { counter-increment: slide; display: grid; grid-template-columns: 2ch 18px auto minmax(0, 1fr); gap: 2px 8px; align-items: baseline; padding: 8px 10px; overflow-wrap: anywhere; cursor: pointer;
+  border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
+.outline-list li::before { content: counter(slide); color: var(--color-text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.outline-list li:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface, var(--color-background))); }
+.outline-list li.is-lifted { opacity: .35; }
+.outline-grip { display: inline-flex; align-self: center; color: var(--color-text-muted); cursor: grab; touch-action: none; }
+.outline-grip .ic { width: 16px; height: 16px; }
+.outline-list b { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.outline-content { grid-column: 3 / -1; display: block; font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }   /* the slide's words, under its line */
+.trans-bar { align-items: stretch; }
+.trans-progress { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+.trans-progress button { display: grid; gap: 6px; min-width: 12em; padding: 10px 14px; text-align: left; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
+.trans-progress button:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.trans-progress button[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.trans-meter { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 14%, transparent); overflow: hidden; }
+.trans-meter::after { content: ""; display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--color-teal); transition: width var(--motion-slow) var(--ease-out); }
+.trans-progress span { font-size: .8rem; }
+.trans-kind { display: grid; gap: 4px; justify-items: start; align-content: start; }
+.trans-chip { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-teal) 22%, transparent); font-style: normal; font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.trans-row.is-missing .trans-chip { background: color-mix(in srgb, var(--color-accent) 24%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.trans-row { border-radius: 10px; transition: var(--state-transition); }
+.trans-row:focus-within { border-color: var(--color-accent); }
+.trans-slide h4 { border-bottom: 0; border-radius: 8px; background: color-mix(in srgb, var(--color-surface, var(--color-background)) 90%, var(--color-presenter-background)); }
+.editor-route-tabs button[role="tab"] { min-width: 9.5em; padding: 10px 14px; border-radius: 12px; transition: var(--state-transition); }
+.editor-route-tabs button[aria-selected="true"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-route-tabs .is-over small::before { content: "! "; font-weight: 700; }
+.editor-route-slide { padding: 6px 10px; border-radius: 10px; transition: var(--state-transition); }
+.editor-route-slide:hover { border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.editor-route-slide small { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
+.editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
+.editor-routes fieldset { border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) { .trans-meter::after { transition: none; } }
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -6299,6 +6362,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 :where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
 .editor summary { display: list-item; }
 .editor .anim-row > .anim-move { opacity: .85; }
+/* ==== Form view polish (round 51F): cards, a rail on a wide screen, soft switches ==== */
+.editor-form-body.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
+.editor .editor-canvas.is-entering { animation: ui-fade var(--motion-slow) var(--ease-out); }
+.editor-form-head { background: color-mix(in srgb, var(--color-surface) 35%, var(--color-presenter-background)); }
+.editor-form-thumb { border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / .35), 0 0 0 1px var(--color-line); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-form-thumb:hover { translate: 0 -2px; box-shadow: 0 10px 26px rgb(0 0 0 / .42), 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.editor-form-group { padding: 14px; border-radius: 14px; box-shadow: 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent) inset, 0 6px 18px rgb(0 0 0 / .16); }
+.editor-form-group > h4 { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.editor-form-label { font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.editor .editor-form-input { transition: var(--state-transition); }
+.editor .editor-form-input:hover:not(:focus):not(.is-linked) { border-color: color-mix(in srgb, var(--color-text) 30%, transparent); }
+.editor .editor-form-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-form-row { padding: 6px; margin: -6px; border-radius: 10px; transition: var(--state-transition); }
+.editor-form-row:hover, .editor-form-row:focus-within { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.editor-form-row-tools { opacity: .55; transition: opacity var(--motion-quick); }
+.editor-form-row:is(:hover, :focus-within) .editor-form-row-tools { opacity: 1; }
+/* a wide screen: the picture and the way around stay in a rail beside the fields, which read like a page */
+@container (min-width: 760px) {
+  .editor-form-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+  .editor-form-mini { display: none; }
+  .editor-form-head { position: sticky; top: 0; height: 100cqh; box-sizing: border-box; align-content: start; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 10px 6px; padding: 24px 12px; border-bottom: 0; border-right: 1px solid var(--color-line); }
+  .editor-form-where { flex-direction: column; gap: 8px; }
+  .editor-form-body { padding-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .editor-form-body.is-entering, .editor .editor-canvas.is-entering { animation: none; } .editor-form-thumb { transition: none; } }
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -9858,6 +9946,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.outlineCapped": "Only the first {max} slides are made (the outline has {count}).",
   "editor.outlineSkipped": "{count} line(s) left out (pictures, code blocks, comments, lines of only signs).",
   "editor.outlineInsert": "Insert {count} slide(s)",
+  "editor.outlineKeys": "Tab and Shift+Tab: change the level of a line · Alt+Up and Alt+Down: move a slide · Drag a slide in the list to reorder · Ctrl+Enter: Insert",
+  "editor.transToDo": "To do",
+  "editor.transDone": "Done",
   "editor.outlineInserted": "{count} slide(s) added after the selected one (Ctrl+Z takes them out again).",
   "editor.outlinePoints": "{count} point(s)",
   "editor.outlineNumbers": "{count} number(s)",
@@ -12651,11 +12742,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.replaceWith": "Replace with",
   "editor.findNotes": "Also in the speaker notes",
   "editor.matchCase": "Match upper and lower case",
-  "editor.findCount": "Count",
   "editor.replaceAll": "Replace all",
-  "editor.findEmpty": "Type the words to find first.",
-  "editor.nothingFound": "Not found.",
-  "editor.foundCount": "Found {count}× on {slides} slides.",
+  "editor.findOpen": "Open Find and replace (Ctrl+H)",
+  "editor.findNotesShort": "Notes",
+  "editor.findPrev": "Previous match (Shift+Enter)",
+  "editor.findNext": "Next match (Enter)",
+  "editor.findClose": "Close (Esc)",
+  "editor.findShowReplace": "Show or hide Replace",
+  "editor.findReplace": "Replace",
+  "editor.findNone": "No results",
+  "editor.findOf": "{number} of {count}",
+  "editor.findHistory": "Replace text",
   "editor.replacedCount": "Replaced {count}× on {slides} slides (Undo takes it back).",
   "editor.key_shiftClick": "Shift+click",
   "editor.key_shiftClickText": "Select several elements: align, spread, move or delete them together",
@@ -12666,7 +12763,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_doubleClickText": "A text box there, ready to type in (right-click an empty spot: a text box or shape there)",
   "editor.addHere": "Add here",
   "editor.key_rightClickText": "Menu: copy, cut, paste, duplicate, delete, select the block that holds it, place freely, front / back, copy / paste style, lock, the slide's animations and layers",
-  "editor.foundCountOne": "Found {count}× on 1 slide.",
   "editor.replacedCountOne": "Replaced {count}× on 1 slide (Undo takes it back).",
   "editor.zoomIn": "Zoom in (Ctrl +)",
   "editor.zoomOut": "Zoom out (Ctrl −)",
@@ -35928,6 +36024,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       this.restoreFocus(body, focusBefore);
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
+      runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)
     },
     /** The line under the open tab slides there (css: .editor-tabs::after); a row that changes size puts it right again. */
     placeTabLine() {
@@ -36842,7 +36939,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      and a label ("42% fewer errors") a big number, "notes:" speaker notes; other lines are points. Each block becomes
      a slide in a layout that fits it (a chapter divider, title and points, cards for 3-5 short points, numbers, a
      quote); the window lists them as you type, and Insert puts them after the selected slide as ONE undo step, with
-     titles and planned times. At most MAX slides at once. */
+     titles and planned times. At most MAX slides at once. The outline is typed like an outliner: Tab and Shift+Tab change a line's
+     level (chapter, slide, point), Alt+↑ ↓ move the slide the caret is in, Enter goes on with the next line's mark; the list on
+     the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
   const outlineSlides = {
     MAX: 60,
     SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40 },
@@ -36852,11 +36951,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = editor.openDialog(ui('editor.outlineTitle'));
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
-        '<textarea class="outline-text" spellcheck="true"></textarea>' +
+        '<div class="outline-edit"><textarea class="outline-text" spellcheck="true"></textarea><p class="editor-note outline-keys"></p></div>' +
         '<div class="outline-preview"><p class="outline-summary" role="status"></p><ol class="outline-list"></ol><p class="editor-note is-warning outline-warn" hidden></p></div></div>' +
         '<div class="editor-buttons outline-actions"><button type="button" class="is-primary outline-insert"></button></div></div>';
       const box = grid.querySelector('.outline-box'), textarea = box.querySelector('textarea'), go = box.querySelector('.outline-insert');
       box.querySelector('.outline-intro').textContent = ui('editor.outlineIntro');
+      box.querySelector('.outline-keys').textContent = ui('editor.outlineKeys');
       textarea.placeholder = ui('editor.outlinePlaceholder');
       textarea.setAttribute('aria-label', ui('editor.outlineTitle'));
       textarea.value = this.text;
@@ -36869,9 +36969,98 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         go.disabled = !result.slides.length;
       };
       textarea.addEventListener('input', update);
-      textarea.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && result && result.slides.length) { event.preventDefault(); this.insert(result.slides); } });   // Ctrl+Enter: Insert
+      textarea.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (result && result.slides.length) this.insert(result.slides); }   // Ctrl+Enter: Insert
+        else this.onKey(event, textarea, result);
+      });
+      box.querySelector('.outline-list').addEventListener('pointerdown', event => this.onDrag(event, textarea, () => result));
+      box.querySelector('.outline-list').addEventListener('click', event => { const row = event.target.closest('li'); if (row) this.findLines(textarea, result.slides[Number(row.dataset.index)]); });
       go.addEventListener('click', () => { if (result && result.slides.length) this.insert(result.slides); });
       update();
+    },
+    /** Keys in the outline: Tab / Shift+Tab (level), Alt+↑ ↓ (move the slide), Enter (the next line's mark). */
+    onKey(event, textarea, result) {
+      const plain = !event.ctrlKey && !event.metaKey;
+      if (event.key === 'Tab' && plain && !event.altKey && this.changeLevel(textarea, event.shiftKey ? -1 : 1)) event.preventDefault();   // (nothing to change: Tab moves on as ever)
+      else if (event.altKey && plain && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && result) {
+        event.preventDefault();
+        const caret = textarea.value.slice(0, textarea.selectionStart).split('\n').length - 1;
+        const from = result.slides.findIndex((slide, index) => slide.line <= caret && !(result.slides[index + 1] && result.slides[index + 1].line <= caret));
+        if (from >= 0) this.moveSlide(textarea, result, from, from + (event.key === 'ArrowUp' ? -1 : 1));
+      } else if (event.key === 'Enter' && plain && !event.shiftKey && !event.altKey) this.continueLine(textarea, event);
+    },
+    /** The text of the textarea becomes `value`, as typing (the browser's own undo keeps working); the caret goes to [start, end]. */
+    write(textarea, value, start, end) {
+      textarea.focus();
+      textarea.select();
+      if (!document.execCommand('insertText', false, value)) textarea.value = value;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.setSelectionRange(start, end === undefined ? start : end);
+    },
+    /** Tab (+1) turns the selected lines down a level (# chapter, ## slide, - point); Shift+Tab (-1) up. False when no line changes. */
+    changeLevel(textarea, step) {
+      const text = textarea.value, from = text.lastIndexOf('\n', textarea.selectionStart - 1) + 1;
+      let to = text.indexOf('\n', textarea.selectionEnd);
+      if (to < 0) to = text.length;
+      const marks = ['# ', '## ', '- '];
+      let changed = 0;
+      const lines = text.slice(from, to).split('\n').map(line => {
+        const found = /^\s*(#{1,6}\s+|[-*+•]\s+)?(.*\S.*)$/.exec(line);
+        if (!found || /^\s*(>|notes?\s*:)/i.test(line)) return line;
+        const level = !found[1] ? 2 : found[1][0] === '#' ? (found[1].trim().length === 1 ? 0 : 1) : 2;
+        const next = level + step;
+        if (next < 0 || next > 2 || (!found[1] && step > 0)) return line;
+        changed++;
+        return marks[next] + found[2];
+      });
+      if (!changed) return false;
+      const block = lines.join('\n');
+      this.write(textarea, text.slice(0, from) + block + text.slice(to), from, from + block.length);
+      return true;
+    },
+    /** Enter at the end of a line goes on with a line of the same kind: after a point another point, after a title a first point
+        (an empty point: the mark goes, as in any outliner). */
+    continueLine(textarea, event) {
+      const text = textarea.value, caret = textarea.selectionStart;
+      const from = text.lastIndexOf('\n', caret - 1) + 1, end = text.indexOf('\n', caret) < 0 ? text.length : text.indexOf('\n', caret);
+      const found = /^(\s*)(#{1,2}\s+|[-*+]\s+)(.*)$/.exec(text.slice(from, end));
+      if (!found || caret !== end || textarea.selectionEnd !== end) return;
+      event.preventDefault();
+      if (!found[3].trim()) { this.write(textarea, text.slice(0, from) + found[1] + text.slice(end), from + found[1].length); return; }
+      const mark = found[2][0] === '#' ? (found[2].trim().length === 1 ? '## ' : '- ') : found[2];
+      this.write(textarea, text.slice(0, end) + '\n' + found[1] + mark + text.slice(end), end + 1 + found[1].length + mark.length);
+    },
+    /** The slide `from` goes to place `to` (its lines with it): the text is written anew; the caret is at its first line. */
+    moveSlide(textarea, result, from, to) {
+      if (to < 0 || to >= result.slides.length || to === from) return;
+      const lines = textarea.value.split('\n'), starts = result.slides.map(slide => slide.line);
+      const blocks = starts.map((start, index) => lines.slice(start, index + 1 < starts.length ? starts[index + 1] : lines.length));
+      const [moved] = blocks.splice(from, 1);
+      blocks.splice(to, 0, moved);
+      const head = lines.slice(0, starts[0]), value = head.concat(...blocks).join('\n');
+      const caret = head.concat(...blocks.slice(0, to)).join('\n').length + (head.length || to ? 1 : 0);
+      this.write(textarea, value, caret);
+    },
+    /** A press on a slide's grip drags it (the shared row drag: a line shows where it lands). */
+    onDrag(event, textarea, getResult) {
+      const grip = event.target.closest('.outline-grip'), row = grip && grip.closest('li');
+      if (!row || event.button !== 0) return;
+      event.preventDefault();
+      const rows = Array.from(row.parentElement.children), own = rows.indexOf(row);
+      editorTools.dragRow(event, row, y => {
+        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
+        const index = at < 0 ? others.length : at;
+        if (index === own) return null;
+        const last = others[others.length - 1];
+        return { top: index < others.length ? others[index].offsetTop : last.offsetTop + last.offsetHeight, apply: () => this.moveSlide(textarea, getResult(), own, index) };
+      });
+    },
+    /** A click on a slide of the list: its first line is selected in the text. */
+    findLines(textarea, slide) {
+      if (!slide) return;
+      const lines = textarea.value.split('\n'), start = lines.slice(0, slide.line).join('\n').length + (slide.line ? 1 : 0);
+      textarea.focus();
+      textarea.setSelectionRange(start, start + (lines[slide.line] || '').length);
     },
     /** Inline marks out (**bold**, `code`, [text](link)), spaces tidied: the words of a line. */
     clean(text) {
@@ -36892,11 +37081,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
       const slides = [];
-      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, fence = '', comment = false;
+      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, fence = '', comment = false, at = 0;
       const pendingNotes = [];
-      const start = title => { open = { kind: '', title, chapter, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
-      String(text || '').split(/\r?\n/).forEach(raw => {
+      const start = title => { open = { kind: '', title, chapter, line: at, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
+      String(text || '').split(/\r?\n/).forEach((raw, lineNumber) => {
         const line = raw.trim();
+        at = lineNumber;
         let found;
         // a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text: left out as a whole
         // (it closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside the block is code)
@@ -36915,7 +37105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if ((found = /^#\s+(.*)$/.exec(line))) {
           chapter = this.clean(found[1]);
           chapters++;
-          last = { kind: 'chapter', title: chapter, chapter, number: chapters, points: [], numbers: [], notes: pendingNotes.splice(0) };
+          last = { kind: 'chapter', title: chapter, chapter, line: at, number: chapters, points: [], numbers: [], notes: pendingNotes.splice(0) };
           slides.push(last);
           open = null; quote = null;
           return;
@@ -36973,9 +37163,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       result.slides.forEach(slide => {
         const item = document.createElement('li');
         const extra = slide.kind === 'points' || slide.kind === 'cards' ? ui('editor.outlinePoints', { count: slide.points.length }) : slide.kind === 'numbers' ? ui('editor.outlineNumbers', { count: slide.numbers.length }) : '';
-        item.innerHTML = '<b></b> <span></span>';
+        item.dataset.index = String(list.children.length);
+        item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
-        item.querySelector('span').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
+        item.querySelector('span:not(.outline-grip)').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
         const content = this.contentOf(slide);   // what goes on the slide, so a line read the wrong way shows before Insert
         if (content) { const words = document.createElement('small'); words.className = 'outline-content'; words.textContent = content; item.appendChild(words); }
         list.appendChild(item);
@@ -38809,14 +39000,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = editor.openDialog(ui('editor.transTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
-        '<div class="trans-bar"><label class="trans-pick"><span data-t="language"></span><select class="trans-lang"></select></label>' +
+        '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
           '<label class="editor-check trans-only"><input type="checkbox" data-trans="missing"><span data-t="only"></span></label></div>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="trans-pick"><span data-t="name"></span><input type="text" class="trans-name" maxlength="40" autocomplete="off"></label>' +
           '<button type="button" class="is-primary" data-trans="add-ok"></button><button type="button" data-trans="add-cancel"></button>' +
           '<datalist id="transLanguageCodes"></datalist></div>' +
-        '<ul class="trans-progress"></ul>' +
         '<div class="trans-head" aria-hidden="true"><span></span><b data-t="original"></b><b data-t="translation"></b><span></span></div>' +
         '<div class="trans-table"></div>' +
         '<div class="editor-buttons trans-buttons"><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
@@ -38825,7 +39015,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = this.box = grid.querySelector('.trans');
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
       box.querySelector('.trans-intro').textContent = ui('editor.transIntro');
-      say('language', 'editor.transLanguage'); say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('name', 'editor.transAddName');
+      box.querySelector('.trans-progress').setAttribute('aria-label', ui('editor.transLanguage'));
+      say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
       [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
         ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
@@ -38853,10 +39044,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!box) return;
       const list = this.list();
       if (!list.some(entry => entry.code === this.target)) this.target = list.length ? list[0].code : '';
-      const select = box.querySelector('.trans-lang');
-      select.replaceChildren(...list.map(entry => new Option(entry.name + ' (' + entry.code + ')', entry.code)));
-      select.value = this.target;
-      select.disabled = !list.length;
       ['remove', 'csv', 'xliff', 'import', 'copy-empty'].forEach(name => { box.querySelector('[data-trans="' + name + '"]').disabled = !this.target; });
       const rows = this.rowList = this.rows();
       this.signature = this.signatureOf(rows, list);
@@ -38885,8 +39072,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const line = document.createElement('div');
         line.className = 'trans-row';
         line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
-        line.querySelector('.trans-kind').textContent = ui('editor.transKind_' + row.label);
+        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
+        line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
         line.querySelector('textarea').setAttribute('aria-label', ui('editor.transRowLabel', { number: index + 1 }));
@@ -38906,6 +39093,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
       line.classList.toggle('is-missing', translation === null);
+      line.querySelector('.trans-chip').textContent = ui(translation === null ? 'editor.transToDo' : 'editor.transDone');
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -38932,11 +39120,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const { done, total } = this.progress(entry.code, rows), percent = total ? Math.round(100 * done / total) : 100;
         const item = document.createElement('li');
         item.classList.toggle('is-current', entry.code === this.target);
-        item.innerHTML = '<b></b><meter min="0" max="100"></meter><span></span>';
+        item.innerHTML = '<button type="button" data-trans="pick" data-code="' + escapeHtml(entry.code) + '" aria-pressed="' + (entry.code === this.target) + '"><b></b><i class="trans-meter" style="--p:' + percent + '%"></i><span></span></button>';
         item.querySelector('b').textContent = entry.name;
-        const meter = item.querySelector('meter');
-        meter.value = percent;
-        meter.setAttribute('aria-label', entry.name);
         item.querySelector('span').textContent = ui('editor.transProgress', { done, total, percent });
         list.appendChild(item);
       });
@@ -38954,6 +39139,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           box.querySelector('.trans-add').hidden = true;
         }
       }
+      else if (name === 'pick') { this.target = button.dataset.code; this.signature = ''; this.render(); }
       else if (name === 'remove') this.removeLanguage(this.target);
       else if (name === 'copy') { const row = this.rowList[Number(button.closest('.trans-row').dataset.row)]; if (row) this.commit(row, this.toText(row.kind, deckLanguages.readUnit(row.element)), true); }
       else if (name === 'copy-empty') this.copyEmpty();
@@ -38963,7 +39149,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     onChange(event) {
       const target = event.target;
-      if (target.matches('.trans-lang')) { this.target = target.value; this.signature = ''; this.render(); return; }
       if (target.matches('[data-trans="missing"]')) { this.onlyMissing = target.checked; this.filterRows(); return; }
       if (target.matches('.trans-row textarea')) { const row = this.rowList[Number(target.closest('.trans-row').dataset.row)]; if (row) this.commit(row, target.value, false); }
     },
@@ -46967,8 +47152,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'arrange-grid': () => this.arrangeGrid(), 'repeat-row': () => this.repeatInRow(Number(button.dataset.count)), 'repeat-column': () => this.repeatInRow(Number(button.dataset.count), 'y'), 'arrange-row': () => this.arrangeGrid('row'), 'arrange-column': () => this.arrangeGrid('column'), 'swap-places': () => this.swapPlaces(), 'connect-arrow': () => this.connectArrow(), 'follow-shape': () => editorMotion.followShape(),
         'group-delete': () => this.deleteGroup(),
         'group-clear': () => { this.group = []; this.drawGroup(); editor.renderPanel(); },
-        'find-count': () => this.findAndReplace(false),
-        'replace-all': () => this.findAndReplace(true),
+        'find-open': () => editorFind.open(),
         'stagger-forward': () => this.staggerGroup('forward'), 'stagger-reverse': () => this.staggerGroup('reverse'), 'stagger-middle': () => this.staggerGroup('middle'), 'stagger-random': () => this.staggerGroup('random'),
         'group-make': () => this.groupSelection(), 'group-break': () => this.ungroupSelection(),
         'group-appear-sequence': () => this.appearGroup('sequence'), 'group-appear-clicks': () => this.appearGroup('clicks'), 'group-appear-together': () => this.appearGroup('together'),
@@ -48330,59 +48514,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);
     },
 
-    /* ---- Find and replace (Presentation tab) ---- */
+    /* ---- Find and replace (Presentation tab: one button; the bar is editorFind, section 20) ---- */
     findReplaceHtml() {
-      return '<h4 data-ui="editor.sectionFind"></h4>' +
-        '<div class="editor-row">' + editor.field('editor.find', '<input data-find-field="find" value="' + escapeHtml(this.findText || '') + '">') +
-        editor.field('editor.replaceWith', '<input data-find-field="replace" value="' + escapeHtml(this.replaceText || '') + '">') + '</div>' +
-        '<label class="editor-check"><input type="checkbox" data-find-field="notes"' + (this.findNotes ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.findNotes')) + '</span></label>' +
-        '<label class="editor-check"><input type="checkbox" data-find-field="case"' + (this.findCase ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.matchCase')) + '</span></label>' +
-        '<div class="editor-buttons"><button data-action="find-count" data-ui="editor.findCount"></button><button data-action="replace-all" data-ui="editor.replaceAll"></button></div>';
-    },
-    /** Counts (or replaces) the words in every slide: texts, chapter titles, image descriptions, read-out titles. */
-    findAndReplace(replace) {
-      const body = editor.element.querySelector('.editor-panel-body');
-      const value = name => { const field = body.querySelector('[data-find-field="' + name + '"]'); return field ? (field.type === 'checkbox' ? field.checked : field.value) : ''; };
-      this.findText = value('find'); this.replaceText = value('replace'); this.findNotes = value('notes'); this.findCase = value('case');
-      if (!this.findText) { showToast(ui('editor.findEmpty')); return; }
-      const pattern = new RegExp(this.findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g' + (this.findCase ? '' : 'i'));
-      let count = 0;
-      const slides = new Set();
-      const visit = (scene, apply) => {
-        const walker = editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-        const nodes = [];
-        while (walker.nextNode()) nodes.push(walker.currentNode);
-        nodes.forEach(node => {
-          const parent = node.parentElement;
-          if (!parent || parent.closest('script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit]') || (!this.findNotes && parent.closest('.speaker-notes'))) return;   // numbers and drawings a script makes stay as they are
-          const found = (node.nodeValue.match(pattern) || []).length;
-          if (!found) return;
-          count += found; slides.add(scene);
-          if (apply) node.nodeValue = node.nodeValue.replace(pattern, () => this.replaceText);
-        });
-        // the chapter title and image descriptions
-        const describes = element => element.getAttribute('role') === 'img';   // a picture's description
-        [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label]'))).forEach(element => ['data-title', 'alt', 'aria-label'].forEach(name => {
-          const text = element.getAttribute(name);
-          if (!text || (name === 'data-title' && element !== scene) || (name === 'aria-label' && !describes(element))) return;
-          const found = (text.match(pattern) || []).length;
-          if (!found) return;
-          count += found; slides.add(scene);
-          if (apply) element.setAttribute(name, text.replace(pattern, () => this.replaceText));
-        }));
-        // a title made of separate letters ("IDEA") is read out by its aria-label: it follows the letters, as in cleanCopy
-        if (apply) scene.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
-          if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
-        });
-      };
-      editor.modelScenes().forEach(scene => visit(scene, false));
-      if (!count) { showToast(ui('editor.nothingFound')); return; }
-      const plural = slides.size === 1 ? 'One' : '';   // "on 1 slide" / "on 3 slides"
-      if (!replace) { showToast(ui('editor.foundCount' + plural, { count, slides: slides.size })); return; }
-      const found = { count, slides: slides.size };
-      editorCanvas.finishTyping();
-      editor.edit(() => { slides.forEach(scene => { visit(scene, true); editor.changedNodes.add(scene); }); });
-      showToast(ui('editor.replacedCount' + plural, found));
+      return '<h4 data-ui="editor.sectionFind"></h4><div class="editor-buttons"><button data-action="find-open" data-ui="editor.findOpen"></button></div>';
     },
   };
   /* ===========================================================================
@@ -49803,6 +49937,214 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return '<div class="editor-empty"><svg class="empty-art" viewBox="0 0 120 76" aria-hidden="true">' + EMPTY_ART[art] + '</svg>' +
       (title ? '<b>' + escapeHtml(ui(title)) + '</b>' : '') + '<p>' + escapeHtml(ui(next)) + '</p>' + (buttonHtml || '') + '</div>';
   }
+  /* ===========================================================================
+     FIND AND REPLACE (editorFind; css/13 "Find and replace bar")
+     A small bar floating over the top right of the slide area (as in VS Code). It looks through the texts, chapter titles and
+     picture descriptions of every slide (the speaker notes too when asked). The count says "3 of 12"; Enter and Shift+Enter
+     go to the next and the previous match (the slide shows it, the matches lit with the CSS Highlight API: no mark goes into
+     the slide); Replace changes the one match, Replace all every match: one undo step each.
+     =========================================================================== */
+  const editorFind = {
+    element: null,
+    text: '', replaceText: '', notes: false, matchCase: false, replacing: true,   // (kept while the editor is open)
+    matches: [],    // { spot, index }: the places where the words are, in slide order (index: which of them within that text)
+    current: -1,    // the match the slide shows
+    SKIP: 'script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit]',   // (numbers and drawings a script makes stay as they are)
+
+    isOpen() { return !!this.element && !this.element.hidden; },
+    /** Shows the bar with the keyboard in it; the words selected on the slide (one line) are what it looks for. */
+    open() {
+      if (!this.element) this.build();
+      const picked = String(window.getSelection() || '').trim();
+      if (picked && picked.length < 80 && !/\n/.test(picked)) this.text = picked;
+      const wasOpen = this.isOpen();
+      this.element.hidden = false;
+      if (!wasOpen) playAgain(this.element, 'is-entering');
+      this.element.querySelector('[data-find-field="find"]').value = this.text;
+      this.drawOptions();
+      this.search(true);
+      const field = this.element.querySelector('[data-find-field="find"]');
+      field.focus();
+      field.select();
+    },
+    close() {
+      if (!this.isOpen()) return;
+      this.element.hidden = true;
+      this.clearLights();
+      const target = editorForm.on ? editorForm.element : editor.element.querySelector('.editor-canvas');
+      if (target && target.focus) target.focus({ preventScroll: true });
+    },
+    /** Once: the bar's box and what it listens to. */
+    build() {
+      const element = this.element = document.createElement('section');
+      element.className = 'editor-find';
+      element.hidden = true;
+      element.setAttribute('role', 'search');
+      element.setAttribute('aria-label', ui('editor.sectionFind'));
+      const button = (what, label, inside, extra) => '<button type="button" data-find="' + what + '" data-ui-title="' + label + '" data-ui-aria-label="' + label + '"' + (extra || '') + '>' + inside + '</button>';
+      element.innerHTML = button('toggle', 'editor.findShowReplace', uiIcon('chevron'), ' aria-expanded="true"') +
+        '<div class="editor-find-rows"><div class="editor-find-row">' +
+        '<input type="text" class="editor-find-input" data-find-field="find" data-ui-placeholder="editor.find" data-ui-aria-label="editor.find" autocomplete="off" spellcheck="false">' +
+        '<span class="editor-find-count" role="status" aria-live="polite"></span>' +
+        button('case', 'editor.matchCase', 'Aa', ' aria-pressed="false"') + button('notes', 'editor.findNotes', '<span data-ui="editor.findNotesShort"></span>', ' aria-pressed="false"') +
+        button('prev', 'editor.findPrev', uiIcon('chevron', 'is-up')) + button('next', 'editor.findNext', uiIcon('chevron', 'is-down')) + button('close', 'editor.findClose', uiIcon('close')) +
+        '</div><div class="editor-find-row is-replace">' +
+        '<input type="text" class="editor-find-input" data-find-field="replace" data-ui-placeholder="editor.replaceWith" data-ui-aria-label="editor.replaceWith" autocomplete="off" spellcheck="false">' +
+        '<button type="button" data-find="replace" data-ui="editor.findReplace"></button><button type="button" data-find="replace-all" data-ui="editor.replaceAll"></button>' +
+        '</div></div>';
+      applyInterfaceTexts(element);
+      editor.element.append(element);
+      element.addEventListener('click', event => { const target = event.target.closest('[data-find]'); if (target && !target.disabled) this.onButton(target.dataset.find); });
+      element.addEventListener('input', event => {
+        const name = event.target.dataset.findField;
+        if (name === 'find') { this.text = event.target.value; this.search(true); } else if (name === 'replace') this.replaceText = event.target.value;
+      });
+      element.addEventListener('keydown', event => this.onKey(event));
+    },
+    /** Enter: next (Shift+Enter: previous; in Replace with: replace this one); Esc: closes. */
+    onKey(event) {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
+      if (event.key !== 'Enter' || !event.target.matches('input')) return;
+      event.preventDefault();
+      if (event.target.dataset.findField === 'replace') this.replaceOne(); else this.step(event.shiftKey ? -1 : 1);
+    },
+    onButton(what) {
+      if (what === 'close') this.close();
+      else if (what === 'prev' || what === 'next') this.step(what === 'next' ? 1 : -1);
+      else if (what === 'replace') this.replaceOne();
+      else if (what === 'replace-all') this.replaceAll();
+      else if (what === 'toggle') { this.replacing = !this.replacing; this.drawOptions(); }
+      else { if (what === 'case') this.matchCase = !this.matchCase; else this.notes = !this.notes; this.drawOptions(); this.search(true); }
+    },
+    /** The toggles show their state; the Replace row shows or hides. */
+    drawOptions() {
+      const set = (what, on) => this.element.querySelector('[data-find="' + what + '"]').setAttribute('aria-pressed', String(on));
+      set('case', this.matchCase); set('notes', this.notes);
+      this.element.querySelector('[data-find="toggle"]').setAttribute('aria-expanded', String(this.replacing));
+      this.element.querySelector('.is-replace').hidden = !this.replacing;
+      this.element.querySelector('[data-find-field="replace"]').value = this.replaceText;
+    },
+
+    /* ---- Looking ---- */
+    /** What to look for as a pattern (null: nothing typed). */
+    pattern() { return this.text ? new RegExp(this.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g' + (this.matchCase ? '' : 'i')) : null; },
+    /** Whether a text node of a slide (the file's copy or the canvas's) is looked in. */
+    isLookedIn(node) {
+      const parent = node.parentElement;
+      return !!parent && !parent.closest(this.SKIP) && (this.notes || !parent.closest('.speaker-notes'));
+    },
+    /** The texts of one slide in the file: its words, its chapter title, its picture descriptions. Each: { scene, get, set }. */
+    spotsOf(scene) {
+      const spots = [], walker = editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (this.isLookedIn(node)) spots.push({ scene, get: () => node.nodeValue, set: value => { node.nodeValue = value; } });
+      }
+      const describes = element => element.getAttribute('role') === 'img';   // a picture's description
+      [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label]'))).forEach(element => ['data-title', 'alt', 'aria-label'].forEach(name => {
+        const text = element.getAttribute(name);
+        if (!text || (name === 'data-title' && element !== scene) || (name === 'aria-label' && !describes(element))) return;
+        spots.push({ scene, get: () => element.getAttribute(name), set: value => element.setAttribute(name, value) });
+      }));
+      return spots;
+    },
+    /** Looks through all slides; the match nearest to the slide shown (from it on) becomes the current one when `first`. */
+    scan(first) {
+      const pattern = this.pattern(), order = editor.modelScenes(), shown = editor.selectedIndex();
+      this.matches = [];
+      if (pattern) order.forEach(scene => this.spotsOf(scene).forEach(spot => {
+        const total = (spot.get().match(pattern) || []).length;
+        for (let index = 0; index < total; index++) this.matches.push({ spot, index });
+      }));
+      if (first) this.current = this.matches.findIndex(match => order.indexOf(match.spot.scene) >= shown);
+      this.current = this.matches.length ? Math.min(Math.max(this.current, 0), this.matches.length - 1) : -1;
+    },
+    /** The bar's own typing or option: look again, and show the match. */
+    search(first) { this.scan(first); this.show(); },
+    /** The editor drew a slide or a change: look again and light the matches (called from editor.renderPanel). */
+    refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
+    step(by) {
+      if (!this.matches.length) return;
+      this.current = (this.current + by + this.matches.length) % this.matches.length;
+      this.show();
+    },
+    /** The slide of the current match comes up (and with it, its matches lit); the count says where we are. */
+    show() {
+      const match = this.matches[this.current];
+      if (match && match.spot.scene !== editor.selected) editor.select(match.spot.scene);   // (drawing it lights the matches)
+      else this.paint();
+    },
+
+    /* ---- The count and the lit words ---- */
+    clearLights() {
+      if (!window.CSS || !CSS.highlights) return;
+      CSS.highlights.delete('editor-find'); CSS.highlights.delete('editor-find-current');
+    },
+    /** The count, the buttons, and the matches lit on the slide on the canvas. */
+    paint() {
+      const count = this.matches.length, line = this.element.querySelector('.editor-find-count');
+      line.textContent = !this.text ? '' : count ? ui('editor.findOf', { number: this.current + 1, count }) : ui('editor.findNone');
+      line.classList.toggle('is-none', !!this.text && !count);
+      this.element.querySelector('[data-find-field="find"]').classList.toggle('is-none', !!this.text && !count);
+      ['prev', 'next', 'replace', 'replace-all'].forEach(what => { this.element.querySelector('[data-find="' + what + '"]').disabled = !count; });
+      this.clearLights();
+      const scene = editorCanvas.scene, pattern = this.pattern();
+      if (!scene || !pattern || !window.CSS || !CSS.highlights || typeof Highlight !== 'function') return;
+      const ranges = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!this.isLookedIn(node)) continue;
+        for (const found of node.nodeValue.matchAll(pattern)) { const range = new Range(); range.setStart(node, found.index); range.setEnd(node, found.index + found[0].length); ranges.push(range); }
+      }
+      if (!ranges.length) return;
+      CSS.highlights.set('editor-find', new Highlight(...ranges));
+      const here = this.matches.filter(match => match.spot.scene === editor.selected), match = this.matches[this.current];
+      const own = match && match.spot.scene === editor.selected ? ranges[here.indexOf(match)] : null;   // (the texts come first, in the slide's order)
+      if (!own) return;
+      CSS.highlights.set('editor-find-current', new Highlight(own));
+      const box = own.startContainer.parentElement;
+      if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    },
+
+    /* ---- Replacing ---- */
+    /** The match's words in the file become the replacement: one undo step. */
+    replaceOne() {
+      const match = this.matches[this.current];
+      if (!match) return;
+      const pattern = this.pattern(), keep = this.current;
+      let seen = -1;
+      editorCanvas.finishTyping();
+      editor.nextLabel = ui('editor.findHistory');
+      try {
+        editor.edit(() => { match.spot.set(match.spot.get().replace(pattern, found => (++seen === match.index ? this.replaceText : found))); editor.changedNodes.add(match.spot.scene); });
+      } finally { editor.nextLabel = null; }
+      this.scan(false);
+      this.current = Math.min(keep, this.matches.length - 1);
+      this.show();
+    },
+    /** Every match on every slide: one undo step. */
+    replaceAll() {
+      if (!this.matches.length) return;
+      const pattern = this.pattern(), scenes = new Set(this.matches.map(match => match.spot.scene)), found = { count: this.matches.length, slides: scenes.size };
+      editorCanvas.finishTyping();
+      editor.nextLabel = ui('editor.findHistory');
+      try {
+        editor.edit(() => {
+          const spots = new Set(this.matches.map(match => match.spot));
+          spots.forEach(spot => spot.set(spot.get().replace(pattern, () => this.replaceText)));
+          scenes.forEach(scene => {
+            // a title made of separate letters ("IDEA") is read out by its aria-label: it follows the letters, as in cleanCopy
+            scene.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
+              if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+            });
+            editor.changedNodes.add(scene);
+          });
+        });
+      } finally { editor.nextLabel = null; }
+      showToast(ui('editor.replacedCount' + (found.slides === 1 ? 'One' : ''), found));
+      this.search(true);
+    },
+  };
   /* ===========================================================================
      20b. EDITOR MOTION: the timeline, easing and recording (the object editorMotion)
      TIMELINE (Animations tab)
@@ -51301,7 +51643,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
     ['crop-image', 'cmd.crop', '', { action: 'crop-image' }, 'image'],
-    ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorCommands.revealSetting('deck', { attribute: 'data-find-field', value: 'find', nth: 0 })], ['export-pdf', 'cmd.exportPdf', '', { action: 'export-pdf' }],
+    ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorFind.open()], ['export-pdf', 'cmd.exportPdf', '', { action: 'export-pdf' }],
     ['settings', 'cmd.settings', '', { action: 'settings' }], ['shortcuts', 'cmd.shortcuts', '?', { action: 'shortcuts' }], ['close', 'cmd.close', 'Esc', { action: 'close' }],
     // (v190, from a check against PowerPoint and Google Slides: where a basic user looks for these there)
     ['align-left', 'cmd.alignLeft', 'Ctrl+Shift+L', () => editorCommands.applySetting('element', 'data-tool-field', 'textAlign', 'left'), 'text'],
@@ -55602,6 +55944,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.element.scrollTop = 0;
       } else {
         requestAnimationFrame(() => { if (editor.isOpen()) editorCanvas.fit(); });
+        playAgain(editor.element.querySelector('.editor-canvas'), 'is-entering');   // (the slide fades back in)
       }
       this.drawSwitch();
     },
@@ -55818,6 +56161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.signature = signature;
       this.labelNumber = 0;
       this.element.innerHTML = this.formHtml(plan);
+      if (!sameSlide) playAgain(this.element.querySelector('.editor-form-body'), 'is-entering');   // (another slide, or the form opening: the fields come in softly)
       applyInterfaceTexts(this.element);
       this.element.querySelectorAll('[data-form-fx] [data-fx-setting]').forEach(input => {   // (found again after a drawing)
         input.dataset.formKey = 'F:' + input.closest('[data-form-fx]').dataset.formFx + ':' + input.dataset.fxSetting;

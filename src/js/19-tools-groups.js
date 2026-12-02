@@ -510,58 +510,8 @@
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);
     },
 
-    /* ---- Find and replace (Presentation tab) ---- */
+    /* ---- Find and replace (Presentation tab: one button; the bar is editorFind, section 20) ---- */
     findReplaceHtml() {
-      return '<h4 data-ui="editor.sectionFind"></h4>' +
-        '<div class="editor-row">' + editor.field('editor.find', '<input data-find-field="find" value="' + escapeHtml(this.findText || '') + '">') +
-        editor.field('editor.replaceWith', '<input data-find-field="replace" value="' + escapeHtml(this.replaceText || '') + '">') + '</div>' +
-        '<label class="editor-check"><input type="checkbox" data-find-field="notes"' + (this.findNotes ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.findNotes')) + '</span></label>' +
-        '<label class="editor-check"><input type="checkbox" data-find-field="case"' + (this.findCase ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.matchCase')) + '</span></label>' +
-        '<div class="editor-buttons"><button data-action="find-count" data-ui="editor.findCount"></button><button data-action="replace-all" data-ui="editor.replaceAll"></button></div>';
-    },
-    /** Counts (or replaces) the words in every slide: texts, chapter titles, image descriptions, read-out titles. */
-    findAndReplace(replace) {
-      const body = editor.element.querySelector('.editor-panel-body');
-      const value = name => { const field = body.querySelector('[data-find-field="' + name + '"]'); return field ? (field.type === 'checkbox' ? field.checked : field.value) : ''; };
-      this.findText = value('find'); this.replaceText = value('replace'); this.findNotes = value('notes'); this.findCase = value('case');
-      if (!this.findText) { showToast(ui('editor.findEmpty')); return; }
-      const pattern = new RegExp(this.findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g' + (this.findCase ? '' : 'i'));
-      let count = 0;
-      const slides = new Set();
-      const visit = (scene, apply) => {
-        const walker = editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-        const nodes = [];
-        while (walker.nextNode()) nodes.push(walker.currentNode);
-        nodes.forEach(node => {
-          const parent = node.parentElement;
-          if (!parent || parent.closest('script, style, svg, .count-up, .break-timer time, .qr-code, [data-no-edit]') || (!this.findNotes && parent.closest('.speaker-notes'))) return;   // numbers and drawings a script makes stay as they are
-          const found = (node.nodeValue.match(pattern) || []).length;
-          if (!found) return;
-          count += found; slides.add(scene);
-          if (apply) node.nodeValue = node.nodeValue.replace(pattern, () => this.replaceText);
-        });
-        // the chapter title and image descriptions
-        const describes = element => element.getAttribute('role') === 'img';   // a picture's description
-        [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label]'))).forEach(element => ['data-title', 'alt', 'aria-label'].forEach(name => {
-          const text = element.getAttribute(name);
-          if (!text || (name === 'data-title' && element !== scene) || (name === 'aria-label' && !describes(element))) return;
-          const found = (text.match(pattern) || []).length;
-          if (!found) return;
-          count += found; slides.add(scene);
-          if (apply) element.setAttribute(name, text.replace(pattern, () => this.replaceText));
-        }));
-        // a title made of separate letters ("IDEA") is read out by its aria-label: it follows the letters, as in cleanCopy
-        if (apply) scene.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
-          if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
-        });
-      };
-      editor.modelScenes().forEach(scene => visit(scene, false));
-      if (!count) { showToast(ui('editor.nothingFound')); return; }
-      const plural = slides.size === 1 ? 'One' : '';   // "on 1 slide" / "on 3 slides"
-      if (!replace) { showToast(ui('editor.foundCount' + plural, { count, slides: slides.size })); return; }
-      const found = { count, slides: slides.size };
-      editorCanvas.finishTyping();
-      editor.edit(() => { slides.forEach(scene => { visit(scene, true); editor.changedNodes.add(scene); }); });
-      showToast(ui('editor.replacedCount' + plural, found));
+      return '<h4 data-ui="editor.sectionFind"></h4><div class="editor-buttons"><button data-action="find-open" data-ui="editor.findOpen"></button></div>';
     },
   };

@@ -346,4 +346,29 @@
 :where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
 .editor summary { display: list-item; }
 .editor .anim-row > .anim-move { opacity: .85; }
+/* ==== Form view polish (round 51F): cards, a rail on a wide screen, soft switches ==== */
+.editor-form-body.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
+.editor .editor-canvas.is-entering { animation: ui-fade var(--motion-slow) var(--ease-out); }
+.editor-form-head { background: color-mix(in srgb, var(--color-surface) 35%, var(--color-presenter-background)); }
+.editor-form-thumb { border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / .35), 0 0 0 1px var(--color-line); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-form-thumb:hover { translate: 0 -2px; box-shadow: 0 10px 26px rgb(0 0 0 / .42), 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.editor-form-group { padding: 14px; border-radius: 14px; box-shadow: 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent) inset, 0 6px 18px rgb(0 0 0 / .16); }
+.editor-form-group > h4 { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.editor-form-label { font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.editor .editor-form-input { transition: var(--state-transition); }
+.editor .editor-form-input:hover:not(:focus):not(.is-linked) { border-color: color-mix(in srgb, var(--color-text) 30%, transparent); }
+.editor .editor-form-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-form-row { padding: 6px; margin: -6px; border-radius: 10px; transition: var(--state-transition); }
+.editor-form-row:hover, .editor-form-row:focus-within { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.editor-form-row-tools { opacity: .55; transition: opacity var(--motion-quick); }
+.editor-form-row:is(:hover, :focus-within) .editor-form-row-tools { opacity: 1; }
+/* a wide screen: the picture and the way around stay in a rail beside the fields, which read like a page */
+@container (min-width: 760px) {
+  .editor-form-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+  .editor-form-mini { display: none; }
+  .editor-form-head { position: sticky; top: 0; height: 100cqh; box-sizing: border-box; align-content: start; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 10px 6px; padding: 24px 12px; border-bottom: 0; border-right: 1px solid var(--color-line); }
+  .editor-form-where { flex-direction: column; gap: 8px; }
+  .editor-form-body { padding-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .editor-form-body.is-entering, .editor .editor-canvas.is-entering { animation: none; } .editor-form-thumb { transition: none; } }
 /* EDITOR-ONLY-END */

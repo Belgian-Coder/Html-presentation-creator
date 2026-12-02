@@ -282,7 +282,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 **Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser. On a narrow screen a **Show** list replaces the row of tabs.
 
-**Slides from an outline.** *Slide › Slides from an outline…* (or **Ctrl+K**, *outline*) takes an outline you paste: `# ` a chapter, `## ` a slide title, `- ` points, `> ` a quote, a line like *42% fewer errors* a big number, `notes:` speaker notes. Other lines become points. The window lists the slides it will make and their layouts. **Insert** adds them after the selected slide as one step (Ctrl+Z takes them all out). At most 60 slides at once.
+**Slides from an outline.** *Slide › Slides from an outline…* (or **Ctrl+K**, *outline*) takes an outline you paste: `# ` a chapter, `## ` a slide title, `- ` points, `> ` a quote, a line like *42% fewer errors* a big number, `notes:` speaker notes. Other lines become points. The window lists the slides it will make and their layouts. **Insert** adds them after the selected slide as one step (Ctrl+Z takes them all out). At most 60 slides at once. It types like an outliner: **Tab** and **Shift+Tab** change a line's level (chapter, slide, point), **Alt+Up** and **Alt+Down** move the slide under the caret, and the slides in the list can be dragged by their grip into a new order.
 
 **Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Reset the layout* puts moved parts back in place.
 
@@ -332,7 +332,7 @@ Tips for single layouts:
 
 **Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When text does not fit, the Element tab says so. **Shrink to fit** makes it smaller. For a list, **Split slide** moves the second half of the points to a new slide after it.
 
-**Find and replace.** **Ctrl+H** (or **Ctrl+F**) finds and replaces text on all slides. **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
+**Find and replace.** **Ctrl+H** (or **Ctrl+F**) opens a small bar over the slide: it counts the matches ("3 of 12"), lights them on the slide, **Enter** and **Shift+Enter** go to the next and previous one, and **Replace** or **Replace all** change them (one Undo step). **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
 
 **+ Insert.** *Insert* (menu or top-bar button) adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
 
