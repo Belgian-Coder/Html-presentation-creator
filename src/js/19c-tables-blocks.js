@@ -529,7 +529,7 @@
         html += '<div class="data-head"><label class="editor-field"><span>' + escapeHtml(ui('data.name')) + '</span><input data-dt-name maxlength="40" value="' + escapeHtml(table.name) + '"></label>' +
           '<span class="editor-buttons">' + button('add-row', 'data.addRow') + button('add-column', 'data.addColumn') + button('delete', 'data.deleteTable') + '</span></div>' +
           '<div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
-          table.columns.map((column, at) => '<th><div class="data-colhead"><input data-dt-col="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
+          table.columns.map((column, at) => '<th><div class="data-colhead"><input data-dt-col="' + at + '" data-r="-1" data-c="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
             (at > 0 ? '<button type="button" data-dt-act="delete-column" data-c="' + at + '" title="' + escapeHtml(ui('data.deleteColumn')) + '" aria-label="' + escapeHtml(ui('data.deleteColumn') + ': ' + column) + '">×</button>' : '') + '</div></th>').join('') + '</tr></thead><tbody>' +
           table.rows.map((row, at) => '<tr><th class="data-rownum"><button type="button" data-dt-act="delete-row" data-r="' + at + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row[0] || at + 1)) + '">×</button></th>' +
             row.map((value, column) => '<td>' + cellInput(at, column, value) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
@@ -544,7 +544,7 @@
       box.addEventListener('click', event => runSafely('data tables', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('data tables', () => this.onChange(event)));
       box.addEventListener('paste', event => runSafely('data tables', () => this.onPaste(event)));
-      box.addEventListener('keydown', event => runSafely('data tables', () => this.onKey(event)));
+      box.addEventListener('keydown', event => editorGrid.onKey(event));
       grid.replaceChildren(box);
       this.flagCells();
       const at = this.focus;
@@ -665,26 +665,11 @@
         }, { quiet: true });
       }
     },
-    onKey(event) {
-      if (event.key !== 'Enter' || !event.target.matches('[data-dt-cell], [data-dt-col]')) return;
-      event.preventDefault();
-      const header = event.target.matches('[data-dt-col]');
-      const row = header ? -1 : Number(event.target.dataset.r), column = Number(header ? event.target.dataset.dtCol : event.target.dataset.c);
-      const next = editor.element.querySelector('.data-box [data-dt-cell][data-r="' + (row + 1) + '"][data-c="' + column + '"]');
-      if (next) next.focus(); else event.target.blur();   // (the one below, written first by its change; the last row stays)
-      if (next) next.select();
-    },
     /** Pasted cells (several, from Excel or a CSV file) fill the grid from the cell they are pasted into (one undo step). */
     onPaste(event) {
-      const input = event.target.closest('[data-dt-cell], [data-dt-col]');
-      if (!input) return;
-      const text = (event.clipboardData || window.clipboardData).getData('text');
-      if (!/[\t\n]/.test(text.replace(/\n+$/, ''))) return;   // (one value: the field takes it as usual)
-      event.preventDefault();
-      const lines = this.parseText(text);
-      if (!lines.length) return;
-      const header = input.matches('[data-dt-col]');
-      const row0 = header ? -1 : Number(input.dataset.r), column0 = Number(header ? input.dataset.dtCol : input.dataset.c);
+      const paste = editorGrid.pasted(event);
+      if (!paste) return;
+      const { lines, row: row0, column: column0 } = paste;
       this.edit(this.selected, 'data.historyPaste', { name: this.selected }, current => {
         const old = JSON.parse(JSON.stringify(current));
         const width = Math.min(this.MAX_COLUMNS, column0 + Math.max(...lines.map(line => line.length)));

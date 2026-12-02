@@ -341,7 +341,10 @@
       }).observe(element, { childList: true });
       new MutationObserver(() => this.sheetsChanged()).observe(element.querySelector('.editor-dialog'), { attributes: true, attributeFilter: ['hidden'] });
       this.dragSheet(editorCommands.dockOf('right').querySelector('.editor-dock-head'), editorCommands.dockOf('right'), () => this.closeDock('right'));
-      window.addEventListener('popstate', () => { if (this.backEntry) { this.backEntry = false; this.closeSheets(); } });
+      window.addEventListener('popstate', () => {
+        if (this.ownBack) { this.ownBack = false; return; }   // (the step this page took back itself when a sheet closed: a window opened meanwhile stays)
+        if (this.backEntry) { this.backEntry = false; this.closeSheets(); }
+      });
     },
     addGrip(menu) {
       const grip = document.createElement('div');
@@ -395,7 +398,7 @@
     sheetsChanged() {
       const open = this.compact && this.sheetOpen();
       if (open && !this.backEntry) { history.pushState({ sheet: true }, ''); this.backEntry = true; }
-      else if (!open && this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) history.back(); }
+      else if (!open && this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) { this.ownBack = true; history.back(); } }
     },
 
     /* ---- ⋯: the menus and what does not fit in the compact top bar ---- */

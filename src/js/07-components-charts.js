@@ -1,5 +1,5 @@
-//@ Section 7: QR code encoder and the chart component (bars, lines, labels).
-//@ uses: escapeHtml, root, parseWrittenNumber (from 03-helpers, 02-state, 05-sync)
+//@ Section 7: QR code encoder, the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip.
+//@ uses: escapeHtml, root, parseWrittenNumber, chartCompact (from 03-helpers, 02-state, 05-sync, 07-fx-analysis)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS
@@ -351,101 +351,146 @@
     return '<text class="' + className + '"' + (size !== CHART_LABEL.size ? ' style="font-size:' + size + 'px"' : '') + ' x="' + x + '" y="' + y + '">' + (cut ? '<title>' + escapeHtml(full) + '</title>' : '') +
       lines.map((line, index) => '<tspan x="' + x + '"' + (index ? ' dy="' + lineHeight + '"' : '') + '>' + escapeHtml(line) + '</tspan>').join('') + '</text>';
   }
+  /** Puts a new drawing into the figure in place of the old one. */
+  function chartShow(figure, svg) {
+    const old = figure.querySelector('.chart-drawing');
+    if (old) old.remove();
+    figure.insertAdjacentHTML('beforeend', svg);
+  }
+  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
+  function chartShown(row, unit) { return unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit; }
+  /** The text of a bar's hover tooltip ("Q4: 92%"). */
+  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
+  /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them). */
+  function chartTicks(min, max) {
+    const top = max > min ? max : min + 1, raw = (top - min) / 4, power = Math.pow(10, Math.floor(Math.log10(raw))), part = raw / power;
+    const step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
+    const low = Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
+    for (let k = low; k <= high; k++) list.push(k * step);
+    return { low: low * step, high: high * step, list };
+  }
+  /** The gridlines of a value axis, dashed and fading in one after another (the zero line is the axis); `place(value)` gives a line's x1 x2 y1 y2. */
+  function chartGridSvg(ticks, place) {
+    return ticks.list.map((value, i) => '<line class="' + (value === 0 ? 'chart-axis' : 'chart-grid') + '" style="--i:' + i + '" ' + place(value) + '/>').join('');
+  }
   /** Horizontal bars (data-chart="hbar"): a label column, bars from the zero line (negative ones go left), values at the bar ends. */
   function drawHorizontalBars(figure, rows, unit) {
     const { width } = CHART_SIZE;
-    const shown = rows.map(row => unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit);
+    const shown = rows.map(row => chartShown(row, unit));
     const valueSize = 30;
     const valueRoom = Math.min(280, Math.max(60, ...shown.map(text => chartTextWidth(text, valueSize, figure))) + 22);
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const values = rows.map(row => row.value);
-    const low = Math.min(0, ...values), high = Math.max(1, ...values);
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));
+    const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
     const scale = (right - left) / (high - low), zero = left - low * scale;
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
     const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
     const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += '<line class="chart-axis" x1="' + zero.toFixed(1) + '" x2="' + zero.toFixed(1) + '" y1="' + top + '" y2="' + (height - top) + '"/>';
+    svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
     rows.forEach((row, i) => {
       const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
       const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
       const lines = labels.lines[i];
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
-      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
+      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
       svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
     });
-    svg += '</svg>';
-    const old = figure.querySelector('.chart-drawing');
-    if (old) old.remove();
-    figure.insertAdjacentHTML('beforeend', svg);
+    chartShow(figure, svg + '</svg>');
   }
 
+  /** A ring of parts (data-chart="pie"), each a share of the whole, its label and value beside it. */
+  function drawRing(figure, rows, unit) {
+    const svgHeight = CHART_SIZE.height;
+    const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
+    const centre = { x: svgHeight / 2, y: svgHeight / 2 }, outer = svgHeight / 2 - 14, inner = outer * .56;
+    const colours = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-text-muted)', 'var(--color-line)'];
+    const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + CHART_SIZE.width + ' ' + svgHeight + '" aria-hidden="true">';
+    let angle = 0;
+    rows.forEach((row, i) => {
+      const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
+      const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
+      const fill = row.highlight ? 'var(--color-accent)' : colours[i % colours.length];
+      const shown = chartShown(row, unit), percent = Math.round(share * 100) + ' %';
+      if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
+      const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
+      svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
+        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : ' (' + percent + ')') + '</text>';
+      angle = end;
+    });
+    chartShow(figure, svg + '</svg>');
+  }
+
+  /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = figure.getAttribute('data-unit') || '';
-    if (figure.getAttribute('data-chart') === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars: their own layout)
-    const isLine = figure.getAttribute('data-chart') === 'line';
+    const kind = figure.getAttribute('data-chart');
+    if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
+    if (kind === 'pie') { drawRing(figure, rows, unit); return; }
+    const isLine = kind === 'line';
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
-    const labelSet = figure.getAttribute('data-chart') === 'pie' ? null : chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
-    const height = baseHeight + (labelSet ? (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight) : 0);
+    const labelSet = chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
+    const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const plotHeight = baseHeight - labelSpace - valueSpace;
-    // bars and lines: a signed domain, the zero line drawn where 0 is (the bottom when nothing is negative)
-    const values = rows.map(row => row.value);
-    const low = Math.min(0, ...values), high = low < 0 ? Math.max(0, ...values) : Math.max(1, ...values);
-    const columnWidth = width / Math.max(1, rows.length);
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));   // (a signed domain, the zero line where 0 is)
+    const { low, high } = ticks;
+    const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(0);
+    const tickTexts = ticks.list.map(value => chartCompact(value) + (unit.length <= 2 ? unit : ''));
+    const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
+    const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    if (figure.getAttribute('data-chart') === 'pie') {   // a ring of parts, each a share of the whole, its label and value beside it
-      const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
-      const centre = { x: height / 2, y: height / 2 }, outer = height / 2 - 14, inner = outer * .56;
-      const colours = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-text-muted)', 'var(--color-line)'];
-      const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
-      let angle = 0;
-      rows.forEach((row, i) => {
-        const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
-        const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
-        const fill = row.highlight ? 'var(--color-accent)' : colours[i % colours.length];
-        if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '" d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
-        const y = 40 + i * Math.min(64, (height - 60) / Math.max(1, rows.length));
-        const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;
-        svg += '<rect class="chart-key" x="' + (height + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
-          '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (height + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : ' (' + Math.round(share * 100) + ' %)') + '</text>';
-        angle = end;
-      });
-      svg += '</svg>';
-      const previous = figure.querySelector('.chart-drawing');
-      if (previous) previous.remove();
-      figure.insertAdjacentHTML('beforeend', svg);
-      return;
-    }
-    svg += '<line class="chart-axis" x1="0" x2="' + width + '" y1="' + zeroY + '" y2="' + zeroY + '"/>';
-    if (low < 0) svg += '<text class="chart-label chart-zero" x="4" y="' + (zeroY - 8) + '">0</text>';
+    svg += chartGridSvg(ticks, value => 'x1="0" x2="' + width + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
+    if (showTicks) svg += ticks.list.map((value, i) => '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
     if (isLine) {
-      const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value)).join(' ');
-      svg += '<polyline class="chart-line" pathLength="1" points="' + points + '"/>';
+      const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value));
+      svg += '<path class="chart-area" d="M ' + columnWidth / 2 + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + columnWidth * (rows.length - .5) + ',' + zeroY + ' Z"/>';
+      svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
-    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit, 30, figure))))));   // (the values shrink to their column too)
+    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
     rows.forEach((row, i) => {
       const centerX = columnWidth * (i + .5);
       const top = yOf(row.value);
       const highlight = row.highlight ? ' is-highlight' : '';
       if (isLine) {
-        svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '" cx="' + centerX + '" cy="' + top + '" r="9"/>';
+        svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '"' + chartTip(row, unit) + ' cx="' + centerX + '" cy="' + top + '" r="9"/>';
       } else {
-        const barWidth = Math.min(140, columnWidth * .6);
-        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
+        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
       }
-      const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;   // "42%" with data-unit="%" stays "42%"
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(shown) + '</text>';
+      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(chartShown(row, unit)) + '</text>';
       svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
     });
-    svg += '</svg>';
-    const old = figure.querySelector('.chart-drawing');
-    if (old) old.remove();
-    figure.insertAdjacentHTML('beforeend', svg);
+    chartShow(figure, svg + '</svg>');
   }
 
+  /* ---- Hover tooltip: an element with data-tip (a bar, a dot, a part of a ring) names itself beside the mouse while presenting ---- */
+  const hoverTip = {
+    node: null,
+    /** Shows `text` beside the pointer (no text: hides the tip). */
+    show(text, x, y) {
+      if (!this.node && text) {
+        this.node = document.createElement('div');
+        this.node.className = 'chart-tip';
+        this.node.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(this.node);
+      }
+      if (!this.node) return;
+      this.node.classList.toggle('is-shown', !!text);
+      if (!text) return;
+      this.node.textContent = text;
+      const box = this.node.getBoundingClientRect();
+      this.node.style.left = Math.max(8, Math.min(x + 16, innerWidth - box.width - 8)) + 'px';
+      this.node.style.top = Math.max(8, y - box.height - 14) + 'px';
+    },
+  };
+  document.addEventListener('pointermove', event => {
+    const target = event.pointerType === 'touch' ? null : event.target.closest('.deck:not(.is-editing) [data-tip]');
+    hoverTip.show(target ? target.getAttribute('data-tip') : '', event.clientX, event.clientY);
+  });
+  document.addEventListener('keydown', () => hoverTip.show(''));

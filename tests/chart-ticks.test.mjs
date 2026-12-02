@@ -1,0 +1,29 @@
+// Unit test of chartTicks: round marks of a chart's value axis.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, plain } from './helpers.mjs';
+
+const { chartTicks } = load(['chartTicks']);
+
+test('bars from 0 get four round steps', () => {
+  assert.deepEqual(plain(chartTicks(0, 92)), { low: 0, high: 100, list: [0, 25, 50, 75, 100] });
+  assert.deepEqual(plain(chartTicks(0, 34)), { low: 0, high: 40, list: [0, 10, 20, 30, 40] });
+  assert.deepEqual(plain(chartTicks(0, 5200)), { low: 0, high: 6000, list: [0, 2000, 4000, 6000] });
+});
+
+test('a negative value lowers the axis to a round mark', () => {
+  const ticks = plain(chartTicks(-800, 5200));
+  assert.equal(ticks.low, -2000);
+  assert.ok(ticks.list.includes(0));
+});
+
+test('nothing above zero still gives an axis', () => {
+  const ticks = plain(chartTicks(0, 0));
+  assert.equal(ticks.low, 0);
+  assert.ok(ticks.high > 0);
+  assert.deepEqual(plain(chartTicks(0, -Infinity)).list[0], 0);
+});
+
+test('small numbers keep their decimals', () => {
+  assert.deepEqual(plain(chartTicks(0, 0.9)).list, [0, 0.25, 0.5, 0.75, 1]);
+});

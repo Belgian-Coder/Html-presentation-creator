@@ -1,5 +1,5 @@
 //@ Effects: odometer, donut, bar race, waffle, gauge, line draw (number and chart effects). Starts the EFFECTS block.
-//@ uses: state, clamp, parseWrittenNumber, effects, setPlainText, formatWrittenNumber (from 02-state, 03-helpers, 05-sync, 07-components-motion)
+//@ uses: state, clamp, parseWrittenNumber, effects, setPlainText, formatWrittenNumber, chartText, escapeHtml (from 02-state, 03-helpers, 05-sync, 07-components-motion, 07-fx-analysis)
 //@ where: shared
   /* ==== EFFECTS START (one block per effect; see the list above) ==== */
   /* ---- fx-odometer: one big number whose digits roll like a slot machine and land left to right ---- */
@@ -203,6 +203,7 @@
         const circle = this.circle('fx-donut-seg fx-donut-seg-' + (index % 6 + 1));
         circle.setAttribute('stroke-dashoffset', String(-start));
         circle.setAttribute('data-index', String(index));
+        circle.setAttribute('data-tip', entry.label + ': ' + this.format(el, entry.value) + ' (' + Math.round(share) + ' %)');   // (the hover tip, section 7)
         circle.style.setProperty('--dash', dash);
         circle.style.setProperty('--dx', Math.cos(middle) * 16 + 'px');   // where it moves when lifted
         circle.style.setProperty('--dy', Math.sin(middle) * 16 + 'px');
@@ -821,7 +822,7 @@
       const width = 1280, height = 360, top = 84, base = height - 16;
       const points = Array.from(el.querySelectorAll(':scope > ul > li')).map(item => {
         const text = (item.querySelector('b') || item).textContent;
-        return { value: parseWrittenNumber(text).value, callout: item.getAttribute('data-callout') || '' };
+        return { value: parseWrittenNumber(text).value, callout: item.getAttribute('data-callout') || '', tip: chartText(item.querySelector('span')) + ': ' + text.trim() };
       });
       if (points.length < 2) return;
       const low = Math.min(0, ...points.map(point => point.value));
@@ -847,7 +848,7 @@
       svg += '<path class="area" d="' + area + '" fill="url(#' + gradient + ')"/>';
       svg += '<path class="line" d="' + line + '" pathLength="1"/>';
       points.forEach((point, index) => {
-        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" style="--at:' + (lengths[index] / total).toFixed(3) + '"/>';
+        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + (lengths[index] / total).toFixed(3) + '"/>';
       });
       svg += '</svg>';
       const plot = document.createElement('div');
