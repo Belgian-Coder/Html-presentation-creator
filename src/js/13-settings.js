@@ -25,6 +25,76 @@
     return clean;
   }
 
+  /* ---- Colour maths for the theme editor: hex, HSV, WCAG contrast, and a palette from one accent colour ---- */
+  const hexToRgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+  const rgbToHex = rgb => '#' + rgb.map(value => Math.round(clamp(value, 0, 255)).toString(16).padStart(2, '0')).join('');
+  /** [hue 0 to 360, saturation 0 to 1, value 0 to 1] of a #rrggbb colour. */
+  function hexToHsv(hex) {
+    const [r, g, b] = hexToRgb(hex).map(value => value / 255);
+    const high = Math.max(r, g, b), spread = high - Math.min(r, g, b);
+    const sector = !spread ? 0 : high === r ? ((g - b) / spread + 6) % 6 : high === g ? (b - r) / spread + 2 : (r - g) / spread + 4;
+    return [sector * 60, high ? spread / high : 0, high];
+  }
+  /** The #rrggbb colour of a hue (any number of degrees), a saturation and a value (0 to 1). */
+  function hsvToHex(hue, saturation, value) {
+    const channel = step => { const k = (step + hue / 60) % 6; return value - value * saturation * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return rgbToHex([channel(5), channel(3), channel(1)].map(part => part * 255));
+  }
+  /** The WCAG contrast ratio (1 to 21) of two opaque [r, g, b] colours. */
+  function wcagContrast(first, second) {
+    const light = ([r, g, b]) => [r, g, b].map(value => { value /= 255; return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); })
+      .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const [high, low] = [light(first), light(second)].sort((a, b) => b - a);
+    return (high + 0.05) / (low + 0.05);
+  }
+  const hexContrast = (first, second) => wcagContrast(hexToRgb(first), hexToRgb(second));
+  /** The colour (hue, saturation, value) moved until it reads on every colour of `backs` with `ratio`: brighter on a dark page, darker on a light one (and less colourful when brighter is not enough). */
+  function readableOn(backs, ratio, hue, saturation, value) {
+    const brighter = isDarkColor(backs[0]);
+    for (let step = 0; step < 60; step++) {
+      const hex = hsvToHex(hue, saturation, value);
+      if (backs.every(back => hexContrast(hex, back) >= ratio)) return hex;
+      if (brighter && value >= 1) saturation = Math.max(0, saturation - .04);
+      else value = clamp(value + (brighter ? .03 : -.03), 0, 1);
+    }
+    return hsvToHex(hue, saturation, value);
+  }
+  /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
+      colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */
+  function paletteFrom(accent, steps, dark) {
+    const [hue, saturation, value] = hexToHsv(accent);
+    const neutral = (spread, bright) => hsvToHex(hue, saturation ? spread : 0, bright);
+    const [background, surface, line, presenter] = dark ? [neutral(.45, .12), neutral(.4, .19), neutral(.3, .3), neutral(.5, .07)] : [neutral(.05, .98), '#ffffff', neutral(.12, .82), neutral(.1, .9)];
+    const backs = [background, surface];
+    const other = step => readableOn(backs, 4.5, (hue + step + 360) % 360, dark ? .55 : .75, dark ? .8 : .5);
+    return { '--color-background': background, '--color-surface': surface, '--color-line': line,
+      '--color-text': readableOn(backs, 7, hue, dark ? .06 : .55, dark ? .96 : .16), '--color-text-muted': readableOn(backs, 4.5, hue, dark ? .2 : .3, dark ? .7 : .4),
+      '--color-accent': readableOn([background], 3, hue, saturation, value), '--color-accent-text': readableOn(backs, 4.5, hue, saturation, value),
+      '--color-teal': other(steps[0]), '--color-rose': other(steps[1]), '--color-violet': other(steps[2]), '--color-presenter-background': presenter };
+  }
+  /** The palette suggestions: the hue steps of the three colours after the accent (teal, rose, violet) for each harmony. */
+  const HARMONIES = [['harmony.analogous', [-40, 40, 80]], ['harmony.complementary', [180, 150, 210]], ['harmony.triadic', [120, 240, 180]], ['harmony.split', [150, 210, 90]], ['harmony.square', [90, 180, 270]]];
+  /** The font pairings of the theme editor: display font, text font, mono font, title spacing, title width, title size (* = a serif font). */
+  const FONT_PAIRINGS = [
+    ['Bricolage Grotesque', 'Instrument Sans', 'JetBrains Mono', '-.02em', '100%', '1'],
+    ['*Fraunces', 'Hanken Grotesk', 'Spline Sans Mono', '-.01em', '100%', '1'],
+    ['*Fraunces', 'Instrument Sans', 'JetBrains Mono', '-.02em', '100%', '1'],
+    ['*Newsreader', 'Schibsted Grotesk', 'Red Hat Mono', '-.005em', '100%', '1'],
+    ['*Newsreader', '*Literata', 'IBM Plex Mono', '-.01em', '100%', '1'],
+    ['Epilogue', '*Literata', 'DM Mono', '-.035em', '100%', '1'],
+    ['Archivo', 'Archivo', 'IBM Plex Mono', '-.03em', '112%', '1'],
+    ['Archivo', 'Hanken Grotesk', 'Spline Sans Mono', '-.025em', '118%', '.84'],
+    ['Big Shoulders Display', 'Commissioner', 'Spline Sans Mono', '.005em', '100%', '1'],
+    ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono', '-.03em', '100%', '1'],
+  ];
+  /** A font pairing as the theme tokens it sets, and its name. */
+  function fontPairingTokens([display, body, mono, tracking, stretch, scale]) {
+    const stack = name => '"' + name.replace('*', '') + '", ' + (name.startsWith('*') ? 'Georgia, "Times New Roman", serif' : '"Segoe UI", system-ui, sans-serif');
+    return { '--font-display': stack(display), '--font-numbers': stack(display), '--font-body': stack(body), '--font-mono': '"' + mono + '", ui-monospace, Consolas, monospace',
+      '--title-tracking': tracking, '--display-stretch': stretch, '--title-scale': scale };
+  }
+  const fontPairingName = ([display, body]) => display.replace('*', '') + (display === body ? '' : ' + ' + body.replace('*', ''));
+
   const themeLibrary = {
     builtIn: { active: null, themes: {} },
 
@@ -54,16 +124,18 @@
     names() { return Object.keys(this.all()); },
     /** The names of the themes that can be shown (a broken saved theme has none). */
     usableNames() { return this.names().filter(name => name && this.colorsOf(name) && !Array.isArray(this.colorsOf(name))); },
-    /** A theme as a gallery tile (Settings and the editor's themes pane): a small slide in its colours and fonts (its background,
-        "Aa" in its heading font, its accent and four other colours) over its name. attrs: the tile's own attributes, already escaped. */
-    tileHtml(name, current, attrs) {
-      const colors = Object.assign({}, colorSettings.cssDefaults, this.colorsOf(name) || {});
+    /** The small slide of a theme tile: a background, "Aa" in the heading font, the accent and four other colours (colours: the theme's tokens, fonts included). */
+    demoHtml(colors) {
+      colors = Object.assign({}, colorSettings.cssDefaults, colors);
       const colour = token => (isHexColor(colors[token]) ? colors[token] : colorSettings.cssDefaults[token]) || 'transparent';
       const font = typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '';
       const line = '<s style="background: ' + colour('--color-text') + '"></s>';
-      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name,
-        demo: '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
-          '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>' });
+      return '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
+        '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>';
+    },
+    /** A theme as a gallery tile (Settings and the editor's themes pane) over its name. attrs: the tile's own attributes, already escaped. */
+    tileHtml(name, current, attrs) {
+      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name, demo: this.demoHtml(this.colorsOf(name) || {}) });
     },
     isBuiltIn(name) { return hasOwn(this.builtIn.themes, name); },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
@@ -124,6 +196,7 @@
     cssDefaults: {},      // token -> colour from CSS section 2, read at start-up
 
     init() {
+      root.style.removeProperty('--color-background');   // (the first paint's colour, shell/stage-start: the defaults are the CSS's own)
       COLOR_SETTINGS.forEach(({ token }) => {
         this.cssDefaults[token] = getComputedStyle(root).getPropertyValue(token).trim();
       });
@@ -145,13 +218,15 @@
       return result;
     },
     valueOf(token) { return this.current()[token]; },
-    /** The active theme's look (fonts, corners, titles): only the tokens it sets, each checked. */
+    /** The active theme's look (fonts, corners, titles) with the changes made in Settings: only the tokens it sets, each checked. */
     look() {
-      const theme = themeLibrary.colorsOf(this.activeThemeName()) || {};
+      const theme = themeLibrary.colorsOf(this.activeThemeName()) || {}, picked = this.overrides();
+      const darker = ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(picked, token));   // (an accent, background or surface picked in Settings: the theme's darker accent no longer matches)
       const look = {};
-      THEME_STYLE_TOKENS.forEach(token => { if (isStyleValue(token, theme[token])) look[token] = theme[token]; });
-      const picked = this.overrides();
-      if (['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(picked, token))) delete look['--color-accent-text'];   // (an accent, background or surface picked in Settings: the theme's darker accent no longer matches, small text follows the accent)
+      THEME_STYLE_TOKENS.forEach(token => {
+        const value = hasOwn(picked, token) ? picked[token] : token === '--color-accent-text' && darker ? null : theme[token];
+        if (isStyleValue(token, value)) look[token] = value;
+      });
       return look;
     },
     /** The colours on screen and the theme's look: what a saved, exported or copied theme holds. */
@@ -166,14 +241,24 @@
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
+      // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
+      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
+      storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
       fitHeroTitles(stage);   // (other fonts or title sizes: the cover title fits again)
     },
-    set(token, colour) {
-      const overrides = this.overrides();
-      overrides[token] = colour;
+    /** Changes colours or look tokens ({ token: value }) on top of the theme. */
+    set(values) {
+      const overrides = Object.assign(this.overrides(), values);
+      if (!hasOwn(values, '--color-accent-text') && ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(values, token))) delete overrides['--color-accent-text'];
       storage.write(CONFIG.storageKeys.colors, overrides);
       this.apply();
+    },
+    /** Shows changes without keeping them: the function it returns puts the colours and fonts back. */
+    tryOut(values) {
+      const before = storage.read(CONFIG.storageKeys.colors);
+      this.set(values);
+      return () => { storage.write(CONFIG.storageKeys.colors, before); this.apply(); };
     },
     useTheme(name) {
       storage.write(CONFIG.storageKeys.theme, name);
@@ -433,6 +518,7 @@
     const json = JSON.stringify({ active, themes }, null, 2).replace(/</g, '\\u003c');   // never closes the <script> by accident
     themesBlock.textContent = '\n' + json + '\n';
     copyDeck.setAttribute('data-spotlight', JSON.stringify(spotlightSettings.current()));
+    copyDeck.setAttribute('data-backdrop', colorSettings.current()['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
   }
 

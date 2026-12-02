@@ -27,13 +27,8 @@
       const alpha = top[3];
       return [0, 1, 2].map(index => top[index] * alpha + bottom[index] * (1 - alpha)).concat(1);
     },
-    /** The WCAG contrast ratio of two opaque colours (1 to 21). */
-    contrastRatio(first, second) {
-      const light = ([r, g, b]) => [r, g, b].map(value => { value /= 255; return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); })
-        .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-      const [high, low] = [light(first), light(second)].sort((a, b) => b - a);
-      return (high + 0.05) / (low + 0.05);
-    },
+    /** The WCAG contrast ratio of two opaque colours (1 to 21): wcagContrast, section 13. */
+    contrastRatio(first, second) { return wcagContrast(first, second); },
     /** The colours that can be behind an element's text: its own background and the ones under it, down to the slide
         and the theme's background. A gradient counts with each of its colour stops (and the colour under it, where it
         is see-through or does not reach), so a card with a soft gradient is measured at its worst point. Null when a

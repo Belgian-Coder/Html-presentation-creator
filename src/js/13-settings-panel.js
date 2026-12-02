@@ -2,8 +2,10 @@
 //@ inside: const settingsPanel = { ... } (from 13-settings; the object ends here)
 //@ uses: byId, CONFIG, colorSettings, themeLibrary, scenes, liveCaptions, showToast, formatMinutesSeconds (from 02-state, 01-config, 13-settings, 16-transcript-captions, 03-helpers, 10-timer-rehearsals)
 //@ where: shared
-    colorInputs: [],      // { token, input, hex }
-    stopThemePreview: null,   // ends the preview of the theme under the pointer (watchGalleryPreview)
+    colorRows: [],        // { token, chip, hex, badge, against, min }
+    stopThemePreview: null,   // ends the preview of the theme, palette or font under the pointer (watchGalleryPreview)
+    paletteBase: null,    // the accent the palette suggestions start from (null: the accent on screen)
+    paletteDark: null,    // true or false: the suggestions are for a dark or a light page (null: as the page is now)
     estimateInputs: [],   // one per slide
     realizedLabels: [],   // "took 1:06" next to each time field
     estimateTitles: [],   // the slide title next to each time field
@@ -37,6 +39,7 @@
       this.element.addEventListener('pointerdown', event => { if (event.target === this.element) this.close(); });
       this.buildThemePane();
       this.buildColorPickers();
+      colorPicker.build();
       this.buildEstimateFields();
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
       const onClick = (id, action) => byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
@@ -185,41 +188,68 @@
       buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
     },
 
-    /** The theme tiles (a small slide in each theme's colours; the pointer or keyboard on one shows it for real until it leaves). */
+    /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
-      const pane = byId('themePane');
-      this.stopThemePreview = watchGalleryPreview(pane, tile => colorSettings.preview(tile.dataset.preview));
-      pane.addEventListener('click', event => {
-        const tile = event.target.closest('[data-name]');
+      const panes = [
+        ['themePane', tile => tile.dataset.name, name => { colorSettings.useTheme(name); }, name => colorSettings.preview(name)],
+        ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors)],
+        ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens)],
+      ];
+      const stops = panes.map(([id, valueOf, , tryOut]) => watchGalleryPreview(byId(id), tile => tryOut(valueOf(tile))));
+      this.stopThemePreview = () => stops.forEach(stop => stop());
+      panes.forEach(([id, valueOf, keep]) => byId(id).addEventListener('click', event => {
+        const tile = event.target.closest('.gallery-tile');
         if (!tile) return;
-        const name = tile.dataset.name;
-        this.stopThemePreview();   // (the theme shown by the pointer goes back first: the choice starts from the real one)
-        if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name }))) return;
-        colorSettings.useTheme(name);
+        const value = valueOf(tile);
+        this.stopThemePreview();   // (what the pointer showed goes back first: the choice starts from the real one)
+        if (id === 'themePane' && colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: value }))) return;
+        keep(value);
         this.render();
-        pane.querySelector('.is-current')?.focus();
-      });
+        byId(id).querySelector('.is-current')?.focus();
+      }));
+      const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
+      byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
+      byId('paletteDark').addEventListener('click', () => startFrom(this.paletteSource().accent, true));
+      byId('paletteLight').addEventListener('click', () => startFrom(this.paletteSource().accent, false));
     },
 
+    /** The accent and the kind of page (dark or light) the palette suggestions are made for. */
+    paletteSource() {
+      return { accent: this.paletteBase || colorSettings.valueOf('--color-accent'), dark: this.paletteDark === null ? isDarkColor(colorSettings.valueOf('--color-background')) : this.paletteDark };
+    },
+
+    /** One swatch per colour: its chip opens the colour picker; a badge says if it reads on what it is read on (WCAG 4.5:1, big shapes 3:1). */
     buildColorPickers() {
       const pickers = byId('colorPickers');
-      COLOR_SETTINGS.forEach(({ token, labelKey }) => {
-        const row = document.createElement('label');
+      COLOR_SETTINGS.forEach(({ token, labelKey, against, min }) => {
+        const row = document.createElement('div');
         row.className = 'swatch';
         const label = document.createElement('span');
         label.dataset.ui = labelKey;   // applyInterfaceTexts refills it after a text change
         label.textContent = ui(labelKey);
-        const hex = document.createElement('output');
-        const input = document.createElement('input');
-        input.type = 'color';
-        input.addEventListener('input', () => {   // live preview
-          colorSettings.set(token, input.value);
-          hex.textContent = input.value;
-          this.renderThemeChoice();
-        });
-        row.append(input, label, hex);
+        const chip = document.createElement('button'), hex = document.createElement('output'), badge = document.createElement('b'), detail = document.createElement('small');
+        chip.type = 'button';
+        chip.className = 'swatch-chip';
+        chip.setAttribute('aria-haspopup', 'dialog');
+        chip.addEventListener('click', () => colorPicker.open(chip, colorSettings.valueOf(token), value => { colorSettings.set({ [token]: value }); this.renderLook(); }));
+        detail.append(hex, badge);
+        row.append(chip, label, detail);
         pickers.appendChild(row);
-        this.colorInputs.push({ token, input, hex });
+        this.colorRows.push({ token, labelKey, chip, hex, badge, against, min });
+      });
+    },
+
+    /** The chips, hex codes and contrast badges in the colours on screen. */
+    paintColors() {
+      const colors = colorSettings.current(), grades = ['theme.gradeAAA', 'theme.gradeAA', 'theme.gradeLarge', 'theme.gradeLow'];
+      this.colorRows.forEach(({ token, labelKey, chip, hex, badge, against, min }) => {
+        chip.style.background = hex.textContent = colors[token];
+        chip.setAttribute('aria-label', ui('theme.chipLabel', { name: ui(labelKey), hex: colors[token] }));
+        if (!against) return;
+        const ratio = hexContrast(colors[token], colors[against]);
+        badge.textContent = ui(grades[ratio >= 7 ? 0 : ratio >= 4.5 ? 1 : ratio >= 3 ? 2 : 3]) + ' ' + ratio.toFixed(1);
+        badge.className = 'contrast-badge ' + (ratio >= min ? 'is-pass' : 'is-low');
+        badge.title = ui('theme.contrastTitle', { ratio: ratio.toFixed(1), against: ui(COLOR_SETTINGS.find(row => row.token === against).labelKey) });
       });
     },
 
@@ -269,6 +299,30 @@
       byId('btnDeleteTheme').disabled = custom || !themeLibrary.isInBrowser(active);
     },
 
+    /** The editing area of the Look card: swatches with contrast badges, the palette suggestions and the font pairings, in the colours on screen. */
+    renderLook() {
+      this.renderThemeChoice();
+      this.paintColors();
+      const { accent, dark } = this.paletteSource(), look = colorSettings.look();
+      byId('paletteAccent').style.background = accent;
+      byId('paletteAccent').setAttribute('aria-label', ui('theme.chipLabel', { name: ui('theme.paletteStart'), hex: accent }));
+      byId('paletteDark').setAttribute('aria-pressed', dark);
+      byId('paletteLight').setAttribute('aria-pressed', !dark);
+      byId('palettePane').innerHTML = this.palettes().map(({ name, colors }, index) =>
+        galleryTileHtml({ attrs: 'data-index="' + index + '"', name, preview: 'palette ' + index, demo: themeLibrary.demoHtml(Object.assign({}, look, colors)) })).join('');
+      byId('fontPane').innerHTML = FONT_PAIRINGS.map((pairing, index) => {
+        const tokens = fontPairingTokens(pairing), font = token => ' style="font-family: ' + escapeHtml(tokens[token]) + '"';
+        return galleryTileHtml({ attrs: 'data-index="' + index + '"', name: fontPairingName(pairing), preview: 'font ' + index,
+          current: look['--font-display'] === tokens['--font-display'] && look['--font-body'] === tokens['--font-body'],
+          demo: '<span class="gallery-demo gallery-fonts" aria-hidden="true"><b' + font('--font-display') + '>Aa</b><small' + font('--font-body') + '>' + escapeHtml(ui('theme.fontSample')) + '</small></span>' });
+      }).join('');
+    },
+    /** The palette suggestions for the accent and page kind in paletteSource. */
+    palettes() {
+      const { accent, dark } = this.paletteSource();
+      return HARMONIES.map(([key, steps]) => ({ name: ui(key), colors: paletteFrom(accent, steps, dark) }));
+    },
+
     /** The realized times: refreshed every presenter tick while the panel is open. */
     renderRealized() {
       const hasRun = presenterTimer.initialized;
@@ -307,8 +361,7 @@
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
-      this.renderThemeChoice();
-      this.colorInputs.forEach(({ token, input, hex }) => { input.value = hex.textContent = colorSettings.valueOf(token); });
+      this.renderLook();
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);

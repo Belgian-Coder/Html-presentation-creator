@@ -621,7 +621,7 @@ The sections are cards. The list on the left (a row above the cards on a narrow 
 
 | Setting | What it does |
 |---|---|
-| Theme and colours | Pick a theme, change single colours, **Save as theme**, **Reset colours** |
+| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours** |
 | Talk version | The version of the talk to present |
 | Time per slide | Type `1:30` or `90`. **Reset times**, **Use realized times as plan** |
 | Rehearsals | Record every run, record my voice, show the report |

@@ -4263,14 +4263,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); cursor: pointer; transition: var(--state-transition); }
+.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); transition: var(--state-transition); }
 .swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
-.swatch > input { grid-row: 1 / 3; appearance: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; box-shadow: 0 0 0 1px var(--color-line), 0 2px 8px rgb(0 0 0 / .3); }
-.swatch > input::-webkit-color-swatch-wrapper { padding: 0; }
-.swatch > input::-webkit-color-swatch { border: 0; border-radius: 10px; }
-.swatch > input::-moz-color-swatch { border: 0; border-radius: 10px; }
 .swatch > span { font-size: .9rem; line-height: 1.2; }
-.swatch > output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
+.swatch output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
 /* spotlight settings: two sliders with their value, and a checkbox */
 .range-field { display: flex; align-items: center; gap: 10px; }
 .range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
@@ -4412,6 +4408,60 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .projector-check-score[data-verdict="good"] b { color: var(--color-teal); }
 .projector-check-score[data-verdict="fair"] b { color: var(--color-accent-text, var(--color-accent)); }
 .projector-check-score[data-verdict="poor"] b { color: var(--color-rose); }
+/* ==== Theme editor (Settings › Look, round 51C): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
+.theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 20px; align-items: start; }
+.theme-edit-side { position: sticky; top: 0; display: grid; gap: 12px; }
+.theme-save { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-save .text-field { width: 100%; box-sizing: border-box; }
+.theme-editor .color-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.swatch-chip { box-shadow: 0 0 0 1px var(--color-line), 0 2px 8px rgb(0 0 0 / .3); }
+.settings-card .swatch-chip { grid-row: 1 / 3; flex: none; width: 40px; height: 40px; padding: 0; border-radius: 10px; border-color: color-mix(in srgb, var(--color-text) 28%, transparent); }
+.swatch-chip-label { color: var(--color-text-muted); }
+.swatch > small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.contrast-badge { font: 600 .68rem var(--font-mono); padding: 1px 7px; border-radius: 99px; white-space: nowrap; border: 1px solid transparent; }
+.contrast-badge.is-pass { color: var(--color-teal); background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: color-mix(in srgb, var(--color-teal) 35%, transparent); }
+.contrast-badge.is-low { color: var(--color-rose); background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: color-mix(in srgb, var(--color-rose) 35%, transparent); }
+.palette-start { margin: 0 0 10px; }
+.pill-group { display: inline-flex; border: 1px solid var(--color-line); border-radius: 99px; padding: 2px; gap: 2px; }
+.settings-card .pill-group button { border: 0; border-radius: 99px; background: none; color: var(--color-text-muted); }
+.settings-card .pill-group button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-text); }
+.gallery-demo.gallery-fonts { display: grid; align-content: center; gap: 2px; padding: 0 12px; aspect-ratio: 16 / 8; text-align: left; background: var(--color-background); color: var(--color-text); }
+.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
+.gallery-fonts > small { font-size: .72rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-pane { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+#palettePane { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+/* the live mini slide: it reads the colours and fonts that are on screen, so it follows every change */
+.theme-mini { position: relative; display: grid; align-content: center; gap: 6px; aspect-ratio: 16 / 9; padding: 12px 14px; overflow: hidden; box-sizing: border-box; border-radius: 12px; background: var(--color-background); color: var(--color-text);
+  box-shadow: 0 0 0 1px var(--color-line), 0 10px 28px rgb(0 0 0 / .28); transition: background-color var(--motion-slow) var(--ease-out), color var(--motion-slow) var(--ease-out); }
+.theme-mini > b { font: 700 1.1rem/1.1 var(--font-theme-display); letter-spacing: var(--title-tracking); }
+.theme-mini > i { width: 34%; height: 4px; border-radius: 2px; background: var(--color-accent); }
+.theme-mini > p { margin: 0; font: .78rem/1.3 var(--font-theme-body); }
+.theme-mini .tm-row { display: flex; align-items: center; gap: 8px; }
+.theme-mini .tm-card { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 5px 8px; border-radius: calc(8px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); }
+.theme-mini .tm-card small { font: .68rem var(--font-theme-body); color: var(--color-text-muted); }
+.theme-mini .tm-card span { display: flex; align-items: flex-end; gap: 3px; height: 16px; }
+.theme-mini .tm-card u { width: 8px; border-radius: 2px; text-decoration: none; }
+.theme-mini .tm-card u:nth-child(1) { height: 100%; background: var(--color-teal); }
+.theme-mini .tm-card u:nth-child(2) { height: 60%; background: var(--color-rose); }
+.theme-mini .tm-card u:nth-child(3) { height: 80%; background: var(--color-violet); }
+.theme-mini em { flex: none; font: normal 700 .68rem var(--font-theme-body); padding: 4px 10px; border-radius: calc(99px * min(var(--radius-scale), 1)); background: var(--color-accent); color: var(--color-background); }
+/* the colour picker: a browser pop-over under the chip */
+.color-popover { position: fixed; inset: auto; margin: 0; width: 244px; box-sizing: border-box; padding: 12px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 18px 48px rgb(0 0 0 / .45); }
+.color-popover:popover-open { display: grid; gap: 10px; animation: ui-in var(--motion-base) var(--ease-out); }
+.cp-area { position: relative; height: 150px; border-radius: 8px; cursor: crosshair; touch-action: none; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--cp-hue, 0) 100% 50%)); }
+.cp-area:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.cp-area > i { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; background: var(--cp-colour); box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 2px 6px rgb(0 0 0 / .4); pointer-events: none; }
+.cp-hue { appearance: none; width: 100%; height: 12px; margin: 0; border-radius: 6px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.cp-hue::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; background: hsl(var(--cp-hue, 0) 100% 50%); box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 2px 6px rgb(0 0 0 / .4); }
+.cp-hue::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: hsl(var(--cp-hue, 0) 100% 50%); }
+.color-popover .text-field { width: 100%; box-sizing: border-box; font-family: var(--font-mono); text-transform: lowercase; }
+.cp-theme { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-card .cp-theme button { width: 20px; height: 20px; padding: 0; border-radius: 50%; }
+@media (max-width: 760px) {
+  .theme-editor { grid-template-columns: minmax(0, 1fr); }
+  .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .theme-mini { transition: none; } }
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -6314,7 +6364,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 <script type="text/plain" id="deckCustomJs">
 </script>
 
-<div class="deck" id="deck" data-deck-id="presentation"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<div class="deck" id="deck" data-deck-id="presentation" data-backdrop="#0b1a20"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<script>/* first paint: the background of this browser's theme (kept by js/13 colorSettings.apply under the key "<deck id>-deck.backdrop"), else the file's own (data-backdrop, written at save): no flash of the dark default while a big file opens */
+(function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {} })();
+</script>
 <div class="glow glow-amber" aria-hidden="true"></div><div class="glow glow-teal" aria-hidden="true"></div><div class="glow glow-rose" aria-hidden="true"></div>
 <div class="stage no-transitions" id="stage" role="main" data-ui-aria-label="stage.label">
   <div class="logo"><img data-asset="img/logo-placeholder.svg" alt="Logo"></div>
@@ -8584,12 +8637,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <span class="theme-current" id="themeCurrent"></span>
           <button id="btnDeleteTheme" data-ui="settings.deleteTheme"></button>
         </div>
-        <h4 data-ui="settings.coloursHeading"></h4>
-        <div class="color-grid" id="colorPickers"></div>
-        <div class="settings-actions">
-          <input class="text-field" id="themeName" maxlength="40" data-ui-placeholder="settings.themeNamePlaceholder" data-ui-aria-label="settings.themeNamePlaceholder">
-          <button id="btnSaveTheme" data-ui="settings.saveTheme"></button>
-          <button id="btnResetColors" data-ui="settings.resetColours"></button>
+        <div class="theme-editor">
+          <div class="theme-edit-main">
+            <h4 data-ui="settings.coloursHeading"></h4>
+            <div class="color-grid" id="colorPickers"></div>
+            <h4 data-ui="theme.paletteHeading"></h4>
+            <p class="settings-note" data-ui="theme.paletteNote"></p>
+            <div class="settings-actions palette-start">
+              <span class="swatch-chip-label" data-ui="theme.paletteStart"></span>
+              <button type="button" class="swatch-chip" id="paletteAccent" aria-haspopup="dialog"></button>
+              <span class="pill-group" role="group" data-ui-aria-label="theme.paletteMode">
+                <button type="button" id="paletteDark" data-ui="theme.paletteDark"></button>
+                <button type="button" id="paletteLight" data-ui="theme.paletteLight"></button>
+              </span>
+            </div>
+            <div class="theme-pane" id="palettePane" role="group" data-ui-aria-label="theme.paletteHeading"></div>
+            <h4 data-ui="theme.fontsHeading"></h4>
+            <p class="settings-note" data-ui="theme.fontsNote"></p>
+            <div class="theme-pane font-pane" id="fontPane" role="group" data-ui-aria-label="theme.fontsHeading"></div>
+          </div>
+          <aside class="theme-edit-side">
+            <div class="theme-mini" aria-hidden="true">
+              <b data-ui="theme.miniTitle"></b><i></i>
+              <p data-ui="theme.miniText"></p>
+              <div class="tm-row"><div class="tm-card"><small data-ui="theme.miniMuted"></small><span><u></u><u></u><u></u></span></div><em data-ui="theme.miniButton"></em></div>
+            </div>
+            <div class="theme-save">
+              <input class="text-field" id="themeName" maxlength="40" data-ui-placeholder="settings.themeNamePlaceholder" data-ui-aria-label="settings.themeNamePlaceholder">
+              <button id="btnSaveTheme" data-ui="settings.saveTheme"></button>
+              <button id="btnResetColors" data-ui="settings.resetColours"></button>
+            </div>
+          </aside>
         </div>
       </section>
       <section id="routeSection" data-group="time" hidden>
@@ -8735,6 +8813,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
         </div>
+      </div>
+      <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">
+        <div class="cp-area" id="cpArea" tabindex="0" role="application" data-ui-aria-label="theme.pickerArea"><i></i></div>
+        <input type="range" class="cp-hue" id="cpHue" min="0" max="359" data-ui-aria-label="theme.pickerHue">
+        <input class="text-field" id="cpHex" maxlength="7" spellcheck="false" autocomplete="off" data-ui-aria-label="theme.pickerHex">
+        <div class="cp-theme" id="cpTheme" role="group" data-ui-aria-label="theme.pickerTheme"></div>
       </div>
     </div>
   </div>
@@ -9158,6 +9242,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.themeNamePlaceholder": "Name for a new theme",
   "settings.saveTheme": "Save as theme",
   "settings.resetColours": "Reset colours",
+  "theme.pickerLabel": "Colour picker",
+  "theme.pickerArea": "Saturation and brightness: use the arrow keys",
+  "theme.pickerHue": "Hue",
+  "theme.pickerHex": "Hex colour",
+  "theme.pickerTheme": "Colours of this theme",
+  "theme.chipLabel": "{name}: {hex}. Change colour",
+  "theme.gradeAAA": "AAA",
+  "theme.gradeAA": "AA",
+  "theme.gradeLarge": "AA large",
+  "theme.gradeLow": "Low",
+  "theme.contrastTitle": "Contrast {ratio} to 1 against {against}",
+  "theme.paletteHeading": "Suggest a palette",
+  "theme.paletteNote": "Pick one accent colour. Each palette keeps the text easy to read.",
+  "theme.paletteStart": "Accent",
+  "theme.paletteMode": "Dark or light page",
+  "theme.paletteDark": "Dark",
+  "theme.paletteLight": "Light",
+  "harmony.analogous": "Neighbours",
+  "harmony.complementary": "Opposites",
+  "harmony.triadic": "Triad",
+  "harmony.split": "Split",
+  "harmony.square": "Square",
+  "theme.fontsHeading": "Fonts",
+  "theme.fontsNote": "A heading font with a text font. Point at one to see it on the slides.",
+  "theme.fontSample": "Slides that read well",
+  "theme.miniTitle": "A clear title",
+  "theme.miniText": "Text on the background",
+  "theme.miniMuted": "Muted note",
+  "theme.miniButton": "Accent",
   "settings.timesHeading": "Time per slide",
   "settings.timesNote": "Minutes:seconds (1:30) or seconds (90). The presenter view uses this plan to show if you are ahead or behind. Backup slides are not part of the plan.",
   "settings.resetTimes": "Reset times",
@@ -13092,6 +13205,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       colors: 'colors',                               //   each key gets the deck id in front, e.g. "talk-deck.colors",
       theme: 'theme',                                 //   so two presentations never share settings
       themes: 'themes',
+      backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
       estimates: 'estimates',
       notesScale: 'notesScale',
       previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview (round 32A)
@@ -13115,18 +13229,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     copyFileName: 'Presentation.html',                // file name of "Save a copy with these settings"
   };
 
-  // colours you can change in the settings panel: CSS token -> its label in the interface texts
+  // colours you can change in the settings panel: CSS token -> its label in the interface texts; against and min: the colour it is read on
+  // and the contrast it needs there (Settings shows a badge: 4.5 for text, 3 for big shapes)
   const COLOR_SETTINGS = [
     { token: '--color-background', labelKey: 'color.background' },
-    { token: '--color-surface', labelKey: 'color.surface' },
+    { token: '--color-surface', labelKey: 'color.surface', against: '--color-text', min: 4.5 },
     { token: '--color-line', labelKey: 'color.line' },
-    { token: '--color-text', labelKey: 'color.text' },
-    { token: '--color-text-muted', labelKey: 'color.textMuted' },
-    { token: '--color-accent', labelKey: 'color.accent' },
-    { token: '--color-teal', labelKey: 'color.teal' },
-    { token: '--color-rose', labelKey: 'color.rose' },
-    { token: '--color-violet', labelKey: 'color.violet' },
-    { token: '--color-presenter-background', labelKey: 'color.presenterBackground' },
+    { token: '--color-text', labelKey: 'color.text', against: '--color-background', min: 4.5 },
+    { token: '--color-text-muted', labelKey: 'color.textMuted', against: '--color-background', min: 4.5 },
+    { token: '--color-accent', labelKey: 'color.accent', against: '--color-background', min: 3 },
+    { token: '--color-teal', labelKey: 'color.teal', against: '--color-background', min: 4.5 },
+    { token: '--color-rose', labelKey: 'color.rose', against: '--color-background', min: 4.5 },
+    { token: '--color-violet', labelKey: 'color.violet', against: '--color-background', min: 4.5 },
+    { token: '--color-presenter-background', labelKey: 'color.presenterBackground', against: '--color-text', min: 4.5 },
   ];
   /** Besides its colours, a theme can set its look: the three fonts (titles, text, labels), how round the corners are
       (a factor: 0 square, 1 as designed), the letter spacing of titles, how wide titles are drawn (font-stretch), and a
@@ -28741,6 +28856,76 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return clean;
   }
 
+  /* ---- Colour maths for the theme editor: hex, HSV, WCAG contrast, and a palette from one accent colour ---- */
+  const hexToRgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+  const rgbToHex = rgb => '#' + rgb.map(value => Math.round(clamp(value, 0, 255)).toString(16).padStart(2, '0')).join('');
+  /** [hue 0 to 360, saturation 0 to 1, value 0 to 1] of a #rrggbb colour. */
+  function hexToHsv(hex) {
+    const [r, g, b] = hexToRgb(hex).map(value => value / 255);
+    const high = Math.max(r, g, b), spread = high - Math.min(r, g, b);
+    const sector = !spread ? 0 : high === r ? ((g - b) / spread + 6) % 6 : high === g ? (b - r) / spread + 2 : (r - g) / spread + 4;
+    return [sector * 60, high ? spread / high : 0, high];
+  }
+  /** The #rrggbb colour of a hue (any number of degrees), a saturation and a value (0 to 1). */
+  function hsvToHex(hue, saturation, value) {
+    const channel = step => { const k = (step + hue / 60) % 6; return value - value * saturation * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return rgbToHex([channel(5), channel(3), channel(1)].map(part => part * 255));
+  }
+  /** The WCAG contrast ratio (1 to 21) of two opaque [r, g, b] colours. */
+  function wcagContrast(first, second) {
+    const light = ([r, g, b]) => [r, g, b].map(value => { value /= 255; return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); })
+      .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const [high, low] = [light(first), light(second)].sort((a, b) => b - a);
+    return (high + 0.05) / (low + 0.05);
+  }
+  const hexContrast = (first, second) => wcagContrast(hexToRgb(first), hexToRgb(second));
+  /** The colour (hue, saturation, value) moved until it reads on every colour of `backs` with `ratio`: brighter on a dark page, darker on a light one (and less colourful when brighter is not enough). */
+  function readableOn(backs, ratio, hue, saturation, value) {
+    const brighter = isDarkColor(backs[0]);
+    for (let step = 0; step < 60; step++) {
+      const hex = hsvToHex(hue, saturation, value);
+      if (backs.every(back => hexContrast(hex, back) >= ratio)) return hex;
+      if (brighter && value >= 1) saturation = Math.max(0, saturation - .04);
+      else value = clamp(value + (brighter ? .03 : -.03), 0, 1);
+    }
+    return hsvToHex(hue, saturation, value);
+  }
+  /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
+      colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */
+  function paletteFrom(accent, steps, dark) {
+    const [hue, saturation, value] = hexToHsv(accent);
+    const neutral = (spread, bright) => hsvToHex(hue, saturation ? spread : 0, bright);
+    const [background, surface, line, presenter] = dark ? [neutral(.45, .12), neutral(.4, .19), neutral(.3, .3), neutral(.5, .07)] : [neutral(.05, .98), '#ffffff', neutral(.12, .82), neutral(.1, .9)];
+    const backs = [background, surface];
+    const other = step => readableOn(backs, 4.5, (hue + step + 360) % 360, dark ? .55 : .75, dark ? .8 : .5);
+    return { '--color-background': background, '--color-surface': surface, '--color-line': line,
+      '--color-text': readableOn(backs, 7, hue, dark ? .06 : .55, dark ? .96 : .16), '--color-text-muted': readableOn(backs, 4.5, hue, dark ? .2 : .3, dark ? .7 : .4),
+      '--color-accent': readableOn([background], 3, hue, saturation, value), '--color-accent-text': readableOn(backs, 4.5, hue, saturation, value),
+      '--color-teal': other(steps[0]), '--color-rose': other(steps[1]), '--color-violet': other(steps[2]), '--color-presenter-background': presenter };
+  }
+  /** The palette suggestions: the hue steps of the three colours after the accent (teal, rose, violet) for each harmony. */
+  const HARMONIES = [['harmony.analogous', [-40, 40, 80]], ['harmony.complementary', [180, 150, 210]], ['harmony.triadic', [120, 240, 180]], ['harmony.split', [150, 210, 90]], ['harmony.square', [90, 180, 270]]];
+  /** The font pairings of the theme editor: display font, text font, mono font, title spacing, title width, title size (* = a serif font). */
+  const FONT_PAIRINGS = [
+    ['Bricolage Grotesque', 'Instrument Sans', 'JetBrains Mono', '-.02em', '100%', '1'],
+    ['*Fraunces', 'Hanken Grotesk', 'Spline Sans Mono', '-.01em', '100%', '1'],
+    ['*Fraunces', 'Instrument Sans', 'JetBrains Mono', '-.02em', '100%', '1'],
+    ['*Newsreader', 'Schibsted Grotesk', 'Red Hat Mono', '-.005em', '100%', '1'],
+    ['*Newsreader', '*Literata', 'IBM Plex Mono', '-.01em', '100%', '1'],
+    ['Epilogue', '*Literata', 'DM Mono', '-.035em', '100%', '1'],
+    ['Archivo', 'Archivo', 'IBM Plex Mono', '-.03em', '112%', '1'],
+    ['Archivo', 'Hanken Grotesk', 'Spline Sans Mono', '-.025em', '118%', '.84'],
+    ['Big Shoulders Display', 'Commissioner', 'Spline Sans Mono', '.005em', '100%', '1'],
+    ['Red Hat Display', 'Red Hat Text', 'Red Hat Mono', '-.03em', '100%', '1'],
+  ];
+  /** A font pairing as the theme tokens it sets, and its name. */
+  function fontPairingTokens([display, body, mono, tracking, stretch, scale]) {
+    const stack = name => '"' + name.replace('*', '') + '", ' + (name.startsWith('*') ? 'Georgia, "Times New Roman", serif' : '"Segoe UI", system-ui, sans-serif');
+    return { '--font-display': stack(display), '--font-numbers': stack(display), '--font-body': stack(body), '--font-mono': '"' + mono + '", ui-monospace, Consolas, monospace',
+      '--title-tracking': tracking, '--display-stretch': stretch, '--title-scale': scale };
+  }
+  const fontPairingName = ([display, body]) => display.replace('*', '') + (display === body ? '' : ' + ' + body.replace('*', ''));
+
   const themeLibrary = {
     builtIn: { active: null, themes: {} },
 
@@ -28770,16 +28955,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     names() { return Object.keys(this.all()); },
     /** The names of the themes that can be shown (a broken saved theme has none). */
     usableNames() { return this.names().filter(name => name && this.colorsOf(name) && !Array.isArray(this.colorsOf(name))); },
-    /** A theme as a gallery tile (Settings and the editor's themes pane): a small slide in its colours and fonts (its background,
-        "Aa" in its heading font, its accent and four other colours) over its name. attrs: the tile's own attributes, already escaped. */
-    tileHtml(name, current, attrs) {
-      const colors = Object.assign({}, colorSettings.cssDefaults, this.colorsOf(name) || {});
+    /** The small slide of a theme tile: a background, "Aa" in the heading font, the accent and four other colours (colours: the theme's tokens, fonts included). */
+    demoHtml(colors) {
+      colors = Object.assign({}, colorSettings.cssDefaults, colors);
       const colour = token => (isHexColor(colors[token]) ? colors[token] : colorSettings.cssDefaults[token]) || 'transparent';
       const font = typeof colors['--font-display'] === 'string' && /^[\w\s"',.-]+$/.test(colors['--font-display']) ? ' style="font-family: ' + escapeHtml(colors['--font-display']) + '"' : '';
       const line = '<s style="background: ' + colour('--color-text') + '"></s>';
-      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name,
-        demo: '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
-          '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>' });
+      return '<span class="gallery-demo gallery-theme" aria-hidden="true" style="background: ' + colour('--color-background') + '; color: ' + colour('--color-text') + '"><b' + font + '>A<span style="color: ' + colour('--color-accent') + '">a</span></b>' +
+        '<u style="background: ' + colour('--color-accent') + '"></u>' + line + line + '<span>' + ['--color-accent', '--color-teal', '--color-rose', '--color-violet'].map(token => '<i style="background: ' + colour(token) + '"></i>').join('') + '</span></span>';
+    },
+    /** A theme as a gallery tile (Settings and the editor's themes pane) over its name. attrs: the tile's own attributes, already escaped. */
+    tileHtml(name, current, attrs) {
+      return galleryTileHtml({ attrs: attrs + ' data-name="' + escapeHtml(name) + '"', name: name + (this.isBuiltIn(name) ? '' : ' ' + ui('theme.thisBrowserSuffix')), current, preview: name, demo: this.demoHtml(this.colorsOf(name) || {}) });
     },
     isBuiltIn(name) { return hasOwn(this.builtIn.themes, name); },
     isInBrowser(name) { return hasOwn(storage.read(CONFIG.storageKeys.themes) || {}, name) && !this.isBuiltIn(name); },
@@ -28840,6 +29027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cssDefaults: {},      // token -> colour from CSS section 2, read at start-up
 
     init() {
+      root.style.removeProperty('--color-background');   // (the first paint's colour, shell/stage-start: the defaults are the CSS's own)
       COLOR_SETTINGS.forEach(({ token }) => {
         this.cssDefaults[token] = getComputedStyle(root).getPropertyValue(token).trim();
       });
@@ -28861,13 +29049,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return result;
     },
     valueOf(token) { return this.current()[token]; },
-    /** The active theme's look (fonts, corners, titles): only the tokens it sets, each checked. */
+    /** The active theme's look (fonts, corners, titles) with the changes made in Settings: only the tokens it sets, each checked. */
     look() {
-      const theme = themeLibrary.colorsOf(this.activeThemeName()) || {};
+      const theme = themeLibrary.colorsOf(this.activeThemeName()) || {}, picked = this.overrides();
+      const darker = ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(picked, token));   // (an accent, background or surface picked in Settings: the theme's darker accent no longer matches)
       const look = {};
-      THEME_STYLE_TOKENS.forEach(token => { if (isStyleValue(token, theme[token])) look[token] = theme[token]; });
-      const picked = this.overrides();
-      if (['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(picked, token))) delete look['--color-accent-text'];   // (an accent, background or surface picked in Settings: the theme's darker accent no longer matches, small text follows the accent)
+      THEME_STYLE_TOKENS.forEach(token => {
+        const value = hasOwn(picked, token) ? picked[token] : token === '--color-accent-text' && darker ? null : theme[token];
+        if (isStyleValue(token, value)) look[token] = value;
+      });
       return look;
     },
     /** The colours on screen and the theme's look: what a saved, exported or copied theme holds. */
@@ -28882,14 +29072,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
+      // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
+      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
+      storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
       fitHeroTitles(stage);   // (other fonts or title sizes: the cover title fits again)
     },
-    set(token, colour) {
-      const overrides = this.overrides();
-      overrides[token] = colour;
+    /** Changes colours or look tokens ({ token: value }) on top of the theme. */
+    set(values) {
+      const overrides = Object.assign(this.overrides(), values);
+      if (!hasOwn(values, '--color-accent-text') && ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(values, token))) delete overrides['--color-accent-text'];
       storage.write(CONFIG.storageKeys.colors, overrides);
       this.apply();
+    },
+    /** Shows changes without keeping them: the function it returns puts the colours and fonts back. */
+    tryOut(values) {
+      const before = storage.read(CONFIG.storageKeys.colors);
+      this.set(values);
+      return () => { storage.write(CONFIG.storageKeys.colors, before); this.apply(); };
     },
     useTheme(name) {
       storage.write(CONFIG.storageKeys.theme, name);
@@ -29149,6 +29349,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const json = JSON.stringify({ active, themes }, null, 2).replace(/</g, '\\u003c');   // never closes the <script> by accident
     themesBlock.textContent = '\n' + json + '\n';
     copyDeck.setAttribute('data-spotlight', JSON.stringify(spotlightSettings.current()));
+    copyDeck.setAttribute('data-backdrop', colorSettings.current()['--color-background']);   // (the first paint of the copy: the script at the top of the stage)
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
   }
 
@@ -29301,8 +29502,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks'], ['files', 'file', 'settings.navFiles']];
   const settingsPanel = {
     element: byId('settingsPanel'),
-    colorInputs: [],      // { token, input, hex }
-    stopThemePreview: null,   // ends the preview of the theme under the pointer (watchGalleryPreview)
+    colorRows: [],        // { token, chip, hex, badge, against, min }
+    stopThemePreview: null,   // ends the preview of the theme, palette or font under the pointer (watchGalleryPreview)
+    paletteBase: null,    // the accent the palette suggestions start from (null: the accent on screen)
+    paletteDark: null,    // true or false: the suggestions are for a dark or a light page (null: as the page is now)
     estimateInputs: [],   // one per slide
     realizedLabels: [],   // "took 1:06" next to each time field
     estimateTitles: [],   // the slide title next to each time field
@@ -29336,6 +29539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.element.addEventListener('pointerdown', event => { if (event.target === this.element) this.close(); });
       this.buildThemePane();
       this.buildColorPickers();
+      colorPicker.build();
       this.buildEstimateFields();
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
       const onClick = (id, action) => byId(id).addEventListener('click', () => { action(); this.render(); updatePresenterView(); });
@@ -29484,41 +29688,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
     },
 
-    /** The theme tiles (a small slide in each theme's colours; the pointer or keyboard on one shows it for real until it leaves). */
+    /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
-      const pane = byId('themePane');
-      this.stopThemePreview = watchGalleryPreview(pane, tile => colorSettings.preview(tile.dataset.preview));
-      pane.addEventListener('click', event => {
-        const tile = event.target.closest('[data-name]');
+      const panes = [
+        ['themePane', tile => tile.dataset.name, name => { colorSettings.useTheme(name); }, name => colorSettings.preview(name)],
+        ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors)],
+        ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens)],
+      ];
+      const stops = panes.map(([id, valueOf, , tryOut]) => watchGalleryPreview(byId(id), tile => tryOut(valueOf(tile))));
+      this.stopThemePreview = () => stops.forEach(stop => stop());
+      panes.forEach(([id, valueOf, keep]) => byId(id).addEventListener('click', event => {
+        const tile = event.target.closest('.gallery-tile');
         if (!tile) return;
-        const name = tile.dataset.name;
-        this.stopThemePreview();   // (the theme shown by the pointer goes back first: the choice starts from the real one)
-        if (colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name }))) return;
-        colorSettings.useTheme(name);
+        const value = valueOf(tile);
+        this.stopThemePreview();   // (what the pointer showed goes back first: the choice starts from the real one)
+        if (id === 'themePane' && colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: value }))) return;
+        keep(value);
         this.render();
-        pane.querySelector('.is-current')?.focus();
-      });
+        byId(id).querySelector('.is-current')?.focus();
+      }));
+      const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
+      byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
+      byId('paletteDark').addEventListener('click', () => startFrom(this.paletteSource().accent, true));
+      byId('paletteLight').addEventListener('click', () => startFrom(this.paletteSource().accent, false));
     },
 
+    /** The accent and the kind of page (dark or light) the palette suggestions are made for. */
+    paletteSource() {
+      return { accent: this.paletteBase || colorSettings.valueOf('--color-accent'), dark: this.paletteDark === null ? isDarkColor(colorSettings.valueOf('--color-background')) : this.paletteDark };
+    },
+
+    /** One swatch per colour: its chip opens the colour picker; a badge says if it reads on what it is read on (WCAG 4.5:1, big shapes 3:1). */
     buildColorPickers() {
       const pickers = byId('colorPickers');
-      COLOR_SETTINGS.forEach(({ token, labelKey }) => {
-        const row = document.createElement('label');
+      COLOR_SETTINGS.forEach(({ token, labelKey, against, min }) => {
+        const row = document.createElement('div');
         row.className = 'swatch';
         const label = document.createElement('span');
         label.dataset.ui = labelKey;   // applyInterfaceTexts refills it after a text change
         label.textContent = ui(labelKey);
-        const hex = document.createElement('output');
-        const input = document.createElement('input');
-        input.type = 'color';
-        input.addEventListener('input', () => {   // live preview
-          colorSettings.set(token, input.value);
-          hex.textContent = input.value;
-          this.renderThemeChoice();
-        });
-        row.append(input, label, hex);
+        const chip = document.createElement('button'), hex = document.createElement('output'), badge = document.createElement('b'), detail = document.createElement('small');
+        chip.type = 'button';
+        chip.className = 'swatch-chip';
+        chip.setAttribute('aria-haspopup', 'dialog');
+        chip.addEventListener('click', () => colorPicker.open(chip, colorSettings.valueOf(token), value => { colorSettings.set({ [token]: value }); this.renderLook(); }));
+        detail.append(hex, badge);
+        row.append(chip, label, detail);
         pickers.appendChild(row);
-        this.colorInputs.push({ token, input, hex });
+        this.colorRows.push({ token, labelKey, chip, hex, badge, against, min });
+      });
+    },
+
+    /** The chips, hex codes and contrast badges in the colours on screen. */
+    paintColors() {
+      const colors = colorSettings.current(), grades = ['theme.gradeAAA', 'theme.gradeAA', 'theme.gradeLarge', 'theme.gradeLow'];
+      this.colorRows.forEach(({ token, labelKey, chip, hex, badge, against, min }) => {
+        chip.style.background = hex.textContent = colors[token];
+        chip.setAttribute('aria-label', ui('theme.chipLabel', { name: ui(labelKey), hex: colors[token] }));
+        if (!against) return;
+        const ratio = hexContrast(colors[token], colors[against]);
+        badge.textContent = ui(grades[ratio >= 7 ? 0 : ratio >= 4.5 ? 1 : ratio >= 3 ? 2 : 3]) + ' ' + ratio.toFixed(1);
+        badge.className = 'contrast-badge ' + (ratio >= min ? 'is-pass' : 'is-low');
+        badge.title = ui('theme.contrastTitle', { ratio: ratio.toFixed(1), against: ui(COLOR_SETTINGS.find(row => row.token === against).labelKey) });
       });
     },
 
@@ -29568,6 +29799,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('btnDeleteTheme').disabled = custom || !themeLibrary.isInBrowser(active);
     },
 
+    /** The editing area of the Look card: swatches with contrast badges, the palette suggestions and the font pairings, in the colours on screen. */
+    renderLook() {
+      this.renderThemeChoice();
+      this.paintColors();
+      const { accent, dark } = this.paletteSource(), look = colorSettings.look();
+      byId('paletteAccent').style.background = accent;
+      byId('paletteAccent').setAttribute('aria-label', ui('theme.chipLabel', { name: ui('theme.paletteStart'), hex: accent }));
+      byId('paletteDark').setAttribute('aria-pressed', dark);
+      byId('paletteLight').setAttribute('aria-pressed', !dark);
+      byId('palettePane').innerHTML = this.palettes().map(({ name, colors }, index) =>
+        galleryTileHtml({ attrs: 'data-index="' + index + '"', name, preview: 'palette ' + index, demo: themeLibrary.demoHtml(Object.assign({}, look, colors)) })).join('');
+      byId('fontPane').innerHTML = FONT_PAIRINGS.map((pairing, index) => {
+        const tokens = fontPairingTokens(pairing), font = token => ' style="font-family: ' + escapeHtml(tokens[token]) + '"';
+        return galleryTileHtml({ attrs: 'data-index="' + index + '"', name: fontPairingName(pairing), preview: 'font ' + index,
+          current: look['--font-display'] === tokens['--font-display'] && look['--font-body'] === tokens['--font-body'],
+          demo: '<span class="gallery-demo gallery-fonts" aria-hidden="true"><b' + font('--font-display') + '>Aa</b><small' + font('--font-body') + '>' + escapeHtml(ui('theme.fontSample')) + '</small></span>' });
+      }).join('');
+    },
+    /** The palette suggestions for the accent and page kind in paletteSource. */
+    palettes() {
+      const { accent, dark } = this.paletteSource();
+      return HARMONIES.map(([key, steps]) => ({ name: ui(key), colors: paletteFrom(accent, steps, dark) }));
+    },
+
     /** The realized times: refreshed every presenter tick while the panel is open. */
     renderRealized() {
       const hasRun = presenterTimer.initialized;
@@ -29606,8 +29861,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
-      this.renderThemeChoice();
-      this.colorInputs.forEach(({ token, input, hex }) => { input.value = hex.textContent = colorSettings.valueOf(token); });
+      this.renderLook();
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
@@ -29840,6 +30094,70 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (settingsPanel.isOpen()) settingsPanel.render();
   }
 
+  /* ===========================================================================
+     COLOUR PICKER: one pop-over (markup/settings.html #colorPopover, a browser "popover": it closes on Esc or a click outside) shared by the
+     swatches of Settings and the accent of the palette suggestions. open(chip, hex, onInput) shows it under the chip; onInput(hex) gets every change.
+     =========================================================================== */
+  const colorPicker = {
+    hsv: [0, 1, 1],   // the colour being edited (the hue stays when the colour turns grey)
+    onInput: null,
+
+    /** Shows the picker under `chip`, holding `hex`. */
+    open(chip, hex, onInput) {
+      const popover = byId('colorPopover');
+      this.onInput = onInput;
+      this.hsv = hexToHsv(hex);
+      byId('cpTheme').innerHTML = Array.from(new Set(Object.values(colorSettings.current()))).map(colour => '<button type="button" style="background: ' + colour + '" data-hex="' + colour + '" aria-label="' + colour + '"></button>').join('');
+      this.paint();
+      popover.showPopover();
+      const box = chip.getBoundingClientRect(), below = box.bottom + 8;
+      popover.style.left = clamp(box.left, 8, window.innerWidth - popover.offsetWidth - 8) + 'px';
+      popover.style.top = Math.max(8, below + popover.offsetHeight > window.innerHeight - 8 ? box.top - popover.offsetHeight - 8 : below) + 'px';
+      byId('cpArea').focus();
+    },
+    /** The picker shows this.hsv (the hex field is left alone while it is being typed in). */
+    paint(keepHex) {
+      const [hue, saturation, value] = this.hsv, hex = hsvToHex(hue, saturation, value);
+      byId('colorPopover').style.setProperty('--cp-hue', hue);
+      byId('cpArea').style.setProperty('--cp-colour', hex);
+      byId('cpArea').firstElementChild.style.cssText = 'left: ' + saturation * 100 + '%; top: ' + (1 - value) * 100 + '%';
+      byId('cpHue').value = Math.round(hue);
+      if (!keepHex) byId('cpHex').value = hex;
+    },
+    /** A change from the square, the slider, the keys or the hex field: shown and given on. */
+    change(hsv, keepHex) {
+      this.hsv = hsv;
+      this.paint(keepHex);
+      this.onInput(hsvToHex(...hsv));
+    },
+    /** Moves saturation and brightness to the point of the pointer in the square. */
+    drag(event) {
+      const box = byId('cpArea').getBoundingClientRect();
+      this.change([this.hsv[0], clamp((event.clientX - box.left) / box.width, 0, 1), 1 - clamp((event.clientY - box.top) / box.height, 0, 1)]);
+    },
+    /** Wires the pop-over once. */
+    build() {
+      const area = byId('cpArea');
+      area.addEventListener('pointerdown', event => { area.setPointerCapture(event.pointerId); this.drag(event); });
+      area.addEventListener('pointermove', event => { if (area.hasPointerCapture(event.pointerId)) this.drag(event); });
+      area.addEventListener('keydown', event => {
+        const step = (event.shiftKey ? .1 : .02), move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
+        if (!move) return;
+        event.preventDefault();
+        this.change([this.hsv[0], clamp(this.hsv[1] + move[0], 0, 1), clamp(this.hsv[2] + move[1], 0, 1)]);
+      });
+      byId('cpHue').addEventListener('input', event => this.change([Number(event.target.value), this.hsv[1], this.hsv[2]]));
+      byId('cpHex').addEventListener('input', event => {
+        const typed = event.target.value.trim().replace(/^#?/, '#');
+        if (isHexColor(typed)) this.change(hexToHsv(typed.toLowerCase()), true);
+      });
+      byId('cpTheme').addEventListener('click', event => {
+        const chip = event.target.closest('[data-hex]');
+        if (chip) this.change(hexToHsv(chip.dataset.hex));
+      });
+      byId('colorPopover').addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });   // (Esc closes the pop-over, not Settings)
+    },
+  };
   /* ===========================================================================
      14. TEXTS: CHANGE THE WORDING WITHOUT TOUCHING THE HTML
      The Texts drawer (presenter view, left edge, T) lists every text of the
@@ -45986,13 +46304,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const alpha = top[3];
       return [0, 1, 2].map(index => top[index] * alpha + bottom[index] * (1 - alpha)).concat(1);
     },
-    /** The WCAG contrast ratio of two opaque colours (1 to 21). */
-    contrastRatio(first, second) {
-      const light = ([r, g, b]) => [r, g, b].map(value => { value /= 255; return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); })
-        .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-      const [high, low] = [light(first), light(second)].sort((a, b) => b - a);
-      return (high + 0.05) / (low + 0.05);
-    },
+    /** The WCAG contrast ratio of two opaque colours (1 to 21): wcagContrast, section 13. */
+    contrastRatio(first, second) { return wcagContrast(first, second); },
     /** The colours that can be behind an element's text: its own background and the ones under it, down to the slide
         and the theme's background. A gradient counts with each of its colour stops (and the colour under it, where it
         is see-through or does not reach), so a card with a soft gradient is measured at its worst point. Null when a
