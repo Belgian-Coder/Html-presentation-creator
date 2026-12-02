@@ -3515,7 +3515,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
 .presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; animation: rehearse-dot 1.6s ease-out infinite; }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.presenter-rehearse.is-on::before, .rehearse-ask) { animation: none; } }
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); backdrop-filter: blur(8px); font-size: .9rem; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
 .rehearse-ask .ic { width: 1.5em; height: 1.5em; color: var(--color-accent-text, var(--color-accent)); }
 .rehearse-ask span { flex: 1 1 220px; }
@@ -5267,7 +5266,7 @@ audio.capedit-player { background: none; max-height: none; }
 /* the studio: a big record button with a pulse, the clock, a live level meter */
 .narr-studio { --level: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 22px; align-items: center; padding: 16px 18px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-background); }
 .narr-rec-wrap { display: grid; justify-items: center; gap: 6px; min-width: 96px; }
-.narr .narr-rec { display: grid; place-items: center; box-sizing: border-box; width: 76px; height: 76px; min-height: 76px; padding: 0; border: 0; border-radius: 50%; background: var(--color-rose); color: var(--color-on-rose); box-shadow: 0 0 0 calc(var(--level) * 16px) color-mix(in srgb, var(--color-rose) 30%, transparent); transition: var(--state-transition); }
+.narr .narr-rec { display: grid; place-items: center; box-sizing: border-box; width: 76px; height: 76px; min-height: 76px; padding: 0; border: 0; border-radius: 50%; background: var(--color-rose); color: var(--color-on-rose); transition: var(--state-transition); }
 .narr .narr-rec .ic { width: 32px; height: 32px; stroke-width: 2.2; }
 .narr .narr-rec:hover:not(:disabled) { scale: 1.06; }
 .narr .narr-rec:active { scale: .95; }
@@ -5444,7 +5443,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-pic.is-stack i:nth-child(3) { left: 0; top: 12px; width: 44px; height: 30px; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: 999px; border-color: transparent; background: none; font-size: .85rem; }
-.editor-template-grid .share-box .share-choices button[aria-checked="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
+.editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
 .share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: .82rem; color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
 .share-facts .ic { width: 15px; height: 15px; margin-top: 1px; }
@@ -10773,6 +10772,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.inPresenter": "the presenter view",
   "share.inNotes": "the speaker notes",
   "share.inEditor": "the editor",
+  "share.inCueSheet": "a cue sheet with the production cues",
   "share.privRecordings": "your rehearsal recordings",
   "share.privCues": "production cues",
   "share.privComments": "editor comments",
@@ -24766,7 +24766,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chip.title = ui('rehearse.runLine', { when: this.whenText(one.at), kind: ui(one.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'), slides: Object.keys(one.slides).length, time: formatMinutesSeconds((Number(one.totalMs) || 0) / 1000) });
         addNode(chip, 'b', '', this.whenText(one.at));
         addNode(chip, 'small', '', formatMinutesSeconds(result.ms / 1000) + (result.status ? ' · ' + this.deltaText(result.diff) : ''));
-        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); });
+        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place)
       });
       const mine = this.runStatus(run, slides), total = addNode(holder, 'p', 'rehearsal-total');
       addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
@@ -24810,7 +24810,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           option.value = String(item.at);
           option.selected = item.at === (other ? other.at : 0);
         });
-        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); });
+        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-compare select').focus(); });
       }
       if (box) this.markPicked(box);
     },
@@ -24929,7 +24929,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
-      recording.stopMeter = listenToLevel(stream, level => { const voice = presenter.panel && presenter.panel.querySelector('.presenter-rehearse-voice'); if (voice) voice.style.setProperty('--level', level.toFixed(2)); });   // (the dot of the Voice button swells with the voice)
+      let shown = '';
+      recording.stopMeter = listenToLevel(stream, level => { const text = level.toFixed(2), voice = text !== shown && presenter.panel && presenter.panel.querySelector('.presenter-rehearse-voice'); if (voice) { voice.style.setProperty('--level', text); shown = text; } });   // (the dot of the Voice button swells with the voice)
       this.current = recording;
       this.journal(recording);
       if (this.pending) this.mark(this.pending.name, this.pending.step);
@@ -41096,6 +41097,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The slide gets this sound (steps: the marked click times; none: they are cleared) and loses the old sound and captions. */
     keep(dataUrl, length, steps, labelKey) {
       this.stopPlayer();
+      this.peaks = {};   // (a new take may reuse a freed file name)
       this.change(labelKey, (assets, scene) => {
         const hint = 'narration-' + scene.getAttribute('data-name');
         scene.removeAttribute('data-narration-captions');   // (the words belonged to the old sound)
@@ -48063,6 +48065,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const onKey = event => {
         if (bar.contains(event.target) && (event.key === 'Tab' || event.key === ' ' || (event.key === 'Enter' && event.target.closest('button')))) return;   // (the bar's buttons work as buttons)
         event.preventDefault(); event.stopPropagation();
+        if (event.key === 'Tab') { const buttons = bar.querySelectorAll('button'); (buttons[event.shiftKey ? buttons.length - 1 : 0] || frameElement).focus(); return; }   // (from the frame into the bar)
         if (event.key === 'Escape') { end(); return; }
         if (event.key === 'Enter') { finish(false); return; }
         const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
@@ -56763,12 +56766,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-settings): no rule is copied here.
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
-    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options, when?]], needs?, language?, more?, go? }
+    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs?, language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }],
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [['one', '', 'review-copy', { review: true }]] },
-    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true }]] },
+    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true }],
@@ -56776,7 +56779,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
-      ['cues', 'share.print.cues', 'print-cues', { previewCopy: true }, hasPresenterView]] },
+      ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
     { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [['one', '', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
     { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', variants: [
       ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
@@ -56824,8 +56827,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), why = card.needs ? card.needs() : '', variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices" role="radiogroup" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
-        variants.map(variant => '<button type="button" role="radio" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
+      const choices = variants.length > 1 ? '<div class="share-choices" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+        variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select' + (why ? ' disabled' : '') + '>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
@@ -56845,7 +56848,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Marks the chosen variant and writes what this copy holds and what stays private. */
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
-      element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-checked', String(button.dataset.choice === sel.variant)));
+      element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
       const kept = this.contents(variant[3]);
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
         '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>';
@@ -56857,7 +56860,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (file && !destinations.has('noPresenter')) kept.push('share.inPresenter');
       if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
       if (file && !destinations.has('view')) kept.push('share.inEditor');
-      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(Boolean);
+      if (options.cueSheet) kept.push('share.inCueSheet');
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(key => key && !(options.cueSheet && key === 'share.privCues'));
       return { in: kept, out: Array.from(new Set(out)) };
     },
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */

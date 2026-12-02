@@ -8,12 +8,12 @@
      in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-settings): no rule is copied here.
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
-    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options, when?]], needs?, language?, more?, go? }
+    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs?, language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }],
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [['one', '', 'review-copy', { review: true }]] },
-    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true }]] },
+    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
     { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true }],
@@ -21,7 +21,7 @@
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
-      ['cues', 'share.print.cues', 'print-cues', { previewCopy: true }, hasPresenterView]] },
+      ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
     { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [['one', '', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
     { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', variants: [
       ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
@@ -69,8 +69,8 @@
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), why = card.needs ? card.needs() : '', variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices" role="radiogroup" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
-        variants.map(variant => '<button type="button" role="radio" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
+      const choices = variants.length > 1 ? '<div class="share-choices" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+        variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select' + (why ? ' disabled' : '') + '>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
@@ -90,7 +90,7 @@
     /** Marks the chosen variant and writes what this copy holds and what stays private. */
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
-      element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-checked', String(button.dataset.choice === sel.variant)));
+      element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
       const kept = this.contents(variant[3]);
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
         '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>';
@@ -102,7 +102,8 @@
       if (file && !destinations.has('noPresenter')) kept.push('share.inPresenter');
       if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
       if (file && !destinations.has('view')) kept.push('share.inEditor');
-      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(Boolean);
+      if (options.cueSheet) kept.push('share.inCueSheet');
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(key => key && !(options.cueSheet && key === 'share.privCues'));
       return { in: kept, out: Array.from(new Set(out)) };
     },
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */

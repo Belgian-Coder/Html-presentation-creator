@@ -63,7 +63,6 @@
 /* Rehearse (js 10 rehearsals): a red dot while a rehearsal is recorded, and the question asked once ("keep a record of each run?") */
 .presenter-tools .presenter-rehearse.is-on::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; animation: rehearse-dot 1.6s ease-out infinite; }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.presenter-rehearse.is-on::before, .rehearse-ask) { animation: none; } }
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); backdrop-filter: blur(8px); font-size: .9rem; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
 .rehearse-ask .ic { width: 1.5em; height: 1.5em; color: var(--color-accent-text, var(--color-accent)); }
 .rehearse-ask span { flex: 1 1 220px; }

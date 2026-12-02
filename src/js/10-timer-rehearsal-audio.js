@@ -52,7 +52,8 @@
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
-      recording.stopMeter = listenToLevel(stream, level => { const voice = presenter.panel && presenter.panel.querySelector('.presenter-rehearse-voice'); if (voice) voice.style.setProperty('--level', level.toFixed(2)); });   // (the dot of the Voice button swells with the voice)
+      let shown = '';
+      recording.stopMeter = listenToLevel(stream, level => { const text = level.toFixed(2), voice = text !== shown && presenter.panel && presenter.panel.querySelector('.presenter-rehearse-voice'); if (voice) { voice.style.setProperty('--level', text); shown = text; } });   // (the dot of the Voice button swells with the voice)
       this.current = recording;
       this.journal(recording);
       if (this.pending) this.mark(this.pending.name, this.pending.step);

@@ -101,6 +101,7 @@
       const onKey = event => {
         if (bar.contains(event.target) && (event.key === 'Tab' || event.key === ' ' || (event.key === 'Enter' && event.target.closest('button')))) return;   // (the bar's buttons work as buttons)
         event.preventDefault(); event.stopPropagation();
+        if (event.key === 'Tab') { const buttons = bar.querySelectorAll('button'); (buttons[event.shiftKey ? buttons.length - 1 : 0] || frameElement).focus(); return; }   // (from the frame into the bar)
         if (event.key === 'Escape') { end(); return; }
         if (event.key === 'Enter') { finish(false); return; }
         const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];

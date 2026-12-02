@@ -516,7 +516,7 @@
         chip.title = ui('rehearse.runLine', { when: this.whenText(one.at), kind: ui(one.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'), slides: Object.keys(one.slides).length, time: formatMinutesSeconds((Number(one.totalMs) || 0) / 1000) });
         addNode(chip, 'b', '', this.whenText(one.at));
         addNode(chip, 'small', '', formatMinutesSeconds(result.ms / 1000) + (result.status ? ' · ' + this.deltaText(result.diff) : ''));
-        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); });
+        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place)
       });
       const mine = this.runStatus(run, slides), total = addNode(holder, 'p', 'rehearsal-total');
       addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
@@ -560,7 +560,7 @@
           option.value = String(item.at);
           option.selected = item.at === (other ? other.at : 0);
         });
-        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); });
+        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-compare select').focus(); });
       }
       if (box) this.markPicked(box);
     },

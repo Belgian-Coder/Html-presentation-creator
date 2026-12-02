@@ -336,6 +336,7 @@
     /** The slide gets this sound (steps: the marked click times; none: they are cleared) and loses the old sound and captions. */
     keep(dataUrl, length, steps, labelKey) {
       this.stopPlayer();
+      this.peaks = {};   // (a new take may reuse a freed file name)
       this.change(labelKey, (assets, scene) => {
         const hint = 'narration-' + scene.getAttribute('data-name');
         scene.removeAttribute('data-narration-captions');   // (the words belonged to the old sound)
