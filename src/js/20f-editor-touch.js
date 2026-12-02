@@ -10,8 +10,8 @@
      bottom) that a swipe, × or a tap beside them closes; the timeline hidden. The keyboard: the editor shrinks to the
      part of the screen above it (visualViewport) and the text being typed stays in view.
      =========================================================================== */
-  /* ---- Upright tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
-     can-bottom: the screen is a tablet held upright (a finger, compact, taller than wide, 600 px or more wide); has-bottom:
+  /* ---- Tablet (round 16C): the room under the slide holds the row of slides and, above it, the selection's bar ----
+     can-bottom: the screen is a tablet (a finger, compact, 600 px or more wide, held upright or lying down with 700 px of height); has-bottom:
      and the person has not switched it off (the Strip button in the status bar; remembered in this browser). The row shows a
      small picture of every slide, the open one marked; a tap opens it. The selection bar (the same one that floats over the slide
      elsewhere) lies in the strip above it with the most used controls. The drawers stay for everything else. */
@@ -175,6 +175,7 @@
       element.appendChild(scrim);
       element.querySelectorAll('.editor-dock').forEach(dock => this.watchSwipe(dock));
       this.setUpSlideList(element.querySelector('.editor-slide-list'));
+      this.setUpSheets(element);
       if (window.visualViewport) {
         const later = () => { cancelAnimationFrame(this.viewFrame); this.viewFrame = requestAnimationFrame(() => this.onViewport()); };
         window.visualViewport.addEventListener('resize', later);
@@ -193,7 +194,7 @@
       element.classList.toggle('is-phone', width < 600 || height < 500);
       if (element.classList.contains('is-narrow') !== width < 600) { element.classList.toggle('is-narrow', width < 600); editorLanguages.renderBar(); }   // (the language switcher words its first entry shorter on a phone)
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
-      runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && height > width && width >= 600));
+      runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && width >= 600 && (height > width || height >= 700)));   // (a tablet upright, or lying down with room under the slide)
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
       interfaceTexts.adapt = this.on ? key => this.touchWording(key) : null;   // "Tap", "↶ Undo": no keyboard shortcuts or clicks in the texts
       if (this.titlesTouch !== this.on) this.wordTitles(element);   // (the tooltips built with the editor were worded before the pointer was known)
@@ -264,13 +265,15 @@
       if (!element) return;
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
       const sheetOpen = this.sheet && open('right');
-      const height = Math.round(clamp(element.clientHeight * 0.55, 240, 640));
+      const properties = editorCommands.dockOf('right'), normal = Math.round(clamp(element.clientHeight * 0.55, 240, 640));
+      if (!open('right')) properties.classList.remove('is-tall');
+      const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
       element.style.setProperty('--sheet-height', height + 'px');
       element.style.setProperty('--editor-bar-height', element.querySelector('.editor-bar').offsetHeight + 'px');   // (the drawers open under the top bar: its buttons stay in reach)
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();
-        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - Math.min(height, box.height - 48))));
+        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - Math.min(normal, box.height - 48))));
       }
       const changed = element.classList.contains('sheet-open') !== sheetOpen || element.style.getPropertyValue('--sheet-cover') !== cover + 'px';
       // a phone lying down: the properties drawer lies beside the slide, which moves left of it (no shade over it)
@@ -287,22 +290,22 @@
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
       if ((changed || besideChanged) && editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room above the sheet (or beside the drawer)
       if (this.compact) this.updateCues();   // (the rows of a drawer that scroll sideways: their fades)
+      this.sheetsChanged();
     },
-    /** A swipe towards its edge closes a drawer (the sheet: down, from its head). Touch events: they keep coming when the
+    /** A swipe towards its edge closes a side drawer (the sheet under a slide has its handle: dragSheet). Touch events: they keep coming when the
         browser takes the finger over to scroll (pointer events stop with pointercancel); a cancel judges the last spot. */
     watchSwipe(dock) {
       let start = null;
       const judge = () => {
         if (!start) return;
         const dx = start.lastX - start.x, dy = start.lastY - start.y, side = dock.dataset.dock;
-        const sheet = this.sheet && side === 'right';
-        const closes = sheet ? start.head && dy > 50 && dy > Math.abs(dx) : Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (side === 'left' ? dx < 0 : dx > 0);
+        const closes = Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (side === 'left' ? dx < 0 : dx > 0);
         start = null;
         if (closes) this.closeDock(side);
       };
       dock.addEventListener('touchstart', event => {
         const touch = event.touches.length === 1 && event.touches[0];
-        start = touch && this.isFolded(dock.dataset.dock) && !this.swipeStaysIn(event.target, dock) ? { x: touch.clientX, y: touch.clientY, lastX: touch.clientX, lastY: touch.clientY, head: !!event.target.closest('.editor-dock-head') } : null;
+        start = touch && this.isFolded(dock.dataset.dock) && !(this.sheet && dock.dataset.dock === 'right') && !this.swipeStaysIn(event.target, dock) ? { x: touch.clientX, y: touch.clientY, lastX: touch.clientX, lastY: touch.clientY } : null;
       }, { passive: true });
       dock.addEventListener('touchmove', event => {
         if (!start) return;
@@ -326,6 +329,72 @@
       return false;
     },
 
+    /* ---- Sheets: a handle that drags, the back button, a backdrop (css/13 "Sheets") ---- */
+    /** Once: a handle on every menu that is a sheet, and the back button and Esc close what is open. */
+    setUpSheets(element) {
+      new MutationObserver(records => {
+        records.forEach(record => record.addedNodes.forEach(node => { if (this.compact && node.matches && node.matches('.editor-menu')) this.addGrip(node); }));
+        this.sheetsChanged();
+      }).observe(element, { childList: true });
+      new MutationObserver(() => this.sheetsChanged()).observe(element.querySelector('.editor-dialog'), { attributes: true, attributeFilter: ['hidden'] });
+      this.dragSheet(editorCommands.dockOf('right').querySelector('.editor-dock-head'), editorCommands.dockOf('right'), () => this.closeDock('right'));
+      window.addEventListener('popstate', () => { if (this.backEntry) { this.backEntry = false; this.closeSheets(); } });
+    },
+    addGrip(menu) {
+      const grip = document.createElement('div');
+      grip.className = 'sheet-grip';
+      grip.setAttribute('aria-hidden', 'true');
+      menu.prepend(grip);
+      this.dragSheet(grip, menu, () => this.closeSheets());
+    },
+    /** A finger on a sheet's handle pulls the sheet along: down closes it (a tall one gets short first), up makes it tall;
+        a short pull springs back. */
+    dragSheet(handle, sheet, close) {
+      handle.addEventListener('pointerdown', event => {
+        if (event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;
+        const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
+        let dy = 0;
+        handle.setPointerCapture(event.pointerId);
+        sheet.classList.add('is-dragging');
+        handle.addEventListener('pointermove', moved => { dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
+        const end = ended => {
+          stop.abort();
+          sheet.classList.remove('is-dragging');
+          if (ended.type === 'pointercancel') dy = 0;
+          const far = Math.abs(dy) > 70 || (Math.abs(dy) > 24 && Math.abs(dy) / Math.max(1, ended.timeStamp - startTime) > 0.5);   // a long pull, or a quick flick
+          if (far && dy < 0) this.setTall(sheet, true);
+          else if (far && sheet.classList.contains('is-tall')) this.setTall(sheet, false);
+          else if (far) close();
+          if (!sheet.classList.contains('is-leaving')) sheet.style.translate = '';   // (a closing menu keeps going down from where the finger left it)
+        };
+        handle.addEventListener('pointerup', end, { signal: stop.signal });
+        handle.addEventListener('pointercancel', end, { signal: stop.signal });
+      });
+    },
+    setTall(sheet, tall) {
+      sheet.classList.toggle('is-tall', tall);
+      this.docksChanged();
+    },
+    /** True when a menu sheet, a drawer or a window is open (what the back button closes). */
+    sheetOpen() {
+      const element = editor.element;
+      return !!(element && editor.isOpen() && (element.querySelector(':scope > .editor-menu:not([hidden], .is-leaving)') || !element.querySelector('.editor-dialog').hidden ||
+        ['left', 'right'].some(side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open'))));
+    },
+    /** Closes the sheet or window on top (Esc, the backdrop, the back button). True when one closed. */
+    closeSheets() {
+      if (editorLayers.closeHistory() || editorCommands.closeMenu() || editorTools.closeMenu() || this.closeOnEscape()) return true;
+      if (editor.element.querySelector('.editor-dialog').hidden) return false;
+      editor.closeDialog();
+      return true;
+    },
+    /** A sheet opened or closed: while one is open the page has one history step of its own, so the back button closes the sheet. */
+    sheetsChanged() {
+      const open = this.compact && this.sheetOpen();
+      if (open && !this.backEntry) { history.pushState({ sheet: true }, ''); this.backEntry = true; }
+      else if (!open && this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) history.back(); }
+    },
+
     /* ---- ⋯: the menus and what does not fit in the compact top bar ---- */
     openMore() {
       if (this.closeMore()) return;
@@ -341,6 +410,7 @@
       box.setAttribute('role', 'menu');
       box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
         escapeHtml(label) + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
+      this.addLanguageRow(box);
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();
       box.style.left = Math.max(8, anchor.right - box.offsetWidth) + 'px';
@@ -361,6 +431,18 @@
       this.moreOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-more-button')) this.closeMore(); };
       document.addEventListener('pointerdown', this.moreOutside, true);
       this.more = box;
+    },
+    /** The compact top bar has no room for the language: its switcher is a row of the Menu sheet (the same list, the same change). */
+    addLanguageRow(box) {
+      const bar = editor.element.querySelector('.editor-lang-select');
+      if (!bar || !this.compact) return;
+      const row = document.createElement('label'), copy = bar.cloneNode(true);
+      row.className = 'editor-more-lang';
+      row.innerHTML = '<span>' + escapeHtml(ui('editor.langSwitchLabel')) + '</span>';
+      copy.value = bar.value;
+      copy.addEventListener('change', () => { this.closeMore(); bar.value = copy.value; bar.dispatchEvent(new Event('change')); });
+      row.append(copy);
+      box.querySelector('.editor-more-file').after(row);
     },
     /** True when the ⋯ menu was open. */
     closeMore() {
@@ -405,6 +487,9 @@
       this.endPress();
       const press = this.press = { x: touch.clientX, y: touch.clientY, time: event.timeStamp, target: event.target, moved: false, long: false };
       press.timer = setTimeout(() => this.onHold(press), this.holdMs);
+      this.ring.style.left = touch.clientX + 'px';
+      this.ring.style.top = touch.clientY + 'px';
+      this.ring.className = 'editor-hold-ring is-holding';
     },
     onTouchMove(event) {
       if (!this.on) return;
@@ -421,7 +506,7 @@
     /** The finger moved more than a little: no hold, no tap (a drag, a box drawn). */
     onFingerMove(x, y) {
       const press = this.press;
-      if (press && !press.moved && Math.hypot(x - press.x, y - press.y) > 8) { press.moved = true; clearTimeout(press.timer); }
+      if (press && !press.moved && Math.hypot(x - press.x, y - press.y) > 8) { press.moved = true; clearTimeout(press.timer); this.ring.className = 'editor-hold-ring'; }
     },
     /** Two fingers apart or together: the zoom (the slide point between them stays under them); moved: the slide pans. */
     applyPinch() {
@@ -434,6 +519,10 @@
       area.scrollLeft -= x - pinch.x;
       area.scrollTop -= y - pinch.y;
       pinch.x = x; pinch.y = y;
+      this.chip.textContent = Math.round(editorCanvas.scale * 100) + '%';
+      this.chip.classList.add('is-shown');
+      clearTimeout(this.chipTimer);
+      this.chipTimer = setTimeout(() => this.chip.classList.remove('is-shown'), 700);
     },
     onTouchEnd(event) {
       if (!this.on) return;
@@ -468,6 +557,7 @@
       const onHandles = press.target.closest && press.target.closest('.editor-selection') && editorCanvas.selected;   // (a handle or the grip: the selected element's menu)
       if (!onHandles && editor.element.matches('.is-moving, .is-dragging-handle')) return;   // a slow drag already under way: it goes on
       press.long = true;
+      this.ring.className = 'editor-hold-ring is-done';
       this.longAt = Date.now();
       this.swallowClicksUntil = Date.now() + 10000;   // (until the finger lifts: onTouchEnd; at most 10 s)
       this.cancelPointer();   // (a handle's drag that has not moved ends where it began)
@@ -478,6 +568,7 @@
     recentLong() { return Date.now() - (this.longAt || 0) < 1500; },
     endPress() {
       if (this.press) clearTimeout(this.press.timer);
+      if (this.ring && !this.ring.classList.contains('is-done')) this.ring.className = 'editor-hold-ring';
       this.press = null;
     },
     /** Ends what a finger started on the canvas (a waiting drag, a box being drawn, a drag) where it is. */
@@ -662,6 +753,13 @@
         if (className) button.className = className;
         return button;
       };
+      this.ring = document.createElement('div');   // the ring under a held finger, and the zoom in % while two fingers pinch (css/13)
+      this.ring.className = 'editor-hold-ring';
+      this.ring.style.setProperty('--hold-ms', this.holdMs + 'ms');
+      this.chip = document.createElement('div');
+      this.chip.className = 'editor-zoom-chip';
+      this.chip.setAttribute('aria-hidden', 'true');
+      element.append(this.ring, this.chip);
       const done = make('touch-done', 'editor.touchDone', 'editor.touchDoneTooltip', 'editor-typing-done');
       ['pointerdown', 'mousedown'].forEach(type => done.addEventListener(type, event => event.preventDefault()));   // (the text keeps the keyboard until the click)
       element.appendChild(done);

@@ -10,25 +10,36 @@
 .editor-scrim { display: none; }
 .editor.is-touch { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }   /* (no page zoom with two fingers or a double-tap: the canvas zooms itself, js 20f) */
 .editor.is-touch :is(input, textarea, select, [contenteditable="true"]) { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.editor-hold-ring, .editor-zoom-chip { display: none; }
+.editor.is-touch .editor-hold-ring { display: block; position: fixed; z-index: 120; width: 76px; height: 76px; margin: -38px 0 0 -38px; box-sizing: border-box; border: 3px solid var(--color-accent); border-radius: 50%; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor.is-touch .editor-hold-ring.is-holding { animation: hold-grow calc(var(--hold-ms, 500ms) - 120ms) 120ms var(--ease-out) both; }   /* a finger that stays: a ring closes in on it until the menu opens */
+.editor.is-touch .editor-hold-ring.is-done { animation: hold-pop 280ms var(--ease-out) both; }
+@keyframes hold-grow { from { opacity: 0; scale: 1.7; } to { opacity: 1; scale: 1; } }
+@keyframes hold-pop { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 1.5; } }
+.editor.is-touch .editor-zoom-chip { display: block; position: absolute; top: calc(var(--editor-bar-height, 52px) + 10px); left: 50%; z-index: 40; translate: -50% 0; padding: 6px 14px; border-radius: 999px; font: 700 .9rem var(--font-mono); pointer-events: none;
+  color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: 0 6px 20px rgb(0 0 0 / .35); opacity: 0; transition: opacity var(--motion-base) var(--ease-out); }
+.editor.is-touch .editor-zoom-chip.is-shown { opacity: 1; }   /* the zoom in % while two fingers pinch, and a moment after */
 .editor.is-touch :is(.editor-canvas, .editor-canvas-scroll) { touch-action: none; }   /* one finger selects, moves and draws a box; two fingers zoom and pan (js 20f) */
-.editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move) button {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; }
-.editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; }
-.editor.is-touch .menu-sub button { min-height: 44px; box-sizing: border-box; }
+.editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move, .editor-statusbar) button {
+  display: inline-flex; align-items: center; justify-content: center; }
+.editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; }
 .editor.is-touch .editor-menu .insert-tile { min-height: 64px; }
-.editor.is-touch .editor-statusbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 40px; box-sizing: border-box; }
+/* the one size rule: every control, however it was made, is 44 px or more (the handles on the slide are the only exception) */
+.editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+.editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
+.editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button { position: relative; width: 32px; height: 32px; }
+.editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button::after { content: ""; position: absolute; inset: -6px; }
 .editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
 .editor.is-touch :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; font-size: 16px; }   /* (16 px: iOS does not zoom the page into a field) */
 .editor.is-touch textarea { font-size: 16px; }
 .editor.is-touch input[type="range"] { min-height: 36px; }
-.editor.is-touch .editor-check { min-height: 44px; align-items: center; }
+.editor.is-touch :is(.editor-check, label:has(> input[type="checkbox"], > input[type="radio"])) { align-items: center; }
 .editor.is-touch .editor-check input { width: 22px; height: 22px; margin: 0; flex: none; }
-.editor.is-touch .editor-swatches button, .editor.is-touch .editor-textbar-colours button { width: 36px; height: 36px; }
 .editor.is-touch .editor-slide-list li { padding: 8px; }
 .editor.is-touch .editor-slide-list li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
 .editor.is-touch :is(.layer-toggle, .anim-row > .anim-move) { opacity: 1; }   /* (no hover to show them) */
 .editor.is-touch .layer-row { min-height: 44px; }
-.editor.is-touch .layer-row button { min-height: 40px; min-width: 40px; }
 .editor.is-touch .editor-path button { padding: 8px 4px; }
 .editor.is-touch { --tab-width: 40px; }
 /* big handles: twice the size, and an invisible ring around each that a finger can find */
@@ -46,8 +57,12 @@
 .editor.hides-menubar .editor-more-menu-icon { display: inline; }
 .editor.is-compact .editor-bar [data-action="play"] { padding-inline: 12px; }
 .editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
-.editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (Redo is under ⋯) */
-.editor.is-narrow .editor-lang-select { padding-inline: 4px 2px; font-size: .82rem; text-overflow: ellipsis; }   /* (the room left in the top bar: the name shows whole, else ends in …) */
+.editor.is-compact .editor-lang-group, .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (the language, and on a phone Redo, are under the Menu sheet) */
+/* Save is the one filled button of the bar, with a dot while there is something to save */
+.editor.is-compact .editor-bar [data-action="save"] { position: relative; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+.editor.is-compact:has(.editor-status.is-unsaved) .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
+.editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: .9rem; }
+.editor .editor-more-lang select { max-width: 55%; }
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
@@ -67,14 +82,30 @@
 .editor.is-compact.right-unpinned .editor-panel { right: 0; left: auto; width: min(420px, 92vw); }
 .editor.is-sheet.right-unpinned .editor-panel { left: 0; right: 0; top: auto; width: auto; height: var(--sheet-height, 55%); max-height: calc(100% - 48px); translate: 0 100%; border-left: 0; border-top: 1px solid var(--color-line); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .45); }
 .editor.is-sheet.right-unpinned .editor-panel.is-open { translate: 0 0; }
+.editor.is-sheet .editor-panel .editor-dock-head { cursor: grab; }
 .editor.is-sheet .editor-panel .editor-dock-head { position: relative; padding-top: 14px; touch-action: none; }
 .editor.is-sheet .editor-panel .editor-dock-head::before { content: ""; position: absolute; left: 50%; top: 6px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
 .editor.sheet-open .editor-canvas-scroll { bottom: var(--sheet-cover, 0px); }   /* the slide stays in view above the sheet */
 .editor.is-compact .editor-dock { padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
-.editor.has-drawer .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); }
+/* ==== Sheets (round 48C; js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
+   A grab handle drags them: down closes (a tall one gets short first), up makes them tall. The back button and Esc close them, a dimmed
+   backdrop behind them closes on a tap. The properties sheet is dimmed only when tall (short, the slide above it stays in use). */
+.editor.is-touch { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
+@keyframes sheet-up { from { translate: 0 100%; } }
+@keyframes sheet-down { to { translate: 0 100%; } }
+.editor.is-compact .editor-menu:not([hidden]) { animation: sheet-up 380ms var(--spring); transition: max-height 380ms var(--spring); }
+.editor.is-compact .editor-menu.is-leaving { animation: sheet-down var(--motion-base) var(--ease-in) both; }
+.editor.is-compact .editor-menu.is-tall { max-height: calc(100% - 56px) !important; }
+.editor.is-compact :is(.editor-menu, .editor-dock).is-dragging { transition: none !important; }
+.editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { transition: translate 360ms var(--spring), height 360ms var(--spring), visibility 360ms; }
+.sheet-grip { position: sticky; top: -8px; z-index: 1; display: block; height: 28px; margin: -8px -8px 0; touch-action: none; cursor: grab; background: var(--color-presenter-background); }
+.sheet-grip::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
+.editor.has-drawer .editor-scrim, .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim, .editor.is-sheet:has(.editor-panel.is-open.is-tall) .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); animation: ui-fade var(--motion-base) var(--ease-out); }
+.editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
 .editor.is-compact .editor-more-menu button small { margin-left: auto; color: var(--color-text-muted); }
 /* the bar above the selection and the text bar: one row that scrolls sideways */
@@ -155,6 +186,7 @@
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
 .editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
+.editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
 .editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
@@ -213,8 +245,7 @@
   color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to left, transparent, var(--color-presenter-background) 65%); pointer-events: none; }
 /* a finger: no keyboard shortcuts in the menus; targets of 44 px; no caption under 13 px; the Insert tiles in three columns on a phone */
 .editor.is-touch .editor-menu kbd { display: none; }
-.editor.is-touch :is(.editor-tour-foot, .editor-zoom) button { min-height: 44px; min-width: 44px; }
-.editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; vertical-align: middle; }
+.editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
 .editor.is-touch :is(.editor-menu .insert-tile, .editor-badge, .editor-tips-toggle, .editor-check-heading, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
 .editor.is-touch .editor-menu .insert-tile { white-space: normal; }
 .editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
@@ -272,7 +303,7 @@
 .editor .editor-form-input :is(b, strong, i, em, u, s, mark, small, sup, sub, code, a, span[class], span[style]) { box-shadow: inset 0 -2px color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .editor .editor-form :is(input, select, textarea) { font-size: max(16px, 1rem); }
 .editor .editor-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; }
-.editor .editor-form button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; box-sizing: border-box; font-size: 1rem; }
+.editor .editor-form button { display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; }
 .editor-form-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
 .editor-form-row-number { padding-top: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
@@ -285,7 +316,7 @@
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
 .editor .editor-form-switch { font-weight: 600; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-.editor.is-touch .editor-statusbar .editor-form-switch { min-height: 44px; padding-inline: 12px; }
+.editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
 .editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
 .editor.is-narrow .editor-form-switch .is-short { display: inline; }
 .editor.is-form-view .editor-statusbar :is(.editor-zoom, .editor-pan-button) { display: none; }   /* (zoom and pan are for the slide) */

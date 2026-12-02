@@ -30,6 +30,11 @@
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
+    chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
+      const hit = event.pointerType === 'touch' && document.elementFromPoint(event.clientX, event.clientY);
+      const segment = hit && hit.closest('.chapter-bar button');
+      if (segment && !segment.classList.contains('is-current')) segment.click();
+    });
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
   }
