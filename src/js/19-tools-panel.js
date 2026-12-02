@@ -1,94 +1,91 @@
-//@ Section 19: editorTools methods for Crop, adding a comment, used colours, changes from the panel, buttons, inserted blocks.
+//@ Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours, changes from the panel, buttons, inserted blocks.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
-//@ uses: editor, editorCanvas, clamp, escapeHtml, showToast, CONFIG, editorLayers, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
+//@ uses: editor, editorCanvas, clamp, escapeHtml, showToast, uiIcon, announce, applyInterfaceTexts, CONFIG, editorLayers, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
-    /** ✂ Crop… (Image section, right-click, Ctrl+K "crop"): the whole picture in a window with a frame over the part that
-        shows (the rest darkened, a rule-of-thirds grid while it is dragged). Drag the frame to move it, a corner or an edge to
-        resize it; the arrow keys nudge it; Enter crops, Esc cancels. The shape presets (the slide's box, free, 1:1 …) lock the
-        frame's shape; a shape other than the box's makes the picture fill the box. Crop writes object-view-box: inset(top
-        right bottom left) in % (the same as Zoom), one undo step; Whole picture takes the crop away. */
+    /** ✂ Crop (Image section, double-click a picture, right-click, Ctrl+K "crop"): crop mode on the slide itself. The whole
+        picture shows over the slide with a frame on the part that stays (the rest dimmed, a rule-of-thirds grid while
+        dragging). Drag the picture to move it under the frame, a corner (Free: an edge too) to size the frame; the arrow
+        keys move the picture; a small floating bar has the shapes (the slide's box, free, 1:1 …), Whole picture, Cancel and
+        Crop. Enter or a click outside crops, Esc cancels. A shape other than the box's makes the picture fill the box.
+        Writes object-view-box: inset(top right bottom left) in % (the same as Zoom), one undo step. */
     openCrop(image) {
+      this.cancelCrop();
       const natural = { w: image.naturalWidth, h: image.naturalHeight };
       if (!natural.w || !natural.h) { showToast(ui('editor.cropNotLoaded')); return; }
-      // a shape (width / height of what shows) in the frame's units: x is % of the picture's width, y % of its height
-      const unitsOf = shape => shape / (natural.w / natural.h);
+      const stageElement = editorCanvas.stageElement;
+      const box = editorCanvas.boxInStage(image);
       const boxShape = image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h;   // (as laid out: a turned or scaled picture keeps its own shape)
       const SHAPES = [['box', boxShape, 'editor.cropShapeBox'], ['free', 0, 'editor.cropShapeFree'], ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9]];
-      let shape = SHAPES[0];
-      const fitted = () => {   // the largest frame of the chosen shape in the picture, round the middle of the present one
-        const ratio = unitsOf(shape[1]);
-        let w = Math.min(rect.w, 100), h = w / ratio;
-        if (h > 100) { h = 100; w = h * ratio; }
-        return { x: clamp(rect.x + rect.w / 2 - w / 2, 0, 100 - w), y: clamp(rect.y + rect.h / 2 - h / 2, 0, 100 - h), w, h };
-      };
-      let rect = { x: 0, y: 0, w: 100, h: 100 };
-      rect = fitted();
-      // a crop or zoom already there: that part
-      const written = (image.style.getPropertyValue('object-view-box') || '').trim().match(/^inset\(([^)]*)\)$/);
-      if (written) {
-        const sides = written[1].trim().split(/\s+/).map(parseFloat);
-        if (sides.length && sides.every(Number.isFinite)) {
-          const [top, right = top, bottom = top, left = right] = sides;
-          if (100 - left - right > 1 && 100 - top - bottom > 1) rect = { x: left, y: top, w: 100 - left - right, h: 100 - top - bottom };
+      // the picture and the frame in slide pixels; the frame stays inside the picture
+      let shape = SHAPES[0], frame = { x: box.left, y: box.top, w: box.width, h: box.height };
+      const pic = { w: Math.max(box.width, box.height * natural.w / natural.h) };   // (no crop yet: the picture covers the box)
+      pic.h = pic.w * natural.h / natural.w;
+      pic.x = box.left + (box.width - pic.w) / 2;
+      pic.y = box.top + (box.height - pic.h) / 2;
+      const written = (image.style.getPropertyValue('object-view-box') || '').trim().match(/^inset\(([^)]*)\)$/);   // a crop or zoom already there: that part
+      const sides = written ? written[1].trim().split(/\s+/).map(parseFloat) : [];
+      if (sides.length && sides.every(Number.isFinite)) {
+        const [top, right = top, bottom = top, left = right] = sides, kept = { w: 100 - left - right, h: 100 - top - bottom };
+        if (kept.w > 1 && kept.h > 1) {
+          const ratio = kept.w * natural.w / (kept.h * natural.h);
+          frame.w = Math.min(box.width, box.height * ratio); frame.h = frame.w / ratio;
+          frame.x = box.left + (box.width - frame.w) / 2; frame.y = box.top + (box.height - frame.h) / 2;
+          pic.w = frame.w * 100 / kept.w; pic.h = pic.w * natural.h / natural.w;
+          pic.x = frame.x - left / 100 * pic.w; pic.y = frame.y - top / 100 * pic.h;
+          shape = SHAPES.find(item => item[1] && Math.abs(item[1] / ratio - 1) < .02) || SHAPES[1];
         }
       }
-      const dialog = editor.openDialog(ui('editor.cropTitle'));
-      const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="crop-tool"><div class="crop-area"><img alt="" draggable="false"><div class="crop-box" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
-        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div></div>' +
-        '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + SHAPES.map(([name, , label], index) =>
-          '<button data-shape="' + index + '" aria-pressed="' + (index === 0) + '">' + escapeHtml(label ? ui(label) : name) + '</button>').join('') + '</div>' +
-        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.cropNote')) + '</p>' +
-        '<div class="editor-buttons"><button data-crop="apply" class="is-primary">' + escapeHtml(ui('editor.cropApply')) + '</button><button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button></div></div>';
-      const tool = grid.querySelector('.crop-tool'), area = tool.querySelector('.crop-area'), frame = tool.querySelector('.crop-box');
-      area.querySelector('img').src = image.currentSrc || image.src;
+      const room = () => ({ l: pic.x, t: pic.y, r: pic.x + pic.w, b: pic.y + pic.h });   // where the frame may go: inside the picture (which may run off the slide)
+      const MIN = 30;
+      const layer = document.createElement('div');
+      layer.className = 'crop-layer';
+      layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
+        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div>';
+      const picElement = layer.querySelector('.crop-pic'), frameElement = layer.querySelector('.crop-frame');
+      picElement.src = image.currentSrc || image.src;
+      const bar = document.createElement('div');
+      bar.className = 'editor-cropbar';
+      bar.innerHTML = '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + SHAPES.map(([name, , label], index) =>
+          '<button data-shape="' + index + '" aria-pressed="false">' + escapeHtml(label ? ui(label) : name) + '</button>').join('') + '</div><span class="quickbar-gap"></span>' +
+        '<button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button>' +
+        '<button class="is-icon" data-crop="cancel" data-ui-title="editor.cropCancel" data-ui-aria-label="editor.cropCancel">' + uiIcon('close') + '</button>' +
+        '<button class="is-icon is-primary" data-crop="apply" data-ui-title="editor.cropApply" data-ui-aria-label="editor.cropApply">' + uiIcon('check') + '</button>';
+      applyInterfaceTexts(bar);
       const draw = () => {
-        Object.assign(frame.style, { left: rect.x + '%', top: rect.y + '%', width: rect.w + '%', height: rect.h + '%' });
-        tool.classList.toggle('is-free', !shape[1]);   // (only a free frame has edge handles)
-        tool.querySelectorAll('[data-shape]').forEach(button => button.setAttribute('aria-pressed', SHAPES[button.dataset.shape] === shape));
+        const set = (element, x, y, w, h) => Object.assign(element.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+        set(picElement, pic.x, pic.y, pic.w, pic.h);
+        set(frameElement, frame.x, frame.y, frame.w, frame.h);
+        layer.classList.toggle('is-free', !shape[1]);   // (only a free frame has edge handles)
+        bar.querySelectorAll('[data-shape]').forEach(button => button.setAttribute('aria-pressed', SHAPES[button.dataset.shape] === shape));
+        const at = frameElement.getBoundingClientRect(), size = bar.getBoundingClientRect();   // the bar under the frame (above it when there is no room)
+        const top = at.bottom + 14 + size.height < window.innerHeight - 8 ? at.bottom + 14 : Math.max(8, at.top - size.height - 14);
+        Object.assign(bar.style, { left: clamp(at.left + at.width / 2 - size.width / 2, 8, Math.max(8, window.innerWidth - size.width - 8)) + 'px', top: top + 'px' });
       };
-      draw();
-      frame.focus();
-      area.addEventListener('pointerdown', event => {
-        const handle = event.target.closest('[data-edge]');
-        if (!handle && !event.target.closest('.crop-box')) return;
-        event.preventDefault();
-        frame.focus();
-        tool.classList.add('is-dragging');
-        const place = area.getBoundingClientRect(), start = Object.assign({}, rect), from = { x: event.clientX, y: event.clientY };
-        const edge = handle ? handle.dataset.edge : '', ratio = unitsOf(shape[1]);
-        const move = pointer => {
-          const point = { x: (pointer.clientX - place.left) / place.width * 100, y: (pointer.clientY - place.top) / place.height * 100 };
-          if (!edge) {   // the whole frame
-            rect.x = clamp(start.x + (pointer.clientX - from.x) / place.width * 100, 0, 100 - rect.w);
-            rect.y = clamp(start.y + (pointer.clientY - from.y) / place.height * 100, 0, 100 - rect.h);
-          } else if (shape[1]) {   // a corner of a frame with a shape: the opposite one stays, the shape stays
-            const east = edge.includes('e'), south = edge.includes('s');
-            const anchor = { x: east ? start.x : start.x + start.w, y: south ? start.y : start.y + start.h };
-            let w = clamp(east ? point.x - anchor.x : anchor.x - point.x, 5, east ? 100 - anchor.x : anchor.x), h = w / ratio;
-            const roomDown = south ? 100 - anchor.y : anchor.y;
-            if (h > roomDown) { h = roomDown; w = h * ratio; }
-            rect = { x: east ? anchor.x : anchor.x - w, y: south ? anchor.y : anchor.y - h, w, h };
-          } else {   // free: the sides the handle holds follow the pointer
-            let { x, y } = start, right = start.x + start.w, bottom = start.y + start.h;
-            if (edge.includes('w')) x = clamp(point.x, 0, right - 5);
-            if (edge.includes('e')) right = clamp(point.x, x + 5, 100);
-            if (edge.includes('n')) y = clamp(point.y, 0, bottom - 5);
-            if (edge.includes('s')) bottom = clamp(point.y, y + 5, 100);
-            rect = { x, y, w: right - x, h: bottom - y };
-          }
-          draw();
-        };
-        const stop = () => {
-          tool.classList.remove('is-dragging');
-          ['pointermove', 'pointerup', 'pointercancel'].forEach((type, i) => window.removeEventListener(type, i ? stop : move));
-        };
-        window.addEventListener('pointermove', move);
-        window.addEventListener('pointerup', stop);
-        window.addEventListener('pointercancel', stop);
-      });
+      const keepFrame = () => {   // the picture moves under the frame: the frame stays inside it
+        pic.x = clamp(pic.x, frame.x + frame.w - pic.w, frame.x);
+        pic.y = clamp(pic.y, frame.y + frame.h - pic.h, frame.y);
+      };
+      const refit = () => {   // the largest frame of the chosen shape, round the middle of the present one
+        const limit = room(), ratio = shape[1];
+        let w = Math.min(frame.w, limit.r - limit.l), h = w / ratio;
+        if (h > limit.b - limit.t) { h = limit.b - limit.t; w = h * ratio; }
+        frame = { x: clamp(frame.x + frame.w / 2 - w / 2, limit.l, limit.r - w), y: clamp(frame.y + frame.h / 2 - h / 2, limit.t, limit.b - h), w, h };
+      };
+      const end = () => {
+        window.removeEventListener('resize', draw);
+        document.removeEventListener('pointerdown', outside, true);
+        document.removeEventListener('keydown', onKey, true);
+        layer.remove(); bar.remove();
+        image.classList.remove('is-cropping');
+        if (!image.getAttribute('class')) image.removeAttribute('class');
+        stageElement.classList.remove('is-cropping');
+        editor.element.classList.remove('is-cropping');
+        this.cropEnd = null;
+      };
       const finish = whole => {
         const percent = value => (Math.round(clamp(value, 0, 100) * 100) / 100) + '%';
+        const rect = { x: (frame.x - pic.x) / pic.w * 100, y: (frame.y - pic.y) / pic.h * 100, w: frame.w / pic.w * 100, h: frame.h / pic.h * 100 };
+        end();
         editorCanvas.change(() => {
           // (data-crop: a crop, never read as a Zoom, so a later Focus leaves it where it is)
           if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('object-view-box'); image.removeAttribute('data-crop'); }
@@ -99,27 +96,79 @@
           }
           if (!image.getAttribute('style')) image.removeAttribute('style');
         });
-        editor.closeDialog();
       };
-      tool.addEventListener('click', event => {
+      const outside = event => { if (layer.contains(event.target) || bar.contains(event.target)) return; event.preventDefault(); event.stopPropagation(); finish(false); };   // a press anywhere else crops
+      const onKey = event => {
+        if (bar.contains(event.target) && (event.key === 'Tab' || event.key === ' ' || (event.key === 'Enter' && event.target.closest('button')))) return;   // (the bar's buttons work as buttons)
+        event.preventDefault(); event.stopPropagation();
+        if (event.key === 'Escape') { end(); return; }
+        if (event.key === 'Enter') { finish(false); return; }
+        const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
+        if (!step) return;
+        pic.x += step[0] * (event.shiftKey ? 20 : 4); pic.y += step[1] * (event.shiftKey ? 20 : 4);
+        keepFrame(); draw();
+      };
+      layer.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        event.preventDefault(); event.stopPropagation();
+        frameElement.focus();
+        layer.classList.add('is-dragging');
+        const handle = event.target.closest('[data-edge]'), edge = handle ? handle.dataset.edge : '';
+        const place = stageElement.getBoundingClientRect(), start = { frame: Object.assign({}, frame), pic: Object.assign({}, pic) }, from = { x: event.clientX, y: event.clientY };
+        const move = pointer => {
+          const dx = (pointer.clientX - from.x) / editorCanvas.scale, dy = (pointer.clientY - from.y) / editorCanvas.scale;
+          const point = { x: (pointer.clientX - place.left) / editorCanvas.scale, y: (pointer.clientY - place.top) / editorCanvas.scale };
+          const limit = room(), still = start.frame;
+          if (!edge) { pic.x = start.pic.x + dx; pic.y = start.pic.y + dy; keepFrame(); }   // the picture moves under the frame
+          else if (shape[1]) {   // a corner of a frame with a shape: the opposite one stays, the shape stays
+            const east = edge.includes('e'), south = edge.includes('s'), anchor = { x: east ? still.x : still.x + still.w, y: south ? still.y : still.y + still.h };
+            let w = clamp(east ? point.x - anchor.x : anchor.x - point.x, MIN, east ? limit.r - anchor.x : anchor.x - limit.l), h = w / shape[1];
+            const roomY = south ? limit.b - anchor.y : anchor.y - limit.t;
+            if (h > roomY) { h = roomY; w = h * shape[1]; }
+            frame = { x: east ? anchor.x : anchor.x - w, y: south ? anchor.y : anchor.y - h, w, h };
+          } else {   // free: the sides the handle holds follow the pointer
+            let { x, y } = still, right = still.x + still.w, bottom = still.y + still.h;
+            if (edge.includes('w')) x = clamp(point.x, limit.l, right - MIN);
+            if (edge.includes('e')) right = clamp(point.x, x + MIN, limit.r);
+            if (edge.includes('n')) y = clamp(point.y, limit.t, bottom - MIN);
+            if (edge.includes('s')) bottom = clamp(point.y, y + MIN, limit.b);
+            frame = { x, y, w: right - x, h: bottom - y };
+          }
+          draw();
+        };
+        const stop = () => {
+          layer.classList.remove('is-dragging');
+          ['pointermove', 'pointerup', 'pointercancel'].forEach((type, i) => window.removeEventListener(type, i ? stop : move));
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', stop);
+        window.addEventListener('pointercancel', stop);
+      });
+      bar.addEventListener('click', event => {
         const button = event.target.closest('[data-crop], [data-shape]');
         if (!button) return;
+        if (button.dataset.crop === 'cancel') { end(); return; }
         if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
         shape = SHAPES[button.dataset.shape];
-        if (shape[1]) rect = fitted();
+        if (shape[1]) refit();
         draw();
-        frame.focus();   // (Enter and the arrows go on working)
+        frameElement.focus();
       });
-      tool.addEventListener('keydown', event => {   // Enter crops; the arrows nudge the frame (Shift: five times as far)
-        if (event.key === 'Enter' && !event.target.closest('button')) { event.preventDefault(); finish(false); return; }
-        const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
-        if (!step || !event.target.closest('.crop-box')) return;
-        event.preventDefault();
-        rect.x = clamp(rect.x + step[0] * (event.shiftKey ? 5 : 1), 0, 100 - rect.w);
-        rect.y = clamp(rect.y + step[1] * (event.shiftKey ? 5 : 1), 0, 100 - rect.h);
-        draw();
-      });
+      image.classList.add('is-cropping');   // (the picture itself hides while its whole shows; end puts it back before anything is written)
+      stageElement.classList.add('is-cropping');
+      editor.element.classList.add('is-cropping');
+      stageElement.appendChild(layer);
+      editor.element.appendChild(bar);
+      window.addEventListener('resize', draw);
+      document.addEventListener('pointerdown', outside, true);
+      document.addEventListener('keydown', onKey, true);
+      this.cropEnd = end;
+      draw();
+      frameElement.focus();
+      announce(ui('editor.cropNote'));
     },
+    /** Leaves crop mode without writing anything (the slide is drawn again, another slide opens, Esc). */
+    cancelCrop() { if (this.cropEnd) this.cropEnd(); },
     /** Add a comment (right-click, Edit menu, Ctrl+K): the Element tab with the cursor in the element's Comment field. */
     openComment(element) {
       if (!element) { showToast(ui('cmd.needsElement')); return; }

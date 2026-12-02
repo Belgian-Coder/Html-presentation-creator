@@ -242,6 +242,7 @@
       stageElement.innerHTML = '';
       this.scene = null;
       editorTools.leavePlaying();   // a redraw shows the still slide again
+      editorTools.cancelCrop();   // (crop mode ends with the slide it was on)
       editorLayers.stopPreview();
       if (!modelScene) return;
       const assets = editor.modelAssets();
@@ -257,7 +258,10 @@
       resolveAssets(scene, assets);
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
-      scene.querySelectorAll('video').forEach(video => { video.muted = true; video.pause(); });   // the property only: the file keeps its attributes
+      scene.querySelectorAll('video').forEach(video => {   // the property only: the file keeps its attributes
+        video.muted = true; video.pause();
+        if (!video.hasAttribute('poster')) video.addEventListener('loadeddata', () => { video.currentTime = .1; }, { once: true });   // a poster: its first picture, not a black start
+      });
       stageElement.appendChild(scene);
       fitHeroTitles(scene);   // (a cover title at the size it shows when presenting)
       this.makeTextsEditable(scene);

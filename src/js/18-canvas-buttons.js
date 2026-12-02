@@ -321,6 +321,7 @@
     },
     /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }. */
     useReplacementMedia(media, file, dataUrl, captions) {
+      const crossfade = media.matches('img') ? this.crossfadeFrom(media) : () => {};
       this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
@@ -332,6 +333,26 @@
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
       }, { rerender: true });
+      crossfade();
+    },
+    /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
+        old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
+    crossfadeFrom(image) {
+      if (motion.reduced || !this.scene) return () => {};
+      const index = Array.from(this.scene.querySelectorAll('img')).indexOf(image), box = this.boxInStage(image), look = getComputedStyle(image);
+      const ghost = image.cloneNode(true);
+      Object.assign(ghost.style, { position: 'absolute', margin: '0', left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', objectFit: look.objectFit, objectPosition: look.objectPosition, borderRadius: look.borderRadius, pointerEvents: 'none' });
+      ghost.setAttribute('data-fx-runtime', '');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.classList.remove('is-editor-selected');
+      return () => {
+        const fresh = this.scene && this.scene.querySelectorAll('img')[index];
+        if (!fresh) return;
+        this.scene.appendChild(ghost);
+        const timing = { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' };
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], Object.assign({ fill: 'forwards' }, timing)).onfinish = () => ghost.remove();
+        fresh.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+      };
     },
     replaceLogo(file) {
       this.readFile(file, dataUrl => this.useLogoFile(dataUrl), { kind: 'logo' });

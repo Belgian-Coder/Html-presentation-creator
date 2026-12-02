@@ -495,19 +495,26 @@
 
     /** The hint in the middle of an empty slide (nothing on it yet). */
     /** Pictures dragged from the desktop or a folder onto the slide become image blocks (as a pasted screenshot does,
-        one undo step each); the slide shows a frame while they are over it. */
+        one undo step each); the slide shows a frame while they are over it. A picture, video or sound under the pointer takes
+        a file of its own kind in place of its own (Replace). */
     setUpDropping(canvas) {
       if (!canvas) return;
       const hasFiles = event => Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes('Files');
-      // the picture under the pointer takes the file in place of its own (Replace image); anywhere else the slide gets a new picture
+      // the kind of media under the pointer: its picture, video or sound element, the file type it takes and its drop label
+      const KINDS = [['img', /^image\//, 'editor.dropReplace'], ['video', /^video\/(mp4|webm)$/, 'editor.dropReplaceVideo'], ['audio', /^audio\//, 'editor.dropReplaceSound']];
+      const mediaOf = target => {
+        const block = target && target.closest && editorCanvas.scene && editorCanvas.scene.contains(target) ? target.closest('img, video, .video-frame, .sound-badge') : null;   // (on the slide only, not the logo drawn beside it)
+        const media = block && (block.matches('img, video') ? block : block.querySelector('video, audio'));
+        return media ? { block, media, kind: KINDS.find(([tag]) => media.matches(tag)) } : null;
+      };
       let marked = null;
       const mark = (event, over) => {
-        const target = over && event.target.closest && editorCanvas.scene && editorCanvas.scene.contains(event.target) ? event.target.closest('img') : null;   // (a picture of the slide, not the logo drawn beside it)
-        if (marked && marked !== target) marked.classList.remove('is-drop-target');
-        marked = target;
-        if (target) target.classList.add('is-drop-target');
+        const target = over ? mediaOf(event.target) : null;
+        if (marked && marked !== (target && target.block)) marked.classList.remove('is-drop-target');
+        marked = target && target.block;
+        if (marked) marked.classList.add('is-drop-target');
         canvas.classList.toggle('is-dropping', !!over);
-        canvas.dataset.dropLabel = over ? ui(target ? 'editor.dropReplace' : 'editor.dropAdd') : '';
+        canvas.dataset.dropLabel = over ? ui(target ? target.kind[2] : 'editor.dropAdd') : '';
       };
       canvas.addEventListener('dragover', event => {
         if (!hasFiles(event)) return;
@@ -519,13 +526,18 @@
       canvas.addEventListener('drop', event => {
         if (!hasFiles(event)) return;
         event.preventDefault();
-        const picture = marked;
+        const target = mediaOf(marked);
         mark(event, false);
-        const images = Array.from(event.dataTransfer.files).filter(file => /^image\//.test(file.type)).slice(0, 8);
-        if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
         if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        if (picture) editorCanvas.replaceMedia(picture, images[0]);
-        else images.forEach(file => editorTools.pasteImage(file));
+        const files = Array.from(event.dataTransfer.files);
+        if (target) {   // the block under the pointer takes the first file that fits it
+          const file = files.find(item => target.kind[1].test(item.type));
+          if (file) editorCanvas.replaceMedia(target.media, file); else showToast(ui('editor.dropWrongKind'));
+          return;
+        }
+        const images = files.filter(file => /^image\//.test(file.type)).slice(0, 8);
+        if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
+        images.forEach(file => editorTools.pasteImage(file));
       });
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */
