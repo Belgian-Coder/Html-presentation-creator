@@ -596,8 +596,9 @@
         this.selected = block;
       }, { rerender: true });
     },
-    /** Inserts a block; `at` (slide pixels) places a text box or shape there. A new text box gets the keyboard, its text selected. */
-    insertBlock(kind, at) {
+    /** Inserts a block; `at` (slide pixels) places a text box or shape there; `words` is its text (in the same undo step).
+        A new text box gets the keyboard, its text selected. */
+    insertBlock(kind, at, words) {
       if (kind === 'icon-art' && !editorIcons.pending) { editorIcons.open('insert'); return; }   // the library window first (section 19b); it comes back here with its pick
       if (kind === 'image' && this.selected && this.selected.matches('.image-placeholder')) { this.fillPlaceholder(this.selected); return; }   // (a placeholder selected: the picture goes there)
       const free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind) || kind === 'icon-art';   // placed freely: on the slide itself
@@ -618,6 +619,7 @@
         if (block) {
           resolveAssets(block, editor.modelAssets());
           this.selected = block;
+          if (words) block.textContent = words;
           if (kind === 'image') runSafely('picture size', () => this.fitNewPicture(block));
         }
       }, { rerender: true });

@@ -41,8 +41,8 @@
     },
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
-      const rows = COMMANDS.filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
-      editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
+      const rows = COMMANDS.filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
+      editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
       return rows.concat(this.settingRows());
     },
     /** Every setting of the Element (with a selection), Slide and Presentation tabs as rows: a field (it opens its tab and
@@ -110,7 +110,7 @@
           const name = ui(label), where = ui('cmd.otherKindWhere', { kind });
           const lower = (name + ' ' + where).toLowerCase();
           const extra = Object.keys(SEARCH_WORDS).filter(word => lower.includes(word)).map(word => SEARCH_WORDS[word]).join(' ');
-          found.push({ id: 'other:' + attribute + '=' + value, setting: true, label: name, where, keys: '',
+          found.push({ id: 'other:' + attribute + '=' + value, group: 'settings', setting: true, label: name, where, keys: '',
             search: name + ' · ' + kind + ' · ' + value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/-/g, ' ').toLowerCase() + ' ' + extra,
             reason: element ? '' : ui('cmd.otherKindNone', { kind }),
             run: () => { editorCanvas.selectElement(element); this.revealSetting('element', { attribute, value, nth: 0, press }); } });
@@ -121,7 +121,7 @@
     settingRow(tab, label, where, words, target, reason) {
       const lower = (label + ' ' + where).toLowerCase();
       const extra = Object.keys(SEARCH_WORDS).filter(word => lower.includes(word)).map(word => SEARCH_WORDS[word]).join(' ');
-      return { id: 'set:' + tab + ':' + target.attribute + '=' + target.value + ':' + target.nth + (target.choose !== undefined ? ':' + target.choose : ''), setting: true,
+      return { id: 'set:' + tab + ':' + target.attribute + '=' + target.value + ':' + target.nth + (target.choose !== undefined ? ':' + target.choose : ''), group: 'settings', setting: true,
         label, where, search: label + ' · ' + where + ' · ' + words + ' ' + extra, keys: '', reason,
         run: () => this.revealSetting(tab, target) };
     },
@@ -174,32 +174,6 @@
         setTimeout(() => field.classList.remove('is-found'), 2200);
       });
     },
-    /** As score(), but every typed word must be in `text` as a word or a part of one (no letters spread out). */
-    wordScore(text, query) {
-      const haystack = text.toLowerCase(), words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      return words.length && words.every(word => haystack.includes(word)) ? this.score(text, query) : 0;
-    },
-    /** How well `query` fits `text` (0: not at all): every letter in order; more for word starts and letters together. */
-    score(text, query) {
-      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      const haystack = text.toLowerCase();
-      let total = 0;
-      for (const word of words) {
-        // best: a word that starts with it ("sta" → star); then anywhere ("tar"); else its letters in order
-        const startsWord = new RegExp('(^|[\\s(:·./-])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(haystack);
-        if (startsWord) { total += 20 + word.length * 4; continue; }
-        if (haystack.includes(word)) { total += 10 + word.length * 2; continue; }
-        let position = -1, points = 0, last = -2;
-        for (const letter of word) {
-          position = haystack.indexOf(letter, position + 1);
-          if (position < 0) return 0;
-          points += 1 + (position === last + 1 ? 2 : 0) + (position === 0 || /[\s(:·-]/.test(haystack[position - 1]) ? 3 : 0);
-          last = position;
-        }
-        total += points;
-      }
-      return total;
-    },
     openPalette() {
       if (this.palette) return;
       editorTools.closeMenu();
@@ -212,8 +186,9 @@
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-label', ui('cmd.title'));
-      box.innerHTML = '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '">' +
-        '<div class="palette-list" id="editorPaletteList" role="listbox"></div>';
+      box.innerHTML = '<div class="palette-search">' + uiIcon('search') + '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '"></div>' +
+        '<div class="palette-list" id="editorPaletteList" role="listbox"></div>' +
+        '<p class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> ' + escapeHtml(ui('cmd.footMove')) + '</span><span><kbd>Enter</kbd> ' + escapeHtml(ui('cmd.footRun')) + '</span><span><kbd>Esc</kbd> ' + escapeHtml(ui('cmd.footClose')) + '</span></p>';
       editor.element.appendChild(box);
       const input = box.querySelector('.palette-input');
       this.palette = { box, input, list: box.querySelector('.palette-list'), rows: [], index: 0, all: this.entries() };
@@ -225,35 +200,37 @@
       this.showRows();
       input.focus();
     },
-    /** The rows that fit what is typed: the best first (the last used ones first when nothing is typed). */
+    /** The rows that fit what is typed, best first, in groups (the group of the best row first). Nothing typed: the last used
+        actions, then every action by menu. */
     showRows() {
       const state = this.palette;
       const query = state.input.value.trim();
       let rows;
       if (!query) {
-        const recent = this.recent();
-        rows = recent.map(id => state.all.find(row => row.id === id)).filter(Boolean).concat(state.all.filter(row => !recent.includes(row.id) && !row.id.startsWith('go-') && !row.setting));
+        const recent = this.recent().map(id => state.all.find(row => row.id === id)).filter(Boolean).map(row => ({ ...row, group: 'recent' }));
+        const order = Object.keys(PALETTE_GROUPS);
+        rows = recent.concat(state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
       } else {
-        // (an action before a setting that fits as well: the settings are many)
-        // (a setting: what its own name fits counts twice, so "duotone teal" puts Duotone, teal before Teal tint; an action:
-        // its name and everyday words count twice, so "new slide" finds Add a slide before a transition that mentions a new slide)
-        rows = state.all.map(row => {
-          // an action: its name (letters in order count) or its everyday words (whole words only, so "accent" never finds "Insert an image")
-          const all = row.setting ? this.score(row.search || row.label, query) : Math.max(this.score(row.label, query), this.wordScore(row.words || '', query));
-          // strong: every typed word is in its name or everyday words (not only its letters spread out)
-          const words = query.toLowerCase().split(/\s+/).filter(Boolean), text = ((row.search || row.label) + ' ' + (row.words || '')).toLowerCase();
-          return { row, strong: words.every(word => text.includes(word)), score: all && all + (row.setting ? this.score(row.label, query) : all) };
-        }).filter(item => item.score > 0)
-          // what fits by its words first, even when it needs a selection first (it says so, greyed): "centre" with nothing selected
-          // shows Centre the text (for a text) before a slide setting whose letters happen to spell it
-          .sort((a, b) => (b.strong ? 1 : 0) - (a.strong ? 1 : 0) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+        // a setting counts by its own name, its place and everyday words; an action by its name and everyday words
+        rows = state.all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
+          // best tier first; then one that can run now (a greyed one says what it needs), an action before a setting, the closer fit
+          .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0) || b.score - a.score).map(item => item.row);
       }
-      state.rows = rows.slice(0, 60);
+      const groups = new Map();
+      rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
+      state.rows = [...groups.values()].flat();
       state.index = query ? 0 : Math.max(0, state.rows.findIndex(row => !row.reason));   // (a greyed first row: Enter says what it needs)
-      state.list.innerHTML = state.rows.length ? state.rows.map((row, index) => '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' +
-        '<span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' + (row.keys ? '<kbd>' + escapeHtml(row.keys) + '</kbd>' : '') +
-        (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</div>').join('')
-        : '<p class="editor-note">' + escapeHtml(ui('cmd.nothing')) + '</p>';
+      let at = 0;
+      state.list.innerHTML = state.rows.length ? [...groups].map(([group, items]) => {
+        const [icon, heading] = PALETTE_GROUPS[group];
+        return '<div class="palette-group" role="group" aria-label="' + escapeHtml(ui(heading)) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(ui(heading)) + '</p>' + items.map(row => {
+          const index = at++;
+          return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(icon) +
+            '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +
+            (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</span>' +
+            (row.keys ? '<span class="palette-keys">' + row.keys.split(/\+(?=.)| /).map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span>' : '') + '</div>';
+        }).join('') + '</div>';
+      }).join('') : '<p class="editor-note">' + escapeHtml(ui('cmd.nothing')) + '</p>';
       // nothing selected: the settings of an element can't be found yet; say how
       if (query && !editorCanvas.selected) state.list.insertAdjacentHTML('beforeend', '<p class="palette-hint">' + escapeHtml(ui('cmd.selectForSettings')) + '</p>');
       this.highlight(state.index);
@@ -264,7 +241,7 @@
       state.index = clamp(index, 0, state.rows.length - 1);
       state.list.querySelectorAll('.palette-row').forEach(row => row.classList.toggle('is-current', Number(row.dataset.index) === state.index));
       const current = state.list.querySelector('#paletteRow' + state.index);
-      if (current) { current.scrollIntoView({ block: 'nearest' }); state.input.setAttribute('aria-activedescendant', current.id); }
+      if (current) { if (state.index) current.scrollIntoView({ block: 'nearest' }); else state.list.scrollTop = 0; state.input.setAttribute('aria-activedescendant', current.id); }   // (the first row: its heading shows too)
     },
     onPaletteKey(event) {
       const state = this.palette;
@@ -275,8 +252,8 @@
         return true;   // Ctrl+A, C, V, Z edit the typing field
       }
       if (event.key === 'Escape') { event.preventDefault(); this.closePalette(true); return true; }
-      if (event.key === 'Tab') { event.preventDefault(); this.highlight(state.index + (event.shiftKey ? -1 : 1)); return true; }   // Tab stays in the window: the next row
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); this.highlight(state.index + (event.key === 'ArrowDown' ? 1 : -1)); return true; }
+      const step = event.key === 'ArrowDown' || (event.key === 'Tab' && !event.shiftKey) ? 1 : event.key === 'ArrowUp' || event.key === 'Tab' ? -1 : 0;   // (Tab stays in the window: the next row)
+      if (step) { event.preventDefault(); this.highlight((state.index + step + state.rows.length) % (state.rows.length || 1)); return true; }   // (the last row is followed by the first)
       if (event.key === 'Enter') { event.preventDefault(); this.runRow(state.index); return true; }
       return true;   // typing in the field: nothing reaches the slide
     },
@@ -292,7 +269,7 @@
     /** True when it was open. restore: the keyboard and the selected words back where they were. */
     closePalette(restore) {
       if (!this.palette) return false;
-      this.palette.box.remove();
+      fadeOut(this.palette.box);
       this.palette = null;
       document.removeEventListener('pointerdown', this.paletteOutside, true);
       const before = this.before;

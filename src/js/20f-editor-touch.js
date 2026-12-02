@@ -191,7 +191,7 @@
       element.classList.toggle('is-compact', this.compact);
       element.classList.toggle('is-sheet', this.sheet);
       element.classList.toggle('is-phone', width < 600 || height < 500);
-      element.classList.toggle('is-narrow', width < 600);
+      if (element.classList.contains('is-narrow') !== width < 600) { element.classList.toggle('is-narrow', width < 600); editorLanguages.renderBar(); }   // (the language switcher words its first entry shorter on a phone)
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
       runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && height > width && width >= 600));
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)

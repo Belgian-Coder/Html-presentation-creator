@@ -267,8 +267,33 @@
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',
+    'to-front': 'bring to front on top above', 'to-back': 'send to back below behind', 'layer-forward': 'bring forward up', 'layer-back': 'send backward down',
     'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',
   };
+  /** The group of each command in "find an action" (the first menu that has it; a command in no menu counts as Edit). */
+  const MENU_OF = {};
+  MENUS.forEach(([menuId, , rows]) => {
+    const walk = items => items.forEach(row => { if (Array.isArray(row)) walk(row[1]); else if (typeof row === 'string' && row !== '-' && !MENU_OF[row]) MENU_OF[row] = menuId; });
+    walk(rows);
+  });
+  /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
+  const PALETTE_GROUPS = {
+    recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
+    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], help: ['search', 'menu.help'],
+    go: ['chevron', 'cmd.groupGo'], settings: ['settings', 'cmd.groupSettings'],
+  };
+  /** How well `query` fits a command (0: not at all). `name` counts most, `extra` (everyday words, a setting's place) less. The tiers, best first:
+      the whole name, the start of the name, every typed word starts a word of the name, every word is in the name, every word is in the name or
+      the extra words, the letters in order. A shorter name wins within a tier. */
+  function commandScore(name, extra, query) {
+    const text = name.toLowerCase().replace(/…$/, ''), words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return 0;
+    const phrase = words.join(' '), spaced = ' ' + text.replace(/[(:·./,-]/g, ' '), around = text + ' ' + String(extra || '').toLowerCase();
+    const inOrder = word => { const start = text.indexOf(word[0]); let at = start; return start >= 0 && [...word].slice(1).every(letter => (at = text.indexOf(letter, at + 1)) >= 0) && at - start < word.length * 2; };   // (close together: a typo, not letters spread over a long name)
+    const tier = text === phrase ? 6 : text.startsWith(phrase) ? 5 : words.every(word => spaced.includes(' ' + word)) ? 4 : words.every(word => text.includes(word)) ? 3
+      : words.every(word => around.includes(word)) ? 2 : words.every(inOrder) ? 1 : 0;
+    return tier ? tier * 100 + Math.max(0, 60 - text.length) : 0;
+  }
   /** Settings of other kinds of element, so "find an action" finds them when such an element is not selected: [the kind
       (interface text), where it is on the slide (selector), its settings: [label, attribute, value, press (a button)]].
       Chosen: the first such element on the slide is selected and the setting opens; none on the slide: it says to insert one. */

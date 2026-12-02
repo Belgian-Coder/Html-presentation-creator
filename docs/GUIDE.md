@@ -538,6 +538,7 @@ Presenting:
 | → ↓ PageDown Space Enter | Next (animation step or slide) |
 | ← ↑ PageUp Backspace | Back |
 | Home / End | First / last slide |
+| 1 to 9 | Choose a quiz answer (only in a narrated lesson copy; in a normal deck these keys do nothing, on purpose) |
 | F | Full screen on and off |
 | B | Black screen (again: back) |
 | Shift+H | Hold screen for the audience (presenter view) |
@@ -596,7 +597,7 @@ Editor:
 | Shift+2 / Shift+1 | Zoom to selection / whole slide |
 | Right-click | Menu: copy, paste, front, back, lock and more |
 
-In the narrated copy and the transcript: **Space** pauses, **T** opens the transcript, **C** hides captions, **1** to **9** choose a quiz answer.
+In the narrated copy and the transcript: **Space** pauses, **T** opens the transcript, **C** hides captions.
 
 ## 15. Settings
 

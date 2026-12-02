@@ -23,14 +23,14 @@
 
 .presenter-main { position: absolute; left: 30px;   /* room at the left edge for the Slides and Texts tabs */ top: 20px; right: calc(var(--presenter-side-width) + 50px); bottom: 76px; border-radius: 16px; overflow: hidden; background: var(--color-background); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); box-shadow: 0 18px 48px rgb(0 0 0 / .38), 0 0 0 5px color-mix(in srgb, var(--color-text) 4%, transparent); }   /* (a soft frame) */
 .presenter-side { position: absolute; right: 30px;   /* room at the right edge for the chapter drawer tab */ top: 20px; bottom: 76px; width: var(--presenter-side-width); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; font-family: var(--font-body); }
-.presenter-top { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px 18px; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.presenter-top { position: relative; flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 12px 16px 18px; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 /* the time bar along the bottom of the card: the share of the planned talk that is spent, in the colour of the pace (ahead, on time, behind) */
 .presenter-top::before, .presenter-top::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; }
 .presenter-top::before { right: 0; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .presenter-top::after { width: calc(var(--time-progress, 0) * 100%); background: var(--pace-color, var(--color-teal)); box-shadow: 0 0 12px var(--pace-color, var(--color-teal)); transition: width 1s linear, background-color var(--duration-medium) ease; }
 .presenter-timer { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--pace-color, var(--color-accent-text, var(--color-accent))); cursor: pointer; transition: color var(--duration-medium) ease; }
 .presenter-timer.is-paused { color: var(--color-text-muted); }
-.presenter-clock { font-size: 1.3rem; color: var(--color-text-muted); }
+.presenter-clock { margin-left: auto; font-size: 1.3rem; color: var(--color-text-muted); }   /* (a narrow side column: it goes to a second line, at the right) */
 .presenter-countdown { font-size: 1.5rem; color: var(--color-text); white-space: nowrap; }
 .presenter-countdown small { font-size: .8rem; color: var(--color-text-muted); margin-left: 4px; }
 .presenter-countdown.is-over-time { color: var(--color-rose); }

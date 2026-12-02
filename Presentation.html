@@ -3391,14 +3391,14 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 
 .presenter-main { position: absolute; left: 30px;   /* room at the left edge for the Slides and Texts tabs */ top: 20px; right: calc(var(--presenter-side-width) + 50px); bottom: 76px; border-radius: 16px; overflow: hidden; background: var(--color-background); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); box-shadow: 0 18px 48px rgb(0 0 0 / .38), 0 0 0 5px color-mix(in srgb, var(--color-text) 4%, transparent); }   /* (a soft frame) */
 .presenter-side { position: absolute; right: 30px;   /* room at the right edge for the chapter drawer tab */ top: 20px; bottom: 76px; width: var(--presenter-side-width); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; font-family: var(--font-body); }
-.presenter-top { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px 18px; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.presenter-top { position: relative; flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 12px 16px 18px; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 /* the time bar along the bottom of the card: the share of the planned talk that is spent, in the colour of the pace (ahead, on time, behind) */
 .presenter-top::before, .presenter-top::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; }
 .presenter-top::before { right: 0; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .presenter-top::after { width: calc(var(--time-progress, 0) * 100%); background: var(--pace-color, var(--color-teal)); box-shadow: 0 0 12px var(--pace-color, var(--color-teal)); transition: width 1s linear, background-color var(--duration-medium) ease; }
 .presenter-timer { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--pace-color, var(--color-accent-text, var(--color-accent))); cursor: pointer; transition: color var(--duration-medium) ease; }
 .presenter-timer.is-paused { color: var(--color-text-muted); }
-.presenter-clock { font-size: 1.3rem; color: var(--color-text-muted); }
+.presenter-clock { margin-left: auto; font-size: 1.3rem; color: var(--color-text-muted); }   /* (a narrow side column: it goes to a second line, at the right) */
 .presenter-countdown { font-size: 1.5rem; color: var(--color-text); white-space: nowrap; }
 .presenter-countdown small { font-size: .8rem; color: var(--color-text-muted); margin-left: 4px; }
 .presenter-countdown.is-over-time { color: var(--color-rose); }
@@ -5038,17 +5038,28 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-history button { display: flex; justify-content: space-between; gap: 12px; }
 .editor-history small { color: var(--color-text-muted); font-family: var(--font-mono); }
 .editor .editor-history-button { padding-inline: 8px; }
-/* find an action (section 20c): a window at the top, rows with their keys */
-.editor-palette { position: fixed; z-index: 96; left: 50%; top: 72px; translate: -50% 0; width: min(560px, calc(100vw - 32px)); display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: 0 18px 48px rgba(0, 0, 0, .45); }
-.palette-input { width: 100%; font-size: 1.05rem; padding: 10px 12px; }
-.palette-list { max-height: min(56vh, 460px); overflow: auto; display: grid; }
-.palette-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
-.palette-row.is-current { background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+/* find an action (section 20c): a glass window at the top; the rows in groups with an icon, the keys as keycaps */
+.editor-palette { position: fixed; z-index: 96; left: 0; right: 0; margin-inline: auto; top: 72px; width: min(600px, calc(100vw - 32px)); display: grid; gap: 4px; padding: 8px; border-radius: 16px; background: color-mix(in srgb, var(--color-presenter-background) 92%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid var(--color-line); box-shadow: 0 24px 64px rgba(0, 0, 0, .5), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); animation: ui-in var(--motion-base) var(--ease-out); }
+.palette-search { position: relative; display: flex; align-items: center; }
+.palette-search .ic { position: absolute; left: 14px; width: 18px; height: 18px; color: var(--color-text-muted); pointer-events: none; }
+.editor-palette .palette-input { width: 100%; font-size: 1.05rem; padding: 12px 14px 12px 42px; border-radius: 10px; }
+.palette-list { max-height: min(56vh, 460px); overflow: auto; display: grid; gap: 4px; scrollbar-width: thin; }
+.palette-heading { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 10px 4px; font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); background: var(--color-presenter-background); }
+.palette-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; scroll-margin-block: 28px; transition: var(--state-transition); }
+.palette-row .ic { flex: none; width: 18px; height: 18px; color: var(--color-text-muted); }
+.palette-row.is-current { background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: inset 2px 0 0 var(--color-accent); }
+.palette-row.is-current .ic { color: var(--color-accent-text, var(--color-accent)); }
 .palette-row.is-disabled { opacity: .5; }
+.palette-text { flex: 1; min-width: 0; display: grid; }
+.palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-row small { margin-left: 6px; color: var(--color-text-muted); font-size: .75rem; }
-.palette-row kbd { font: .75rem var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
+.palette-keys, .palette-foot span { display: inline-flex; gap: 3px; white-space: nowrap; }
+.palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font: .72rem var(--font-mono); color: var(--color-text-muted); }
+.palette-foot { display: flex; gap: 16px; margin: 0; padding: 6px 10px 2px; border-top: 1px solid var(--color-line); font-size: .74rem; color: var(--color-text-muted); }
+.palette-foot span { align-items: center; gap: 5px; }
+@media (max-width: 600px) { .editor-palette { top: 56px; } .palette-keys, .palette-foot { display: none; } }
 /* a setting found with Ctrl+K: where it is (its tab and section), and the glow on the field once it is opened */
-.palette-row .palette-where { margin-left: auto; font-size: .72rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.palette-row .palette-where { margin: 0; font-size: .72rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .palette-hint { margin: 4px 6px 2px; font-size: .78rem; color: var(--color-text-muted); }
 .editor-panel-body .is-found { border-radius: 8px; animation: setting-found 2.2s ease-out; }
 @keyframes setting-found { 0%, 35% { box-shadow: 0 0 0 3px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
@@ -5651,6 +5662,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-bar [data-action="play"] { padding-inline: 12px; }
 .editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
 .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (Redo is under ⋯) */
+.editor.is-narrow .editor-lang-select { padding-inline: 4px 2px; font-size: .82rem; text-overflow: ellipsis; }   /* (the room left in the top bar: the name shows whole, else ends in …) */
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
@@ -9907,6 +9919,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.title": "Find an action or setting",
   "cmd.placeholder": "Type what you want to do or change (e.g. insert star, shadow, transparent, go to 5)…",
   "cmd.nothing": "Nothing found. Try other words.",
+  "cmd.groupRecent": "Recent",
+  "cmd.groupGo": "Go to slide",
+  "cmd.groupSettings": "Settings",
+  "cmd.footMove": "move",
+  "cmd.footRun": "run",
+  "cmd.footClose": "close",
   "cmd.needsElement": "select an element first",
   "cmd.needsUndo": "nothing to undo yet",
   "cmd.overflowNow": "The slide is too full now: something runs off its bottom edge (⚠ in the status bar selects it). Make something smaller, remove something, or Ctrl+Z.",
@@ -33492,6 +33510,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
       });
       editorCode.afterRestore();
+      editorCanvas.textPaths.clear();   // (the slides are other trees now: a remembered path would make an empty part of an effect "Type here")
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;
@@ -37923,7 +37942,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           else this.use(value);
         });
       }
-      bar.replaceChildren(new Option(ui('editor.langOriginal', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)),
+      const phone = editor.element.classList.contains('is-narrow');   // (no room for "(original)" in the top bar)
+      bar.replaceChildren(new Option(phone ? this.originalName() : ui('editor.langOriginal', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)),
         new Option(ui('editor.langTranslations'), '@translations'), new Option(ui('editor.langAdd'), '@add'));
       bar.value = this.code();
       const canvas = editor.element.querySelector('.editor-canvas');
@@ -38783,7 +38803,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Save a copy for review…: asks where to put the file, like the other copies to share. */
     async exportCopy() {
       editorCanvas.finishTyping();
-      this.ensureIds();
+      editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
       await editor.writeNewFile(name, editor.serialize({ review: true }));
     },
@@ -38806,6 +38826,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const have = element.getAttribute('data-rid');
           if (have && /^[\w-]{1,20}$/.test(have) && !used.has(have)) { used.add(have); return; }
           const id = 'e' + (next++).toString(36);
+          editor.record();
           element.setAttribute('data-rid', id);
           used.add(id);
           editor.changedNodes.add(scene);
@@ -38813,7 +38834,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
       });
       if (modelDeck && next > 0 && modelDeck.getAttribute('data-rid-next') !== String(next)) { modelDeck.setAttribute('data-rid-next', String(next)); if (!touched) editor.changed(); }
-      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids are part of the file from the next Save on; no undo step: nothing visible changed; the canvas is drawn again so that what is typed on it keeps them)
+      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids are part of the file from the next Save on; one undo step with Save a copy for review; the canvas is drawn again so that what is typed on it keeps them)
       return touched;
     },
     /** Takes the review ids (data-rid) off a copy and everything inside it: a duplicate, a paste or a block use gets new ones from ensureIds. */
@@ -40939,9 +40960,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const node = selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
       const host = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).closest('[contenteditable="true"]');
       if (host && this.scene && this.scene.contains(host)) { document.execCommand('insertText', false, today); return; }
-      this.insertBlock('textbox');
-      const box = this.selected;
-      if (box && box.matches('.text-box')) this.change(() => { box.textContent = today; });
+      this.insertBlock('textbox', undefined, today);
     },
     elementPanelHtml() {
       const element = this.selected;
@@ -42052,8 +42071,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.selected = block;
       }, { rerender: true });
     },
-    /** Inserts a block; `at` (slide pixels) places a text box or shape there. A new text box gets the keyboard, its text selected. */
-    insertBlock(kind, at) {
+    /** Inserts a block; `at` (slide pixels) places a text box or shape there; `words` is its text (in the same undo step).
+        A new text box gets the keyboard, its text selected. */
+    insertBlock(kind, at, words) {
       if (kind === 'icon-art' && !editorIcons.pending) { editorIcons.open('insert'); return; }   // the library window first (section 19b); it comes back here with its pick
       if (kind === 'image' && this.selected && this.selected.matches('.image-placeholder')) { this.fillPlaceholder(this.selected); return; }   // (a placeholder selected: the picture goes there)
       const free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind) || kind === 'icon-art';   // placed freely: on the slide itself
@@ -42074,6 +42094,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (block) {
           resolveAssets(block, editor.modelAssets());
           this.selected = block;
+          if (words) block.textContent = words;
           if (kind === 'image') runSafely('picture size', () => this.fitNewPicture(block));
         }
       }, { rerender: true });
@@ -50166,8 +50187,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',
+    'to-front': 'bring to front on top above', 'to-back': 'send to back below behind', 'layer-forward': 'bring forward up', 'layer-back': 'send backward down',
     'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',
   };
+  /** The group of each command in "find an action" (the first menu that has it; a command in no menu counts as Edit). */
+  const MENU_OF = {};
+  MENUS.forEach(([menuId, , rows]) => {
+    const walk = items => items.forEach(row => { if (Array.isArray(row)) walk(row[1]); else if (typeof row === 'string' && row !== '-' && !MENU_OF[row]) MENU_OF[row] = menuId; });
+    walk(rows);
+  });
+  /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
+  const PALETTE_GROUPS = {
+    recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
+    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], help: ['search', 'menu.help'],
+    go: ['chevron', 'cmd.groupGo'], settings: ['settings', 'cmd.groupSettings'],
+  };
+  /** How well `query` fits a command (0: not at all). `name` counts most, `extra` (everyday words, a setting's place) less. The tiers, best first:
+      the whole name, the start of the name, every typed word starts a word of the name, every word is in the name, every word is in the name or
+      the extra words, the letters in order. A shorter name wins within a tier. */
+  function commandScore(name, extra, query) {
+    const text = name.toLowerCase().replace(/…$/, ''), words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return 0;
+    const phrase = words.join(' '), spaced = ' ' + text.replace(/[(:·./,-]/g, ' '), around = text + ' ' + String(extra || '').toLowerCase();
+    const inOrder = word => { const start = text.indexOf(word[0]); let at = start; return start >= 0 && [...word].slice(1).every(letter => (at = text.indexOf(letter, at + 1)) >= 0) && at - start < word.length * 2; };   // (close together: a typo, not letters spread over a long name)
+    const tier = text === phrase ? 6 : text.startsWith(phrase) ? 5 : words.every(word => spaced.includes(' ' + word)) ? 4 : words.every(word => text.includes(word)) ? 3
+      : words.every(word => around.includes(word)) ? 2 : words.every(inOrder) ? 1 : 0;
+    return tier ? tier * 100 + Math.max(0, 60 - text.length) : 0;
+  }
   /** Settings of other kinds of element, so "find an action" finds them when such an element is not selected: [the kind
       (interface text), where it is on the slide (selector), its settings: [label, attribute, value, press (a button)]].
       Chosen: the first such element on the slide is selected and the setting opens; none on the slide: it says to insert one. */
@@ -50996,8 +51042,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** All rows: the actions, then "Go to" every slide. */
     entries() {
-      const rows = COMMANDS.filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
-      editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
+      const rows = COMMANDS.filter(command => !this.isLeftOut(command[0])).map(([id, label, keys, run, needs]) => ({ id, group: MENU_OF[id] || 'edit', label: ui(label), words: COMMAND_WORDS[id] || '', keys, run, reason: this.blockedReason(needs) }));
+      editor.modelScenes().forEach((scene, index) => rows.push({ id: 'go-' + scene.getAttribute('data-name'), group: 'go', label: ui('cmd.goTo', { number: index + 1, title: scene.getAttribute('data-title') || scene.getAttribute('data-name') }), keys: '', run: () => editor.select(scene), reason: '' }));
       return rows.concat(this.settingRows());
     },
     /** Every setting of the Element (with a selection), Slide and Presentation tabs as rows: a field (it opens its tab and
@@ -51065,7 +51111,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const name = ui(label), where = ui('cmd.otherKindWhere', { kind });
           const lower = (name + ' ' + where).toLowerCase();
           const extra = Object.keys(SEARCH_WORDS).filter(word => lower.includes(word)).map(word => SEARCH_WORDS[word]).join(' ');
-          found.push({ id: 'other:' + attribute + '=' + value, setting: true, label: name, where, keys: '',
+          found.push({ id: 'other:' + attribute + '=' + value, group: 'settings', setting: true, label: name, where, keys: '',
             search: name + ' · ' + kind + ' · ' + value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/-/g, ' ').toLowerCase() + ' ' + extra,
             reason: element ? '' : ui('cmd.otherKindNone', { kind }),
             run: () => { editorCanvas.selectElement(element); this.revealSetting('element', { attribute, value, nth: 0, press }); } });
@@ -51076,7 +51122,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     settingRow(tab, label, where, words, target, reason) {
       const lower = (label + ' ' + where).toLowerCase();
       const extra = Object.keys(SEARCH_WORDS).filter(word => lower.includes(word)).map(word => SEARCH_WORDS[word]).join(' ');
-      return { id: 'set:' + tab + ':' + target.attribute + '=' + target.value + ':' + target.nth + (target.choose !== undefined ? ':' + target.choose : ''), setting: true,
+      return { id: 'set:' + tab + ':' + target.attribute + '=' + target.value + ':' + target.nth + (target.choose !== undefined ? ':' + target.choose : ''), group: 'settings', setting: true,
         label, where, search: label + ' · ' + where + ' · ' + words + ' ' + extra, keys: '', reason,
         run: () => this.revealSetting(tab, target) };
     },
@@ -51129,32 +51175,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         setTimeout(() => field.classList.remove('is-found'), 2200);
       });
     },
-    /** As score(), but every typed word must be in `text` as a word or a part of one (no letters spread out). */
-    wordScore(text, query) {
-      const haystack = text.toLowerCase(), words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      return words.length && words.every(word => haystack.includes(word)) ? this.score(text, query) : 0;
-    },
-    /** How well `query` fits `text` (0: not at all): every letter in order; more for word starts and letters together. */
-    score(text, query) {
-      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      const haystack = text.toLowerCase();
-      let total = 0;
-      for (const word of words) {
-        // best: a word that starts with it ("sta" → star); then anywhere ("tar"); else its letters in order
-        const startsWord = new RegExp('(^|[\\s(:·./-])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(haystack);
-        if (startsWord) { total += 20 + word.length * 4; continue; }
-        if (haystack.includes(word)) { total += 10 + word.length * 2; continue; }
-        let position = -1, points = 0, last = -2;
-        for (const letter of word) {
-          position = haystack.indexOf(letter, position + 1);
-          if (position < 0) return 0;
-          points += 1 + (position === last + 1 ? 2 : 0) + (position === 0 || /[\s(:·-]/.test(haystack[position - 1]) ? 3 : 0);
-          last = position;
-        }
-        total += points;
-      }
-      return total;
-    },
     openPalette() {
       if (this.palette) return;
       editorTools.closeMenu();
@@ -51167,8 +51187,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-label', ui('cmd.title'));
-      box.innerHTML = '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '">' +
-        '<div class="palette-list" id="editorPaletteList" role="listbox"></div>';
+      box.innerHTML = '<div class="palette-search">' + uiIcon('search') + '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '"></div>' +
+        '<div class="palette-list" id="editorPaletteList" role="listbox"></div>' +
+        '<p class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> ' + escapeHtml(ui('cmd.footMove')) + '</span><span><kbd>Enter</kbd> ' + escapeHtml(ui('cmd.footRun')) + '</span><span><kbd>Esc</kbd> ' + escapeHtml(ui('cmd.footClose')) + '</span></p>';
       editor.element.appendChild(box);
       const input = box.querySelector('.palette-input');
       this.palette = { box, input, list: box.querySelector('.palette-list'), rows: [], index: 0, all: this.entries() };
@@ -51180,35 +51201,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.showRows();
       input.focus();
     },
-    /** The rows that fit what is typed: the best first (the last used ones first when nothing is typed). */
+    /** The rows that fit what is typed, best first, in groups (the group of the best row first). Nothing typed: the last used
+        actions, then every action by menu. */
     showRows() {
       const state = this.palette;
       const query = state.input.value.trim();
       let rows;
       if (!query) {
-        const recent = this.recent();
-        rows = recent.map(id => state.all.find(row => row.id === id)).filter(Boolean).concat(state.all.filter(row => !recent.includes(row.id) && !row.id.startsWith('go-') && !row.setting));
+        const recent = this.recent().map(id => state.all.find(row => row.id === id)).filter(Boolean).map(row => ({ ...row, group: 'recent' }));
+        const order = Object.keys(PALETTE_GROUPS);
+        rows = recent.concat(state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
       } else {
-        // (an action before a setting that fits as well: the settings are many)
-        // (a setting: what its own name fits counts twice, so "duotone teal" puts Duotone, teal before Teal tint; an action:
-        // its name and everyday words count twice, so "new slide" finds Add a slide before a transition that mentions a new slide)
-        rows = state.all.map(row => {
-          // an action: its name (letters in order count) or its everyday words (whole words only, so "accent" never finds "Insert an image")
-          const all = row.setting ? this.score(row.search || row.label, query) : Math.max(this.score(row.label, query), this.wordScore(row.words || '', query));
-          // strong: every typed word is in its name or everyday words (not only its letters spread out)
-          const words = query.toLowerCase().split(/\s+/).filter(Boolean), text = ((row.search || row.label) + ' ' + (row.words || '')).toLowerCase();
-          return { row, strong: words.every(word => text.includes(word)), score: all && all + (row.setting ? this.score(row.label, query) : all) };
-        }).filter(item => item.score > 0)
-          // what fits by its words first, even when it needs a selection first (it says so, greyed): "centre" with nothing selected
-          // shows Centre the text (for a text) before a slide setting whose letters happen to spell it
-          .sort((a, b) => (b.strong ? 1 : 0) - (a.strong ? 1 : 0) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || b.score - a.score || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0)).map(item => item.row);
+        // a setting counts by its own name, its place and everyday words; an action by its name and everyday words
+        rows = state.all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
+          // best tier first; then one that can run now (a greyed one says what it needs), an action before a setting, the closer fit
+          .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0) || b.score - a.score).map(item => item.row);
       }
-      state.rows = rows.slice(0, 60);
+      const groups = new Map();
+      rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
+      state.rows = [...groups.values()].flat();
       state.index = query ? 0 : Math.max(0, state.rows.findIndex(row => !row.reason));   // (a greyed first row: Enter says what it needs)
-      state.list.innerHTML = state.rows.length ? state.rows.map((row, index) => '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' +
-        '<span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' + (row.keys ? '<kbd>' + escapeHtml(row.keys) + '</kbd>' : '') +
-        (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</div>').join('')
-        : '<p class="editor-note">' + escapeHtml(ui('cmd.nothing')) + '</p>';
+      let at = 0;
+      state.list.innerHTML = state.rows.length ? [...groups].map(([group, items]) => {
+        const [icon, heading] = PALETTE_GROUPS[group];
+        return '<div class="palette-group" role="group" aria-label="' + escapeHtml(ui(heading)) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(ui(heading)) + '</p>' + items.map(row => {
+          const index = at++;
+          return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(icon) +
+            '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +
+            (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</span>' +
+            (row.keys ? '<span class="palette-keys">' + row.keys.split(/\+(?=.)| /).map(key => '<kbd>' + escapeHtml(key) + '</kbd>').join('') + '</span>' : '') + '</div>';
+        }).join('') + '</div>';
+      }).join('') : '<p class="editor-note">' + escapeHtml(ui('cmd.nothing')) + '</p>';
       // nothing selected: the settings of an element can't be found yet; say how
       if (query && !editorCanvas.selected) state.list.insertAdjacentHTML('beforeend', '<p class="palette-hint">' + escapeHtml(ui('cmd.selectForSettings')) + '</p>');
       this.highlight(state.index);
@@ -51219,7 +51242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.index = clamp(index, 0, state.rows.length - 1);
       state.list.querySelectorAll('.palette-row').forEach(row => row.classList.toggle('is-current', Number(row.dataset.index) === state.index));
       const current = state.list.querySelector('#paletteRow' + state.index);
-      if (current) { current.scrollIntoView({ block: 'nearest' }); state.input.setAttribute('aria-activedescendant', current.id); }
+      if (current) { if (state.index) current.scrollIntoView({ block: 'nearest' }); else state.list.scrollTop = 0; state.input.setAttribute('aria-activedescendant', current.id); }   // (the first row: its heading shows too)
     },
     onPaletteKey(event) {
       const state = this.palette;
@@ -51230,8 +51253,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return true;   // Ctrl+A, C, V, Z edit the typing field
       }
       if (event.key === 'Escape') { event.preventDefault(); this.closePalette(true); return true; }
-      if (event.key === 'Tab') { event.preventDefault(); this.highlight(state.index + (event.shiftKey ? -1 : 1)); return true; }   // Tab stays in the window: the next row
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); this.highlight(state.index + (event.key === 'ArrowDown' ? 1 : -1)); return true; }
+      const step = event.key === 'ArrowDown' || (event.key === 'Tab' && !event.shiftKey) ? 1 : event.key === 'ArrowUp' || event.key === 'Tab' ? -1 : 0;   // (Tab stays in the window: the next row)
+      if (step) { event.preventDefault(); this.highlight((state.index + step + state.rows.length) % (state.rows.length || 1)); return true; }   // (the last row is followed by the first)
       if (event.key === 'Enter') { event.preventDefault(); this.runRow(state.index); return true; }
       return true;   // typing in the field: nothing reaches the slide
     },
@@ -51247,7 +51270,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when it was open. restore: the keyboard and the selected words back where they were. */
     closePalette(restore) {
       if (!this.palette) return false;
-      this.palette.box.remove();
+      fadeOut(this.palette.box);
       this.palette = null;
       document.removeEventListener('pointerdown', this.paletteOutside, true);
       const before = this.before;
@@ -53314,7 +53337,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('is-compact', this.compact);
       element.classList.toggle('is-sheet', this.sheet);
       element.classList.toggle('is-phone', width < 600 || height < 500);
-      element.classList.toggle('is-narrow', width < 600);
+      if (element.classList.contains('is-narrow') !== width < 600) { element.classList.toggle('is-narrow', width < 600); editorLanguages.renderBar(); }   // (the language switcher words its first entry shorter on a phone)
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
       runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && height > width && width >= 600));
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)

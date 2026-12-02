@@ -160,9 +160,7 @@
       const node = selection.rangeCount ? selection.getRangeAt(0).startContainer : null;
       const host = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).closest('[contenteditable="true"]');
       if (host && this.scene && this.scene.contains(host)) { document.execCommand('insertText', false, today); return; }
-      this.insertBlock('textbox');
-      const box = this.selected;
-      if (box && box.matches('.text-box')) this.change(() => { box.textContent = today; });
+      this.insertBlock('textbox', undefined, today);
     },
     elementPanelHtml() {
       const element = this.selected;
