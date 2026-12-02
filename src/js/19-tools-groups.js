@@ -270,8 +270,14 @@
     /* ---- Dragging a list row (an animation row by its grip, a Layers row): one helper, one look ---- */
     /** A copy of the row lifts and follows the pointer, a line shows where the row lands, and the copy settles into the line.
         Esc cancels; a press that does not move is a click. `where(y)` says for the pointer's height where the row would land:
-        { top (the line's offsetTop in the row's offsetParent), depth, apply } or null where it cannot land. */
-    dragRow(event, row, where) {
+        { top (the line's offsetTop in the row's offsetParent), depth, apply } or null where it cannot land.
+        `rows` is the list of sibling rows (this one included) and `reorder(from, to)` reorders them; or `rows` is the function `where` itself. */
+    dragRow(event, row, rows, reorder) {
+      const where = typeof rows === 'function' ? rows : y => {
+        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
+        const from = rows.indexOf(row), to = at < 0 ? others.length : at, last = others[others.length - 1];
+        return to === from ? null : { top: to < others.length ? others[to].offsetTop : last.offsetTop + last.offsetHeight, apply: () => reorder(from, to) };
+      };
       const box = row.offsetParent, rect = row.getBoundingClientRect(), startY = event.clientY;
       let ghost = null, line = null, spot = null;
       const move = e => {
@@ -316,18 +322,12 @@
       event.preventDefault();
       const row = grip.closest('.anim-row');
       const rows = Array.from(row.closest('.anim-card').querySelectorAll('.anim-row')).filter(item => item.querySelector(':scope > .anim-grip'));   // (the ones whose order can change, as shown)
-      this.dragRow(event, row, y => {
-        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
-        const index = at < 0 ? others.length : at;
-        if (index === rows.indexOf(row)) return null;
-        const last = others[others.length - 1];
-        return { top: index < others.length ? others[index].offsetTop : last.offsetTop + last.offsetHeight, apply: () => {
-          const paths = others.map(item => item.dataset.path);
-          paths.splice(index, 0, row.dataset.path);
-          if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it
-          const list = paths.map(path => editorCanvas.elementAtPath(path.split('/').filter(Boolean).map(Number)));
-          if (list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
-        } };
+      this.dragRow(event, row, rows, (from, to) => {
+        const paths = rows.map(item => item.dataset.path);
+        paths.splice(to, 0, paths.splice(from, 1)[0]);
+        if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it
+        const list = paths.map(path => editorCanvas.elementAtPath(path.split('/').filter(Boolean).map(Number)));
+        if (list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
       });
     },
     startTimelineDrag(event) {

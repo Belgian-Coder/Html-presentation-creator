@@ -83,7 +83,6 @@
 /* while playing: the segments start empty and the script sweeps them in */
 .fx-donut.fx-live .fx-donut-seg { stroke-dasharray: 0 100; }
 .fx-donut.fx-live.is-done .fx-donut-seg { stroke-dasharray: var(--dash); }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-donut .fx-donut-seg, html:not(.force-motion) .fx-donut .fx-donut-data li { transition: none; } }
 
 /* ---- fx-bar-race: a bar chart race, one click per period ---- */
 .fx-bar-race { position: relative; --br-track: 780px; --br-name: 230px; }
@@ -123,7 +122,6 @@
 .fx-bar-race .fx-br-c4 { --seg: var(--color-violet); }
 .fx-bar-race .fx-br-c5 { --seg: var(--color-text-muted); }
 .fx-bar-race .fx-br-c6 { --seg: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-bar-race :is(.fx-br-row, .fx-br-bar, .fx-br-num) { transition: none; } }
 
 /* ---- fx-waffle: a 10 x 10 grid where N of 100 squares fill with the accent colour ---- */
 .fx-waffle { display: grid; align-items: center; row-gap: 10px; }
@@ -260,9 +258,6 @@
 /* Back, or less motion: no travelling */
 .fx-funnel.is-instant li, .fx-funnel.is-instant .badge { transition: none !important; }
 
-@media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-funnel li, html:not(.force-motion) .fx-funnel .badge { transition: none !important; }
-}
 
 /* ---- fx-heatmap: GitHub-style calendar heatmap, the squares light up week by week ---- */
 .fx-heatmap, .fx-heatmap-legend { --l0: color-mix(in srgb, var(--color-text) 9%, var(--color-background)); --l1: color-mix(in srgb, var(--color-accent) 28%, var(--color-background));

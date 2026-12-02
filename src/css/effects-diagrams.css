@@ -73,7 +73,6 @@
 .fx-mind-map.fx-live .mm-bubble[data-mm-step] { opacity: 0; transform: translate(-50%, -50%) scale(.2); transition: opacity .2s, transform .3s var(--ease-in); }
 .fx-mind-map.fx-live .mm-bubble[data-mm-step].is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: opacity .2s .5s, transform .7s var(--ease-pop) .5s; }
 .fx-mind-map.fx-live.mm-instant .mm-line, .fx-mind-map.fx-live.mm-instant .mm-bubble { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-mind-map .mm-line, html:not(.force-motion) .fx-mind-map .mm-bubble { transition: none !important; } }
 
 /* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
 .fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
@@ -100,9 +99,6 @@
 /* a box slides down out of its parent once its connectors are drawn */
 .fx-org-tree .node[data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-120px) scale(.85); transition: opacity .15s, transform .2s var(--ease-in); }
 .fx-org-tree .node[data-reveal-step].is-revealed { opacity: 1; transform: none; transition: opacity .3s var(--ease-out) .65s, transform .7s var(--ease-pop) .65s; }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-org-tree .node, html:not(.force-motion) .fx-org-tree ul::before, html:not(.force-motion) .fx-org-tree li::before, html:not(.force-motion) .fx-org-tree li::after { transition: none !important; }
-}
 
 /* ---- fx-venn: three translucent circles slide together, then the overlap lights up ---- */
 .fx-venn { position: relative; width: 1280px; height: 540px; }
@@ -171,7 +167,6 @@
 .fx-cycle.fx-live .cy-comet { opacity: 0; transition: opacity .3s; }
 .fx-cycle.fx-live .cy-comet.is-flying { opacity: 1; }
 .fx-cycle.fx-live.cy-instant .cy-node, .fx-cycle.fx-live.cy-instant .cy-comet, .fx-cycle.fx-live.cy-instant .cy-progress, .fx-cycle.fx-live.cy-instant .cy-arrow { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-cycle .cy-node, html:not(.force-motion) .fx-cycle .cy-comet, html:not(.force-motion) .fx-cycle .cy-progress, html:not(.force-motion) .fx-cycle .cy-arrow { transition: none !important; } }
 
 /* ---- fx-pyramid: layers drop in from the bottom up, each with a side note on a drawn line ---- */
 .fx-pyramid { --W: 880px; --n: 5; list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; gap: 8px; }
@@ -214,7 +209,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-pyramid .layer { animation: none !important; }
-  html:not(.force-motion) .fx-pyramid .note, html:not(.force-motion) .fx-pyramid > li::before, html:not(.force-motion) .fx-pyramid > li::after { transition: none !important; }
 }
 
 /* ---- fx-iceberg: an iceberg with a water line; click 1 drops the camera below the water ---- */
@@ -288,7 +282,6 @@
 .fx-iceberg.fx-instant, .fx-iceberg.fx-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-iceberg.fx-live .fx-wave { animation: none; }
-  html:not(.force-motion) .fx-iceberg.fx-live, html:not(.force-motion) .fx-iceberg.fx-live * { transition: none !important; }
 }
 
 /* ---- fx-matrix: a 2x2 matrix; chips fly in from off the slide, one per click ---- */
@@ -530,6 +523,5 @@
 .fx-constellation.fx-instant, .fx-constellation.fx-instant * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
-  html:not(.force-motion) .fx-constellation.fx-live, html:not(.force-motion) .fx-constellation.fx-live * { transition: none !important; }
 }
 

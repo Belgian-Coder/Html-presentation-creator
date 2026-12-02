@@ -247,9 +247,6 @@
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-190px) rotate(-6deg); }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-balance, html:not(.force-motion) .fx-balance .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
-}
 
 /* ---- fx-versus: versus screen, two diagonal halves slide in and a VS slams down ---- */
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
@@ -541,7 +538,6 @@
 .fx-code-diff.fx-live .fx-hunk .add { height: 0; opacity: 0; transform: translateX(-60px); transition: height .4s var(--ease-in-out), opacity .3s, transform .4s var(--ease-in); }
 .fx-code-diff.fx-live .fx-hunk.is-revealed .del { height: 0; opacity: 0; transform: translateX(60px); background-color: color-mix(in srgb, var(--color-rose) 40%, transparent); transition: opacity .35s ease .35s, transform .45s var(--ease-in) .3s, height .5s var(--ease-in-out) .5s, background-color .25s; }
 .fx-code-diff.fx-live .fx-hunk.is-revealed .add { height: var(--diff-row); opacity: 1; transform: none; transition: height .5s var(--ease-in-out) .75s, opacity .4s ease .8s, transform .55s var(--ease-out) .8s; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-code-diff .fx-hunk :is(.del, .add) { transition: none !important; } }
 
 /* ---- fx-photo-pile: polaroid photos drop onto a table one per click, landing at random angles with a bounce ---- */
 .fx-photo-pile { position: relative; box-sizing: border-box; height: 470px; overflow: hidden; border-radius: calc(22px * var(--radius-scale));

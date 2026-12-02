@@ -190,7 +190,7 @@
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [
-        ['themePane', tile => tile.dataset.name, name => { colorSettings.useTheme(name); }, name => colorSettings.preview(name)],
+        ['themePane', tile => tile.dataset.name, name => { colorSettings.useTheme(name); }, name => colorSettings.tryOut(name)],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors)],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens)],
       ];

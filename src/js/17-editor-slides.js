@@ -569,7 +569,7 @@
       applyInterfaceTexts(list);
       scaleSlideList(list, freshStages);
       const selectedItem = list.querySelector('.is-selected');
-      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest' });
+      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });   // (Find or the form view went to another slide: its picture glides into view)
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
     },

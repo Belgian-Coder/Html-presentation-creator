@@ -266,7 +266,7 @@
       if (list && this.scene.contains(list)) html += '<h4 data-ui="editor.sectionList"></h4>' + field('editor.bullets', '<select data-element-field="bullets">' +
         LIST_BULLETS.map(value => option(value, ui('editor.bullets_' + (value || 'square')), list.getAttribute('data-bullets') || '')).join('') + '</select>', ui('editor.bulletsNote'));
       // its name and a note for the editor (only for the editor, section 20): in More at the end, folded at first (rarely needed)
-      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote" placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
+      const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element);
       html += editorTools.styleSectionHtml(element);
       // where it sits, how it turns, its layer, lined up on the slide
       html += '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
@@ -499,7 +499,6 @@
           if (!answer) return;
           if (value) answer.setAttribute('data-branch', value); else answer.removeAttribute('data-branch');
         },
-        authorNote: () => { const text = String(value).trim().slice(0, 20000); if (text) element.setAttribute('data-editor-note', text); else element.removeAttribute('data-editor-note'); },   // (editor only)
         linkSlide: () => { if (value) { element.setAttribute('data-goto', value); element.removeAttribute('data-href'); } else { element.removeAttribute('data-goto'); element.removeAttribute('data-goto-back'); } },
         linkUrl: () => {   // a web address (or mail) instead of a slide (checked above: never javascript: and the like)
           if (!linkAddress) { element.removeAttribute('data-href'); return; }

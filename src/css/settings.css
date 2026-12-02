@@ -171,7 +171,6 @@
 .rehearsal-compare span { white-space: nowrap; }
 .rehearsal-compare-total { margin: 0; font: .8rem var(--font-mono); color: var(--color-text-muted); }
 @media (max-width: 520px) { .rehearsal-view .rehearsal-block { font-size: 0; } .rehearsal-strip { grid-template-columns: 6.5em minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rehearsal-slide.is-flash { animation: none; } }
 .rehearsal-clicks { font-size: .75rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .rehearsal-early { font-size: .78rem; color: var(--color-rose); }
 .rehearsal-measured { font: .72rem var(--font-mono); color: var(--color-text-muted); }
@@ -303,4 +302,3 @@
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
   .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .theme-mini { transition: none; } }

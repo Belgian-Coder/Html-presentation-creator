@@ -113,14 +113,7 @@
       const grip = event.target.closest('.outline-grip'), row = grip && grip.closest('li');
       if (!row || event.button !== 0) return;
       event.preventDefault();
-      const rows = Array.from(row.parentElement.children), own = rows.indexOf(row);
-      editorTools.dragRow(event, row, y => {
-        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
-        const index = at < 0 ? others.length : at;
-        if (index === own) return null;
-        const last = others[others.length - 1];
-        return { top: index < others.length ? others[index].offsetTop : last.offsetTop + last.offsetHeight, apply: () => this.moveSlide(textarea, getResult(), own, index) };
-      });
+      editorTools.dragRow(event, row, Array.from(row.parentElement.children), (from, to) => this.moveSlide(textarea, getResult(), from, to));
     },
     /** A click on a slide of the list: its first line is selected in the text. */
     findLines(textarea, slide) {

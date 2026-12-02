@@ -303,7 +303,6 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-wave { width: 100%; height: 64px; cursor: pointer; --rest: var(--color-text-muted); --played: var(--color-accent); --live: var(--color-rose); --mark: var(--color-teal); }
 .narr-length { font: .8rem var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
 @media (max-width: 520px) { .narr-studio { grid-template-columns: minmax(0, 1fr); justify-items: center; } .narr-live { justify-items: center; justify-self: stretch; text-align: center; } .narr-take { grid-template-columns: auto minmax(0, 1fr); } .narr-length { grid-column: 1 / -1; } }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.narr-rec, .narr-count) { animation: none; } html:not(.force-motion) .narr-meter i { transition: none; } }
 .editor.is-touch .narr button { min-height: 44px; }
 .editor-check-item.is-narration { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* slides without narration (quiet) */
 .editor-template-grid .media-row :is(.media-relink, .media-replace) { align-self: flex-start; }
@@ -386,7 +385,6 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
 .editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
 .editor.is-narrow .editor-find-count { min-width: 3.4em; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-find.is-entering { animation: none; } }
 /* ==== Outline, Translations and Talk versions polish (round 51F) ==== */
 .outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .outline-keys { margin: 0; font-size: .78rem; }
@@ -423,7 +421,6 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: 14px; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .trans-meter::after { transition: none; } }
 /* ==== File › Share and export… (js 20e editorShare; round 52A): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }

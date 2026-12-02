@@ -254,22 +254,16 @@
       storage.write(CONFIG.storageKeys.colors, overrides);
       this.apply();
     },
-    /** Shows changes without keeping them: the function it returns puts the colours and fonts back. */
+    /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
-      const before = storage.read(CONFIG.storageKeys.colors);
-      this.set(values);
-      return () => { storage.write(CONFIG.storageKeys.colors, before); this.apply(); };
+      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors], before = keys.map(key => storage.read(key));
+      if (typeof values === 'string') this.useTheme(values); else this.set(values);
+      return () => { keys.forEach((key, at) => storage.write(key, before[at])); this.apply(); };
     },
     useTheme(name) {
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
       this.apply();
-    },
-    /** Shows a theme without keeping it: the function it returns puts the earlier theme and colours back. */
-    preview(name) {
-      const theme = storage.read(CONFIG.storageKeys.theme), colors = storage.read(CONFIG.storageKeys.colors);
-      this.useTheme(name);
-      return () => { storage.write(CONFIG.storageKeys.theme, theme); storage.write(CONFIG.storageKeys.colors, colors); this.apply(); };
     },
     /** Back to the theme the HTML file starts with. */
     reset() {

@@ -123,8 +123,8 @@
       if (first) this.current = this.matches.findIndex(match => order.indexOf(match.spot.scene) >= shown);
       this.current = this.matches.length ? Math.min(Math.max(this.current, 0), this.matches.length - 1) : -1;
     },
-    /** The bar's own typing or option: look again, and show the match. */
-    search(first) { this.scan(first); this.show(); },
+    /** The bar's own typing or option: look again and light the matches (the slide goes to a match only on Enter, Shift+Enter or the arrows). */
+    search(first) { this.scan(first); this.paint(true); },
     /** The editor drew a slide or a change: look again and light the matches (called from editor.renderPanel). */
     refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
     step(by) {

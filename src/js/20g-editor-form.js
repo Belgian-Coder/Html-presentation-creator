@@ -38,6 +38,7 @@
     focusKey: null,     // the field that gets the keyboard after the next drawing (a new point)
     thumbTimer: null,
     labelNumber: 0,
+    cardNumber: 0,      // (the ids of the cards: one counter of their own, labelNumber restarts with every card's fields)
     cardId: '',
 
     /** Once, when the editor is built: the form's box and what it listens to. */
@@ -136,7 +137,7 @@
     },
     /** An empty card (its picture and fields come when it is near the screen). */
     newCard(name) {
-      const element = document.createElement('article'), id = 'form-card-' + (++this.labelNumber);
+      const element = document.createElement('article'), id = 'form-card-' + (++this.cardNumber);
       element.className = 'editor-form-card';
       element.dataset.formSlide = name;
       element.setAttribute('aria-labelledby', id);
@@ -173,8 +174,8 @@
         Object.assign(card, { model, lang: this.lang });
         if (editorCanvas.scene && editorCanvas.scene.getAttribute('data-name') === card.name) this.fillCard(card, editorCanvas.scene);   // (the canvas shows the slide: while it is being chosen it still shows the one before, and the form is drawn again after)
         this.thumbLater(0);
-      } else if (card.model !== model || card.lang !== this.lang) {   // (changed in the file, by undo or Find, or the language shown changed: drawn anew when it is near the screen)
-        Object.assign(card, { model, lang: this.lang });
+      } else if (card.model !== model || card.lang !== this.lang || card.revision !== editor.revision) {   // (changed in the file, by undo, Find or Replace all, or the language shown changed: drawn anew when it is near the screen)
+        Object.assign(card, { model, lang: this.lang, revision: editor.revision });
         card.drawn = false;
         if (card.visible || !this.watcher) this.drawCard(card); else card.element.querySelector('.editor-form-body').replaceChildren();
       }
@@ -442,6 +443,7 @@
           const setting = input.closest('.editor-field').querySelector('[data-fx-setting]').dataset.fxSetting;
           input.dataset.formKey = 'F:' + section.dataset.formFx + ':' + setting + '#' + input.dataset.fxRow + '.' + input.dataset.fxCell;
         });
+        section.querySelectorAll('input, select, button, textarea, [tabindex="0"]').forEach((control, at) => { if (!control.dataset.formKey) control.dataset.formKey = 'F:' + section.dataset.formFx + ':control' + at; });   // (sliders, stepper buttons, help dots: the keyboard stays on them after a drawing)
       });
     },
     /** Each field shows what the card's slide holds now (not the one being typed in). `all`: also that one. */
@@ -574,6 +576,23 @@
       const after = !next && this.cards[this.cards.indexOf(this.cards.find(card => card.element.contains(input))) + 1];   // (the end of a card: the first field of the next one)
       if (after) { if (!after.drawn) this.drawCard(after); next = Array.from(after.element.querySelectorAll(FORM_FIELDS)).find(usable); }
       if (next) next.focus(); else input.blur();
+    },
+    /** A line break at the caret (a second one at the very end, so the new line shows). */
+    insertLineBreak(input) {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !input.contains(selection.anchorNode)) return;
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      const lineBreak = document.createElement('br');
+      range.insertNode(lineBreak);
+      let after = lineBreak.nextSibling;
+      while (after && after.nodeType === Node.TEXT_NODE && !after.nodeValue) after = after.nextSibling;
+      if (!after) lineBreak.after(document.createElement('br'));
+      range.setStartAfter(lineBreak);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      this.onInput(input);
     },
     /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew). */
     onEffectChange(input) {

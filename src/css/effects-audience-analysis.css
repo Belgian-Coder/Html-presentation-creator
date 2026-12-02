@@ -93,7 +93,6 @@
 .fx-scratch.fx-live.is-open:not(.is-instant) .scratch-text { animation: fx-scratch-pop .7s var(--ease-pop); }
 @keyframes fx-scratch-pop { from { transform: scale(.85); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-scratch .scratch-foil { transition: none; }
   html:not(.force-motion) .fx-scratch .scratch-text { animation: none; }
 }
 
@@ -120,7 +119,6 @@
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .fx-poll .poll-label { transform-origin: 0 50%; }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) .fx-poll .poll-fill, html:not(.force-motion) .fx-poll .poll-percent { transition: none; }
   html:not(.force-motion) .fx-poll .poll-label { animation: none; }
 }
 
@@ -153,7 +151,6 @@
 .fx-checklist.fx-instant .big-list > li::after, .fx-checklist.fx-instant .cl-fill { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-checklist .big-list > li::after { animation: none; }
-  html:not(.force-motion) .fx-checklist .cl-fill, html:not(.force-motion) .fx-checklist .big-list > li > span { transition: none; }
 }
 
 /* ---- fx-particles: a headline of particles that assemble, burst apart and re-form as a second line ---- */
@@ -226,7 +223,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-parallax.fx-live .fx-parallax-drift { animation: none; }
-  html:not(.force-motion) .fx-parallax .fx-parallax-layer { transition: none; }
 }
 
 /* ---- fx-cube: a 3D cube with one topic on each face; each click turns it to the next face ---- */
@@ -316,7 +312,6 @@
 .fx-zoom-detail.fx-paused .zd-spot::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-zoom-detail .zd-spot::after { animation: none; }
-  html:not(.force-motion) .fx-zoom-detail .zd-caption { transition: none; }
 }
 
 /* ---- fx-fireworks: fireworks over the whole slide behind a big glowing title ---- */
@@ -376,7 +371,6 @@
 .fx-waterfall.fx-live li.is-now b { color: var(--color-text); }
 .fx-waterfall.is-instant :is(.bar, .link, li, em) { transition: none !important; }
 .still-slide .fx-waterfall.fx-first li[data-reveal-step] { opacity: 0 !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-waterfall :is(.bar, .link, li, em) { transition: none !important; } }
 
 /* ---- fx-multiples: 4 to 6 small line or bar charts on one shared scale; each click lights up one period in all of them ---- */
 .fx-multiples { width: 1280px; display: grid; gap: 16px; }
@@ -455,7 +449,7 @@
 .fx-sankey.is-instant .bands { animation: none !important; }
 @keyframes fx-sankey-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .still-slide .fx-sankey.fx-first .trace { clip-path: inset(0 100% 0 0) !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-sankey :is(.band, .nd, .trace) { transition: none !important; } html:not(.force-motion) .fx-sankey .bands { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-sankey .bands { animation: none !important; } }
 
 /* ---- fx-decision: a question, its alternatives one per click, the chosen branch opens; a breadcrumb shows the path ---- */
 .fx-decision { width: 1280px; }
@@ -504,7 +498,6 @@
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
 .fx-decision.is-instant * { transition: none !important; }
 .still-slide .fx-decision.fx-first li[data-reveal-step] { opacity: 0 !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-decision * { transition: none !important; } }
 /* ---- fx-what-if: one slider (or the preset buttons) drives linked measures and a small chart together; the baseline stays in view ---- */
 .fx-what-if { position: relative; width: 1280px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-areas: "inp ctl" "mea cht" "pre pre"; gap: 18px 44px; align-items: center; }
 .fx-what-if > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }   /* (the empty click markers: one per preset) */
@@ -596,7 +589,6 @@
 .fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-dot { scale: 1; transition: scale .5s var(--ease-pop) calc(.1s + var(--j, 0) * .08s); }
 .fx-interval.is-instant :is(.iv-bar, .iv-dot) { transition: none !important; }
 .still-slide .fx-interval.fx-first > ul > li[data-reveal-step] { opacity: 0 !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-what-if :is(.wi-now-line, .wi-now-dot, button), html:not(.force-motion) .fx-interval :is(.iv-bar, .iv-dot) { transition: none !important; } }
 
 /* ==== EFFECTS CSS END ==== */
 

@@ -440,9 +440,7 @@
       const index = items.indexOf(document.activeElement);
       if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: a gallery is a grid)
         event.preventDefault();
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) + items.length) % items.length;
-        const grid = event.key.endsWith('Up') || event.key.endsWith('Down') ? this.tileBeside(items, index, event.key === 'ArrowDown') : null;   // (↑ ↓: the tile above or below, in a gallery)
-        const target = grid || items[next];
+        const target = index < 0 ? items[0] : gridNeighbour(items, index, event.key);   // (works in a gallery grid and in a plain list)
         if (target) target.focus();
       } else if (event.key !== 'Enter' && event.key !== ' ') {
         event.preventDefault();
@@ -451,15 +449,6 @@
         if (button && button.isConnected) button.focus();
       }
       return true;
-    },
-    /** In a list of tiles side by side: the nearest tile in the row below (or above) the focused one, else null (a plain list: the next item). */
-    tileBeside(items, index, down) {
-      const from = items[index] && items[index].getBoundingClientRect();
-      if (!from) return null;
-      const row = items.map(item => [item, item.getBoundingClientRect()]).filter(([, box]) => (down ? box.top > from.bottom - 4 : box.bottom < from.top + 4));
-      if (!row.length || !items.some(item => item !== items[index] && Math.abs(item.getBoundingClientRect().top - from.top) < 4)) return null;   // (no other tile in its row: a list)
-      const edge = down ? Math.min(...row.map(([, box]) => box.top)) : Math.max(...row.map(([, box]) => box.top));
-      return row.filter(([, box]) => Math.abs(box.top - edge) < 4).sort((a, b) => Math.abs(a[1].left - from.left) - Math.abs(b[1].left - from.left))[0][0];
     },
     /** True when the list was open. */
     closeHistory() {
