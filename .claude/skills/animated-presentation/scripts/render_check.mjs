@@ -14,12 +14,13 @@
 //
 // Node 22+ (built-in WebSocket), Chrome or Edge installed (CHROME_PATH to choose). Nothing else, no npm packages.
 // Writes <outDir>/NN-name.png and <outDir>/report.json; prints a summary; exit code 1 when there are problems.
-// outDir defaults to <temp>/deck-render-check. The browser gets its own throw-away profile and is closed at the end,
+// outDir defaults to <temp>/deck-render-check-<hash of the file's path>. The browser gets its own throw-away profile and is closed at the end,
 // also when this script is force-stopped (a watchdog process closes it) or runs longer than 15 minutes.
 // The browser (throw-away profile, Windows password-check answer, watchdog, sweep of old browsers, 30 s call limit) is
 // browser.mjs, shared by render_check, theme_check and cue_parity: read its top comment before changing how a browser starts.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launch, sleep } from './browser.mjs';
@@ -35,7 +36,8 @@ const width = Number(flag('--width', 1600)), height = Number(flag('--height', 90
 const [file, outArg] = args;
 if (!file) { console.log('node render_check.mjs <file.html> [outDir] [--slide NAME] [--width W --height H]'); process.exit(2); }
 const page = resolve(file);
-const out = resolve(outArg || join(tmpdir(), 'deck-render-check'));
+// (one folder per checked file: two checks of two copies at the same time never share or clean up each other's folder)
+const out = resolve(outArg || join(tmpdir(), 'deck-render-check-' + createHash('sha1').update(page).digest('hex').slice(0, 8)));
 mkdirSync(out, { recursive: true });
 
 const { call, evaluate, waitFor, key, errors, close } = await launch({ width, height });
