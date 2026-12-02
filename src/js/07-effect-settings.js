@@ -7,7 +7,8 @@
      object in `effects`. A setting: { key, label (ui key), note (ui key, optional), type, read(element), write(element, value) }
        type 'number' or 'clicks': min, max (step); value a number    'text': value a short text
        type 'list': one item per line; read gives and write gets an array of lines; min, max lines
-       grid on a list: its lines can also be edited as cells ({ mode: 'pair' | 'pipes', note, flag, heads }: editorGrid, js 19c)
+       grid on a list: its lines can also be edited as cells ({ mode: 'pair' | 'pipes', note, flag, heads, numbers (the cells that hold numbers) }: editorGrid, js 19c;
+       a list shows as rows of separate cells, one per column of that shape)
        fromTable: true on a list: its lines are the numbers of a data table when the element is linked (the editor shows them read-only)
        type 'choice': options(element) gives [value, text] pairs; value a text
      write changes only the authored markup (texts, attributes, list items, click markers), never the run-time parts;
@@ -140,7 +141,7 @@
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
-    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair' },
+    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1] },
     read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
@@ -156,7 +157,7 @@
   }]);
 
   effectSettings('bar-race', [{
-    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true, grid: { mode: 'pipes' },
+    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true, grid: { mode: 'pipes', numbers: [1, 2, 3, 4, 5, 6, 7] },
     read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(fxText).join(' | ')),
     write(el, lines) {
       fxWriteItems(Array.from(el.querySelectorAll('table tr')), lines, (row, line, index) => {
@@ -186,7 +187,7 @@
   ], 'fx.hint.liveNumber');
 
   effectSettings('line-draw', [{
-    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true, grid: { mode: 'pair', note: true },
+    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true, grid: { mode: 'pair', note: true, numbers: [1] },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(item =>
       fxText(item.querySelector('span')) + ': ' + fxText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
@@ -198,7 +199,7 @@
   }]);
 
   effectSettings('funnel', [{
-    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair' },
+    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair', numbers: [1] },
     read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
@@ -225,7 +226,7 @@
   ]);
 
   effectSettings('map-pins', [{
-    key: 'pins', label: 'fx.set.pins', note: 'fx.set.pinsNote', type: 'list', min: 1, max: 12,
+    key: 'pins', label: 'fx.set.pins', note: 'fx.set.pinsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1, 2], heads: ['grid.name', 'grid.x', 'grid.y'] },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(pin =>
       [fxText(pin), parseFloat(pin.style.getPropertyValue('--x')) || 0, parseFloat(pin.style.getPropertyValue('--y')) || 0].join(' | ')),
     write(el, lines) {
@@ -261,7 +262,7 @@
   ]);
 
   effectSettings('pyramid', [{
-    key: 'layers', label: 'fx.set.layers', note: 'fx.set.layersNote', type: 'list', min: 3, max: 6,
+    key: 'layers', label: 'fx.set.layers', note: 'fx.set.layersNote', type: 'list', min: 3, max: 6, grid: { mode: 'pipes', heads: ['grid.layer', 'grid.note'] },
     read: el => Array.from(el.querySelectorAll(':scope > li')).map(layer => {
       const note = fxText(layer.querySelector('.note'));
       return fxText(layer.querySelector('.layer') || layer) + (note ? ' | ' + note : '');
@@ -286,7 +287,7 @@
   /** The matrix's chips in click order. */
   const matrixChips = el => Array.from(el.querySelectorAll('.fx-chip')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
   effectSettings('matrix', [{
-    key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12,
+    key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1], heads: ['grid.name', 'grid.quadrant'] },
     read: el => matrixChips(el).map(chip => fxText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
     write(el, lines) {
       const old = matrixChips(el), first = fxFirstStep(old);
@@ -303,7 +304,7 @@
   /** A lane typed by its name or number (todo, doing, done; 1, 2, 3); '' when it is none. */
   const kanbanLane = text => ({ 'todo': 'todo', 'to do': 'todo', '1': 'todo', 'doing': 'doing', '2': 'doing', 'done': 'done', '3': 'done' })[String(text).toLowerCase().trim()] || '';
   effectSettings('kanban', [{
-    key: 'cards', label: 'fx.set.cards', note: 'fx.set.cardsNote', type: 'list', min: 1, max: 6,
+    key: 'cards', label: 'fx.set.cards', note: 'fx.set.cardsNote', type: 'list', min: 1, max: 6, grid: { mode: 'pipes', heads: ['grid.name', 'grid.lane'] },
     read: el => Array.from(el.querySelectorAll('.fx-cards > .fx-card')).map(card => {
       const path = (card.getAttribute('data-path') || 'todo').trim().split(/\s+/);
       return fxText(card.querySelector('span') || card) + ' | ' + path[path.length - 1];
@@ -318,7 +319,7 @@
 
   effectSettings('orbit', [
     fxTextSetting('core', 'fx.set.core', '.fx-core'),
-    { key: 'items', label: 'fx.set.items', note: 'fx.set.orbitNote', type: 'list', min: 4, max: 6,
+    { key: 'items', label: 'fx.set.items', note: 'fx.set.orbitNote', type: 'list', min: 4, max: 6, grid: { mode: 'pipes', heads: ['grid.name', 'grid.detail'] },
       read: el => Array.from(el.querySelectorAll('.fx-items > li')).map(item => fxText(item.querySelector('b')) + ' | ' + fxText(item.querySelector('span'))),
       write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-items > li')), lines, (item, line) => {
         const parts = fxParts(line);
@@ -344,7 +345,7 @@
   effectSettings('split-flap', [fxListSetting('lines', 'fx.set.lines', 'fx.set.boardNote', ':scope > p', { min: 1, max: 4 })]);
 
   effectSettings('word-cloud', [{
-    key: 'words', label: 'fx.set.words', note: 'fx.set.wordsNote', type: 'list', min: 3, max: 30,
+    key: 'words', label: 'fx.set.words', note: 'fx.set.wordsNote', type: 'list', min: 3, max: 30, grid: { mode: 'pair', numbers: [1] },
     read: el => Array.from(el.querySelectorAll(':scope > li')).map(word => fxText(word) + ': ' + (word.getAttribute('data-weight') || '3')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > li')), lines, (word, line) => {
       const [text, weight] = fxPair(line), number = parseInt(weight, 10);
@@ -374,7 +375,7 @@
   /** The balance's items in click order. */
   const balanceItems = el => Array.from(el.querySelectorAll('.bal-item')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
   effectSettings('balance', [{
-    key: 'items', label: 'fx.set.arguments', note: 'fx.set.balanceNote', type: 'list', min: 1, max: 10,
+    key: 'items', label: 'fx.set.arguments', note: 'fx.set.balanceNote', type: 'list', min: 1, max: 10, grid: { mode: 'pipes', numbers: [2], heads: ['grid.name', 'grid.side', 'grid.weight'] },
     read: el => balanceItems(el).map(item => [fxText(item), item.closest('.bal-cons') ? 'con' : 'pro', item.getAttribute('data-weight') || '1'].join(' | ')),
     write(el, lines) {
       const old = balanceItems(el), first = fxFirstStep(old);
@@ -413,7 +414,7 @@
   }]);
 
   effectSettings('ranking', [{
-    key: 'rows', label: 'fx.set.rows', note: 'fx.set.rankingNote', type: 'list', min: 2, max: 8,
+    key: 'rows', label: 'fx.set.rows', note: 'fx.set.rankingNote', type: 'list', min: 2, max: 8, grid: { mode: 'pipes', numbers: [2], heads: ['grid.name', 'grid.note', 'grid.place'] },
     read: el => Array.from(el.querySelectorAll('.rank-row')).map(row => [fxText(row.querySelector('.rank-name')), fxText(row.querySelector('.rank-note')), row.getAttribute('data-start') || ''].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll('.rank-row'));
@@ -463,7 +464,7 @@
   }]);
 
   effectSettings('notifications', [{
-    key: 'notes', label: 'fx.set.notifications', note: 'fx.set.notificationsNote', type: 'list', min: 1, max: 6,
+    key: 'notes', label: 'fx.set.notifications', note: 'fx.set.notificationsNote', type: 'list', min: 1, max: 6, grid: { mode: 'pipes', heads: ['grid.app', 'grid.time', 'grid.text'] },
     read: el => Array.from(el.querySelectorAll(':scope > .fx-note')).map(note => [fxText(note.querySelector('.fx-note-top b')), fxText(note.querySelector('.fx-note-top small')), fxText(note.querySelector('.fx-note-body p'))].join(' | ')),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > .fx-note')), first = fxFirstStep(old);
@@ -488,7 +489,7 @@
   ], 'fx.hint.wheel');
 
   effectSettings('poll', [{   // (an effect element is one answer row: the setting works on all the rows of its list)
-    key: 'answers', label: 'fx.set.answers', note: 'fx.set.answersNote', type: 'list', min: 2, max: 5, fromTable: true,
+    key: 'answers', label: 'fx.set.answers', note: 'fx.set.answersNote', type: 'list', min: 2, max: 5, grid: { mode: 'pair', numbers: [1] }, fromTable: true,
     read: el => Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')).map(row => fxText(row.querySelector('.poll-label')) + ': ' + fxText(row.querySelector('.poll-votes'))),
     write: (el, lines) => fxWriteItems(Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')), lines, (row, line) => {
       const [label, votes] = fxPair(line);
@@ -531,7 +532,7 @@
     return { kind: 'change', label, text: (signed < 0 ? '−' : '+') + (written ? written.replace(/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]\s*/, '') : '0'), number: signed, note };
   }
   effectSettings('waterfall', [{
-    key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9, grid: { mode: 'pair', note: true },
+    key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9, grid: { mode: 'pair', note: true, numbers: [1] },
     problems(el) {   // (a written total that is not the sum of the bars)
       const total = waterfallTotal(el);
       return total && total.differs ? [ui('fx.set.waterfallTotal', { written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) })] : [];
@@ -699,7 +700,7 @@
     });
   }
   effectSettings('interval', [
-    { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pipes', heads: ['grid.name', 'grid.estimate', 'grid.low', 'grid.high'] },
+    { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pipes', numbers: [1, 2, 3], heads: ['grid.name', 'grid.estimate', 'grid.low', 'grid.high'] },
       problems: intervalProblems,
       read: intervalLines,
       write(el, lines) {

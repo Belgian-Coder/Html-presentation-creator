@@ -1,31 +1,44 @@
-//@ Section 20g: editorForm, the form view of a slide. Closes the EDITOR-ONLY block.
-//@ uses: editor, editorCanvas, escapeHtml, scenes, editorTables, editorTouch, editorEffects, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 19c-tables-blocks, 20f-editor-touch)
+//@ Section 20g: editorForm, the form view: all slides as a scrolling document of cards. Closes the EDITOR-ONLY block.
+//@ uses: editor, editorCanvas, editorFind, editorEffects, editorControls, editorHelp, editorLanguages, escapeHtml, scenes, editorTables, editorTouch, stage (from 17-editor-core, 18-editor-canvas, 20-editor-find, 18-canvas-buttons, 18-canvas-controls, 20e-editor-help, 17-editor-languages, 03-helpers, 02-state, 19c-tables-blocks, 20f-editor-touch)
 //@ where: editor-only
   /* ===========================================================================
      20g. FORM VIEW (editorForm; css/13 "Form view")
-     The chosen slide as a simple form, for a phone (the view the editor opens in there) and handy on a desktop (View ›
-     Form view, or ☰ Form view in the status bar): a small live picture of the slide at the top, then one field per text
-     in reading order: the texts the canvas lets you type in (editorCanvas.makeTextsEditable), numbers that count up and
-     words kept in an attribute (as the Texts drawer finds them), the points of a list (move, add, remove), the cells of
-     a table as a grid, an effect's settings (editorEffects) and the speaker notes. Example texts show as the field's hint.
-       How a change goes in   a field writes into the canvas copy of the slide, which goes the canvas's own way into the
+     The slides as a simple form, for a phone (the view the editor opens in there) and handy on a desktop (View ›
+     Form view, or ☰ Form view in the status bar): a scrolling document with one card per slide: a small live picture, the
+     slide's name, then one field per text in reading order: the texts the canvas lets you type in
+     (editorCanvas.makeTextsEditable), numbers that count up and words kept in an attribute (as the Texts drawer finds
+     them), the points of a list (move, add, remove), the cells of a table as a grid, an effect's settings (editorEffects:
+     the same controls as the Element tab) and the speaker notes. Example texts show as the field's hint.
+       Cards                  every slide has one. Its fields are drawn when it comes near the screen (IntersectionObserver), so
+                              a long deck stays fast: from a copy of the slide in the file (formScene) until it is the current slide.
+       The current card       follows the canvas selection (the slide list, Find, undo, a tap or a field in a card chooses a slide) and
+                              is drawn from the canvas copy. Touching a field or a tool of another card makes its slide the current
+                              one first (activate); the card then keeps its fields (adoptKeys) so the caret and the tap stay.
+       How a change goes in   a field writes into the canvas copy of the current slide, which goes the canvas's own way into the
                               file (editorCanvas.noteTyping: one undo step per field, written back after a short pause);
                               adding, moving or removing a point is one undo step (editorCanvas.change). The form keeps
-                              no state of its own: it is drawn from the canvas copy after every change, so Slide view,
+                              no state of its own: it is drawn from the slides after every change, so Slide view,
                               undo and the saved file always show the same.
-       Moving around          ‹ › or a sideways swipe: the slide before or after; the slide list drawer works as ever;
-                              a tap on the picture: Slide view. On a phone the field being typed in stays above the
-                              keyboard (the editor shrinks to the room above it, js 20f onViewport).
+       Moving around          scroll; the slide list drawer works as ever; a tap on a picture: Slide view of that slide. On a phone
+                              the field being typed in stays above the keyboard (the editor shrinks to the room above it, js 20f).
      =========================================================================== */
+  const FORM_FIELDS = '.editor-form-input, [data-fx-setting], [data-fx-row]';   // (what Enter and the keyboard move between)
+  const FORM_KEYS = ['data-form-key', 'data-form-list', 'data-form-row', 'data-form-host', 'data-form-fx'];   // (the attributes that say where a field lives in the canvas copy)
   const editorForm = {
     on: false,          // the form shows instead of the slide
     chosen: false,      // a view was picked in this page (the phone's default is only for the first opening)
     element: null,
-    signature: '',      // the slide and the fields the form shows now: it is drawn anew only when this changes
+    doc: null,          // the document inside it: the cards
+    cards: [],          // one per slide, in order: { name, id, index, element, model, scene, drawn, visible, signature, shape, where }
+    names: '',          // the slides' names now: the cards are made again when this changes
+    lang: '',           // the language the slides show (another one: the cards are drawn anew)
+    currentName: '',    // the slide that was current at the last drawing (another one: the form scrolls to it)
+    watcher: null,      // IntersectionObserver: a card near the screen draws its fields
+    activating: false,  // a card makes its own slide the current one (no scrolling then)
     focusKey: null,     // the field that gets the keyboard after the next drawing (a new point)
     thumbTimer: null,
-    swipe: null,        // a finger on the form: { x, y, time } (a sideways swipe changes the slide)
     labelNumber: 0,
+    cardId: '',
 
     /** Once, when the editor is built: the form's box and what it listens to. */
     setUp() {
@@ -33,6 +46,10 @@
       element.className = 'editor-form';
       element.hidden = true;
       element.setAttribute('aria-label', ui('editor.formView'));
+      this.doc = element.appendChild(document.createElement('div'));
+      this.doc.className = 'editor-form-doc';
+      Object.assign(this, { cards: [], names: '', currentName: '' });
+      this.watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => this.onSeen(entry)), { root: element, rootMargin: '600px 0px' }) : null;
       editor.element.querySelector('.editor-canvas').after(element);
       try { const probe = document.createElement('div'); probe.contentEditable = 'plaintext-only'; this.plainEditing = probe.contentEditable === 'plaintext-only'; } catch (error) { this.plainEditing = false; }
       editor.element.addEventListener('click', event => {
@@ -42,9 +59,12 @@
       element.addEventListener('input', event => this.onInput(event.target));
       element.addEventListener('change', event => { if (event.target.matches('[data-fx-setting]')) this.onEffectChange(event.target); });
       element.addEventListener('focusout', event => { if (event.target.matches('.editor-form-input')) this.onLeave(); });
-      element.addEventListener('focusin', event => { if (event.target.matches('.editor-form-input, [data-fx-setting]')) setTimeout(() => this.keepInView(event.target), 320); });   // (after the keyboard came up)
+      element.addEventListener('pointerdown', event => this.activate(event.target.closest('.editor-form-card')));   // (a card touched: its slide is the current one)
+      element.addEventListener('focusin', event => {
+        this.activate(event.target.closest('.editor-form-card'));
+        if (event.target.matches(FORM_FIELDS)) setTimeout(() => this.keepInView(event.target), 320);   // (after the keyboard came up)
+      });
       element.addEventListener('keydown', event => this.onKeyDown(event));
-      element.addEventListener('scroll', () => this.updateMini(), { passive: true });
       element.addEventListener('paste', event => {   // only plain text comes in; its lines stay lines (a point of a list: one line)
         const input = event.target.closest && event.target.closest('.editor-form-input');
         if (!input || !input.isContentEditable) return;
@@ -57,23 +77,10 @@
         });
       });
       element.addEventListener('drop', event => { if (event.target.closest && event.target.closest('.editor-form-input')) event.preventDefault(); });
-      element.addEventListener('touchstart', event => {
-        const field = event.target.closest && event.target.closest('.editor-form-input');
-        const inField = (field && field === document.activeElement) || (event.target.closest && event.target.closest('input, textarea, select, .editor-form-table'));   // (a finger in the text being typed: the caret)
-        const touch = event.touches[0];
-        this.swipe = event.touches.length === 1 && !inField ? { x: touch.clientX, y: touch.clientY, time: Date.now() } : null;
-      }, { passive: true });
-      element.addEventListener('touchend', event => {
-        const start = this.swipe, touch = event.changedTouches[0];
-        this.swipe = null;
-        if (!start || !touch) return;
-        const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
-        if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - start.time < 800) this.go(dx < 0 ? 1 : -1);
-      });
-      element.addEventListener('touchcancel', () => { this.swipe = null; });
       const keepLater = () => { if (this.on) requestAnimationFrame(() => requestAnimationFrame(() => this.keepInView(document.activeElement))); };
       if (window.visualViewport) window.visualViewport.addEventListener('resize', keepLater);   // the on-screen keyboard came or went
       window.addEventListener('resize', keepLater);
+      scaleThumbnails(element);   // (the pictures scale again when the form changes width)
       this.drawSwitch();
     },
     /** The editor opens: on a phone in the form view, unless a view was picked in this page already. */
@@ -94,13 +101,13 @@
       if (active && this.element.contains(active)) active.blur();   // (its words go in first)
       editorCanvas.finishTyping();
       this.on = form;
+      this.currentName = '';   // (opening: the form scrolls to the current slide)
       this.element.hidden = !form;
       editor.element.classList.toggle('is-form-view', form);
-      this.signature = '';
       if (form) {
         if (editorTouch.compact) editorTouch.closeDrawers();
         this.render();
-        this.element.scrollTop = 0;
+        playAgain(this.doc, 'is-entering');   // (the cards come in softly)
       } else {
         requestAnimationFrame(() => { if (editor.isOpen()) editorCanvas.fit(); });
         playAgain(editor.element.querySelector('.editor-canvas'), 'is-entering');   // (the slide fades back in)
@@ -115,34 +122,132 @@
       button.innerHTML = '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "☰ Form")
       button.setAttribute('aria-pressed', String(this.on));
     },
-    /** The slide before (-1) or after (1). */
-    go(step) {
-      const scenes = editor.modelScenes(), next = scenes[editor.selectedIndex() + step];
-      if (!next) return;
-      const active = document.activeElement;
-      if (active && this.element.contains(active)) active.blur();
-      editor.select(next);
+
+    /* ---- The cards ---- */
+    currentCard() { return this.cards.find(card => card.element.classList.contains('is-current')) || null; },
+    /** The slide of the file that a card shows. */
+    modelOf(card) { return editor.modelScenes().find(scene => scene.getAttribute('data-name') === card.name) || null; },
+    /** A card of another slide was touched (a field, a tool, its picture): that slide becomes the current one. */
+    activate(element) {
+      const card = element && this.cards.find(item => item.element === element), model = card && this.modelOf(card);
+      if (!model || model === editor.selected) return;
+      this.activating = true;
+      try { editor.select(model); } finally { this.activating = false; }
+    },
+    /** An empty card (its picture and fields come when it is near the screen). */
+    newCard(name) {
+      const element = document.createElement('article'), id = 'form-card-' + (++this.labelNumber);
+      element.className = 'editor-form-card';
+      element.dataset.formSlide = name;
+      element.setAttribute('aria-labelledby', id);
+      element.innerHTML = '<header class="editor-form-head"><div class="editor-form-thumb editor-thumb still-slide" role="button" tabindex="0" data-form="slide-view" data-ui-title="editor.formThumbTooltip" data-ui-aria-label="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
+        '<p class="editor-form-where"><span id="' + id + '"></span><button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p></header><div class="editor-form-body"></div>';
+      applyInterfaceTexts(element);
+      return { name, id, element, drawn: false, visible: false };
+    },
+    /** The cards for the slides now: those that are there keep their fields; a new slide gets a card. */
+    buildCards(scenes) {
+      const old = new Map(this.cards.map(card => [card.name, card]));
+      this.cards = scenes.map(model => old.get(model.getAttribute('data-name')) || this.newCard(model.getAttribute('data-name')));
+      this.doc.replaceChildren(...this.cards.map(card => card.element));
+      if (!this.watcher) return;
+      this.watcher.disconnect();   // (watched again: each card says at once whether it is near the screen)
+      this.cards.forEach(card => this.watcher.observe(card.element));
+    },
+    /** A card came near the screen or left it: it draws its fields the first time. */
+    onSeen(entry) {
+      const card = this.cards.find(item => item.element === entry.target);
+      if (!card) return;
+      card.visible = entry.isIntersecting;
+      if (card.visible && !card.drawn) this.drawCard(card);
+    },
+    /** A card of the form follows its slide: its name, whether it is the current one, its fields. */
+    syncCard(card, model, index, count) {
+      const title = model.getAttribute('data-title') || card.name, where = '<b>' + escapeHtml(ui('editor.formWhere', { number: index + 1, count })) + '</b> · ' + escapeHtml(title);
+      card.index = index;
+      if (card.where !== where) { card.where = where; card.element.querySelector('.editor-form-where > span').innerHTML = where; }
+      const current = model === editor.selected;
+      card.element.classList.toggle('is-current', current);
+      if (current) card.element.setAttribute('aria-current', 'true'); else card.element.removeAttribute('aria-current');
+      if (current) {
+        Object.assign(card, { model, lang: this.lang });
+        if (editorCanvas.scene && editorCanvas.scene.getAttribute('data-name') === card.name) this.fillCard(card, editorCanvas.scene);   // (the canvas shows the slide: while it is being chosen it still shows the one before, and the form is drawn again after)
+        this.thumbLater(0);
+      } else if (card.model !== model || card.lang !== this.lang) {   // (changed in the file, by undo or Find, or the language shown changed: drawn anew when it is near the screen)
+        Object.assign(card, { model, lang: this.lang });
+        card.drawn = false;
+        if (card.visible || !this.watcher) this.drawCard(card); else card.element.querySelector('.editor-form-body').replaceChildren();
+      }
+    },
+    /** A card that is not the current one: its fields and picture from a copy of the file's slide. */
+    drawCard(card) {
+      const model = this.modelOf(card);
+      if (!model) return;
+      const height = card.element.offsetHeight, above = card.element.offsetTop + height <= this.element.scrollTop;
+      card.model = model;
+      this.fillCard(card, this.formScene(model));
+      card.element.querySelector('.editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(model, editor.modelAssets()));
+      scaleThumbnailsNow(card.element);
+      if (above) this.element.scrollTop += card.element.offsetHeight - height;   // (a card above the screen grew: what is read stays where it is)
+      if (editorFind.isOpen()) editorFind.paint(true);   // (the matches light in the new fields)
+    },
+    /** A copy of a slide of the file made the way the canvas makes its copy (language, editable texts), so its fields are the same. */
+    formScene(model) {
+      const scene = document.importNode(model, true);
+      runSafely('language', () => editorLanguages.showOnCanvas(scene));
+      editorCanvas.makeTextsEditable(scene);
+      return scene;
+    },
+    /** The current card is drawn from the canvas copy: the form follows the slide as it is now. */
+    render() {
+      if (!this.on || !this.element || !editor.element) return;
+      const scenes = editor.modelScenes(), names = scenes.map(scene => scene.getAttribute('data-name')).join('|');
+      this.lang = editorLanguages.code() || '';
+      if (names !== this.names) { this.names = names; this.buildCards(scenes); }
+      scenes.forEach((model, index) => this.syncCard(this.cards[index], model, index, scenes.length));
+      const name = editor.selected ? editor.selected.getAttribute('data-name') : '';
+      if (name !== this.currentName) {   // (another slide, not by a touch in the form: the form goes there)
+        const first = !this.currentName;
+        this.currentName = name;
+        if (!this.activating) this.scrollToCurrent(first);
+      }
+    },
+    /** The current card to the top (a short way: smoothly). */
+    scrollToCurrent(instant) {
+      const card = this.currentCard();
+      if (!card) return;
+      const near = Math.abs(card.element.offsetTop - this.element.scrollTop) < this.element.clientHeight * 2;
+      card.element.scrollIntoView({ block: 'start', behavior: instant || !near || motion.reduced ? 'auto' : 'smooth' });
     },
 
-    /* ---- What the form shows ---- */
-    /** A path of child numbers from the canvas slide to `element`, as text ("0/2/1"). */
-    pathText(element) { return editorCanvas.pathOf(element).join('/'); },
-    /** The element of the canvas slide at a path text, or null. */
-    atPath(text) { return text ? editorCanvas.elementAtPath(String(text).split('/').map(Number)) : null; },
-    /** The texts of the canvas slide in reading order, grouped: lone fields, items (a card, a column: repeated boxes
+    /* ---- What a card shows ---- */
+    /** A path of child numbers from `scene` to `element`, as text ("0/2/1"). */
+    pathText(element, scene) {
+      const path = [];
+      for (let node = element; node && node !== scene; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
+      return path.join('/');
+    },
+    /** The element of `scene` (the canvas copy unless said) at a path text, or null. */
+    atPath(text, scene = editorCanvas.scene) {
+      if (!text || !scene) return null;
+      let element = scene;
+      String(text).split('/').map(Number).forEach(index => { element = element && element.children[index]; });
+      return element && element !== scene ? element : null;
+    },
+    /** The texts of a slide copy in reading order, grouped: lone fields, items (a card, a column: repeated boxes
         with more than one text), lists (one row per point), tables (a grid of cells), effects with settings. */
     plan(scene) {
-      const parts = [];
+      const at = node => this.pathText(node, scene), parts = [];
       scene.querySelectorAll('*').forEach(element => {
         if (element.closest('.slide-footer, .speaker-notes, [data-editor-drawing], [data-fx-runtime], svg, [hidden], script, style')) return;
         if (element.getAttribute('contenteditable') === 'true' && !(element.parentElement && element.parentElement.closest('[contenteditable="true"]'))) parts.push({ kind: 't', element });
         else if (element.matches('.count-up') && !element.closest('[data-no-edit]')) parts.push({ kind: 'n', element });
         else if (element.hasAttribute('data-edit-attr') && !element.closest('[data-no-edit]')) parts.push({ kind: 'a', element });
       });
-      parts.forEach(part => { part.key = part.kind + ':' + this.pathText(part.element); });
+      parts.forEach(part => { part.key = part.kind + ':' + at(part.element); });
       const groups = [], byNode = new Map();
       const groupOf = (node, make) => {
-        if (!byNode.has(node)) { const group = make(); byNode.set(node, group); groups.push(group); }
+        if (!byNode.has(node)) { const group = make(); group.path = at(node); byNode.set(node, group); groups.push(group); }
         return byNode.get(node);
       };
       const partCount = node => parts.filter(part => node.contains(part.element)).length;
@@ -177,15 +282,15 @@
       hosts.sort((one, other) => (one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       hosts.forEach(host => {
         const html = runSafely('form view: effect settings', () => editorEffects.sectionHtml(host, true), '');
-        if (html) groups.push({ type: 'effect', node: host, html, key: 'F:' + this.pathText(host) });
+        if (html) groups.push({ type: 'effect', node: host, html, path: at(host) });
       });
-      // what the form shows: drawn anew when any of this changes (a point added, an effect's value, another slide)
+      // what the card shows: drawn anew when any of this changes (a point added, an effect's value)
       const keys = groups.map(group => group.type === 'field' ? group.part.key
-        : group.type === 'list' ? 'L:' + this.pathText(group.node) + '(' + Array.from(group.rows.entries()).map(([item, row]) => this.pathText(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')'
-          : group.type === 'effect' ? group.key + '=' + group.html
-            : group.type.charAt(0) + ':' + this.pathText(group.node) + '(' + group.parts.map(part => part.key).join('+') + ')');
+        : group.type === 'list' ? 'L:' + group.path + '(' + Array.from(group.rows.entries()).map(([item, row]) => at(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')'
+          : group.type === 'effect' ? 'F:' + group.path + '=' + group.html
+            : group.type.charAt(0) + ':' + group.path + '(' + group.parts.map(part => part.key).join('+') + ')');
       keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
-      return { groups, keys };
+      return { groups, keys, at };
     },
     /** What a text is called in the form ("Title", "Eyebrow", "Point 2"). */
     labelOf(part, inItem, first) {
@@ -217,7 +322,7 @@
     /** One field: a text (typed in place, its bold or accent words kept), a number, or an attribute's words. */
     fieldHtml(part, label, options) {
       const shown = !(options && options.hideLabel);
-      const id = 'form-label-' + (++this.labelNumber);
+      const id = this.cardId + '-' + (++this.labelNumber);
       const head = shown ? '<span class="editor-form-label" id="' + id + '">' + escapeHtml(label) + '</span>' : '';
       const named = shown ? ' aria-labelledby="' + id + '"' : ' aria-label="' + escapeHtml(label) + '"';
       const key = ' data-form-key="' + escapeHtml(part.key) + '"';
@@ -226,29 +331,18 @@
       if (part.kind === 'a') return '<div class="editor-form-field">' + head + '<input class="editor-form-input" type="text" autocomplete="off" enterkeyhint="next"' + named + key + '></div>';
       return '<div class="editor-form-field">' + head + '<div class="editor-form-input' + (options && options.extraClass ? ' ' + options.extraClass : '') + (fed ? ' is-linked' : '') + '" contenteditable="' + (fed ? 'false' : this.plainEditing ? 'plaintext-only' : 'true') + '"' + (fed ? ' aria-readonly="true"' : '') + ' role="textbox" spellcheck="true" enterkeyhint="' + (options && options.enter || 'next') + '"' + named + key + '></div></div>';
     },
-    /** The whole form: the head (picture, ‹ ›, where), the fields, the speaker notes. */
-    formHtml(plan) {
-      const scenes = editor.modelScenes(), index = scenes.indexOf(editor.selected);
-      const where = escapeHtml(ui('editor.formWhere', { number: index + 1, count: scenes.length }));
-      const slideTitle = escapeHtml(editor.selected ? editor.selected.getAttribute('data-title') || editor.selected.getAttribute('data-name') || '' : '');
-      let html = '<div class="editor-form-layout"><div class="editor-form-mini"><div class="editor-form-mini-bar">' +
-        '<button class="editor-form-step" data-form="prev" data-ui-title="editor.formPrev" data-ui-aria-label="editor.formPrev"' + (index > 0 ? '' : ' disabled') + '>‹</button>' +
-        '<button class="editor-form-peek" data-form="peek" data-ui-title="editor.formPeek"><span class="editor-form-peek-text"><b>' + where + '</b> · ' + slideTitle + '</span><span aria-hidden="true">▾</span></button>' +
-        '<button class="editor-form-step" data-form="next" data-ui-title="editor.formNext" data-ui-aria-label="editor.formNext"' + (index < scenes.length - 1 ? '' : ' disabled') + '>›</button>' +
-        '</div></div><header class="editor-form-head">' +
-        '<button class="editor-form-step" data-form="prev" data-ui-title="editor.formPrev" data-ui-aria-label="editor.formPrev"' + (index > 0 ? '' : ' disabled') + '>‹</button>' +
-        '<div class="editor-form-thumb editor-thumb still-slide" role="button" tabindex="0" data-form="slide-view" data-ui-title="editor.formThumbTooltip" data-ui-aria-label="editor.formThumbTooltip"><div class="editor-thumb-stage"></div></div>' +
-        '<button class="editor-form-step" data-form="next" data-ui-title="editor.formNext" data-ui-aria-label="editor.formNext"' + (index < scenes.length - 1 ? '' : ' disabled') + '>›</button>' +
-        '<p class="editor-form-where"><span><b>' + escapeHtml(ui('editor.formWhere', { number: index + 1, count: scenes.length })) + '</b> · ' + escapeHtml(editor.selected ? editor.selected.getAttribute('data-title') || editor.selected.getAttribute('data-name') || '' : '') + '</span>' +
-        '<button class="editor-form-to-slide" data-form="slide-view" data-ui="editor.formToSlide"></button></p>' +
-        '</header><div class="editor-form-body">';
+    /** The fields of a card: one group per plan group, then the speaker notes. */
+    bodyHtml(plan, card) {
+      this.cardId = card.id;
+      this.labelNumber = 0;
+      let html = '';
       const itemCounts = {}, announced = new Set();
       // "from table X" with Unlink, once above the first group that holds numbers a table writes
       const linkNote = parts => parts.reduce((text, part) => {
         const host = editorTables.writtenBy(part.element);
         if (!host || announced.has(host)) return text;
         announced.add(host);
-        return text + '<p class="editor-note editor-form-linked">' + escapeHtml(ui('data.linkedField', { name: host.getAttribute('data-from-table') })) + ' <button type="button" data-form="unlink-table" data-form-host="' + escapeHtml(this.pathText(host)) + '"' + ' data-ui="data.unlink"></button></p>';
+        return text + '<p class="editor-note editor-form-linked">' + escapeHtml(ui('data.linkedField', { name: host.getAttribute('data-from-table') })) + ' <button type="button" data-form="unlink-table" data-form-host="' + escapeHtml(plan.at(host)) + '"' + ' data-ui="data.unlink"></button></p>';
       }, '');
       plan.groups.forEach(group => {
         html += group.type === 'field' ? linkNote([group.part]) : group.type === 'effect' ? '' : linkNote(group.type === 'list' ? Array.from(group.rows.values()).flat() : group.parts);
@@ -263,12 +357,12 @@
         }
         if (group.type === 'list') {
           const rows = Array.from(group.rows.entries());
-          html += '<section class="editor-form-group is-list" data-form-list="' + escapeHtml(this.pathText(group.node)) + '"><h4 data-ui="editor.formPoints"></h4>';
+          html += '<section class="editor-form-group is-list" data-form-list="' + escapeHtml(group.path) + '"><h4 data-ui="editor.formPoints"></h4>';
           rows.forEach(([item, row], rowIndex) => {
             const name = ui('editor.formPoint', { number: rowIndex + 1 });
             const single = row.length === 1 && row[0].kind === 't';
             const firstText = row.find(part => part.kind === 't');
-            html += '<div class="editor-form-row" data-form-row="' + escapeHtml(this.pathText(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
+            html += '<div class="editor-form-row" data-form-row="' + escapeHtml(plan.at(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
               row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
               '<div class="editor-form-row-tools">' +
               '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
@@ -295,41 +389,36 @@
           html += '</section>';
           return;
         }
-        if (group.type === 'effect') html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(this.pathText(group.node)) + '">' + group.html + '</section>';
+        html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(group.path) + '">' + group.html + '</section>';
       });
       if (!plan.groups.length) html += '<p class="editor-note">' + escapeHtml(ui('editor.formNoTexts')) + '</p>';
-      html += '<div class="editor-form-field"><span class="editor-form-label" id="form-label-notes" data-ui="editor.slideNotes"></span>' +
-        '<textarea class="editor-form-input is-notes" rows="5" aria-labelledby="form-label-notes" data-form-key="notes"></textarea></div>';
-      return html + '</div></div>';
+      return html + '<div class="editor-form-field"><span class="editor-form-label" id="' + card.id + '-notes" data-ui="editor.slideNotes"></span>' +
+        '<textarea class="editor-form-input is-notes" rows="5" aria-labelledby="' + card.id + '-notes" data-form-key="notes"></textarea></div>';
     },
-    /** Draws the form for the slide on the canvas: anew when its fields changed, else only their values. The field that
-        had the keyboard keeps it (with its caret), and so does the scroll position on the same slide. */
-    render() {
-      if (!this.on || !this.element || !editor.element) return;
-      const scene = editorCanvas.scene;
-      const plan = scene ? this.plan(scene) : { groups: [], keys: [] };
-      const name = editor.selected ? editor.selected.getAttribute('data-name') : '';
-      const scenes = editor.modelScenes();
-      const signature = name + '|' + scenes.indexOf(editor.selected) + '/' + scenes.length + '|' + (editor.selected ? editor.selected.getAttribute('data-title') : '') + '|' + '|' + plan.keys.join(',');
-      if (signature === this.signature && this.element.querySelector('.editor-form-body')) { this.refreshValues(); this.thumbLater(0); return; }
-      const sameSlide = this.signature.split('|')[0] === name && !!name;
+    /** The card shows the fields of `scene` (the canvas copy for the current slide, else a copy of the file's): anew when its
+        fields changed, else only their values. The field that had the keyboard keeps it (with its caret). */
+    fillCard(card, scene) {
+      card.scene = scene;
+      const plan = this.plan(scene), signature = plan.keys.join(',');
+      if (card.drawn && card.signature === signature) { this.refreshValues(card); return; }
+      const body = card.element.querySelector('.editor-form-body'), html = this.bodyHtml(plan, card);
+      const shape = html.replace(/ data-form-(?:key|list|row|host|fx)="[^"]*"/g, '');   // (the same fields, wherever they sit in the slide)
+      const adopt = card.drawn && card.shape === shape;
       const active = document.activeElement;
-      const key = this.focusKey || (active && this.element.contains(active) && active.dataset.formKey) || null;
-      const caret = !this.focusKey && key ? this.caretOf(active) : null;
-      const scrollTop = sameSlide ? this.element.scrollTop : 0;
-      this.signature = signature;
-      this.labelNumber = 0;
-      this.element.innerHTML = this.formHtml(plan);
-      if (!sameSlide) playAgain(this.element.querySelector('.editor-form-body'), 'is-entering');   // (another slide, or the form opening: the fields come in softly)
-      applyInterfaceTexts(this.element);
-      this.element.querySelectorAll('[data-form-fx] [data-fx-setting]').forEach(input => {   // (found again after a drawing)
-        input.dataset.formKey = 'F:' + input.closest('[data-form-fx]').dataset.formFx + ':' + input.dataset.fxSetting;
-      });
-      this.refreshValues(true);
-      this.drawThumb();
-      this.element.scrollTop = scrollTop;
-      this.updateMini();
-      const again = key && this.element.querySelector('[data-form-key="' + CSS.escape(key) + '"]');
+      const key = adopt ? null : this.focusKey || (active && body.contains(active) && active.dataset.formKey) || null;
+      const caret = key && !this.focusKey ? this.caretOf(active) : null;
+      if (adopt) this.adoptKeys(body, html);
+      else {
+        body.innerHTML = html;
+        applyInterfaceTexts(body);
+        body.querySelectorAll('.is-effect').forEach(group => { editorHelp.markHelp(group); runSafely('form view: effect controls', () => editorControls.upgrade(group)); });   // (the Element tab's controls)
+      }
+      card.drawn = true;
+      card.signature = signature;
+      card.shape = shape;
+      this.keyEffects(body);
+      this.refreshValues(card, true);
+      const again = key && body.querySelector('[data-form-key="' + CSS.escape(key) + '"]');
       if (again) {
         again.focus({ preventScroll: true });
         this.setCaret(again, this.focusKey ? null : caret);
@@ -337,19 +426,37 @@
       }
       this.focusKey = null;
     },
-    /** Each field shows what the canvas slide holds now (not the one being typed in). `all`: also that one. */
-    refreshValues(all) {
+    /** The card keeps its fields but the slide's copy changed (a slide made current): each field takes its new place (the canvas path). */
+    adoptKeys(body, html) {
+      const fresh = document.createElement('div');
+      fresh.innerHTML = html;
+      const marked = root => Array.from(root.querySelectorAll('[data-form-key]:not([data-fx-setting], [data-fx-row]), [data-form-list], [data-form-row], [data-form-host], [data-form-fx]'));
+      const now = marked(body);
+      marked(fresh).forEach((source, at) => FORM_KEYS.forEach(name => { if (source.hasAttribute(name)) now[at].setAttribute(name, source.getAttribute(name)); }));
+    },
+    /** An effect's fields are found again after a drawing: each setting and each cell of a row by its place (effect, setting, row, cell). */
+    keyEffects(body) {
+      body.querySelectorAll('[data-form-fx]').forEach(section => {
+        section.querySelectorAll('[data-fx-setting]').forEach(input => { input.dataset.formKey = 'F:' + section.dataset.formFx + ':' + input.dataset.fxSetting; });
+        section.querySelectorAll('[data-fx-row]').forEach(input => {
+          const setting = input.closest('.editor-field').querySelector('[data-fx-setting]').dataset.fxSetting;
+          input.dataset.formKey = 'F:' + section.dataset.formFx + ':' + setting + '#' + input.dataset.fxRow + '.' + input.dataset.fxCell;
+        });
+      });
+    },
+    /** Each field shows what the card's slide holds now (not the one being typed in). `all`: also that one. */
+    refreshValues(card, all) {
       const active = document.activeElement;
-      this.element.querySelectorAll('[data-form-key]').forEach(input => {
+      card.element.querySelectorAll('[data-form-key]').forEach(input => {
         const key = input.dataset.formKey;
-        if (key.startsWith('F:')) return;   // (an effect's fields: drawn anew with the form when a value changes)
+        if (key.startsWith('F:')) return;   // (an effect's fields: drawn anew with the card when a value changes)
         if (!all && input === active && editorCanvas.typingRecorded) return;
         if (key === 'notes') {
-          const text = editorCanvas.scene ? editor.notesToText(editorCanvas.scene) : '';
+          const text = editor.notesToText(card.scene);
           if (input.value.split('\n').map(line => line.trim()).filter(Boolean).join('\n') !== text) input.value = text;
           return;
         }
-        const target = this.atPath(key.slice(2));
+        const target = this.atPath(key.slice(2), card.scene);
         if (!target) return;
         if (key[0] === 'n') { const value = target.getAttribute('data-to') || '0'; if (input.value !== value) input.value = value; input.removeAttribute('aria-invalid'); return; }
         if (key[0] === 'a') { const value = target.getAttribute(target.getAttribute('data-edit-attr')) || ''; if (input.value !== value) input.value = value; return; }
@@ -388,15 +495,15 @@
       while (copy.firstChild && copy.firstChild.nodeType === Node.ELEMENT_NODE && copy.firstChild.tagName === 'BR') copy.firstChild.remove();
       return copy.textContent.trim() ? copy.innerHTML : '';
     },
-    /** The small picture of the slide: a still copy of the canvas slide as it is now (soon: `ms` later). */
+    /** The small picture of the current slide: a still copy of the canvas slide as it is now (soon: `ms` later). */
     thumbLater(ms = 150) {
       clearTimeout(this.thumbTimer);
       this.thumbTimer = setTimeout(() => this.drawThumb(), ms);
     },
     drawThumb() {
       clearTimeout(this.thumbTimer);
-      const box = this.element && this.element.querySelector('.editor-form-thumb');
-      if (!box || !editorCanvas.scene) return;
+      const card = this.currentCard();
+      if (!card || !editorCanvas.scene) return;
       const copy = editorCanvas.scene.cloneNode(true);
       copy.querySelectorAll('[contenteditable]').forEach(element => element.removeAttribute('contenteditable'));
       copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));
@@ -404,15 +511,15 @@
       copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
       copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
       copy.inert = true;
-      box.querySelector('.editor-thumb-stage').replaceChildren(copy);
-      scaleThumbnails(this.element.querySelector('.editor-form-head'));
+      card.element.querySelector('.editor-thumb-stage').replaceChildren(copy);
+      scaleThumbnailsNow(card.element);
     },
 
     /* ---- Typing in the form ---- */
     /** A field changed: its value goes into the canvas slide (the canvas's typing path takes it to the file). */
     onInput(input) {
       const key = input.dataset && input.dataset.formKey;
-      if (!key || key.startsWith('F:') || !editorCanvas.scene) return;
+      if (!key || key.startsWith('F:') || !editorCanvas.scene || !input.closest('.editor-form-card.is-current')) return;
       if (key === 'notes') {
         editor.textToNotes(editorCanvas.scene, input.value);
         editorCanvas.noteTyping(editorCanvas.scene.querySelector(':scope > .speaker-notes'));
@@ -461,26 +568,12 @@
         this.addPoint(row.closest('[data-form-list]').dataset.formList, row.dataset.formRow);
         return;
       }
-      const fields = Array.from(this.element.querySelectorAll('.editor-form-input, [data-fx-setting]')).filter(field => !field.disabled);
-      const next = fields[fields.indexOf(input) + 1];
+      const usable = field => !field.disabled && !field.hidden;
+      const fields = Array.from(this.element.querySelectorAll(FORM_FIELDS)).filter(usable);
+      let next = fields[fields.indexOf(input) + 1];
+      const after = !next && this.cards[this.cards.indexOf(this.cards.find(card => card.element.contains(input))) + 1];   // (the end of a card: the first field of the next one)
+      if (after) { if (!after.drawn) this.drawCard(after); next = Array.from(after.element.querySelectorAll(FORM_FIELDS)).find(usable); }
       if (next) next.focus(); else input.blur();
-    },
-    /** A line break at the caret (a second one at the very end, so the new line shows). */
-    insertLineBreak(input) {
-      const selection = window.getSelection();
-      if (!selection.rangeCount || !input.contains(selection.anchorNode)) return;
-      const range = selection.getRangeAt(0);
-      range.deleteContents();
-      const lineBreak = document.createElement('br');
-      range.insertNode(lineBreak);
-      let after = lineBreak.nextSibling;
-      while (after && after.nodeType === Node.TEXT_NODE && !after.nodeValue) after = after.nextSibling;
-      if (!after) lineBreak.after(document.createElement('br'));
-      range.setStartAfter(lineBreak);
-      range.collapse(true);
-      selection.removeAllRanges();
-      selection.addRange(range);
-      this.onInput(input);
     },
     /** An effect's field changed: written by its setting once the keyboard has moved on (the form is then drawn anew). */
     onEffectChange(input) {
@@ -495,13 +588,11 @@
     },
 
     /* ---- The points of a list ---- */
-    /** A button of the form. */
+    /** A button of the form (its card is the current one: touching it made it so). */
     onButton(button) {
       const what = button.dataset.form;
       if (what === 'toggle') this.toggle();
       else if (what === 'slide-view') this.setView(false);
-      else if (what === 'peek') this.showPicture();
-      else if (what === 'prev' || what === 'next') this.go(what === 'next' ? 1 : -1);
       else if (what === 'unlink-table') {   // the element that follows a table: its link goes, its numbers stay
         const path = button.dataset.formHost || (button.closest('[data-form-fx]') || { dataset: {} }).dataset.formFx;
         const target = path ? this.atPath(path) : null;
@@ -514,29 +605,17 @@
     focusInserted(element) {
       if (!this.on || !element) return;
       this.render();
-      const field = Array.from(this.element.querySelectorAll('[data-form-key]')).find(input => {
+      const card = this.currentCard(), field = card && Array.from(card.element.querySelectorAll('[data-form-key]')).find(input => {
         const key = input.dataset.formKey;
         if (key === 'notes' || key.startsWith('F:')) return false;
         const target = this.atPath(key.slice(2));
         return !!target && (target === element || element.contains(target));
       });
-      if (!field) return;
+      if (!field) return;   // (the field of the new element: in the current card)
       field.focus({ preventScroll: true });
       if (field.isContentEditable) { const range = document.createRange(); range.selectNodeContents(field); const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range); }
       else if (field.select) field.select();
       this.keepInView(field);
-    },
-    /** The slim bar's tap: back to the top, where the picture is (the keyboard goes to the picture). */
-    showPicture() {
-      const thumb = this.element.querySelector('.editor-form-thumb');
-      this.element.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      if (thumb) thumb.focus({ preventScroll: true });
-    },
-    /** The slim bar shows once the head (picture, ‹ ›) has scrolled away. */
-    updateMini() {
-      const head = this.element && this.element.querySelector('.editor-form-head'), mini = head && this.element.querySelector('.editor-form-mini');
-      const shown = !!mini && getComputedStyle(mini).display !== 'none' && this.element.scrollTop > head.offsetHeight - 48;
-      this.element.classList.toggle('is-scrolled', shown);
     },
     /** The points of a list on the canvas. */
     pointsOf(list) { return Array.from(list.children).filter(child => child.matches('li')); },
@@ -653,13 +732,7 @@
     /** The field with the keyboard (and its name above it) inside the visible part of the form, above the keyboard. */
     keepInView(input) {
       if (!this.on || !input || !input.closest || !this.element.contains(input) || document.activeElement !== input) return;
-      const view = this.element.getBoundingClientRect();
-      const head = this.element.querySelector('.editor-form-head');
-      const headBox = head && getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect() : null;
-      const mini = this.element.querySelector('.editor-form-mini');
-      const miniBar = mini && getComputedStyle(mini).display !== 'none' ? mini.firstElementChild.getBoundingClientRect().height : 0;   // (the slim bar, once the head scrolled away)
-      const covered = Math.max(miniBar, headBox && headBox.width > view.width * .6 && headBox.bottom > view.top + 4 ? headBox.bottom - view.top : 0);   // (a head across the top; beside the fields it covers none)
-      const top = view.top + covered + 8, bottom = view.bottom - 8;
+      const view = this.element.getBoundingClientRect(), top = view.top + 8, bottom = view.bottom - 8;
       const row = (input.closest('.editor-form-field, .editor-field') || input).getBoundingClientRect(), box = input.getBoundingClientRect();
       if (row.height > bottom - top) { this.element.scrollTop += box.top - top; return; }   // (taller than the room: the field's top)
       if (row.top < top) this.element.scrollTop -= top - row.top;

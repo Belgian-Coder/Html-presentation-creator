@@ -676,10 +676,11 @@
   /** The short explanation (ui key, shown behind the ⓘ) of a field that has no note of its own, by its key. */
   const FX_NOTES = { value: 'fx.note.value', clicks: 'fx.note.clicks', weeks: 'fx.note.weeks', zoom: 'fx.note.zoom', stagger: 'fx.note.stagger', best: 'fx.note.best', kind: 'fx.note.kind', chart: 'fx.note.chart', prefix: 'fx.note.affix', suffix: 'fx.note.affix', unit: 'fx.note.affix' };
   const editorEffects = {
-    /** The effect with settings and its element for `element`: itself or the nearest one around it, else a direct child. */
+    /** The effect with settings and its element for `element`: itself or the nearest one around it, else a direct child.
+        `element` may be on the canvas or on a slide copy of the form view (section 20g): the slide is the section around it. */
     find(element) {
-      const scene = editorCanvas.scene;
-      if (!element || !scene || !scene.contains(element)) return null;
+      const scene = element && element.closest && element.closest('section.scene');
+      if (!scene) return null;
       const withSettings = effects.filter(effect => effect.settings && effect.settings.length);
       for (let node = element; node && node !== scene; node = node.parentElement) {
         const effect = withSettings.find(item => node.matches(item.selector));
@@ -692,7 +693,7 @@
       return null;
     },
     /** The Effect section of the Element tab ('' when the selection is no effect with settings): a Preview, then the fields in two groups
-        (Content: texts and lists; Options: numbers, clicks, choices), each headed when both exist. The form view (`inForm`) has neither. */
+        (Content: texts and lists; Options: numbers, clicks, choices), each headed when both exist. The form view (`inForm`) has no Preview. */
     sectionHtml(element, inForm) {
       const found = this.find(element);
       if (!found) return '';
@@ -707,15 +708,16 @@
         const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + (fed ? ' readonly aria-readonly="true"' : '');
         let input;
         if (setting.type === 'list') {
-          input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + ' data-fx-min="' + setting.min + '" data-fx-max="' + setting.max + '">' + escapeHtml(value.join('\n')) + '</textarea>' +
-            (setting.grid && !fed && !inForm ? editorGrid.buttonHtml(Object.assign({ min: setting.min, max: setting.max }, setting.grid)) : '');   // (Edit as a grid…)
+          const grid = setting.grid && Object.assign({ min: setting.min, max: setting.max }, setting.grid);   // (the cells of a row; rows() reads it)
+          input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + ' data-fx-min="' + setting.min + '" data-fx-max="' + setting.max + '"' + (grid ? ' data-grid="' + escapeHtml(JSON.stringify(grid)) + '"' : '') + '>' + escapeHtml(value.join('\n')) + '</textarea>' +
+            (grid && !fed ? editorGrid.buttonHtml(grid) : '');   // (Edit as a grid…)
         } else if (setting.type === 'choice') {
           input = '<select' + attributes + '>' + setting.options(host).map(([optionValue, text]) =>
             '<option value="' + escapeHtml(optionValue) + '"' + (optionValue === String(value) ? ' selected' : '') + '>' + escapeHtml(text) + '</option>').join('') + '</select>';
         } else if (setting.type === 'number' || setting.type === 'clicks') {
           const step = setting.step || 1, slides = setting.type === 'number' && (setting.max - setting.min) / step <= 200;   // (a short range: a slider; else a stepper)
           input = '<input type="number" min="' + setting.min + '" max="' + setting.max + '" step="' + step + '" value="' + escapeHtml(String(value)) + '"' + attributes +
-            (inForm ? '' : slides ? ' data-slider="' + setting.min + ',' + setting.max + ',' + setting.min + '"' : ' data-step-by="' + step + '"') + '>';
+            (slides ? ' data-slider="' + setting.min + ',' + setting.max + ',' + setting.min + '"' : ' data-step-by="' + step + '"') + '>';
         } else {
           input = '<input type="text" value="' + escapeHtml(String(value)) + '"' + attributes + '>';
         }
@@ -731,7 +733,7 @@
         groups[setting.type === 'list' || setting.type === 'text' ? 'content' : 'options'] += html;
       });
       const head = key => '<h5 class="editor-subhead">' + escapeHtml(ui(key)) + '</h5>';
-      const both = !inForm && groups.content && groups.options;
+      const both = groups.content && groups.options;
       return '<h4 data-ui="fx.set.section"></h4>' + (effect.hint ? '<p class="editor-note is-tip">' + escapeHtml(ui(effect.hint)) + '</p>' : '') + (inForm ? '' : this.previewHtml()) +
         (both ? head('fx.group.content') : '') + groups.content + (both ? head('fx.group.options') : '') + groups.options;
     },
@@ -744,11 +746,11 @@
         '<small>' + escapeHtml(ui('fx.previewNote')) + '</small></div>';
     },
     playing: false,   // the Preview is on: it starts again after every redraw of the panel, so it follows the changes made
-    /** After the panel is drawn (editorControls.upgrade): the Preview goes on or ends, and each list field becomes rows. */
+    /** After the panel (or the form view's effect fields) is drawn (editorControls.upgrade): the Preview goes on or ends, and each list field becomes rows. */
     upgrade(body) {
       const preview = body.querySelector('.fx-preview');
       if (preview && this.playing) this.startPreview(preview);
-      else this.endPreview();
+      else if (!body.closest('.editor-form')) this.endPreview();   // (the form has no Preview: the one of the panel goes on)
       body.querySelectorAll('textarea[data-fx-setting]').forEach(area => this.rows(area));
     },
     /** The Play effect button: the slide plays in the box (pressed again: stops). */
@@ -777,30 +779,46 @@
       const play = box.parentElement.querySelector('.fx-play');
       if (play) play.setAttribute('aria-pressed', 'false');
     },
-    /** A list field as rows: a grip (drag, or Alt+↑ ↓ in a row), the line, a remove button, and Add row under them. The textarea stays,
-        hidden: it holds the lines and takes the change, so undo, the grid window and the limits work as before. */
+    /** A list field as rows: a grip (drag, or Alt+↑ ↓ in a row), the line, a remove button, and Add row under them. A list with a shape
+        (data-grid: label and value, name | note | place, ...) shows each row as separate cells, a number cell as a number field.
+        The textarea stays, hidden: it holds the lines and takes the change, so undo, the grid window and the limits work as before. */
     rows(area) {
       const field = area.closest('.editor-field'), name = field.firstElementChild.textContent, lines = area.value.split('\n');
+      const spec = area.dataset.grid ? JSON.parse(area.dataset.grid) : null;
+      const cells = lines.map(line => (spec ? editorGrid.split(line, spec).cells : [line])), columns = spec ? editorGrid.columnsOf(spec, cells.map(row => row.length)) : 1;
       const locked = area.readOnly, min = Number(area.dataset.fxMin), max = Number(area.dataset.fxMax);
+      const headOf = column => (spec && spec.heads && spec.heads[column] ? ui(spec.heads[column]) : spec && spec.mode === 'pair' ? ui(['grid.label', 'grid.value', 'grid.note'][column]) : '');
+      const cell = (value, at, column) => {   // (a number cell only while it holds a plain number: "12%" stays text, nothing is lost)
+        const number = spec && (spec.numbers || []).includes(column) && /^(-?\d+(\.\d+)?)?$/.test(value), head = headOf(column);
+        return '<input type="' + (number ? 'number" step="any" inputmode="decimal' : 'text" spellcheck="false') + '" data-fx-row="' + at + '" data-fx-cell="' + column + '" value="' + escapeHtml(value) + '"' + (head ? ' placeholder="' + escapeHtml(head) + '"' : '') +
+          ' aria-label="' + escapeHtml(head ? ui('fx.row.cell', { name, n: at + 1, head }) : ui('fx.row.label', { name, n: at + 1 })) + '"' + (locked ? ' readonly' : '') + '>';
+      };
+      const widths = columns > 1 ? 'minmax(0, 1.6fr) repeat(' + (columns - 1) + ', minmax(0, 1fr))' : 'minmax(0, 1fr)';
+      const names = columns > 1 ? Array.from({ length: columns }, (x, column) => headOf(column)) : [];   // (the column names, once above the rows)
+      const heads = names.some(Boolean) ? '<div class="fx-heads" aria-hidden="true">' + (locked ? '' : '<span class="fx-grip" style="visibility: hidden"></span>') + '<span class="fx-cells" style="grid-template-columns: ' + widths + '">' + names.map(head => '<span>' + escapeHtml(head) + '</span>').join('') + '</span>' +
+        (locked ? '' : '<button type="button" class="is-icon" tabindex="-1" disabled style="visibility: hidden"></button>') + '</div>' : '';
       const row = (line, at) => '<div class="fx-row" role="listitem">' + (locked ? '' : '<span class="fx-grip" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span>') +
-        '<input type="text" spellcheck="false" data-fx-row="' + at + '" value="' + escapeHtml(line) + '" aria-label="' + escapeHtml(ui('fx.row.label', { name, n: at + 1 })) + '"' + (locked ? ' readonly' : '') + '>' +
+        '<span class="fx-cells" style="grid-template-columns: ' + widths + '">' + Array.from({ length: columns }, (x, column) => cell(line[column] || '', at, column)).join('') + '</span>' +
         (locked ? '' : '<button type="button" class="is-icon" data-fx-remove="' + at + '" aria-label="' + escapeHtml(ui('fx.row.remove', { n: at + 1 })) + '" title="' + escapeHtml(ui('fx.row.removeTip')) + '"' + (lines.length <= min ? ' disabled' : '') + '>' + uiIcon('close') + '</button>') + '</div>';
       const box = document.createElement('div');
       box.className = 'fx-rows';
       box.setAttribute('role', 'list');
       box.setAttribute('aria-label', name);
-      box.innerHTML = lines.map(row).join('') + (locked ? '' : '<button type="button" class="fx-add"' + (lines.length >= max ? ' disabled' : '') + '>' + uiIcon('plus') + '<span>' + escapeHtml(ui('fx.row.add')) + '</span></button>');
+      box.innerHTML = heads + cells.map(row).join('') + (locked ? '' : '<button type="button" class="fx-add"' + (lines.length >= max ? ' disabled' : '') + '>' + uiIcon('plus') + '<span>' + escapeHtml(ui('fx.row.add')) + '</span></button>');
       area.hidden = true;
       area.after(box);
-      const inputs = () => Array.from(box.querySelectorAll('input[data-fx-row]'));
-      const commit = values => { area.value = values.join('\n'); area.dispatchEvent(new Event('change', { bubbles: true })); };
-      const move = (from, to) => { const values = inputs().map(input => input.value); values.splice(to, 0, values.splice(from, 1)[0]); commit(values); };
-      box.addEventListener('input', event => { area.value = inputs().map(input => input.value).join('\n'); event.stopPropagation(); });
-      box.addEventListener('change', event => { event.stopPropagation(); commit(inputs().map(input => input.value)); });
+      const values = () => Array.from(box.querySelectorAll('.fx-row')).map(item => {   // (the lines the rows make: the same text format as before)
+        const inputs = Array.from(item.querySelectorAll('input')).map(input => input.value);
+        return spec ? editorGrid.join({ cells: inputs }, spec) : inputs[0];
+      });
+      const commit = list => { area.value = list.join('\n'); area.dispatchEvent(new Event('change', { bubbles: true })); };
+      const move = (from, to) => { const list = values(); list.splice(to, 0, list.splice(from, 1)[0]); commit(list); };
+      box.addEventListener('input', event => { area.value = values().join('\n'); event.stopPropagation(); });
+      box.addEventListener('change', event => { event.stopPropagation(); commit(values()); });
       box.addEventListener('click', event => {
         const remove = event.target.closest('[data-fx-remove]');
-        if (remove) commit(inputs().map(input => input.value).filter((value, at) => at !== Number(remove.dataset.fxRemove)));
-        else if (event.target.closest('.fx-add')) { const values = inputs().map(input => input.value); commit(values.concat(values[values.length - 1])); }   // (a copy of the last line: it shows how a line is written)
+        if (remove) commit(values().filter((value, at) => at !== Number(remove.dataset.fxRemove)));
+        else if (event.target.closest('.fx-add')) { const list = values(); commit(list.concat(list[list.length - 1])); }   // (a copy of the last line: it shows how a line is written)
       });
       box.addEventListener('keydown', event => {
         const at = Number(event.target.dataset.fxRow);

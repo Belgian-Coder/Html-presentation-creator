@@ -144,30 +144,39 @@
       if (!window.CSS || !CSS.highlights) return;
       CSS.highlights.delete('editor-find'); CSS.highlights.delete('editor-find-current');
     },
-    /** The count, the buttons, and the matches lit on the slide on the canvas. */
-    paint() {
+    /** The count, the buttons, and the matches lit on the slide on the canvas, or in the fields of the form view (`quiet`: nothing scrolls). */
+    paint(quiet) {
       const count = this.matches.length, line = this.element.querySelector('.editor-find-count');
       line.textContent = !this.text ? '' : count ? ui('editor.findOf', { number: this.current + 1, count }) : ui('editor.findNone');
       line.classList.toggle('is-none', !!this.text && !count);
       this.element.querySelector('[data-find-field="find"]').classList.toggle('is-none', !!this.text && !count);
       ['prev', 'next', 'replace', 'replace-all'].forEach(what => { this.element.querySelector('[data-find="' + what + '"]').disabled = !count; });
       this.clearLights();
-      const scene = editorCanvas.scene, pattern = this.pattern();
-      if (!scene || !pattern || !window.CSS || !CSS.highlights || typeof Highlight !== 'function') return;
-      const ranges = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
-        const node = walker.currentNode;
-        if (!this.isLookedIn(node)) continue;
-        for (const found of node.nodeValue.matchAll(pattern)) { const range = new Range(); range.setStart(node, found.index); range.setEnd(node, found.index + found[0].length); ranges.push(range); }
-      }
+      const form = editorForm.on, pattern = this.pattern();
+      if (!pattern || !window.CSS || !CSS.highlights || typeof Highlight !== 'function') return;
+      const ranges = [], here = this.matches.filter(match => match.spot.scene === editor.selected), match = this.matches[this.current];
+      let own = null;
+      (form ? Array.from(editorForm.element.querySelectorAll('.editor-form-input:not(textarea)')) : editorCanvas.scene ? [editorCanvas.scene] : []).forEach(root => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          if (!this.isLookedIn(node)) continue;
+          let nth = 0;
+          for (const found of node.nodeValue.matchAll(pattern)) {
+            const range = new Range(); range.setStart(node, found.index); range.setEnd(node, found.index + found[0].length); ranges.push(range);
+            // the current match: on the canvas the texts come first, in the slide's order; in a field the same words in the same text
+            if (match && form && node.parentElement.closest('.is-current') && node.nodeValue === match.spot.get() && nth === match.index) own = own || range;
+            nth++;
+          }
+        }
+      });
       if (!ranges.length) return;
       CSS.highlights.set('editor-find', new Highlight(...ranges));
-      const here = this.matches.filter(match => match.spot.scene === editor.selected), match = this.matches[this.current];
-      const own = match && match.spot.scene === editor.selected ? ranges[here.indexOf(match)] : null;   // (the texts come first, in the slide's order)
+      if (!form && match && match.spot.scene === editor.selected) own = ranges[here.indexOf(match)];
       if (!own) return;
       CSS.highlights.set('editor-find-current', new Highlight(own));
       const box = own.startContainer.parentElement;
-      if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (!quiet && box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     },
 
     /* ---- Replacing ---- */
