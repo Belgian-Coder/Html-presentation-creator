@@ -336,17 +336,15 @@
       else if (this.panelTab === 'layers') { body.innerHTML = editorLayers.panelHtml(); editorLayers.applyLayerFilter(body); }
       else if (this.panelTab === 'deck') body.innerHTML = this.deckPanelHtml();
       else if (this.panelTab === 'code') body.innerHTML = editorCode.panelHtml();   // section 20e
-      else body.innerHTML = this.slidePanelHtml();
+      else body.innerHTML = (editorCanvas.selected ? '' : '<p class="editor-note is-tip" data-ui="cmd.panelStartHint"></p>') + this.slidePanelHtml();   // (nothing selected: first how to start)
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
       applyInterfaceTexts(body);
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       body.classList.toggle('is-cards', ['slide', 'deck'].includes(this.panelTab));   // (the Slide and All slides tabs: each section a card)
-      if (this.panelTab === 'element') runSafely('element controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, sliders; js 18)
+      runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
-      // nothing selected: the first thing the panel says is how to start (not the slide's technical fields)
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
-      if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', this.hintHtml('start', 'cmd.panelStartHint'));
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       this.restoreFocus(body, focusBefore);
@@ -387,14 +385,16 @@
           card.append(head, section);
         }
         head.classList.add('editor-section-head');
-        if (head.dataset.icon) head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon));   // (a section's small picture: Element tab)
+        if (!cards) { head.dataset.icon = this.SECTION_ICONS[key] || 'deck'; head.insertAdjacentHTML('afterbegin', uiIcon(head.dataset.icon)); }   // (a section's small picture: Element tab)
         head.setAttribute('role', 'button');
         head.tabIndex = 0;
         head.dataset.section = key;
         this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));
       });
     },
-    SECTION_ICONS: { 'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
+    SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
+      'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
+      'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table', 'editor.sectionAuthorNotes': 'edit' },
     setFolded(head, folded) {
       head.setAttribute('aria-expanded', String(!folded));
@@ -417,35 +417,6 @@
       if (details && !details.open) details.open = true;   // (More text options)
       const section = control && control.closest('.editor-section');
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
-    },
-    /** A light hint with a lamp and a close button; one closed stays closed in this browser (Tips on brings all of them back). */
-    hintHtml(id, textKey) {
-      if (this.dismissedHints()[id]) return '';
-      const close = escapeHtml(ui('editor.hintClose'));
-      return '<div class="editor-hint" role="note">' + uiIcon('lightbulb') + '<p>' + escapeHtml(ui(textKey)) + '</p>' +
-        '<button type="button" class="editor-hint-close" data-hint-close="' + id + '" title="' + close + '" aria-label="' + close + '">' + uiIcon('close') + '</button></div>';
-    },
-    dismissedHints() {
-      try { return JSON.parse(localStorage.getItem('presentation-editor.hints') || '{}') || {}; } catch (e) { return {}; }
-    },
-    dismissHint(button) {
-      try { localStorage.setItem('presentation-editor.hints', JSON.stringify(Object.assign(this.dismissedHints(), { [button.dataset.hintClose]: true }))); } catch (e) { /* not remembered */ }
-      fadeOut(button.closest('.editor-hint'));
-    },
-    /** A number or time field with a minus and a plus button (the input comes first in the label, so a click on the name focuses it, not a button).
-        data-step-by on the input: how much one press adds (else its step). */
-    stepperHtml(inputHtml) {
-      const button = (direction, icon, key) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(ui(key)) + '">' + uiIcon(icon) + '</button>';
-      return '<span class="editor-stepper">' + inputHtml + button(-1, 'minus', 'editor.stepLess') + button(1, 'plus', 'editor.stepMore') + '</span>';
-    },
-    /** A stepper button: the field takes the new value as if it was typed (its own change: one undo step, its limits kept). */
-    stepField(button) {
-      const input = button.parentElement.querySelector('input'), asTime = input.type === 'text';
-      const now = asTime ? parseMinutesSeconds(input.value) : parseFloat(input.value);
-      const next = (Number.isFinite(now) ? now : 0) + Number(button.dataset.step) * Number(input.dataset.stepBy || input.step || 1);
-      const value = clamp(next, input.min === '' ? 0 : Number(input.min), input.max === '' ? Infinity : Number(input.max));
-      input.value = asTime ? secondsToField(value) : value;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
     },
     field(label, inputHtml, note) {
       return '<label class="editor-field"' + (note ? ' title="' + escapeHtml(note) + '"' : '') + '><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</label>';
@@ -482,8 +453,8 @@
         // Timing and transition: the planned time, moving on by itself, the transition (▶ Preview sits on its list); the two
         // deck-wide actions are one menu button
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
-        this.field('editor.slideTime', this.stepperHtml('<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">'), ui('editor.slideTimeNote')) +
-        this.field('editor.slideAdvance', this.stepperHtml('<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">'), ui('editor.slideAdvanceNote')) +
+        this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
+        this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         editorGallery.summary(escapeHtml(this.transitionLabel(transition)), 'bar-transition', 'editor.chooseTransition') +   // (the pictures of all transitions are in its pane)
         this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
         '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
@@ -558,12 +529,12 @@
         '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>' +
         // (the theme first, as people look for it here; then the footer, timing and progress line of all slides)
         '<h4 data-ui="editor.sectionDeckPlay"></h4>' +
-        this.field('editor.deckStagger', this.stepperHtml('<input type="number" min="0" max="2000" step="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger', 130) + '">'), ui('editor.deckStaggerNote')) +
+        this.field('editor.deckStagger', '<input type="number" min="0" max="2000" step="10" data-step-by="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger', 130) + '">', ui('editor.deckStaggerNote')) +
         this.field('editor.progressLine', '<select data-deck-field="progressLine">' + ['', 'top', 'bottom'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-progress-line') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.progressLine_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.progressLineNote')) +
         '<label class="editor-check"><input type="checkbox" data-deck-field="loop"' + (deckElement.hasAttribute('data-loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.deckLoop')) + '</span></label>' +
         this.field('editor.deckFooter', '<select data-deck-field="footer">' + ['', 'number', 'text', 'both'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-footer') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.footer_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.deckFooterNote')) +
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
-        this.field('editor.deckEnterDelay', this.stepperHtml('<input type="number" min="0" max="3000" step="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">'), ui('editor.deckEnterDelayNote')) +
+        this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
         mediaInventory.panelHtml() +   // Pictures and media… (round 12A)

@@ -335,9 +335,9 @@
 .editor-panel-body .editor-field { position: relative; }
 .editor-field:has(> .help-dot) > span { padding-right: 22px; }
 .help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--color-line); border-radius: 50%; color: var(--color-text-muted); font: italic 700 .68rem/1 serif; cursor: help; transition: var(--state-transition); }
-.help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: 999px; background: none; color: var(--color-text-muted); font-size: .8rem; cursor: help; }
+.editor .help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: 999px; background: none; color: var(--color-text-muted); font-size: .8rem; cursor: help; }
 .help-about .ic { width: 15px; height: 15px; }
-.help-dot:hover, .help-dot:focus-visible, .help-about:hover, .help-about:focus-visible { background: color-mix(in srgb, var(--color-accent) 14%, transparent); border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.help-dot:hover, .help-dot:focus-visible, .editor .help-about:hover, .editor .help-about:focus-visible { background: color-mix(in srgb, var(--color-accent) 14%, transparent); border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .editor.show-tips :is(.help-dot, .help-about) { display: none; }
 .editor.is-touch .help-dot { width: 28px; height: 28px; font-size: .9rem; }
 .editor.is-touch .help-about { min-height: 44px; }
@@ -350,8 +350,8 @@
 .help-new li .ic { width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
 .help-new li b { color: var(--color-text); }
 .help-new-foot { display: flex; justify-content: flex-end; gap: 8px; }
-.help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
-.help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); }
+.editor .help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
+.editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); }
 @media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.help-pop, .help-new) { animation: none; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */

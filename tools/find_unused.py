@@ -7,7 +7,8 @@
   python tools/find_unused.py css --fix       remove the dead CSS rules (and the dead alternatives of a selector list) from src/css
 
 Checks (R = reliable, fails the exit code; W = a warning, a list to look at):
-  ui       R  keys of the interface texts (src/data/ui-texts.html) that no quoted string, data-ui attribute or dynamic prefix names
+  ui       R  keys of the interface texts (src/data/ui-texts.html) that no quoted string, data-ui attribute or dynamic prefix names,
+              and the reverse: a ui('key') in src/js that the texts do not hold (the page would show the raw key)
   images   R  docs/*.png that no *.md, source part or skill file names
   css      W  rules with a class, id or data- attribute that no html or script in src names (classes built from string
               pieces such as 'fx-' + name are never called dead: they are listed as uncertain with --uncertain)
@@ -124,6 +125,18 @@ def piece_candidates(key, prefixes, suffixes):
     return [r for r in rests + cut if r]
 
 
+def ui_call_keys(script):
+    """The key literals inside ui( ... ) calls, also in a ternary ui(a ? 'x.y' : 'x.z'); a literal that a + continues is only a prefix."""
+    found = []
+    for call in re.finditer(r'\bui\(', script):
+        depth, end = 1, call.end()
+        while depth and end < len(script):
+            depth += {'(': 1, ')': -1}.get(script[end], 0)
+            end += 1
+        found += re.findall(r"""['"]([a-z]\w*\.\w*[A-Za-z0-9])['"](?!\s*\+)""", script[call.end():end])
+    return found
+
+
 def check_ui(_unused=False):
     """(keys nothing names, keys that run-time pieces may name). The second list only holds the keys whose own word never
     appears in any script or markup either: a key a piece such as 'editor.effect' + name could make from a name that exists is left out."""
@@ -139,7 +152,9 @@ def check_ui(_unused=False):
             dead.append(key)
         elif not any(word.lower() in lowered for word in piece_candidates(key, prefixes, suffixes)):
             likely.append(key)
-    return dead, likely
+    keys = set(ui_keys())
+    missing = sorted({key for _, part in parts('.js') for key in ui_call_keys(strip_comments(part)) if key not in keys})
+    return dead + ['missing from the texts: ' + key for key in missing], likely
 
 
 # ---------------------------------------------------------------- docs pictures

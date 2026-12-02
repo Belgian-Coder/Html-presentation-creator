@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const { chartTicks } = load(['chartTicks']);
+const { chartTicks } = load(['chartTicks', 'chartNiceMax']);
 
 test('bars from 0 get four round steps', () => {
   assert.deepEqual(plain(chartTicks(0, 92)), { low: 0, high: 100, list: [0, 25, 50, 75, 100] });
@@ -26,4 +26,10 @@ test('nothing above zero still gives an axis', () => {
 
 test('small numbers keep their decimals', () => {
   assert.deepEqual(plain(chartTicks(0, 0.9)).list, [0, 0.25, 0.5, 0.75, 1]);
+});
+
+test('only negative values still keep 0 on the axis', () => {
+  const ticks = plain(chartTicks(-30, -12));
+  assert.equal(ticks.high, 0);
+  assert.ok(ticks.low <= -30 && ticks.list.includes(0));
 });

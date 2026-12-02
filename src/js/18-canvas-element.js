@@ -183,7 +183,7 @@
       html += editorTools.groupSectionHtml();
       if (element.matches('.image-placeholder')) html += '<div class="editor-buttons"><button data-action="fill-placeholder" data-ui="editor.fillPlaceholder"></button></div>';   // (a place for a picture: choose one)
       // a text: Bold / Accent / Plain first (they work on the words selected on the slide)
-      const textSection = '<h4 data-ui="editor.sectionText" data-icon="type"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
+      const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
       const isText = element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]');   // also while the slide plays (contenteditable false)
       if (isText) html += textSection;
@@ -272,7 +272,7 @@
       const moreHtml = '<h5 class="editor-subhead" data-ui="editor.sectionMore"></h5>' + editorLayers.nameFieldHtml(element) + field('editor.authorNote', '<textarea rows="2" maxlength="20000" data-element-field="authorNote" placeholder="' + escapeHtml(ui('editor.authorNotePlaceholder')) + '">' + escapeHtml(element.getAttribute('data-editor-note') || '') + '</textarea>', ui('editor.authorNoteNote'));
       html += editorTools.styleSectionHtml(element);
       // where it sits, how it turns, its layer, lined up on the slide
-      html += '<h4 data-ui="editor.sectionLayout" data-icon="move"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
+      html += '<h4 data-ui="editor.sectionLayout"></h4><label class="editor-check"><input type="checkbox" data-element-field="free"' + (element.hasAttribute('data-group') ? ' disabled title="' + escapeHtml(ui('editor.groupStaysFree')) + '"' : placeDisabled) + (this.isFree(element) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.placeFreely')) + '</span></label>';
       if (this.isFree(element)) {
         const sizes = ['--x', '--y', '--w', '--h'];   // height 0: as high as its content
         html += '<div class="editor-row">' + sizes.map(name => field('editor.free' + name.slice(2).toUpperCase(), '<input type="number" data-element-field="' + name + '"' + placeDisabled + ' value="' + Math.round(this.freeValue(element, name)) + '">')).join('') + '</div>';
@@ -282,7 +282,7 @@
       }
       html += editorTools.arrangeHtml(element) + perRowHtml;
       // how it appears
-      html += '<h4 data-ui="editor.sectionAppear" data-icon="eye"></h4>' +
+      html += '<h4 data-ui="editor.sectionAppear"></h4>' +
         // an element with an animation of its own: When says whether that animation plays with the slide or on a click
         // (one place for "on a click" and its effect, as in PowerPoint's Start: On Click); else how it appears
         (element.hasAttribute('data-animation') && editor.animations()[element.getAttribute('data-animation')]
@@ -343,8 +343,8 @@
         '</select><button data-action="insert" data-ui="editor.insert"></button></div>';
       // advanced, folded at first: its own movement, gliding to another slide, a new block after this one, a link, a name and a note
       html += (isText || element.matches('img, video, .image-frame, .video-frame, .qr-code') ? '' : textSection) +   // (a picture has no words to make bold)
-        '<h4 data-ui="editor.sectionAdvanced" data-icon="sliders"></h4>' + advanced + linkHtml + moreHtml;
-      return html.replace(/<h4 data-ui="([^"]+)">/g, (heading, key) => '<h4 data-ui="' + key + '" data-icon="' + ({ 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play' }[key] || 'deck') + '">');   // (the sections of the element's kind: a picture each)
+        '<h4 data-ui="editor.sectionAdvanced"></h4>' + advanced + linkHtml + moreHtml;
+      return html;
     },
     keyframeEditorHtml(name, definition) {
       const field = (label, input) => editor.field(label, input);

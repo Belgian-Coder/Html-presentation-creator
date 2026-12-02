@@ -267,48 +267,68 @@
       const ms = /ms$/.test(value) ? parseFloat(value) : (parseFloat(value) || 0) * 1000;
       return ms > 0 ? ms : 130;
     },
-    /** The grip of a row "with the slide": drag it up or down. The other rows make room as it passes, and it settles where it is
-        let go (one undo step, as ▲ ▼). A press that does not move changes nothing. */
+    /* ---- Dragging a list row (an animation row by its grip, a Layers row): one helper, one look ---- */
+    /** A copy of the row lifts and follows the pointer, a line shows where the row lands, and the copy settles into the line.
+        Esc cancels; a press that does not move is a click. `where(y)` says for the pointer's height where the row would land:
+        { top (the line's offsetTop in the row's offsetParent), depth, apply } or null where it cannot land. */
+    dragRow(event, row, where) {
+      const box = row.offsetParent, rect = row.getBoundingClientRect(), startY = event.clientY;
+      let ghost = null, line = null, spot = null;
+      const move = e => {
+        if (!ghost) {
+          if (Math.abs(e.clientY - startY) < 5) return;
+          ghost = row.cloneNode(true);
+          ghost.classList.add('row-ghost');
+          Object.assign(ghost.style, { left: rect.left + 'px', width: rect.width + 'px' });
+          line = document.createElement('i');
+          line.className = 'row-drop';
+          box.append(line);
+          editor.element.append(ghost);
+          row.classList.add('is-lifted');
+        }
+        ghost.style.top = rect.top + e.clientY - startY + 'px';
+        spot = where(e.clientY);
+        line.hidden = !spot;
+        if (spot) { line.style.top = spot.top - 1 + 'px'; line.style.setProperty('--depth', spot.depth || 0); }
+      };
+      const end = e => {
+        ['pointermove', 'pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, type === 'pointermove' ? move : end, true));
+        window.removeEventListener('keydown', escape, true);
+        if (!ghost) return;
+        const stop = click => click.stopPropagation();   // (the click that follows the drop is not a selection)
+        window.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', stop, true), 0);
+        const done = () => { ghost.remove(); line.remove(); row.classList.remove('is-lifted'); };
+        if (e.type !== 'pointerup' || !spot) { done(); return; }
+        ghost.classList.add('is-settling');   // glides into the line, then the change is made
+        ghost.style.top = box.getBoundingClientRect().top + spot.top - ghost.offsetHeight / 2 + 'px';
+        const { apply } = spot;
+        setTimeout(() => { done(); apply(); }, CONFIG.editor.rowSettleMs);
+      };
+      const escape = e => { if (e.key === 'Escape') { e.stopPropagation(); end(e); } };
+      window.addEventListener('pointermove', move, true);
+      window.addEventListener('pointerup', end, true);
+      window.addEventListener('pointercancel', end, true);
+      window.addEventListener('keydown', escape, true);
+    },
+    /** The grip of a row "with the slide": drag it up or down (one undo step, as ▲ ▼). */
     startRowDrag(event, grip) {
       event.preventDefault();
-      const row = grip.closest('.anim-row'), card = row.closest('.anim-card');
-      const rows = Array.from(card.querySelectorAll('.anim-row')).filter(item => item.querySelector(':scope > .anim-grip'));   // (the ones whose order can change, as shown)
-      const tops = rows.map(item => item.offsetTop), from = rows.indexOf(row), startY = event.clientY;
-      let to = from, moved = false;
-      const shiftOthers = () => rows.forEach((item, index) => {
-        if (item === row) return;
-        const down = from < to && index > from && index <= to, up = from > to && index >= to && index < from;
-        item.style.translate = down || up ? '0 ' + (tops[index + (down ? -1 : 1)] - tops[index]) + 'px' : '';
-      });
-      try { grip.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone */ }
-      const onMove = moveEvent => {
-        const dy = clamp(moveEvent.clientY - startY, tops[0] - tops[from], tops[rows.length - 1] - tops[from]);
-        if (!moved && Math.abs(dy) < 4) return;
-        if (!moved) { moved = true; card.classList.add('is-sorting'); row.classList.add('is-lifted'); }
-        row.style.translate = '0 ' + dy + 'px';
-        to = tops.reduce((best, top, index) => (Math.abs(top - (tops[from] + dy)) < Math.abs(tops[best] - (tops[from] + dy)) ? index : best), 0);
-        shiftOthers();
-      };
-      const onUp = upEvent => {
-        grip.removeEventListener('pointermove', onMove);
-        grip.removeEventListener('pointerup', onUp);
-        grip.removeEventListener('pointercancel', onUp);
-        if (!moved) return;
-        const cancelled = upEvent.type === 'pointercancel';
-        if (cancelled) to = from;
-        row.classList.add('is-settling');   // glides to its place, then the order is written
-        row.style.translate = '0 ' + (tops[to] - tops[from]) + 'px';
-        setTimeout(() => {
-          const paths = rows.map(item => item.dataset.path);
-          paths.splice(to, 0, paths.splice(from, 1)[0]);
+      const row = grip.closest('.anim-row');
+      const rows = Array.from(row.closest('.anim-card').querySelectorAll('.anim-row')).filter(item => item.querySelector(':scope > .anim-grip'));   // (the ones whose order can change, as shown)
+      this.dragRow(event, row, y => {
+        const others = rows.filter(item => item !== row), at = others.findIndex(item => { const box = item.getBoundingClientRect(); return y < box.top + box.height / 2; });
+        const index = at < 0 ? others.length : at;
+        if (index === rows.indexOf(row)) return null;
+        const last = others[others.length - 1];
+        return { top: index < others.length ? others[index].offsetTop : last.offsetTop + last.offsetHeight, apply: () => {
+          const paths = others.map(item => item.dataset.path);
+          paths.splice(index, 0, row.dataset.path);
           if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the elements in it
           const list = paths.map(path => editorCanvas.elementAtPath(path.split('/').filter(Boolean).map(Number)));
-          if (to !== from && list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
-        }, CONFIG.editor.rowSettleMs);
-      };
-      grip.addEventListener('pointermove', onMove);
-      grip.addEventListener('pointerup', onUp);
-      grip.addEventListener('pointercancel', onUp);
+          if (list.every(Boolean)) this.writeOrder(list); else editor.renderPanel();
+        } };
+      });
     },
     startTimelineDrag(event) {
       const grip = event.target.closest('.anim-grip');
