@@ -172,7 +172,9 @@
         'view-grid': () => { this.setView({ grid: !this.grid }); showToast(ui(this.grid ? 'editor.gridOn' : 'editor.gridOff')); },   // (the small button says what it did)
         overview: () => this.openOverview(),
         history: () => this.openHistory(button),
-        'insert-menu': () => this.openInsertMenu(button),
+        'insert-menu': () => editorInsert.open(button),
+        'insert-tab': () => editorInsert.showTab(button.dataset.tab),
+        'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
         'history-go': () => {
           const steps = Number(button.dataset.steps) || 0;

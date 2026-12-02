@@ -463,8 +463,8 @@
     },
     /** Where a new block goes: after the selected element, or (null) at the end of the slide. Not after an element placed
         on the slide itself, and not inside a freely placed one (after the image in its frame). */
-    insertAnchor() {
-      let selected = this.layoutAnchorOf(this.selected);
+    insertAnchor(element = this.selected) {
+      let selected = this.layoutAnchorOf(element);
       if (selected && selected.matches('li') && selected.parentElement) selected = selected.parentElement;   // (a point of a list: after the list)
       if (!selected || selected.parentElement === this.scene) return null;
       return selected.parentElement.closest('.is-free') ? null : selected;

@@ -334,9 +334,9 @@
   function uiIcon(name, extraClass) { return '<svg class="ic' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
 
   /** A tile of a gallery pane (the editor's panes, Settings › Theme): a demo over its name, the current choice marked. attrs:
-      the tile's own attributes (already escaped); preview: what the pointer on it shows (the caller decides). */
+      the tile's own attributes (already escaped); current null: a command, not a choice; preview: what the pointer on it shows (the caller decides). */
   function galleryTileHtml({ attrs, demo, name, current, disabled, preview }) {
-    return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '" aria-pressed="' + !!current + '"' +
+    return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '"' + (current === null ? '' : ' aria-pressed="' + !!current + '"') +
       (preview ? ' data-preview="' + escapeHtml(preview) + '"' : '') + (disabled ? ' disabled' : '') + '>' + demo + '<span class="gallery-name">' + escapeHtml(name) + '</span></button>';
   }
   /** A gallery previews for real: the pointer (or the keyboard) on a tile with data-preview calls start(tile); what start

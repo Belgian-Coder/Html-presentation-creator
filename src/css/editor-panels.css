@@ -258,13 +258,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 @media (max-width: 600px) { .editor-empty-hint ul { display: none; } }   /* (a phone: the first step only) */
 .editor-empty-hint .editor-empty { padding: 0; }
 .editor-empty-hint ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: .85rem; }
-.editor-insert-menu { box-sizing: border-box; width: min(500px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow: auto; }
-/* + Insert: groups of tiles, each with a small picture (a shape draws itself) */
-.editor-insert-menu .insert-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-bottom: 4px; }
-.editor-insert-menu { overflow-x: hidden; }
-.editor-menu .insert-tile { min-width: 0; overflow-wrap: anywhere; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; text-align: center; font-size: .74rem; line-height: 1.2; }
-.insert-icon { display: grid; place-items: center; width: 28px; height: 28px; font-size: 1.25rem; line-height: 1; color: var(--color-teal); }
-.insert-icon svg { width: 24px; height: 24px; overflow: visible; }
+/* + Insert gallery (js 20 editorInsert): three tabs; a tile is the real block drawn small, a drawn shape or an icon */
+.editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
+.insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
+.editor-menu .insert-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
+.insert-pane[hidden] { display: none; }
+.insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
+.insert-preview { display: block; }
+.insert-preview .scene > .content { width: 760px; flex: none; }   /* (a narrow slide: the block is drawn larger) */
+.insert-preview.is-text .content > * { width: fit-content; }
+.gallery-demo.insert-shape, .gallery-demo.insert-icon-pick { display: grid; place-items: center; aspect-ratio: 16 / 9; }
+.insert-shape svg { width: 46%; height: 74%; color: var(--color-accent); overflow: visible; transition: transform var(--motion-base) var(--ease-out); }
+.insert-icon-pick svg { width: 46%; height: 70%; color: var(--icon-colour, var(--color-accent)); transition: transform var(--motion-base) var(--ease-out); }
+.insert-icon-pick.is-all { grid-template-columns: 1fr 1fr; padding: 4px; }
+.insert-icon-pick.is-all svg { width: 60%; height: 60%; justify-self: center; }
+.gallery-tile:is(:hover, :focus-visible) :is(.insert-shape, .insert-icon-pick) svg { transform: scale(1.18) rotate(-4deg); }
+.insert-chip { position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none; padding: 4px 12px; border-radius: 999px; background: var(--color-accent); color: var(--color-background, #000); font-size: .8rem; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.insert-shape, .insert-icon-pick) svg { transition: none; transform: none !important; } }
 /* the guided tour, the first time the editor opens (20c editorTour): a glowing hole on one part, a glass card beside it with a welcome picture, step dots and a coloured edge */
 .editor-tour { position: absolute; inset: 0; z-index: 90; animation: tour-fade var(--motion-slow) var(--ease-out); }
 @keyframes tour-fade { from { opacity: 0; } }
@@ -658,14 +669,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .icon-picker-bar { display: flex; gap: 10px; align-items: center; }
 .icon-picker-bar input { flex: 1; min-width: 0; }
 .icon-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
-.icon-results { position: relative; height: min(50vh, 440px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; }
+.icon-results { position: relative; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; }
 .icon-results.is-online { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 8px; }
 .icon-spacer { position: relative; }
 .editor-template-grid .icon-cell { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 2px; padding: 8px 2px 4px; height: 84px; box-sizing: border-box; border-radius: 8px; overflow: hidden; }
 .editor-template-grid .icon-spacer .icon-cell { position: absolute; }
-.icon-cell svg { width: 34px; height: 34px; color: var(--color-text); }
+.icon-cell svg { width: 34px; height: 34px; color: var(--icon-colour, var(--color-text)); transition: transform var(--motion-quick) var(--ease-out); }
+.icon-cell mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--color-accent) 38%, transparent); color: inherit; }
 .icon-cell small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .66rem; color: var(--color-text-muted); }
 .editor-template-grid .icon-cell:hover, .editor-template-grid .icon-cell:focus-visible { border-color: var(--color-accent); }
+.editor-template-grid .icon-cell:not(.is-online) { border-color: transparent; }
+.editor-template-grid .icon-cell:not(.is-online):is(:hover, :focus-visible) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.editor-template-grid .icon-cell:is(:hover, :focus-visible) svg { transform: scale(1.35); }
+.icon-options, .icon-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .8rem; color: var(--color-text-muted); }
+.icon-options .ctl-swatches { gap: 6px; }
+.icon-recent[hidden] { display: none; }
+.icon-sizes { display: flex; gap: 4px; }
+.editor-template-grid .icon-size { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
+.icon-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor-template-grid .icon-chip { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 8px; }
+.icon-chip svg { width: 22px; height: 22px; color: var(--icon-colour, var(--color-text)); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell svg { transition: none; } html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }

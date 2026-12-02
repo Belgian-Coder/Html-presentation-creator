@@ -1,0 +1,169 @@
+//@ Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide.
+//@ uses: editorGallery, editorLayers, editorCanvas, editorTools, editorIcons, editorTouch, editor, galleryTileHtml, uiIcon, escapeHtml, ui, CONFIG, INSERT_GROUPS, SHAPE_GROUPS, SHAPES, PLACEHOLDER_IMAGE (from 20-editor-gallery, 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 19b-icon-library, 20f-editor-touch, 03-helpers, 04-texts, 01-config)
+//@ where: editor-only
+  /* ===========================================================================
+     + INSERT GALLERY: opened by + Insert (the bar) as the gallery pane (editorGallery.open). Three tabs:
+       Blocks: every block kind in groups; its tile is the real block (editorCanvas.blockHtml) drawn small and zoomed to fit;
+       Shapes: the shapes in categories (SHAPE_GROUPS), each drawn;
+       Icons: the library's icons last used and a few popular ones; "Icon library" opens the whole window (19b).
+     The pointer (or the keyboard) on a tile shows a dashed ghost on the slide where the block will land (the canvas' drop box);
+     a mouse press on a tile and a move drags it onto the slide, and it lands where it is let go.
+     =========================================================================== */
+  const editorInsert = {
+    TABS: ['blocks', 'shapes', 'icons'],
+    POPULAR_ICONS: ['rocket', 'lightbulb', 'target', 'trending-up', 'zap', 'shield-check', 'users', 'settings', 'message-circle', 'package', 'compass', 'wrench', 'heart', 'star', 'globe', 'clock', 'circle-check', 'trophy', 'sparkles', 'brain'],
+    TEXT_KINDS: ['heading', 'text', 'eyebrow', 'quote', 'list'],   // (drawn as wide as their words, not as the whole column)
+    tab: 'blocks',
+
+    /** The full name of a kind ("Icon (a symbol in a round badge)") and the short one a tile shows ("Icon"). */
+    fullName(kind) { return ui('editor.block' + kind.replace(/^./, c => c.toUpperCase())); },
+    shortName(kind) {
+      const [, main, extra] = this.fullName(kind).match(/^(.*?)\s*(?:\((.*)\))?\s*…?$/) || [, this.fullName(kind), ''];
+      return kind === 'eyebrow' && extra ? extra.replace(/^./, c => c.toUpperCase()) : main;
+    },
+    /** One tile; its picture is made when its tab shows (mountPreviews). */
+    tile(kind, demo) {
+      return editorGallery.tile({ attrs: 'data-action="insert-kind" data-kind="' + kind + '"', name: this.shortName(kind), current: null, preview: 'k:' + kind,
+        demo: demo || '<span class="editor-thumb insert-preview" data-kind="' + kind + '"><span class="editor-thumb-stage"></span></span>' });
+    },
+    shapeTile(kind) { return this.tile(kind, '<span class="gallery-demo insert-shape" aria-hidden="true"><svg viewBox="0 0 100 100">' + SHAPES[kind] + '</svg></span>'); },
+    iconTile(name) {
+      return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name, current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
+    },
+    /** The tab's panes: every group of kinds as a headed set of tiles. */
+    paneHtml(name) {
+      const group = (label, tiles, columns) => editorGallery.group(ui(label), tiles, columns);
+      if (name === 'blocks') return INSERT_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.tile(kind)).join(''), 4)).join('');
+      if (name === 'shapes') return SHAPE_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.shapeTile(kind)).join(''), 5)).join('');
+      const library = editorIcons.load(), known = names => names.filter(item => library[item]);
+      const all = this.tile('icon-art', '<span class="gallery-demo insert-icon-pick is-all" aria-hidden="true">' + known(this.POPULAR_ICONS.slice(0, 4)).map(item => editorIcons.lucideSvg(item)).join('') + '</span>');
+      const recent = known(editorIcons.recent);
+      return group('editor.insertGroupIcons', all + known(this.POPULAR_ICONS).slice(0, 11).map(item => this.iconTile(item)).join(''), 6) +
+        (recent.length ? group('editor.insertRecentIcons', recent.slice(0, 12).map(item => this.iconTile(item)).join(''), 6) : '');
+    },
+
+    /** + Insert pressed: the gallery pane under the button. */
+    open(button) {
+      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the gallery)
+      const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
+      const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
+      editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
+        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui('editor.insertDragTip')) + '</p>',
+        tile => this.showGhost(tile.dataset.preview.slice(2)));
+      const list = editorLayers.historyList;
+      if (!list) return;
+      const pane = list.querySelector('.insert-pane:not([hidden])');
+      this.mountPreviews(pane);
+      pane.querySelector('.gallery-tile').focus();   // (the first tile has the keyboard, without its ghost)
+      editorGallery.stopHover();
+      list.addEventListener('pointerdown', event => this.startDrag(event));
+    },
+    /** A tab was pressed. */
+    showTab(name) {
+      const list = editorLayers.historyList;
+      if (!list) return;
+      this.tab = name;
+      list.querySelectorAll('[data-insert-pane]').forEach(pane => { pane.hidden = pane.dataset.insertPane !== name; });
+      list.querySelectorAll('[data-action="insert-tab"]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === name)));
+      this.mountPreviews(list.querySelector('[data-insert-pane="' + name + '"]'));
+    },
+
+    /** The real blocks drawn on the tiles of a pane (once): a small slide holding the block, zoomed so the block fills the tile. */
+    mountPreviews(pane) {
+      const assets = Object.assign({}, editor.modelAssets(), { 'img/placeholder.svg': PLACEHOLDER_IMAGE });
+      pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => {
+        box.classList.add('is-drawn');
+        const html = editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
+        if (!html) return;
+        const template = document.createElement('template');
+        template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
+        stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
+        box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind));
+        this.fitPreview(box, stage);
+      });
+    },
+    /** The stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
+    fitPreview(box, stage) {
+      const block = stage.querySelector('.content > *, .scene > .is-free');
+      const base = box.clientWidth / CONFIG.stage.width, height = box.clientHeight;
+      if (!block || !base) return;
+      stage.style.transform = 'scale(' + base + ')';
+      const at = stage.getBoundingClientRect(), found = block.getBoundingClientRect();
+      const left = (found.left - at.left) / base, top = (found.top - at.top) / base, width = found.width / base, tall = found.height / base;
+      const scale = Math.min(box.clientWidth * .84 / width, height * .74 / tall, .8);
+      stage.style.transform = 'translate(' + (box.clientWidth / 2 - (left + width / 2) * scale) + 'px, ' + (height / 2 - (top + tall / 2) * scale) + 'px) scale(' + scale + ')';
+    },
+
+    /* ---- Where it will land ---- */
+    /** The place a new block of `kind` takes, in slide pixels: a free kind at the middle or at `at`, a block in the layout in a slot after `anchor`
+        (undefined: where Insert puts it; null: at the end of the slide). */
+    placeOf(kind, at, anchor) {
+      const template = document.createElement('template');
+      template.innerHTML = editorTools.freeBlockHtml(kind === 'icon-art' ? 'icon' : kind, at);   // (an icon of the library: about as large as the round badge)
+      const free = template.content.firstElementChild, scene = editorCanvas.scene;
+      if (free) { const px = name => parseFloat(free.style.getPropertyValue(name)); return { left: px('--x'), top: px('--y'), width: px('--w'), height: px('--h') || 60 }; }
+      const content = scene.querySelector(':scope > .content') || scene, after = anchor === undefined ? editorCanvas.insertAnchor() : anchor;
+      const last = after || Array.from(content.children).filter(child => !editorCanvas.isFree(child) && !child.matches('.speaker-notes, script, style') && child.getClientRects().length).pop();
+      const box = editorCanvas.boxInStage(last || content), height = 70;
+      return { left: box.left, top: Math.min(last ? box.top + box.height + 10 : box.top, CONFIG.stage.height - height - 10), width: box.width, height };
+    },
+    /** A dashed ghost (the canvas' drop box) where the block will land; gives the function that takes it away. */
+    showGhost(kind, at, anchor) {
+      const overlay = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-overlay'), box = overlay && overlay.querySelector('.editor-drop-box');
+      if (!box || !editorCanvas.scene) return null;
+      const place = this.placeOf(kind, at, anchor);
+      box.hidden = false;
+      Object.assign(box.style, { left: place.left + 'px', top: place.top + 'px', width: place.width + 'px', height: place.height + 'px' });
+      box.dataset.label = this.shortName(kind);
+      return () => { box.hidden = true; };
+    },
+
+    /* ---- Dragging a tile onto the slide ---- */
+    /** A mouse press on a tile and a move: the gallery makes room and a chip follows the pointer; over the slide the ghost shows where
+        it lands; let go there and it is inserted (a block in the layout goes after the block under the pointer). Esc cancels. */
+    startDrag(down) {
+      const tile = down.target.closest('[data-action="insert-kind"]');
+      if (!tile || tile.dataset.kind === 'icon-art' || down.pointerType !== 'mouse' || down.button !== 0) return;
+      const kind = tile.dataset.kind, label = tile.querySelector('.gallery-name').textContent, free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind);
+      let chip = null, stopGhost = null, target = null;
+      const underPointer = event => { const under = document.elementFromPoint(event.clientX, event.clientY); return under && editorCanvas.scene && editorCanvas.scene.contains(under) ? under : null; };
+      const move = event => {
+        if (!chip) {
+          if (Math.abs(event.clientX - down.clientX) + Math.abs(event.clientY - down.clientY) < 8) return;
+          editorLayers.closeHistory();
+          chip = document.createElement('div');
+          chip.className = 'insert-chip';
+          chip.textContent = label;
+          editor.element.append(chip);
+          editor.element.classList.add('is-moving');
+        }
+        chip.style.translate = event.clientX + 14 + 'px ' + (event.clientY + 14) + 'px';
+        if (stopGhost) stopGhost();
+        const under = underPointer(event), block = under && !free ? editorCanvas.blockOf(under) : null;
+        target = under ? { at: editorCanvas.stagePoint(event), block } : null;
+        stopGhost = under ? this.showGhost(kind, target.at, free ? undefined : block ? editorCanvas.insertAnchor(block) : null) : null;
+      };
+      const end = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
+        window.removeEventListener('keydown', key, true);
+        if (stopGhost) stopGhost();
+        if (chip) chip.remove();
+        editor.element.classList.remove('is-moving');
+      };
+      const cancel = () => { target = null; end(); };
+      const up = () => {
+        const drop = target;
+        end();
+        if (!chip || !drop) return;
+        if (drop.block) editorCanvas.selectElement(drop.block);
+        editorCanvas.insertBlock(kind, drop.at);
+      };
+      const key = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); } };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
+      window.addEventListener('keydown', key, true);
+    },
+  };

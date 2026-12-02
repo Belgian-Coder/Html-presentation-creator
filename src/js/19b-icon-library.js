@@ -1,5 +1,5 @@
 //@ Section 19b: icon library window (Insert > Icon from the library).
-//@ uses: editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras)
+//@ uses: editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, clamp (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras)
 //@ where: editor-only
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)
@@ -30,6 +30,10 @@
     mode: 'insert',         // 'insert' (a new icon) or 'replace' (the selected one)
     target: null,           // replace: the icon element
     pending: null,          // the icon picked in the window: { id, svg, credit }
+    recent: [],             // the built-in icons used last (names, newest first; kept in this browser)
+    colour: 'var(--color-accent)', size: 160,   // what a new icon gets (chosen in the window, kept until the editor closes)
+    COLOURS: ['var(--color-accent)', 'var(--color-teal)', 'var(--color-rose)', 'var(--color-violet)', 'var(--color-text)'],
+    SIZES: [['editor.iconSizeSmall', 100], ['editor.iconSizeMedium', 160], ['editor.iconSizeLarge', 260]],
     onlineAllowed: false,   // agreed to send search words (this session only, never saved)
     onlineResults: [],
     searchCount: 0,
@@ -40,6 +44,7 @@
       let data = {};
       try { data = JSON.parse(document.getElementById('deckIconLibrary').textContent); } catch (error) { data = {}; }
       this.library = data;
+      try { this.recent = JSON.parse(localStorage.getItem('presentation-editor.recent-icons') || '[]').filter(name => typeof name === 'string'); } catch (error) { this.recent = []; }
       this.names = Object.keys(data).sort();
       this.names.forEach(name => { this.haystack[name] = (name + ' ' + name.replace(/-/g, ' ') + ' ' + (data[name].tags || []).join(' ')).toLowerCase(); });
       return data;
@@ -49,8 +54,9 @@
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (stroke || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + this.library[name].svg + '</svg>';
     },
     /** The built-in icons for the words typed: name first, then name part, then tags; every word must match. */
+    wordsOf(text) { return text.toLowerCase().split(/[\s,]+/).filter(Boolean); },
     search(text) {
-      const words = text.toLowerCase().split(/[\s,]+/).filter(Boolean);
+      const words = this.wordsOf(text);
       if (!words.length) return this.names;
       const whole = words.join('-'), scored = [];
       this.names.forEach(name => {
@@ -72,7 +78,7 @@
         '<div class="icon-picker-tabs" role="tablist"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
         '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + '</button></div>' +
         '<div class="icon-pane" data-icon-pane="builtin"><div class="icon-picker-bar"><input type="search" data-icon-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
-        '<span class="icon-count"></span></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
+        '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
         '<div class="icon-pane" data-icon-pane="online" hidden><p class="editor-note is-tip icon-online-intro">' + escapeHtml(ui('editor.iconOnlineIntro')) + '</p>' +
         '<div class="icon-picker-bar"><input type="search" data-icon-online-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
         '<button data-icon-online-go class="is-primary">' + escapeHtml(ui(this.onlineAllowed ? 'editor.iconOnlineSearch' : 'editor.iconOnlineAllow')) + '</button></div>' +
@@ -80,6 +86,7 @@
       const picker = grid.querySelector('.icon-picker');
       this.wireBuiltin(picker);
       this.wireOnline(picker);
+      this.wireOptions(picker);
       picker.addEventListener('click', event => {
         const tab = event.target.closest('[data-icon-tab]');
         if (!tab) return;
@@ -95,8 +102,11 @@
     /** The built-in tab: the search box and the grid, drawn only for the rows in view (2,000+ icons stay fast). */
     wireBuiltin(picker) {
       const input = picker.querySelector('[data-icon-search]'), scroller = picker.querySelector('.icon-results:not(.is-online)'), spacer = scroller.querySelector('.icon-spacer');
-      const count = picker.querySelector('.icon-count');
-      let list = this.names, columns = 0, first = -1, last = -1, queued = false;
+      const count = picker.querySelector('.icon-count'), recent = picker.querySelector('.icon-recent');
+      const recentNames = this.recent.filter(name => this.library[name]).slice(0, 10);
+      recent.innerHTML = '<span>' + escapeHtml(ui('editor.insertRecentIcons')) + '</span>' + recentNames.map(name => '<button class="icon-chip" data-icon-name="' + name + '" title="' + name + '">' + this.lucideSvg(name) + '</button>').join('');
+      recent.addEventListener('click', event => { const chip = event.target.closest('[data-icon-name]'); if (chip) this.chooseBuiltin(chip.dataset.iconName); });
+      let list = this.names, columns = 0, first = -1, last = -1, queued = false, words = [], rove = 0;
       const draw = () => {
         queued = false;
         const width = scroller.clientWidth;
@@ -107,17 +117,33 @@
         if (wide === columns && from === first && to === last) return;
         columns = wide; first = from; last = to;
         spacer.style.height = rows * this.CELL_HEIGHT + 'px';
+        const focused = spacer.contains(document.activeElement) ? document.activeElement.dataset.iconIndex : null;   // (kept when the cells are drawn again)
         let html = '';
         for (let index = from; index < to; index++) {
           const name = list[index];
-          html += '<button class="icon-cell" data-icon-index="' + index + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
-            this.lucideSvg(name) + '<small>' + name + '</small></button>';
+          html += '<button class="icon-cell" data-icon-index="' + index + '" tabindex="' + (index === rove ? 0 : -1) + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
+            this.lucideSvg(name) + '<small>' + this.highlight(name, words) + '</small></button>';
         }
         spacer.innerHTML = html;
+        if (focused !== null) { const again = spacer.querySelector('[data-icon-index="' + focused + '"]'); if (again) again.focus({ preventScroll: true }); }
+      };
+      // (the keyboard: the arrows move over the grid, whatever is drawn; Up from the first row goes back to the search box)
+      const goTo = index => {
+        rove = clamp(index, 0, list.length - 1);
+        const top = Math.floor(rove / columns) * this.CELL_HEIGHT;
+        if (top < scroller.scrollTop) scroller.scrollTop = top;
+        else if (top + this.CELL_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + this.CELL_HEIGHT - scroller.clientHeight;
+        first = last = -1;
+        draw();
+        const cell = spacer.querySelector('[data-icon-index="' + rove + '"]');
+        if (cell) cell.focus({ preventScroll: true });
       };
       const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
       const refresh = () => {
         list = this.search(input.value);
+        words = this.wordsOf(input.value);
+        rove = 0;
+        recent.hidden = !!words.length || !recentNames.length;
         scroller.scrollTop = 0;
         first = last = -1;
         count.textContent = ui('editor.iconCount', { count: list.length });
@@ -129,7 +155,17 @@
       scroller.addEventListener('scroll', later);
       new ResizeObserver(later).observe(scroller);
       input.addEventListener('input', refresh);
-      input.addEventListener('keydown', event => { if (event.key === 'Enter' && list.length) { event.preventDefault(); this.chooseBuiltin(list[0]); } });
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && list.length) { event.preventDefault(); this.chooseBuiltin(list[0]); }
+        if (event.key === 'ArrowDown' && list.length) { event.preventDefault(); goTo(0); }
+      });
+      scroller.addEventListener('keydown', event => {
+        const cell = event.target.closest('[data-icon-index]'), moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns, PageUp: -columns * 4, PageDown: columns * 4, Home: -Infinity, End: Infinity };
+        if (!cell || !(event.key in moves)) return;
+        event.preventDefault();
+        const at = Number(cell.dataset.iconIndex);
+        if (event.key === 'ArrowUp' && at < columns) input.focus(); else goTo(at + moves[event.key]);
+      });
       spacer.addEventListener('click', event => {
         const cell = event.target.closest('[data-icon-index]');
         if (cell) this.chooseBuiltin(list[Number(cell.dataset.iconIndex)]);
@@ -139,9 +175,40 @@
     /** A built-in icon was clicked. */
     chooseBuiltin(name) {
       if (!this.library[name]) return;
+      this.recent = [name].concat(this.recent.filter(other => other !== name)).slice(0, 12);
+      try { localStorage.setItem('presentation-editor.recent-icons', JSON.stringify(this.recent)); } catch (error) { /* not remembered */ }
       this.finish({ id: 'lucide:' + name, svg: this.lucideSvg(name), credit: '' });
     },
 
+    /** A built-in icon chosen in the + Insert gallery: a new icon, as the window would make it. */
+    insertNamed(name) {
+      this.load();
+      this.mode = 'insert';
+      this.chooseBuiltin(name);
+    },
+    /** A name with the typed words marked (names hold only letters, digits and dashes). */
+    highlight(name, words) {
+      return words.length ? name.replace(new RegExp(words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g'), '<mark>$&</mark>') : name;
+    },
+    /** Colour and size of a new icon (before it is inserted): the grid shows the icons in the colour. */
+    optionsHtml() {
+      const colours = this.COLOURS.map(value => '<button type="button" class="ctl-swatch" data-icon-colour="' + value + '" style="--swatch: ' + value + '" title="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-label="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-pressed="' + (value === this.colour) + '"></button>').join('');
+      const sizes = this.SIZES.map(([key, value]) => '<button type="button" class="icon-size" data-icon-size="' + value + '" aria-pressed="' + (value === this.size) + '">' + escapeHtml(ui(key)) + '</button>').join('');
+      return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><div class="ctl-swatches" role="group" aria-label="' + escapeHtml(ui('editor.iconColour')) + '">' + colours + '</div>' +
+        '<span>' + escapeHtml(ui('editor.iconSize')) + '</span><div class="icon-sizes" role="group" aria-label="' + escapeHtml(ui('editor.iconSize')) + '">' + sizes + '</div></div>';
+    },
+    wireOptions(picker) {
+      const options = picker.querySelector('.icon-options');
+      if (!options) return;
+      picker.style.setProperty('--icon-colour', this.colour);
+      options.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.iconColour) { this.colour = button.dataset.iconColour; picker.style.setProperty('--icon-colour', this.colour); }
+        else this.size = Number(button.dataset.iconSize);
+        options.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.iconColour ? other.dataset.iconColour === this.colour : Number(other.dataset.iconSize) === this.size)));
+      });
+    },
     /** The online tab: opt-in, one search at a time, results of allowed icon sets only. */
     wireOnline(picker) {
       const input = picker.querySelector('[data-icon-online-search]'), go = picker.querySelector('[data-icon-online-go]');
@@ -285,7 +352,7 @@
       const icon = this.pending;
       if (!icon) return '';
       return '<div class="icon-art is-free" data-icon-name="' + escapeHtml(icon.id) + '"' + (icon.credit ? ' data-icon-credit="' + escapeHtml(icon.credit) + '"' : '') +
-        ' style="' + position + '; color: var(--color-accent)">' + icon.svg + '</div>';
+        ' style="' + position + '; color: ' + this.colour + '">' + icon.svg + '</div>';
     },
     /** Another drawing in the same element: its colour, size and line thickness stay. */
     replaceIn(element, icon) {

@@ -334,7 +334,7 @@ Tips for single layouts:
 
 **Find and replace.** **Ctrl+H** (or **Ctrl+F**) finds and replaces text on all slides. **F7** checks spelling text by text (Shift+F7 goes back, Esc stops).
 
-**+ Insert.** *Insert* (menu or top-bar button) adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more).
+**+ Insert.** *Insert* (menu or top-bar button) adds a heading, line of text, list, columns, quote, text box, label, sticky note, date, slide number, footer, link, image, video, sound or background music, icon, QR code, chart, cards, numbers that count up, progress bar or ring, table, process steps, roadmap, agenda, reusable block, break timer, or a shape (rectangle, circle, triangle, arrow, line, star, speech bubble, diamond, hexagon, heart, chevron, check, cross, plus, pentagon and more). The **+ Insert** button opens a gallery with three tabs (Blocks, Shapes, Icons): each tile shows the real block, pointing at one shows a dashed ghost on the slide where it will land, and dragging a tile onto the slide places it there. In the icon library, choose a colour and size first; recently used icons come first.
 
 ![+ Insert](editor-insert.png)
 

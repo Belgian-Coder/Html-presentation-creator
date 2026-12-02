@@ -1,4 +1,4 @@
-//@ Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, + Insert bar.
+//@ Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list.
 //@ inside: const editorLayers = { ... } (from 20-extras-style-appearance; the object ends here)
 //@ uses: editor, stage, editorCanvas, escapeHtml, editorTools, scenes, CONFIG, SHAPES, applyCueState (from 17-editor-core, 02-state, 18-editor-canvas, 03-helpers, 19-tools-animations, 01-config, 06-behaviours)
 //@ where: editor-only
@@ -391,28 +391,6 @@
         '<span>' + escapeHtml(step.label || ui('editor.historyChange')) + '</span><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') :
         '<p class="editor-note">' + escapeHtml(ui('editor.historyEmpty')) + '</p>');
     },
-    /* ---- + Insert (bar): what Insert in the Element tab offers, at any time ---- */
-    /* (a grid in groups, as Canva's or PowerPoint's Insert: each kind with a small picture; a shape shows itself;
-        what is placed freely says so on hover; kinds not in a group land in the last group, so none is ever missing) */
-    openInsertMenu(button) {
-      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the menu)
-      const groups = INSERT_GROUPS.map(([label, kinds]) => [label, kinds.filter(kind => INSERT_BLOCKS.includes(kind) || FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind))]);
-      const listed = new Set(groups.flatMap(([, kinds]) => kinds));
-      groups[groups.length - 1][1].push(...INSERT_BLOCKS.concat(FREE_TEXTS, Object.keys(SHAPES)).filter(kind => !listed.has(kind)));
-      const free = kind => FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind);
-      // a tile shows the short name ("Icon", not "Icon (a symbol in a round badge)"; "Eyebrow (small label)" shows "Small label");
-      // the full name is its tooltip
-      const fullName = kind => ui('editor.block' + kind.replace(/^./, c => c.toUpperCase()));
-      const shortName = kind => {
-        const [, main, extra] = fullName(kind).match(/^(.*?)\s*(?:\((.*)\))?\s*…?$/) || [, fullName(kind), ''];
-        return kind === 'eyebrow' && extra ? extra.replace(/^./, c => c.toUpperCase()) : main;
-      };
-      const icon = kind => hasOwn(SHAPES, kind) ? '<svg viewBox="0 0 100 100" aria-hidden="true">' + SHAPES[kind] + '</svg>' : escapeHtml(INSERT_ICONS[kind] || '+');
-      const item = kind => '<button role="menuitem" class="insert-tile" data-action="insert-kind" data-kind="' + kind + '" title="' + escapeHtml(fullName(kind) + (free(kind) ? ' · ' + ui('editor.insertFreeTip') : '')) + '">' +
-        '<span class="insert-icon" aria-hidden="true">' + icon(kind) + '</span><span>' + escapeHtml(shortName(kind)) + '</span></button>';
-      this.openList(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        groups.filter(([, kinds]) => kinds.length).map(([label, kinds]) => '<p class="editor-menu-heading">' + escapeHtml(ui(label)) + '</p><div class="insert-grid">' + kinds.map(item).join('') + '</div>').join(''));
-    },
     /** A pop-up list under a bar button (History, + Insert): one at a time; a second click on its button closes it. */
     openList(button, className, innerHtml) {
       if (this.closeHistory()) return;
@@ -444,12 +422,14 @@
         closes it; nothing reaches the slide. True when the list was open. */
     onHistoryKey(event) {
       if (!this.historyList) return false;
-      const items = Array.from(this.historyList.querySelectorAll('button'));
+      const items = Array.from(this.historyList.querySelectorAll('button')).filter(item => item.getClientRects().length);   // (not the ones of a hidden tab)
       const index = items.indexOf(document.activeElement);
-      if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: + Insert is a grid)
+      if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: a gallery is a grid)
         event.preventDefault();
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) + items.length) % items.length;
-        if (items[next]) items[next].focus();
+        const grid = event.key.endsWith('Up') || event.key.endsWith('Down') ? this.tileBeside(items, index, event.key === 'ArrowDown') : null;   // (↑ ↓: the tile above or below, in a gallery)
+        const target = grid || items[next];
+        if (target) target.focus();
       } else if (event.key !== 'Enter' && event.key !== ' ') {
         event.preventDefault();
         const button = this.historyButton;
@@ -457,6 +437,15 @@
         if (button && button.isConnected) button.focus();
       }
       return true;
+    },
+    /** In a list of tiles side by side: the nearest tile in the row below (or above) the focused one, else null (a plain list: the next item). */
+    tileBeside(items, index, down) {
+      const from = items[index] && items[index].getBoundingClientRect();
+      if (!from) return null;
+      const row = items.map(item => [item, item.getBoundingClientRect()]).filter(([, box]) => (down ? box.top > from.bottom - 4 : box.bottom < from.top + 4));
+      if (!row.length || !items.some(item => item !== items[index] && Math.abs(item.getBoundingClientRect().top - from.top) < 4)) return null;   // (no other tile in its row: a list)
+      const edge = down ? Math.min(...row.map(([, box]) => box.top)) : Math.max(...row.map(([, box]) => box.top));
+      return row.filter(([, box]) => Math.abs(box.top - edge) < 4).sort((a, b) => Math.abs(a[1].left - from.left) - Math.abs(b[1].left - from.left))[0][0];
     },
     /** True when the list was open. */
     closeHistory() {

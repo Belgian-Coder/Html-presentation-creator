@@ -5426,13 +5426,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 @media (max-width: 600px) { .editor-empty-hint ul { display: none; } }   /* (a phone: the first step only) */
 .editor-empty-hint .editor-empty { padding: 0; }
 .editor-empty-hint ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: .85rem; }
-.editor-insert-menu { box-sizing: border-box; width: min(500px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow: auto; }
-/* + Insert: groups of tiles, each with a small picture (a shape draws itself) */
-.editor-insert-menu .insert-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-bottom: 4px; }
-.editor-insert-menu { overflow-x: hidden; }
-.editor-menu .insert-tile { min-width: 0; overflow-wrap: anywhere; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; text-align: center; font-size: .74rem; line-height: 1.2; }
-.insert-icon { display: grid; place-items: center; width: 28px; height: 28px; font-size: 1.25rem; line-height: 1; color: var(--color-teal); }
-.insert-icon svg { width: 24px; height: 24px; overflow: visible; }
+/* + Insert gallery (js 20 editorInsert): three tabs; a tile is the real block drawn small, a drawn shape or an icon */
+.editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
+.insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
+.editor-menu .insert-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
+.insert-pane[hidden] { display: none; }
+.insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
+.insert-preview { display: block; }
+.insert-preview .scene > .content { width: 760px; flex: none; }   /* (a narrow slide: the block is drawn larger) */
+.insert-preview.is-text .content > * { width: fit-content; }
+.gallery-demo.insert-shape, .gallery-demo.insert-icon-pick { display: grid; place-items: center; aspect-ratio: 16 / 9; }
+.insert-shape svg { width: 46%; height: 74%; color: var(--color-accent); overflow: visible; transition: transform var(--motion-base) var(--ease-out); }
+.insert-icon-pick svg { width: 46%; height: 70%; color: var(--icon-colour, var(--color-accent)); transition: transform var(--motion-base) var(--ease-out); }
+.insert-icon-pick.is-all { grid-template-columns: 1fr 1fr; padding: 4px; }
+.insert-icon-pick.is-all svg { width: 60%; height: 60%; justify-self: center; }
+.gallery-tile:is(:hover, :focus-visible) :is(.insert-shape, .insert-icon-pick) svg { transform: scale(1.18) rotate(-4deg); }
+.insert-chip { position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none; padding: 4px 12px; border-radius: 999px; background: var(--color-accent); color: var(--color-background, #000); font-size: .8rem; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.insert-shape, .insert-icon-pick) svg { transition: none; transform: none !important; } }
 /* the guided tour, the first time the editor opens (20c editorTour): a glowing hole on one part, a glass card beside it with a welcome picture, step dots and a coloured edge */
 .editor-tour { position: absolute; inset: 0; z-index: 90; animation: tour-fade var(--motion-slow) var(--ease-out); }
 @keyframes tour-fade { from { opacity: 0; } }
@@ -5826,14 +5837,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .icon-picker-bar { display: flex; gap: 10px; align-items: center; }
 .icon-picker-bar input { flex: 1; min-width: 0; }
 .icon-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
-.icon-results { position: relative; height: min(50vh, 440px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; }
+.icon-results { position: relative; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; }
 .icon-results.is-online { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 8px; }
 .icon-spacer { position: relative; }
 .editor-template-grid .icon-cell { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 2px; padding: 8px 2px 4px; height: 84px; box-sizing: border-box; border-radius: 8px; overflow: hidden; }
 .editor-template-grid .icon-spacer .icon-cell { position: absolute; }
-.icon-cell svg { width: 34px; height: 34px; color: var(--color-text); }
+.icon-cell svg { width: 34px; height: 34px; color: var(--icon-colour, var(--color-text)); transition: transform var(--motion-quick) var(--ease-out); }
+.icon-cell mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--color-accent) 38%, transparent); color: inherit; }
 .icon-cell small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .66rem; color: var(--color-text-muted); }
 .editor-template-grid .icon-cell:hover, .editor-template-grid .icon-cell:focus-visible { border-color: var(--color-accent); }
+.editor-template-grid .icon-cell:not(.is-online) { border-color: transparent; }
+.editor-template-grid .icon-cell:not(.is-online):is(:hover, :focus-visible) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.editor-template-grid .icon-cell:is(:hover, :focus-visible) svg { transform: scale(1.35); }
+.icon-options, .icon-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .8rem; color: var(--color-text-muted); }
+.icon-options .ctl-swatches { gap: 6px; }
+.icon-recent[hidden] { display: none; }
+.icon-sizes { display: flex; gap: 4px; }
+.editor-template-grid .icon-size { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
+.icon-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor-template-grid .icon-chip { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 8px; }
+.icon-chip svg { width: 22px; height: 22px; color: var(--icon-colour, var(--color-text)); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell svg { transition: none; } html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .7rem; color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
@@ -5908,10 +5932,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* icon choices: one joined row, the chosen one filled */
 /* colours: round swatches; the colour picker is the last one */
 .ctl-swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.editor-panel-body .ctl-swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); }
-.editor-panel-body .ctl-swatch.is-none { background: linear-gradient(135deg, transparent 46%, var(--color-text-muted) 46% 54%, transparent 54%); }
-.editor-panel-body .ctl-swatch:hover:not(:disabled) { transform: scale(1.12); border-color: var(--color-text-muted); }
-.editor-panel-body .ctl-swatch[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent); }
+:is(.editor-panel-body, .icon-picker) .ctl-swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); }
+:is(.editor-panel-body, .icon-picker) .ctl-swatch.is-none { background: linear-gradient(135deg, transparent 46%, var(--color-text-muted) 46% 54%, transparent 54%); }
+:is(.editor-panel-body, .icon-picker) .ctl-swatch:hover:not(:disabled) { transform: scale(1.12); border-color: var(--color-text-muted); }
+:is(.editor-panel-body, .icon-picker) .ctl-swatch[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent); }
 .editor .ctl-custom { width: 26px; height: 26px; padding: 0; border: 2px solid var(--color-line); border-radius: 50%; background: conic-gradient(#f43f5e, #f59e0b, #84cc16, #22d3ee, #6366f1, #d946ef, #f43f5e); cursor: pointer; overflow: hidden; }
 .ctl-custom::-webkit-color-swatch-wrapper { padding: 0; opacity: 0; }
 .ctl-custom::-webkit-color-swatch { border: 0; }
@@ -5976,8 +6000,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch :is(.editor-canvas, .editor-canvas-scroll) { touch-action: none; }   /* one finger selects, moves and draws a box; two fingers zoom and pan (js 20f) */
 .editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move, .editor-statusbar) button {
   display: inline-flex; align-items: center; justify-content: center; }
-.editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; }
-.editor.is-touch .editor-menu .insert-tile { min-height: 64px; }
+.editor.is-touch .editor-menu > button { display: flex; align-items: center; }
 /* the one size rule: every control, however it was made, is 44 px or more (the handles on the slide are the only exception) */
 .editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
@@ -6200,11 +6223,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a finger: no keyboard shortcuts in the menus; targets of 44 px; no caption under 13 px; the Insert tiles in three columns on a phone */
 .editor.is-touch .editor-menu kbd { display: none; }
 .editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
-.editor.is-touch :is(.editor-menu .insert-tile, .editor-badge, .editor-tips-toggle, .editor-check-heading, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
-.editor.is-touch .editor-menu .insert-tile { white-space: normal; }
+.editor.is-touch :is(.editor-badge, .editor-tips-toggle, .editor-check-heading, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
 .editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
-.editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.editor.is-narrow .editor-insert-menu .gallery-group { --cols: 3 !important; }
 /* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
 .editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
@@ -11950,8 +11972,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.insertGroupText": "Text",
   "editor.insertGroupMedia": "Pictures and media",
   "editor.insertGroupData": "Data and layout",
-  "editor.insertGroupShapes": "Shapes",
-  "editor.insertFreeTip": "Placed freely: drag it anywhere on the slide",
+  "editor.insertTabBlocks": "Blocks",
+  "editor.insertTabShapes": "Shapes",
+  "editor.insertTabIcons": "Icons",
+  "editor.insertGroupIcons": "Icons",
+  "editor.insertDragTip": "Point at a tile to see where it lands. Drag it onto the slide to place it there.",
+  "editor.insertRecentIcons": "Recently used",
+  "editor.shapeGroupBasic": "Basic shapes",
+  "editor.shapeGroupLines": "Lines and arrows",
+  "editor.shapeGroupSymbols": "Symbols and speech",
+  "editor.iconColour": "Colour",
+  "editor.iconSize": "Size",
+  "editor.iconSizeSmall": "Small",
+  "editor.iconSizeMedium": "Medium",
+  "editor.iconSizeLarge": "Large",
   "cmd.welcome": "Take the tour of the editor",
   "cmd.tourSkip": "Skip the tour",
   "cmd.tourBack": "Back",
@@ -13542,9 +13576,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function uiIcon(name, extraClass) { return '<svg class="ic' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
 
   /** A tile of a gallery pane (the editor's panes, Settings › Theme): a demo over its name, the current choice marked. attrs:
-      the tile's own attributes (already escaped); preview: what the pointer on it shows (the caller decides). */
+      the tile's own attributes (already escaped); current null: a command, not a choice; preview: what the pointer on it shows (the caller decides). */
   function galleryTileHtml({ attrs, demo, name, current, disabled, preview }) {
-    return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '" aria-pressed="' + !!current + '"' +
+    return '<button class="gallery-tile' + (current ? ' is-current' : '') + '" ' + attrs + ' title="' + escapeHtml(name) + '"' + (current === null ? '' : ' aria-pressed="' + !!current + '"') +
       (preview ? ' data-preview="' + escapeHtml(preview) + '"' : '') + (disabled ? ' disabled' : '') + '>' + demo + '<span class="gallery-name">' + escapeHtml(name) + '</span></button>';
   }
   /** A gallery previews for real: the pointer (or the keyboard) on a tile with data-preview calls start(tile); what start
@@ -42745,8 +42779,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Where a new block goes: after the selected element, or (null) at the end of the slide. Not after an element placed
         on the slide itself, and not inside a freely placed one (after the image in its frame). */
-    insertAnchor() {
-      let selected = this.layoutAnchorOf(this.selected);
+    insertAnchor(element = this.selected) {
+      let selected = this.layoutAnchorOf(element);
       if (selected && selected.matches('li') && selected.parentElement) selected = selected.parentElement;   // (a point of a list: after the list)
       if (!selected || selected.parentElement === this.scene) return null;
       return selected.parentElement.closest('.is-free') ? null : selected;
@@ -44442,6 +44476,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mode: 'insert',         // 'insert' (a new icon) or 'replace' (the selected one)
     target: null,           // replace: the icon element
     pending: null,          // the icon picked in the window: { id, svg, credit }
+    recent: [],             // the built-in icons used last (names, newest first; kept in this browser)
+    colour: 'var(--color-accent)', size: 160,   // what a new icon gets (chosen in the window, kept until the editor closes)
+    COLOURS: ['var(--color-accent)', 'var(--color-teal)', 'var(--color-rose)', 'var(--color-violet)', 'var(--color-text)'],
+    SIZES: [['editor.iconSizeSmall', 100], ['editor.iconSizeMedium', 160], ['editor.iconSizeLarge', 260]],
     onlineAllowed: false,   // agreed to send search words (this session only, never saved)
     onlineResults: [],
     searchCount: 0,
@@ -44452,6 +44490,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let data = {};
       try { data = JSON.parse(document.getElementById('deckIconLibrary').textContent); } catch (error) { data = {}; }
       this.library = data;
+      try { this.recent = JSON.parse(localStorage.getItem('presentation-editor.recent-icons') || '[]').filter(name => typeof name === 'string'); } catch (error) { this.recent = []; }
       this.names = Object.keys(data).sort();
       this.names.forEach(name => { this.haystack[name] = (name + ' ' + name.replace(/-/g, ' ') + ' ' + (data[name].tags || []).join(' ')).toLowerCase(); });
       return data;
@@ -44461,8 +44500,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (stroke || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + this.library[name].svg + '</svg>';
     },
     /** The built-in icons for the words typed: name first, then name part, then tags; every word must match. */
+    wordsOf(text) { return text.toLowerCase().split(/[\s,]+/).filter(Boolean); },
     search(text) {
-      const words = text.toLowerCase().split(/[\s,]+/).filter(Boolean);
+      const words = this.wordsOf(text);
       if (!words.length) return this.names;
       const whole = words.join('-'), scored = [];
       this.names.forEach(name => {
@@ -44484,7 +44524,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="icon-picker-tabs" role="tablist"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
         '<button role="tab" data-icon-tab="online" aria-selected="false">' + escapeHtml(ui('editor.iconTabOnline')) + '</button></div>' +
         '<div class="icon-pane" data-icon-pane="builtin"><div class="icon-picker-bar"><input type="search" data-icon-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
-        '<span class="icon-count"></span></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
+        '<span class="icon-count"></span></div>' + (mode === 'insert' ? this.optionsHtml() : '') + '<div class="icon-recent" hidden></div><div class="icon-results"><div class="icon-spacer"></div></div></div>' +
         '<div class="icon-pane" data-icon-pane="online" hidden><p class="editor-note is-tip icon-online-intro">' + escapeHtml(ui('editor.iconOnlineIntro')) + '</p>' +
         '<div class="icon-picker-bar"><input type="search" data-icon-online-search placeholder="' + escapeHtml(ui('editor.iconSearch')) + '" aria-label="' + escapeHtml(ui('editor.iconSearch')) + '">' +
         '<button data-icon-online-go class="is-primary">' + escapeHtml(ui(this.onlineAllowed ? 'editor.iconOnlineSearch' : 'editor.iconOnlineAllow')) + '</button></div>' +
@@ -44492,6 +44532,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const picker = grid.querySelector('.icon-picker');
       this.wireBuiltin(picker);
       this.wireOnline(picker);
+      this.wireOptions(picker);
       picker.addEventListener('click', event => {
         const tab = event.target.closest('[data-icon-tab]');
         if (!tab) return;
@@ -44507,8 +44548,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The built-in tab: the search box and the grid, drawn only for the rows in view (2,000+ icons stay fast). */
     wireBuiltin(picker) {
       const input = picker.querySelector('[data-icon-search]'), scroller = picker.querySelector('.icon-results:not(.is-online)'), spacer = scroller.querySelector('.icon-spacer');
-      const count = picker.querySelector('.icon-count');
-      let list = this.names, columns = 0, first = -1, last = -1, queued = false;
+      const count = picker.querySelector('.icon-count'), recent = picker.querySelector('.icon-recent');
+      const recentNames = this.recent.filter(name => this.library[name]).slice(0, 10);
+      recent.innerHTML = '<span>' + escapeHtml(ui('editor.insertRecentIcons')) + '</span>' + recentNames.map(name => '<button class="icon-chip" data-icon-name="' + name + '" title="' + name + '">' + this.lucideSvg(name) + '</button>').join('');
+      recent.addEventListener('click', event => { const chip = event.target.closest('[data-icon-name]'); if (chip) this.chooseBuiltin(chip.dataset.iconName); });
+      let list = this.names, columns = 0, first = -1, last = -1, queued = false, words = [], rove = 0;
       const draw = () => {
         queued = false;
         const width = scroller.clientWidth;
@@ -44519,17 +44563,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (wide === columns && from === first && to === last) return;
         columns = wide; first = from; last = to;
         spacer.style.height = rows * this.CELL_HEIGHT + 'px';
+        const focused = spacer.contains(document.activeElement) ? document.activeElement.dataset.iconIndex : null;   // (kept when the cells are drawn again)
         let html = '';
         for (let index = from; index < to; index++) {
           const name = list[index];
-          html += '<button class="icon-cell" data-icon-index="' + index + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
-            this.lucideSvg(name) + '<small>' + name + '</small></button>';
+          html += '<button class="icon-cell" data-icon-index="' + index + '" tabindex="' + (index === rove ? 0 : -1) + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
+            this.lucideSvg(name) + '<small>' + this.highlight(name, words) + '</small></button>';
         }
         spacer.innerHTML = html;
+        if (focused !== null) { const again = spacer.querySelector('[data-icon-index="' + focused + '"]'); if (again) again.focus({ preventScroll: true }); }
+      };
+      // (the keyboard: the arrows move over the grid, whatever is drawn; Up from the first row goes back to the search box)
+      const goTo = index => {
+        rove = clamp(index, 0, list.length - 1);
+        const top = Math.floor(rove / columns) * this.CELL_HEIGHT;
+        if (top < scroller.scrollTop) scroller.scrollTop = top;
+        else if (top + this.CELL_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + this.CELL_HEIGHT - scroller.clientHeight;
+        first = last = -1;
+        draw();
+        const cell = spacer.querySelector('[data-icon-index="' + rove + '"]');
+        if (cell) cell.focus({ preventScroll: true });
       };
       const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
       const refresh = () => {
         list = this.search(input.value);
+        words = this.wordsOf(input.value);
+        rove = 0;
+        recent.hidden = !!words.length || !recentNames.length;
         scroller.scrollTop = 0;
         first = last = -1;
         count.textContent = ui('editor.iconCount', { count: list.length });
@@ -44541,7 +44601,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scroller.addEventListener('scroll', later);
       new ResizeObserver(later).observe(scroller);
       input.addEventListener('input', refresh);
-      input.addEventListener('keydown', event => { if (event.key === 'Enter' && list.length) { event.preventDefault(); this.chooseBuiltin(list[0]); } });
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && list.length) { event.preventDefault(); this.chooseBuiltin(list[0]); }
+        if (event.key === 'ArrowDown' && list.length) { event.preventDefault(); goTo(0); }
+      });
+      scroller.addEventListener('keydown', event => {
+        const cell = event.target.closest('[data-icon-index]'), moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns, PageUp: -columns * 4, PageDown: columns * 4, Home: -Infinity, End: Infinity };
+        if (!cell || !(event.key in moves)) return;
+        event.preventDefault();
+        const at = Number(cell.dataset.iconIndex);
+        if (event.key === 'ArrowUp' && at < columns) input.focus(); else goTo(at + moves[event.key]);
+      });
       spacer.addEventListener('click', event => {
         const cell = event.target.closest('[data-icon-index]');
         if (cell) this.chooseBuiltin(list[Number(cell.dataset.iconIndex)]);
@@ -44551,9 +44621,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A built-in icon was clicked. */
     chooseBuiltin(name) {
       if (!this.library[name]) return;
+      this.recent = [name].concat(this.recent.filter(other => other !== name)).slice(0, 12);
+      try { localStorage.setItem('presentation-editor.recent-icons', JSON.stringify(this.recent)); } catch (error) { /* not remembered */ }
       this.finish({ id: 'lucide:' + name, svg: this.lucideSvg(name), credit: '' });
     },
 
+    /** A built-in icon chosen in the + Insert gallery: a new icon, as the window would make it. */
+    insertNamed(name) {
+      this.load();
+      this.mode = 'insert';
+      this.chooseBuiltin(name);
+    },
+    /** A name with the typed words marked (names hold only letters, digits and dashes). */
+    highlight(name, words) {
+      return words.length ? name.replace(new RegExp(words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g'), '<mark>$&</mark>') : name;
+    },
+    /** Colour and size of a new icon (before it is inserted): the grid shows the icons in the colour. */
+    optionsHtml() {
+      const colours = this.COLOURS.map(value => '<button type="button" class="ctl-swatch" data-icon-colour="' + value + '" style="--swatch: ' + value + '" title="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-label="' + escapeHtml(ui(STYLE_COLOURS[value])) + '" aria-pressed="' + (value === this.colour) + '"></button>').join('');
+      const sizes = this.SIZES.map(([key, value]) => '<button type="button" class="icon-size" data-icon-size="' + value + '" aria-pressed="' + (value === this.size) + '">' + escapeHtml(ui(key)) + '</button>').join('');
+      return '<div class="icon-options"><span>' + escapeHtml(ui('editor.iconColour')) + '</span><div class="ctl-swatches" role="group" aria-label="' + escapeHtml(ui('editor.iconColour')) + '">' + colours + '</div>' +
+        '<span>' + escapeHtml(ui('editor.iconSize')) + '</span><div class="icon-sizes" role="group" aria-label="' + escapeHtml(ui('editor.iconSize')) + '">' + sizes + '</div></div>';
+    },
+    wireOptions(picker) {
+      const options = picker.querySelector('.icon-options');
+      if (!options) return;
+      picker.style.setProperty('--icon-colour', this.colour);
+      options.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.iconColour) { this.colour = button.dataset.iconColour; picker.style.setProperty('--icon-colour', this.colour); }
+        else this.size = Number(button.dataset.iconSize);
+        options.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other.dataset.iconColour ? other.dataset.iconColour === this.colour : Number(other.dataset.iconSize) === this.size)));
+      });
+    },
     /** The online tab: opt-in, one search at a time, results of allowed icon sets only. */
     wireOnline(picker) {
       const input = picker.querySelector('[data-icon-online-search]'), go = picker.querySelector('[data-icon-online-go]');
@@ -44697,7 +44798,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const icon = this.pending;
       if (!icon) return '';
       return '<div class="icon-art is-free" data-icon-name="' + escapeHtml(icon.id) + '"' + (icon.credit ? ' data-icon-credit="' + escapeHtml(icon.credit) + '"' : '') +
-        ' style="' + position + '; color: var(--color-accent)">' + icon.svg + '</div>';
+        ' style="' + position + '; color: ' + this.colour + '">' + icon.svg + '</div>';
     },
     /** Another drawing in the same element: its colour, size and line thickness stay. */
     replaceIn(element, icon) {
@@ -44902,15 +45003,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /** Texts placed freely (Insert, the menu of an empty spot): a text box, a label (a text in a badge). */
   const FREE_TEXTS = ['textbox', 'label', 'note', 'icon'];
-  /** + Insert (section 20): its groups, in this order ([interface text, kinds]), and a small picture per kind (a shape draws itself). */
+  /** + Insert (section 20, Blocks tab): its groups, in this order ([interface text, kinds]). */
   const INSERT_GROUPS = [
     ['editor.insertGroupText', ['heading', 'text', 'eyebrow', 'list', 'columns', 'quote', 'textbox', 'label', 'note']],
-    ['editor.insertGroupMedia', ['image', 'video', 'sound', 'icon', 'icon-art', 'qr']],
+    ['editor.insertGroupMedia', ['image', 'video', 'sound', 'icon', 'qr']],
     ['editor.insertGroupData', ['cards', 'numbers', 'chart', 'table', 'progress', 'ring', 'steps', 'roadmap', 'agenda', 'break']],
-    ['editor.insertGroupShapes', Object.keys(SHAPES)],
   ];
-  const INSERT_ICONS = { heading: 'H', text: '¶', eyebrow: 'ᴀʙ', list: '☰', columns: '▥', quote: '❝', textbox: 'T', label: '🏷', note: '🗒', image: '🖼', video: '🎬', sound: '🔊', icon: '★', 'icon-art': '◈', qr: '▦',
-    cards: '▤', numbers: '#', chart: '📊', table: '▦', progress: '▬', ring: '◔', steps: '➜', roadmap: '🛣', agenda: '☷', break: '☕' };
+  /** + Insert, Shapes tab: the shapes in categories. */
+  const SHAPE_GROUPS = [
+    ['editor.shapeGroupBasic', ['rect', 'circle', 'triangle', 'diamond', 'pentagon', 'hexagon', 'octagon']],
+    ['editor.shapeGroupLines', ['line', 'arrow', 'twoway', 'curve', 'chevron']],
+    ['editor.shapeGroupSymbols', ['star', 'heart', 'check', 'cross', 'plus', 'cloud', 'callout']],
+  ];
   /** Icon: the symbols offered (any other can be typed in it: an emoji, a letter). */
   const ICONS = ['💡', '🚀', '🎯', '📈', '⚡', '✓', '★', '🔒', '⏱', '👥', '⚙', '💬', '📦', '🧭', '🛠', '❤'];
   /** The size a new shape gets (px): [width, height]. */
@@ -47057,7 +47161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       const centred = (width, height) => at ? place(width, height, at.x - width / 2, at.y - height / 2) : place(width, height, CONFIG.stage.width / 2 - width / 2, CONFIG.stage.height / 2 - height / 2);
       if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
-      if (kind === 'icon-art') return editorIcons.blockHtml(centred(160, 160));   // an icon of the library (section 19b)
+      if (kind === 'icon-art') return editorIcons.blockHtml(centred(editorIcons.size, editorIcons.size));   // an icon of the library (section 19b)
       if (kind === 'icon') return '<div class="icon-badge is-free" style="' + centred(140, 140) + '">' + ICONS[0] + '</div>';   // a symbol in a round badge (css/05)
       if (kind === 'note') return '<p class="text-box note-box is-free" style="' + centred(320, 230) + '; rotate: -2deg">' + escapeHtml(ui('editor.newNote')) + '</p>';   // a sticky note: a tilted square in the accent colour (css/05)
       if (kind === 'label') return '<p class="text-box label-box is-free" style="' + (at ? place(90, 0, at.x, at.y - 24) : centred(90, 0)).replace(/; --w:\d+px/, '') + '">' + escapeHtml(ui('editor.newLabel')) + '</p>';   // a text in a badge (css/05)
@@ -48556,7 +48660,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'view-grid': () => { this.setView({ grid: !this.grid }); showToast(ui(this.grid ? 'editor.gridOn' : 'editor.gridOff')); },   // (the small button says what it did)
         overview: () => this.openOverview(),
         history: () => this.openHistory(button),
-        'insert-menu': () => this.openInsertMenu(button),
+        'insert-menu': () => editorInsert.open(button),
+        'insert-tab': () => editorInsert.showTab(button.dataset.tab),
+        'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
         'history-go': () => {
           const steps = Number(button.dataset.steps) || 0;
@@ -49587,28 +49693,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<span>' + escapeHtml(step.label || ui('editor.historyChange')) + '</span><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') :
         '<p class="editor-note">' + escapeHtml(ui('editor.historyEmpty')) + '</p>');
     },
-    /* ---- + Insert (bar): what Insert in the Element tab offers, at any time ---- */
-    /* (a grid in groups, as Canva's or PowerPoint's Insert: each kind with a small picture; a shape shows itself;
-        what is placed freely says so on hover; kinds not in a group land in the last group, so none is ever missing) */
-    openInsertMenu(button) {
-      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the menu)
-      const groups = INSERT_GROUPS.map(([label, kinds]) => [label, kinds.filter(kind => INSERT_BLOCKS.includes(kind) || FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind))]);
-      const listed = new Set(groups.flatMap(([, kinds]) => kinds));
-      groups[groups.length - 1][1].push(...INSERT_BLOCKS.concat(FREE_TEXTS, Object.keys(SHAPES)).filter(kind => !listed.has(kind)));
-      const free = kind => FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind);
-      // a tile shows the short name ("Icon", not "Icon (a symbol in a round badge)"; "Eyebrow (small label)" shows "Small label");
-      // the full name is its tooltip
-      const fullName = kind => ui('editor.block' + kind.replace(/^./, c => c.toUpperCase()));
-      const shortName = kind => {
-        const [, main, extra] = fullName(kind).match(/^(.*?)\s*(?:\((.*)\))?\s*…?$/) || [, fullName(kind), ''];
-        return kind === 'eyebrow' && extra ? extra.replace(/^./, c => c.toUpperCase()) : main;
-      };
-      const icon = kind => hasOwn(SHAPES, kind) ? '<svg viewBox="0 0 100 100" aria-hidden="true">' + SHAPES[kind] + '</svg>' : escapeHtml(INSERT_ICONS[kind] || '+');
-      const item = kind => '<button role="menuitem" class="insert-tile" data-action="insert-kind" data-kind="' + kind + '" title="' + escapeHtml(fullName(kind) + (free(kind) ? ' · ' + ui('editor.insertFreeTip') : '')) + '">' +
-        '<span class="insert-icon" aria-hidden="true">' + icon(kind) + '</span><span>' + escapeHtml(shortName(kind)) + '</span></button>';
-      this.openList(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        groups.filter(([, kinds]) => kinds.length).map(([label, kinds]) => '<p class="editor-menu-heading">' + escapeHtml(ui(label)) + '</p><div class="insert-grid">' + kinds.map(item).join('') + '</div>').join(''));
-    },
     /** A pop-up list under a bar button (History, + Insert): one at a time; a second click on its button closes it. */
     openList(button, className, innerHtml) {
       if (this.closeHistory()) return;
@@ -49640,12 +49724,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         closes it; nothing reaches the slide. True when the list was open. */
     onHistoryKey(event) {
       if (!this.historyList) return false;
-      const items = Array.from(this.historyList.querySelectorAll('button'));
+      const items = Array.from(this.historyList.querySelectorAll('button')).filter(item => item.getClientRects().length);   // (not the ones of a hidden tab)
       const index = items.indexOf(document.activeElement);
-      if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: + Insert is a grid)
+      if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {   // (← → too: a gallery is a grid)
         event.preventDefault();
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) + items.length) % items.length;
-        if (items[next]) items[next].focus();
+        const grid = event.key.endsWith('Up') || event.key.endsWith('Down') ? this.tileBeside(items, index, event.key === 'ArrowDown') : null;   // (↑ ↓: the tile above or below, in a gallery)
+        const target = grid || items[next];
+        if (target) target.focus();
       } else if (event.key !== 'Enter' && event.key !== ' ') {
         event.preventDefault();
         const button = this.historyButton;
@@ -49653,6 +49739,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (button && button.isConnected) button.focus();
       }
       return true;
+    },
+    /** In a list of tiles side by side: the nearest tile in the row below (or above) the focused one, else null (a plain list: the next item). */
+    tileBeside(items, index, down) {
+      const from = items[index] && items[index].getBoundingClientRect();
+      if (!from) return null;
+      const row = items.map(item => [item, item.getBoundingClientRect()]).filter(([, box]) => (down ? box.top > from.bottom - 4 : box.bottom < from.top + 4));
+      if (!row.length || !items.some(item => item !== items[index] && Math.abs(item.getBoundingClientRect().top - from.top) < 4)) return null;   // (no other tile in its row: a list)
+      const edge = down ? Math.min(...row.map(([, box]) => box.top)) : Math.max(...row.map(([, box]) => box.top));
+      return row.filter(([, box]) => Math.abs(box.top - edge) < 4).sort((a, b) => Math.abs(a[1].left - from.left) - Math.abs(b[1].left - from.left))[0][0];
     },
     /** True when the list was open. */
     closeHistory() {
@@ -49803,6 +49898,172 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return '<div class="editor-empty"><svg class="empty-art" viewBox="0 0 120 76" aria-hidden="true">' + EMPTY_ART[art] + '</svg>' +
       (title ? '<b>' + escapeHtml(ui(title)) + '</b>' : '') + '<p>' + escapeHtml(ui(next)) + '</p>' + (buttonHtml || '') + '</div>';
   }
+  /* ===========================================================================
+     + INSERT GALLERY: opened by + Insert (the bar) as the gallery pane (editorGallery.open). Three tabs:
+       Blocks: every block kind in groups; its tile is the real block (editorCanvas.blockHtml) drawn small and zoomed to fit;
+       Shapes: the shapes in categories (SHAPE_GROUPS), each drawn;
+       Icons: the library's icons last used and a few popular ones; "Icon library" opens the whole window (19b).
+     The pointer (or the keyboard) on a tile shows a dashed ghost on the slide where the block will land (the canvas' drop box);
+     a mouse press on a tile and a move drags it onto the slide, and it lands where it is let go.
+     =========================================================================== */
+  const editorInsert = {
+    TABS: ['blocks', 'shapes', 'icons'],
+    POPULAR_ICONS: ['rocket', 'lightbulb', 'target', 'trending-up', 'zap', 'shield-check', 'users', 'settings', 'message-circle', 'package', 'compass', 'wrench', 'heart', 'star', 'globe', 'clock', 'circle-check', 'trophy', 'sparkles', 'brain'],
+    TEXT_KINDS: ['heading', 'text', 'eyebrow', 'quote', 'list'],   // (drawn as wide as their words, not as the whole column)
+    tab: 'blocks',
+
+    /** The full name of a kind ("Icon (a symbol in a round badge)") and the short one a tile shows ("Icon"). */
+    fullName(kind) { return ui('editor.block' + kind.replace(/^./, c => c.toUpperCase())); },
+    shortName(kind) {
+      const [, main, extra] = this.fullName(kind).match(/^(.*?)\s*(?:\((.*)\))?\s*…?$/) || [, this.fullName(kind), ''];
+      return kind === 'eyebrow' && extra ? extra.replace(/^./, c => c.toUpperCase()) : main;
+    },
+    /** One tile; its picture is made when its tab shows (mountPreviews). */
+    tile(kind, demo) {
+      return editorGallery.tile({ attrs: 'data-action="insert-kind" data-kind="' + kind + '"', name: this.shortName(kind), current: null, preview: 'k:' + kind,
+        demo: demo || '<span class="editor-thumb insert-preview" data-kind="' + kind + '"><span class="editor-thumb-stage"></span></span>' });
+    },
+    shapeTile(kind) { return this.tile(kind, '<span class="gallery-demo insert-shape" aria-hidden="true"><svg viewBox="0 0 100 100">' + SHAPES[kind] + '</svg></span>'); },
+    iconTile(name) {
+      return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name, current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
+    },
+    /** The tab's panes: every group of kinds as a headed set of tiles. */
+    paneHtml(name) {
+      const group = (label, tiles, columns) => editorGallery.group(ui(label), tiles, columns);
+      if (name === 'blocks') return INSERT_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.tile(kind)).join(''), 4)).join('');
+      if (name === 'shapes') return SHAPE_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.shapeTile(kind)).join(''), 5)).join('');
+      const library = editorIcons.load(), known = names => names.filter(item => library[item]);
+      const all = this.tile('icon-art', '<span class="gallery-demo insert-icon-pick is-all" aria-hidden="true">' + known(this.POPULAR_ICONS.slice(0, 4)).map(item => editorIcons.lucideSvg(item)).join('') + '</span>');
+      const recent = known(editorIcons.recent);
+      return group('editor.insertGroupIcons', all + known(this.POPULAR_ICONS).slice(0, 11).map(item => this.iconTile(item)).join(''), 6) +
+        (recent.length ? group('editor.insertRecentIcons', recent.slice(0, 12).map(item => this.iconTile(item)).join(''), 6) : '');
+    },
+
+    /** + Insert pressed: the gallery pane under the button. */
+    open(button) {
+      if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the gallery)
+      const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
+      const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
+      editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
+        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui('editor.insertDragTip')) + '</p>',
+        tile => this.showGhost(tile.dataset.preview.slice(2)));
+      const list = editorLayers.historyList;
+      if (!list) return;
+      const pane = list.querySelector('.insert-pane:not([hidden])');
+      this.mountPreviews(pane);
+      pane.querySelector('.gallery-tile').focus();   // (the first tile has the keyboard, without its ghost)
+      editorGallery.stopHover();
+      list.addEventListener('pointerdown', event => this.startDrag(event));
+    },
+    /** A tab was pressed. */
+    showTab(name) {
+      const list = editorLayers.historyList;
+      if (!list) return;
+      this.tab = name;
+      list.querySelectorAll('[data-insert-pane]').forEach(pane => { pane.hidden = pane.dataset.insertPane !== name; });
+      list.querySelectorAll('[data-action="insert-tab"]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === name)));
+      this.mountPreviews(list.querySelector('[data-insert-pane="' + name + '"]'));
+    },
+
+    /** The real blocks drawn on the tiles of a pane (once): a small slide holding the block, zoomed so the block fills the tile. */
+    mountPreviews(pane) {
+      const assets = Object.assign({}, editor.modelAssets(), { 'img/placeholder.svg': PLACEHOLDER_IMAGE });
+      pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => {
+        box.classList.add('is-drawn');
+        const html = editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
+        if (!html) return;
+        const template = document.createElement('template');
+        template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
+        stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
+        box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind));
+        this.fitPreview(box, stage);
+      });
+    },
+    /** The stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
+    fitPreview(box, stage) {
+      const block = stage.querySelector('.content > *, .scene > .is-free');
+      const base = box.clientWidth / CONFIG.stage.width, height = box.clientHeight;
+      if (!block || !base) return;
+      stage.style.transform = 'scale(' + base + ')';
+      const at = stage.getBoundingClientRect(), found = block.getBoundingClientRect();
+      const left = (found.left - at.left) / base, top = (found.top - at.top) / base, width = found.width / base, tall = found.height / base;
+      const scale = Math.min(box.clientWidth * .84 / width, height * .74 / tall, .8);
+      stage.style.transform = 'translate(' + (box.clientWidth / 2 - (left + width / 2) * scale) + 'px, ' + (height / 2 - (top + tall / 2) * scale) + 'px) scale(' + scale + ')';
+    },
+
+    /* ---- Where it will land ---- */
+    /** The place a new block of `kind` takes, in slide pixels: a free kind at the middle or at `at`, a block in the layout in a slot after `anchor`
+        (undefined: where Insert puts it; null: at the end of the slide). */
+    placeOf(kind, at, anchor) {
+      const template = document.createElement('template');
+      template.innerHTML = editorTools.freeBlockHtml(kind === 'icon-art' ? 'icon' : kind, at);   // (an icon of the library: about as large as the round badge)
+      const free = template.content.firstElementChild, scene = editorCanvas.scene;
+      if (free) { const px = name => parseFloat(free.style.getPropertyValue(name)); return { left: px('--x'), top: px('--y'), width: px('--w'), height: px('--h') || 60 }; }
+      const content = scene.querySelector(':scope > .content') || scene, after = anchor === undefined ? editorCanvas.insertAnchor() : anchor;
+      const last = after || Array.from(content.children).filter(child => !editorCanvas.isFree(child) && !child.matches('.speaker-notes, script, style') && child.getClientRects().length).pop();
+      const box = editorCanvas.boxInStage(last || content), height = 70;
+      return { left: box.left, top: Math.min(last ? box.top + box.height + 10 : box.top, CONFIG.stage.height - height - 10), width: box.width, height };
+    },
+    /** A dashed ghost (the canvas' drop box) where the block will land; gives the function that takes it away. */
+    showGhost(kind, at, anchor) {
+      const overlay = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-overlay'), box = overlay && overlay.querySelector('.editor-drop-box');
+      if (!box || !editorCanvas.scene) return null;
+      const place = this.placeOf(kind, at, anchor);
+      box.hidden = false;
+      Object.assign(box.style, { left: place.left + 'px', top: place.top + 'px', width: place.width + 'px', height: place.height + 'px' });
+      box.dataset.label = this.shortName(kind);
+      return () => { box.hidden = true; };
+    },
+
+    /* ---- Dragging a tile onto the slide ---- */
+    /** A mouse press on a tile and a move: the gallery makes room and a chip follows the pointer; over the slide the ghost shows where
+        it lands; let go there and it is inserted (a block in the layout goes after the block under the pointer). Esc cancels. */
+    startDrag(down) {
+      const tile = down.target.closest('[data-action="insert-kind"]');
+      if (!tile || tile.dataset.kind === 'icon-art' || down.pointerType !== 'mouse' || down.button !== 0) return;
+      const kind = tile.dataset.kind, label = tile.querySelector('.gallery-name').textContent, free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind);
+      let chip = null, stopGhost = null, target = null;
+      const underPointer = event => { const under = document.elementFromPoint(event.clientX, event.clientY); return under && editorCanvas.scene && editorCanvas.scene.contains(under) ? under : null; };
+      const move = event => {
+        if (!chip) {
+          if (Math.abs(event.clientX - down.clientX) + Math.abs(event.clientY - down.clientY) < 8) return;
+          editorLayers.closeHistory();
+          chip = document.createElement('div');
+          chip.className = 'insert-chip';
+          chip.textContent = label;
+          editor.element.append(chip);
+          editor.element.classList.add('is-moving');
+        }
+        chip.style.translate = event.clientX + 14 + 'px ' + (event.clientY + 14) + 'px';
+        if (stopGhost) stopGhost();
+        const under = underPointer(event), block = under && !free ? editorCanvas.blockOf(under) : null;
+        target = under ? { at: editorCanvas.stagePoint(event), block } : null;
+        stopGhost = under ? this.showGhost(kind, target.at, free ? undefined : block ? editorCanvas.insertAnchor(block) : null) : null;
+      };
+      const end = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
+        window.removeEventListener('keydown', key, true);
+        if (stopGhost) stopGhost();
+        if (chip) chip.remove();
+        editor.element.classList.remove('is-moving');
+      };
+      const cancel = () => { target = null; end(); };
+      const up = () => {
+        const drop = target;
+        end();
+        if (!chip || !drop) return;
+        if (drop.block) editorCanvas.selectElement(drop.block);
+        editorCanvas.insertBlock(kind, drop.at);
+      };
+      const key = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); } };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
+      window.addEventListener('keydown', key, true);
+    },
+  };
   /* ===========================================================================
      20b. EDITOR MOTION: the timeline, easing and recording (the object editorMotion)
      TIMELINE (Animations tab)

@@ -176,15 +176,18 @@
   };
   /** Texts placed freely (Insert, the menu of an empty spot): a text box, a label (a text in a badge). */
   const FREE_TEXTS = ['textbox', 'label', 'note', 'icon'];
-  /** + Insert (section 20): its groups, in this order ([interface text, kinds]), and a small picture per kind (a shape draws itself). */
+  /** + Insert (section 20, Blocks tab): its groups, in this order ([interface text, kinds]). */
   const INSERT_GROUPS = [
     ['editor.insertGroupText', ['heading', 'text', 'eyebrow', 'list', 'columns', 'quote', 'textbox', 'label', 'note']],
-    ['editor.insertGroupMedia', ['image', 'video', 'sound', 'icon', 'icon-art', 'qr']],
+    ['editor.insertGroupMedia', ['image', 'video', 'sound', 'icon', 'qr']],
     ['editor.insertGroupData', ['cards', 'numbers', 'chart', 'table', 'progress', 'ring', 'steps', 'roadmap', 'agenda', 'break']],
-    ['editor.insertGroupShapes', Object.keys(SHAPES)],
   ];
-  const INSERT_ICONS = { heading: 'H', text: '¶', eyebrow: 'ᴀʙ', list: '☰', columns: '▥', quote: '❝', textbox: 'T', label: '🏷', note: '🗒', image: '🖼', video: '🎬', sound: '🔊', icon: '★', 'icon-art': '◈', qr: '▦',
-    cards: '▤', numbers: '#', chart: '📊', table: '▦', progress: '▬', ring: '◔', steps: '➜', roadmap: '🛣', agenda: '☷', break: '☕' };
+  /** + Insert, Shapes tab: the shapes in categories. */
+  const SHAPE_GROUPS = [
+    ['editor.shapeGroupBasic', ['rect', 'circle', 'triangle', 'diamond', 'pentagon', 'hexagon', 'octagon']],
+    ['editor.shapeGroupLines', ['line', 'arrow', 'twoway', 'curve', 'chevron']],
+    ['editor.shapeGroupSymbols', ['star', 'heart', 'check', 'cross', 'plus', 'cloud', 'callout']],
+  ];
   /** Icon: the symbols offered (any other can be typed in it: an emoji, a letter). */
   const ICONS = ['💡', '🚀', '🎯', '📈', '⚡', '✓', '★', '🔒', '⏱', '👥', '⚙', '💬', '📦', '🧭', '🛠', '❤'];
   /** The size a new shape gets (px): [width, height]. */

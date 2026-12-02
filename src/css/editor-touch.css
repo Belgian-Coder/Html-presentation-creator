@@ -23,8 +23,7 @@
 .editor.is-touch :is(.editor-canvas, .editor-canvas-scroll) { touch-action: none; }   /* one finger selects, moves and draws a box; two fingers zoom and pan (js 20f) */
 .editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move, .editor-statusbar) button {
   display: inline-flex; align-items: center; justify-content: center; }
-.editor.is-touch .editor-menu > button:not(.insert-tile) { display: flex; align-items: center; }
-.editor.is-touch .editor-menu .insert-tile { min-height: 64px; }
+.editor.is-touch .editor-menu > button { display: flex; align-items: center; }
 /* the one size rule: every control, however it was made, is 44 px or more (the handles on the slide are the only exception) */
 .editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
@@ -247,11 +246,10 @@
 /* a finger: no keyboard shortcuts in the menus; targets of 44 px; no caption under 13 px; the Insert tiles in three columns on a phone */
 .editor.is-touch .editor-menu kbd { display: none; }
 .editor.is-touch .editor-path button { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
-.editor.is-touch :is(.editor-menu .insert-tile, .editor-badge, .editor-tips-toggle, .editor-check-heading, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
-.editor.is-touch .editor-menu .insert-tile { white-space: normal; }
+.editor.is-touch :is(.editor-badge, .editor-tips-toggle, .editor-check-heading, .editor-path, .editor-menu-heading, .editor-tabs button, .editor-statusbar, .editor-statusbar button) { font-size: 13px; }
 .editor.is-touch .editor-statusbar button { font-size: 13px !important; }   /* (over the status bar's own !important size) */
 .editor.is-touch .editor-panel-body .editor-section-head { font-size: 13px; }
-.editor.is-narrow .editor-insert-menu .insert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.editor.is-narrow .editor-insert-menu .gallery-group { --cols: 3 !important; }
 /* ==== Tablets and phones, round 10A (js 20f): the last small things: no text under 13 px, rows and buttons of 44 px ==== */
 .editor.is-touch :is(.editor-dock-head, .editor-note, .editor-more-file span, .editor-more-menu button small, .gallery-group > span, .anim-quick button, .anim-record,
   .anim-ruler > span:not(.anim-playhead), .anim-move button, .anim-row > .anim-action, .editor-panel-body h4) { font-size: 13px; }
