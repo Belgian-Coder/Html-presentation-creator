@@ -174,6 +174,7 @@
         overview: () => this.openOverview(),
         history: () => this.openHistory(button),
         'insert-menu': () => editorInsert.open(button),
+        'select-first': () => { const first = this.layerElements().find(element => element.children.length || !element.matches('.content')); if (first) editorCanvas.selectElement(first); else editorInsert.open(button); },   // (the Element tab with nothing selected)
         'insert-tab': () => editorInsert.showTab(button.dataset.tab),
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },

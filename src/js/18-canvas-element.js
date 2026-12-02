@@ -164,7 +164,7 @@
     },
     elementPanelHtml() {
       const element = this.selected;
-      if (!element) return '';
+      if (!element) return emptyState('pointer', 'editor.elementEmptyTitle', 'editor.elementEmptyNext', '<div class="editor-buttons"><button data-action="select-first" data-ui="editor.selectFirst"></button><button data-action="insert-menu" data-ui="editor.insertMenu"></button></div>');   // (nothing selected: what to do next)
       const field = (label, input, note) => editor.field(label, input, note);
       const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab: it stays where it is
       const step = revealStepOf(element);
