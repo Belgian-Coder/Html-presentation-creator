@@ -80,7 +80,7 @@
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 /* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
-   shows it; js/23 puts "deck-ready" on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
+   shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
 @keyframes boot-in { from { opacity: 0; } }
 @keyframes boot-spin { to { rotate: 360deg; } }
 @keyframes boot-out { to { opacity: 0; } }
@@ -88,7 +88,7 @@ html::after { content: ""; position: fixed; left: 50%; top: 50%; width: 40px; he
   border: 2px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-top-color: var(--color-accent); box-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 22%, transparent);
   animation: boot-in var(--motion-slow) .45s backwards, boot-spin .9s linear infinite, boot-out var(--motion-slow) 10s forwards;
   transition: opacity var(--motion-slow) var(--ease-out), display var(--motion-slow) allow-discrete; }
-html.deck-ready::after { opacity: 0; display: none; }
+html[data-ready]::after { opacity: 0; display: none; }
 ::placeholder { color: var(--color-text-muted); opacity: 1; }   /* the browser's grey (#757575) fails on the dark and the Launch themes; the muted text colour is checked in all ten */
 /* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
 .ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -121,7 +121,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
 .deck[data-slide="quality"] .glow-amber, .deck[data-slide="flow"] .glow-amber, .deck[data-slide="takeaways"] .glow-amber { opacity: 0; }
 
-.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
+.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(var(--touch-x, 0px), var(--touch-y, 0px)) translate(-50%, -50%) scale(calc(var(--stage-scale, 1) * var(--touch-zoom, 1))); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
 
 /* logo: large on the first and last slide, small in the corner on all others.
    Its settings sit on the <div class="logo"> itself (editor: Presentation tab, Logo):
@@ -2937,8 +2937,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    SLIDE 11-numbers · six stat cards that count up (see animateCountUps)
    --------------------------------------------------------------------------- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
-.stat { position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px 32px 24px; }
-.stat .stat-value { font-family: var(--font-display); font-weight: 800; font-size: 5.6rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat { container-type: inline-size; position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px 32px 24px; }
+.stat .stat-value { font-family: var(--font-display); font-weight: 800; font-size: min(5.6rem, 24cqi); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stat .stat-value small { font-size: .42em; color: var(--color-text-muted); margin-left: 6px; }
 .stat .stat-label { color: var(--color-text-muted); margin-top: 12px; font-size: 1.5rem; }
 .stat.key-figure .stat-value { color: var(--color-accent); }   /* amber number, flashes when its count ends */
@@ -3261,7 +3261,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 /* ==== A phone or tablet in the hand (round 50C; js 9 touchView) ==== */
-.stage.is-gliding { transition: translate var(--motion-slow) var(--ease-out), scale var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
+.stage.is-gliding { transition: transform var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .stage.is-gliding { transition: none; } }
 /* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
 .sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
@@ -4226,7 +4226,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
 .settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
 :where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); }
-.settings-header { display: flex; justify-content: space-between; align-items: center; }
+.settings-header { display: flex; justify-content: space-between; align-items: center; touch-action: none; }   /* (the title pulls the sheet down, js pullSheet) */
 .settings-header h2 { font-size: 1.8rem; }
 /* the body: the list of groups on the left, the cards in a list that scrolls (a narrow window: the list becomes a row above the cards) */
 .settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
@@ -16390,7 +16390,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const button = event.target.closest('[data-fx-change]');
         if (button) apply(Number(adjust.read(element)) + Number(button.dataset.fxChange) * (adjust.step || 1));
       });
-      ['pointerdown', 'touchend', 'dblclick'].forEach(type => bar.addEventListener(type, event => event.stopPropagation()));
+      ['pointerdown', 'dblclick'].forEach(type => bar.addEventListener(type, event => event.stopPropagation()));
       input.addEventListener('keydown', event => {   // typing here never changes slides
         event.stopPropagation();
         if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); }
@@ -18392,7 +18392,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       on('pointermove', event => { if (dragging) { event.stopPropagation(); moveTo(event); } });
       ['pointerup', 'pointercancel'].forEach(type => on(type, event => { if (dragging) moveTo(event, true); dragging = false; event.stopPropagation(); }));
-      ['click', 'dblclick', 'mousedown', 'touchstart', 'touchend'].forEach(type => on(type, event => event.stopPropagation()));
+      ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => event.stopPropagation()));
     },
     /** The other window's divider position (a drag there). */
     message(el, data) {
@@ -19138,7 +19138,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (performance.now() - fx.sentAt > 60) { fx.sentAt = performance.now(); this.tell(el, { type: 'move', x: point.x / fx.w, y: point.y / fx.h }); }
       });
       ['pointerup', 'pointercancel'].forEach(type => canvas.addEventListener(type, event => { event.stopPropagation(); fx.down = false; }));
-      canvas.addEventListener('touchend', event => event.stopPropagation());
       canvas.addEventListener('click', event => {   // a drag is scratching; a plain click still goes on to the slide
         if (fx.moved) { event.stopPropagation(); fx.moved = false; }
       });
@@ -21097,7 +21096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       chips.forEach(chip => { if (chip.button) press(chip.button, () => go(chip.index, true)); });
       range.addEventListener('pointerup', () => range.blur());
       [controls, chipBox].filter(Boolean).forEach(box => {
-        ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no swipe and no click of the slide)
+        ['pointerdown', 'mousedown', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no click of the slide)
         box.addEventListener('keydown', event => {
           const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
           const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
@@ -23453,7 +23452,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
     lastTap: 0,
     maxZoom: 4,
-    own: 'a, button, input, select, textarea, summary, label, video, audio, canvas, iframe, [contenteditable="true"], [role="button"]',   // (things on the slide that answer a touch themselves)
+    own: 'a, button, input, select, textarea, summary, label, video, audio, canvas, iframe, [contenteditable="true"], [role="button"], [data-goto], [data-href], .ba-divider, .narrated-transcript',   // (things that answer a touch themselves: a finger that starts on one stays with it, no swipe and no tap)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
@@ -23466,10 +23465,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.busy()) { this.gesture = null; return; }
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
-      else if (touches.length === 1) {
-        this.gesture = { kind: 'tap', onSlide, plain: !event.target.closest(this.own), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+      else if (touches.length === 1 && !event.target.closest(this.own)) {
+        this.gesture = { kind: 'tap', onSlide, x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
         if (onSlide) this.hintTurn();
       }
+      else this.gesture = null;
     },
     move(event) {
       const g = this.gesture, touches = event.touches;
@@ -23479,7 +23479,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
       if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap)
       if (g.kind === 'pan') this.place(this.zoom, this.x + touches[0].clientX - g.lastX, this.y + touches[0].clientY - g.lastY);
-      else if (g.kind === 'swipe' && g.onSlide) stage.style.translate = clamp(dx * .35, -70, 70) + 'px 0';   // (the slide follows a little)
+      else if (g.kind === 'swipe' && g.onSlide) this.paint(clamp(dx * .35, -70, 70), 0, 1);   // (the slide follows a little)
       g.lastX = touches[0].clientX;
       g.lastY = touches[0].clientY;
     },
@@ -23494,10 +23494,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
-        this.glide(() => { stage.style.translate = ''; });
+        this.glide(() => this.paint(0, 0, 1));
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
-      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && g.plain && event.timeStamp - g.at < 400) this.tapped(g.x, g.y, event.timeStamp);
+      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400) this.tapped(g.x, g.y, event.timeStamp);
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls. */
     tapped(x, y, time) {
@@ -23516,7 +23516,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     beginPinch(touches) {
       const [a, b] = touches;
       this.gesture = { kind: 'pinch', onSlide: true, size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2] };
-      stage.style.translate = '';
+      this.paint(this.x, this.y, this.zoom);   // (a swipe's shift ends)
       if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
     },
     pinch(touches) {
@@ -23533,8 +23533,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.zoom = zoom;
       this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, innerWidth), room(CONFIG.stage.width, innerWidth)) : 0;
       this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, innerHeight), room(CONFIG.stage.height, innerHeight)) : 0;
-      stage.style.scale = zoom > 1 ? zoom : '';
-      stage.style.translate = zoom > 1 ? this.x + 'px ' + this.y + 'px' : '';
+      this.paint(this.x, this.y, zoom);
+    },
+    /** Writes the place and size into the stage's own transform (css .stage), so the slide zooms around the middle of the screen. */
+    paint(x, y, zoom) {
+      stage.style.setProperty('--touch-x', x ? x + 'px' : '');
+      stage.style.setProperty('--touch-y', y ? y + 'px' : '');
+      stage.style.setProperty('--touch-zoom', zoom > 1 ? zoom : '');
     },
     /** The slide fits the screen again (a new slide does this too). */
     fit() { if (this.zoom > 1) this.glide(() => this.place(1, 0, 0)); },
@@ -23554,10 +23559,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   function setUpTouch() {
-    document.addEventListener('touchstart', event => touchView.start(event), { passive: true });
-    document.addEventListener('touchmove', event => touchView.move(event), { passive: true });
-    document.addEventListener('touchend', event => touchView.end(event));
-    document.addEventListener('touchcancel', event => touchView.end(event));
+    // (the capture phase: touchView sees every touch first, and what it does not take, the slide's own parts get as usual)
+    document.addEventListener('touchstart', event => touchView.start(event), { passive: true, capture: true });
+    document.addEventListener('touchmove', event => touchView.move(event), { passive: true, capture: true });
+    document.addEventListener('touchend', event => touchView.end(event), { capture: true });
+    document.addEventListener('touchcancel', event => touchView.end(event), { capture: true });
   }
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
@@ -29333,7 +29339,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.buildNav();
       const card = this.element.querySelector('.settings-card');   // (a phone: Settings is a sheet from the bottom; the handle and the title pull it down, so does a tap beside it)
       [card.querySelector('.sheet-handle'), card.querySelector('.settings-header')].forEach(handle => pullSheet(handle, card, (dy, far) => { if (far && dy > 0) this.close(); }, () => phoneWidth.matches));
-      this.element.addEventListener('pointerdown', event => { if (event.target === this.element) this.close(); });
       this.buildThemePane();
       this.buildColorPickers();
       this.buildEstimateFields();
@@ -31519,7 +31524,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.status = panel.querySelector('.transcript-status');
       this.body = panel.querySelector('.transcript-body');
       this.body.addEventListener('focusin', event => { const line = event.target.closest && event.target.closest('.transcript-line'); if (line) this.rove(line); });
-      panel.addEventListener('touchend', event => event.stopPropagation());   // (a swipe in the panel is no slide change)
       deck.append(button, panel);
       window.addEventListener('resize', () => { if (this.opened) this.layout(); });
       this.entries = this.build();
@@ -56675,7 +56679,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
     reopenEditorAfterSave();
-    root.classList.add('deck-ready');   // the first slide is up: the start-up ring fades out (css/base.css)
+    root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
     performance.mark('deck-ready');
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
@@ -56696,8 +56700,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
-    // (looked for a moment after the first slide is shown, in two free moments: the drafts are named by a fingerprint of the whole file, which the first paint need not wait for; rounds 30A, 50B)
-    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); })); }), 1500);   // (not when the editor is already open, and never this page's own draft: typed in the first 1.5 s)
+    // (looked for 6 s after the first slide is shown, in two free moments: writing out the whole file is one long task, so it waits until the first slides have played; rounds 30A, 50B)
+    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); })); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own

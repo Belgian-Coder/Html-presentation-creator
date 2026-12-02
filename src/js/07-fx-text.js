@@ -509,7 +509,7 @@
       });
       on('pointermove', event => { if (dragging) { event.stopPropagation(); moveTo(event); } });
       ['pointerup', 'pointercancel'].forEach(type => on(type, event => { if (dragging) moveTo(event, true); dragging = false; event.stopPropagation(); }));
-      ['click', 'dblclick', 'mousedown', 'touchstart', 'touchend'].forEach(type => on(type, event => event.stopPropagation()));
+      ['click', 'dblclick', 'mousedown'].forEach(type => on(type, event => event.stopPropagation()));
     },
     /** The other window's divider position (a drag there). */
     message(el, data) {

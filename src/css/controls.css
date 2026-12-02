@@ -70,7 +70,7 @@
   background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 /* ==== A phone or tablet in the hand (round 50C; js 9 touchView) ==== */
-.stage.is-gliding { transition: translate var(--motion-slow) var(--ease-out), scale var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
+.stage.is-gliding { transition: transform var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .stage.is-gliding { transition: none; } }
 /* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
 .sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }

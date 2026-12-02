@@ -127,8 +127,8 @@
    SLIDE 11-numbers · six stat cards that count up (see animateCountUps)
    --------------------------------------------------------------------------- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
-.stat { position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px 32px 24px; }
-.stat .stat-value { font-family: var(--font-display); font-weight: 800; font-size: 5.6rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat { container-type: inline-size; position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px 32px 24px; }
+.stat .stat-value { font-family: var(--font-display); font-weight: 800; font-size: min(5.6rem, 24cqi); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stat .stat-value small { font-size: .42em; color: var(--color-text-muted); margin-left: 6px; }
 .stat .stat-label { color: var(--color-text-muted); margin-top: 12px; font-size: 1.5rem; }
 .stat.key-figure .stat-value { color: var(--color-accent); }   /* amber number, flashes when its count ends */

@@ -34,7 +34,6 @@
       this.buildNav();
       const card = this.element.querySelector('.settings-card');   // (a phone: Settings is a sheet from the bottom; the handle and the title pull it down, so does a tap beside it)
       [card.querySelector('.sheet-handle'), card.querySelector('.settings-header')].forEach(handle => pullSheet(handle, card, (dy, far) => { if (far && dy > 0) this.close(); }, () => phoneWidth.matches));
-      this.element.addEventListener('pointerdown', event => { if (event.target === this.element) this.close(); });
       this.buildThemePane();
       this.buildColorPickers();
       this.buildEstimateFields();

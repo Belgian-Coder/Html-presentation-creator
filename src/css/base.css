@@ -70,7 +70,7 @@
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 /* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
-   shows it; js/23 puts "deck-ready" on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
+   shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
 @keyframes boot-in { from { opacity: 0; } }
 @keyframes boot-spin { to { rotate: 360deg; } }
 @keyframes boot-out { to { opacity: 0; } }
@@ -78,7 +78,7 @@ html::after { content: ""; position: fixed; left: 50%; top: 50%; width: 40px; he
   border: 2px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-top-color: var(--color-accent); box-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 22%, transparent);
   animation: boot-in var(--motion-slow) .45s backwards, boot-spin .9s linear infinite, boot-out var(--motion-slow) 10s forwards;
   transition: opacity var(--motion-slow) var(--ease-out), display var(--motion-slow) allow-discrete; }
-html.deck-ready::after { opacity: 0; display: none; }
+html[data-ready]::after { opacity: 0; display: none; }
 ::placeholder { color: var(--color-text-muted); opacity: 1; }   /* the browser's grey (#757575) fails on the dark and the Launch themes; the muted text colour is checked in all ten */
 /* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
 .ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -111,7 +111,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
 .deck[data-slide="quality"] .glow-amber, .deck[data-slide="flow"] .glow-amber, .deck[data-slide="takeaways"] .glow-amber { opacity: 0; }
 
-.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
+.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(var(--touch-x, 0px), var(--touch-y, 0px)) translate(-50%, -50%) scale(calc(var(--stage-scale, 1) * var(--touch-zoom, 1))); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
 
 /* logo: large on the first and last slide, small in the corner on all others.
    Its settings sit on the <div class="logo"> itself (editor: Presentation tab, Logo):
