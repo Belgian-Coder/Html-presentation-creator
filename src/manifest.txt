@@ -99,6 +99,7 @@ js/18-canvas-select.js
 js/18-canvas-element.js
 js/18-canvas-buttons.js
 js/19c-tables-blocks.js
+js/19c-grid.js
 js/19c-blocks.js
 js/19b-icon-library.js
 js/19-tools-animations.js

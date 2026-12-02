@@ -7,6 +7,7 @@
      object in `effects`. A setting: { key, label (ui key), note (ui key, optional), type, read(element), write(element, value) }
        type 'number' or 'clicks': min, max (step); value a number    'text': value a short text
        type 'list': one item per line; read gives and write gets an array of lines; min, max lines
+       grid on a list: its lines can also be edited as cells ({ mode: 'pair' | 'pipes', note, flag, heads }: editorGrid, js 19c)
        fromTable: true on a list: its lines are the numbers of a data table when the element is linked (the editor shows them read-only)
        type 'choice': options(element) gives [value, text] pairs; value a text
      write changes only the authored markup (texts, attributes, list items, click markers), never the run-time parts;
@@ -139,7 +140,7 @@
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
-    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true,
+    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair' },
     read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
@@ -155,7 +156,7 @@
   }]);
 
   effectSettings('bar-race', [{
-    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true,
+    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true, grid: { mode: 'pipes' },
     read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(fxText).join(' | ')),
     write(el, lines) {
       fxWriteItems(Array.from(el.querySelectorAll('table tr')), lines, (row, line, index) => {
@@ -185,7 +186,7 @@
   ], 'fx.hint.liveNumber');
 
   effectSettings('line-draw', [{
-    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true,
+    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true, grid: { mode: 'pair', note: true },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(item =>
       fxText(item.querySelector('span')) + ': ' + fxText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
@@ -197,7 +198,7 @@
   }]);
 
   effectSettings('funnel', [{
-    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true,
+    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair' },
     read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
@@ -530,7 +531,7 @@
     return { kind: 'change', label, text: (signed < 0 ? '−' : '+') + (written ? written.replace(/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]\s*/, '') : '0'), number: signed, note };
   }
   effectSettings('waterfall', [{
-    key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9,
+    key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9, grid: { mode: 'pair', note: true },
     problems(el) {   // (a written total that is not the sum of the bars)
       const total = waterfallTotal(el);
       return total && total.differs ? [ui('fx.set.waterfallTotal', { written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) })] : [];
@@ -698,7 +699,7 @@
     });
   }
   effectSettings('interval', [
-    { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24,
+    { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pipes', heads: ['grid.name', 'grid.estimate', 'grid.low', 'grid.high'] },
       problems: intervalProblems,
       read: intervalLines,
       write(el, lines) {

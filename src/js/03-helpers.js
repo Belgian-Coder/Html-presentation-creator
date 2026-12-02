@@ -257,6 +257,7 @@
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
     toFront: '<rect x="3" y="3" width="12" height="12" rx="2" stroke-dasharray="3 3"/><rect x="9" y="9" width="12" height="12" rx="2"/>',
     toBack: '<rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2" stroke-dasharray="3 3"/>',
+    table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
   };
   /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
   function uiIcon(name, extraClass) { return '<svg class="ic' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }

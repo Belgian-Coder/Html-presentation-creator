@@ -31,7 +31,7 @@
 .editor-route-grip { width: 1em; color: var(--color-text-muted); }
 .editor-route-heading { margin-top: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks; round 19B): their windows ==== */
-.data-box, .block-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.data-box, .block-box { grid-column: 1 / -1; display: grid; align-content: start; gap: 12px; min-width: 0; }
 .data-box .editor-note, .block-box .editor-note { margin: 0; }
 .data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .data-tabs button { display: grid; gap: 2px; text-align: left; }
@@ -39,11 +39,12 @@
 .data-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
 .data-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
 .data-head .editor-field { min-width: 180px; }
-.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 5%, transparent); }
 .data-grid { border-collapse: collapse; width: max-content; min-width: 100%; }
 .data-grid th, .data-grid td { padding: 0; border: 1px solid var(--color-line); }
-.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; }
-.data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; }
+.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; padding: 6px 8px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: left; color: var(--color-text-muted); }
+.data-grid thead th:has(input) { padding: 0; text-transform: none; letter-spacing: 0; }
+.data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; }
 .data-grid thead input { font-weight: 600; width: 8em; }
 .data-grid input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .data-colhead { display: flex; align-items: center; }
@@ -51,6 +52,13 @@
 .data-grid th button { min-width: 1.8em; padding: 2px 6px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
 .data-grid th button:hover, .data-grid th button:focus-visible { color: var(--color-rose); }
 .data-grid .data-rownum { width: 2.4em; text-align: center; }
+.data-grid tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--color-text) 3.5%, transparent); }   /* (a spreadsheet's banding) */
+.data-grid tbody tr:hover td { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.data-grid th.data-flag, .data-grid td.data-flag { width: 5.5em; text-align: center; }
+@media (max-width: 600px) { .data-grid input { width: 7em; } .data-grid th.data-flag, .data-grid td.data-flag { width: 4.5em; } }
+.data-grid td.data-flag input { width: auto; accent-color: var(--color-accent); }
+.editor .editor-field > .editor-grid-open { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin-top: 6px; }   /* under a list field: Edit as a grid… */
+.editor-grid-open .ic { width: 1.1em; height: 1.1em; }
 .data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .data-uses small { color: var(--color-text-muted); }

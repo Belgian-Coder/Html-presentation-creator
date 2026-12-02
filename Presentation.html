@@ -503,9 +503,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
+.chart-grid { stroke: var(--color-line); stroke-width: 1.5; stroke-dasharray: 2 9; stroke-linecap: round; }   /* dashed marks of the value axis; their numbers stand above them at the left edge */
+.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 20px; opacity: .8; }
+.chart-area { fill: color-mix(in srgb, var(--color-teal) 16%, transparent); }   /* the soft field under a line */
 .chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
 .chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
-.chart-label.chart-zero { text-anchor: start; font-size: 22px; }   /* the "0" at the zero line when a chart has negative numbers */
 .chart-legend.is-negative { fill: var(--color-rose); }   /* (a negative number in a part-to-whole chart: said, not drawn) */
 .chart-bar.is-highlight, .chart-dot.is-highlight, .chart-hbar.is-highlight { fill: var(--color-accent); }
 /* horizontal bars (data-chart="hbar", round 22B): labels in a column on the left, the bars grow from the zero line, the values stand at their ends */
@@ -515,9 +517,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-value.is-end { text-anchor: end; }
 .chart-label.is-row { text-anchor: end; }
 .chart-line { fill: none; stroke: var(--color-teal); stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 1; }
-.chart-dot { fill: var(--color-teal); }
+.chart-dot { fill: var(--color-teal); stroke: var(--color-background); stroke-width: 4; paint-order: stroke; }
 .chart-slice { stroke: var(--color-background); stroke-width: 4; transform-box: view-box; transform-origin: 200px 200px; }   /* a ring (data-chart="pie") */
-.chart-legend { text-anchor: start; }
+.chart-label.chart-legend { text-anchor: start; }
 .scene.is-visible .chart-slice { animation: rise-in .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
 .chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
 .chart-value.is-highlight { fill: var(--color-accent); }
@@ -526,10 +528,21 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .chart-hbar { animation: chart-grow-x .8s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s + var(--i, 0) * 110ms); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .7s + var(--i, 0) * 110ms); }
 .scene.is-visible .chart-line { animation: chart-draw 1.2s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .3s); }
+.scene.is-visible :is(.chart-grid, .chart-axis, .chart-tick) { animation: chart-fade .6s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + var(--i, 0) * 70ms); }
+.scene.is-visible .chart-area { animation: chart-fade .9s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .9s); }
+/* presenting: the part under the mouse stays, the others step back; a dot grows; data-tip names the part (the hover tip, js 07) */
+.chart-bar, .chart-hbar, .chart-slice { transition: opacity .2s; }
+.chart-dot { transition: r .2s var(--ease-out); }
+.deck:not(.is-editing) .chart-drawing:has([data-tip]:hover) :is(.chart-bar, .chart-hbar, .chart-slice):not(:hover) { opacity: .4; }
+.deck:not(.is-editing) .chart-dot:hover { r: 12px; }
+.chart-tip { position: fixed; z-index: 90; left: 0; top: 0; max-width: 40ch; padding: .45em .8em; border: 1px solid var(--color-line); border-radius: 10px; background: color-mix(in srgb, var(--color-surface) 88%, transparent); backdrop-filter: blur(10px);
+  color: var(--color-text); font: 600 clamp(15px, 1.15vw, 24px)/1.3 var(--font-body); box-shadow: 0 10px 28px rgb(0 0 0 / .35); pointer-events: none; opacity: 0; translate: 0 4px; transition: opacity var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
+.chart-tip.is-shown { opacity: 1; translate: 0 0; }
 /* a chart waits for the click that shows it (not in an item that is there from the start: [data-cue-early], set by cueAccess.markEarly for the effects of SHOWN_BEFORE_CLICK) */
 .scene [data-reveal-step]:not(.is-revealed):not([data-cue-early]) :is(.chart-bar, .chart-hbar, .chart-line) { animation-play-state: paused; }
 @keyframes chart-grow { from { transform: scaleY(0); } }
 @keyframes chart-grow-x { from { transform: scaleX(0); } }
+@keyframes chart-fade { from { opacity: 0; } }
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
@@ -4766,7 +4779,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-route-grip { width: 1em; color: var(--color-text-muted); }
 .editor-route-heading { margin-top: 8px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* ==== Data tables and reusable blocks (js 19c editorTables, editorBlocks; round 19B): their windows ==== */
-.data-box, .block-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
+.data-box, .block-box { grid-column: 1 / -1; display: grid; align-content: start; gap: 12px; min-width: 0; }
 .data-box .editor-note, .block-box .editor-note { margin: 0; }
 .data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .data-tabs button { display: grid; gap: 2px; text-align: left; }
@@ -4774,11 +4787,12 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .data-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
 .data-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
 .data-head .editor-field { min-width: 180px; }
-.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
+.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 5%, transparent); }
 .data-grid { border-collapse: collapse; width: max-content; min-width: 100%; }
 .data-grid th, .data-grid td { padding: 0; border: 1px solid var(--color-line); }
-.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; }
-.data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; }
+.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; padding: 6px 8px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: left; color: var(--color-text-muted); }
+.data-grid thead th:has(input) { padding: 0; text-transform: none; letter-spacing: 0; }
+.data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; }
 .data-grid thead input { font-weight: 600; width: 8em; }
 .data-grid input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .data-colhead { display: flex; align-items: center; }
@@ -4786,6 +4800,13 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .data-grid th button { min-width: 1.8em; padding: 2px 6px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
 .data-grid th button:hover, .data-grid th button:focus-visible { color: var(--color-rose); }
 .data-grid .data-rownum { width: 2.4em; text-align: center; }
+.data-grid tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--color-text) 3.5%, transparent); }   /* (a spreadsheet's banding) */
+.data-grid tbody tr:hover td { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.data-grid th.data-flag, .data-grid td.data-flag { width: 5.5em; text-align: center; }
+@media (max-width: 600px) { .data-grid input { width: 7em; } .data-grid th.data-flag, .data-grid td.data-flag { width: 4.5em; } }
+.data-grid td.data-flag input { width: auto; accent-color: var(--color-accent); }
+.editor .editor-field > .editor-grid-open { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin-top: 6px; }   /* under a list field: Edit as a grid… */
+.editor-grid-open .ic { width: 1.1em; height: 1.1em; }
 .data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .data-uses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .data-uses small { color: var(--color-text-muted); }
@@ -9619,6 +9640,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "data.deleteRow": "Delete this row",
   "data.deleteColumn": "Delete this column",
   "data.keepColumn": "A table keeps at least one column of numbers.",
+  "grid.open": "Edit as a grid…",
+  "grid.title": "Edit as a grid: {name}",
+  "grid.hint": "Arrows, Enter and Tab move between cells. Paste cells from Excel to fill the grid from the selected cell. Ctrl+Enter applies.",
+  "grid.apply": "Apply",
+  "grid.highlight": "Highlight",
+  "grid.label": "Label",
+  "grid.value": "Value",
+  "grid.note": "Note",
+  "grid.name": "Name",
+  "grid.estimate": "Estimate",
+  "grid.low": "Low",
+  "grid.high": "High",
+  "grid.tooMany": "This list holds up to {max} rows.",
+  "grid.cut": "Some of the pasted cells did not fit the table: add rows or columns first.",
   "data.empty": "No tables yet. Make one with + New table, or paste a table below from Excel or a CSV file.",
   "data.pasteTitle": "Paste from Excel or CSV",
   "data.pasteNote": "Paste cells copied from a spreadsheet, or CSV text. The first line holds the column names. You can also paste straight into the grid: it fills from the cell you are in.",
@@ -13141,6 +13176,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
     toFront: '<rect x="3" y="3" width="12" height="12" rx="2" stroke-dasharray="3 3"/><rect x="9" y="9" width="12" height="12" rx="2"/>',
     toBack: '<rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2" stroke-dasharray="3 3"/>',
+    table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
   };
   /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
   function uiIcon(name, extraClass) { return '<svg class="ic' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
@@ -14723,104 +14759,149 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return '<text class="' + className + '"' + (size !== CHART_LABEL.size ? ' style="font-size:' + size + 'px"' : '') + ' x="' + x + '" y="' + y + '">' + (cut ? '<title>' + escapeHtml(full) + '</title>' : '') +
       lines.map((line, index) => '<tspan x="' + x + '"' + (index ? ' dy="' + lineHeight + '"' : '') + '>' + escapeHtml(line) + '</tspan>').join('') + '</text>';
   }
+  /** Puts a new drawing into the figure in place of the old one. */
+  function chartShow(figure, svg) {
+    const old = figure.querySelector('.chart-drawing');
+    if (old) old.remove();
+    figure.insertAdjacentHTML('beforeend', svg);
+  }
+  /** A row's value as written, with the figure's unit ("42%" with data-unit="%" stays "42%"). */
+  function chartShown(row, unit) { return unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit; }
+  /** The text of a bar's hover tooltip ("Q4: 92%"). */
+  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
+  /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them). */
+  function chartTicks(min, max) {
+    const top = max > min ? max : min + 1, raw = (top - min) / 4, power = Math.pow(10, Math.floor(Math.log10(raw))), part = raw / power;
+    const step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
+    const low = Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
+    for (let k = low; k <= high; k++) list.push(k * step);
+    return { low: low * step, high: high * step, list };
+  }
+  /** The gridlines of a value axis, dashed and fading in one after another (the zero line is the axis); `place(value)` gives a line's x1 x2 y1 y2. */
+  function chartGridSvg(ticks, place) {
+    return ticks.list.map((value, i) => '<line class="' + (value === 0 ? 'chart-axis' : 'chart-grid') + '" style="--i:' + i + '" ' + place(value) + '/>').join('');
+  }
   /** Horizontal bars (data-chart="hbar"): a label column, bars from the zero line (negative ones go left), values at the bar ends. */
   function drawHorizontalBars(figure, rows, unit) {
     const { width } = CHART_SIZE;
-    const shown = rows.map(row => unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit);
+    const shown = rows.map(row => chartShown(row, unit));
     const valueSize = 30;
     const valueRoom = Math.min(280, Math.max(60, ...shown.map(text => chartTextWidth(text, valueSize, figure))) + 22);
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const values = rows.map(row => row.value);
-    const low = Math.min(0, ...values), high = Math.max(1, ...values);
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));
+    const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
     const scale = (right - left) / (high - low), zero = left - low * scale;
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight);
     const rowHeight = Math.max(labels.maxLines * lineHeight + 12, Math.min(64, 440 / Math.max(1, rows.length)));
     const top = 6, height = Math.round(top * 2 + rows.length * rowHeight), barHeight = Math.min(38, rowHeight - 14);
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    svg += '<line class="chart-axis" x1="' + zero.toFixed(1) + '" x2="' + zero.toFixed(1) + '" y1="' + top + '" y2="' + (height - top) + '"/>';
+    svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + (height - top) + '"'; });
     rows.forEach((row, i) => {
       const middle = top + rowHeight * (i + .5), negative = row.value < 0, highlight = row.highlight ? ' is-highlight' : '';
       const barWidth = Math.abs(row.value) * scale, barX = negative ? zero - barWidth : zero;
       const lines = labels.lines[i];
       svg += chartLabelSvg('chart-label is-row', labelColumn - 14, (middle - lines.length * lineHeight / 2 + labels.size * .88).toFixed(1), labels.size, lines, row.label);
-      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
+      svg += '<rect class="chart-hbar' + highlight + (negative ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + barX.toFixed(1) + '" y="' + (middle - barHeight / 2).toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="6"/>';
       svg += '<text class="chart-value ' + (negative ? 'is-end' : 'is-start') + highlight + '" style="--i:' + i + '" x="' + (negative ? barX - 12 : barX + barWidth + 12).toFixed(1) + '" y="' + (middle + 10).toFixed(1) + '">' + escapeHtml(shown[i]) + '</text>';
     });
-    svg += '</svg>';
-    const old = figure.querySelector('.chart-drawing');
-    if (old) old.remove();
-    figure.insertAdjacentHTML('beforeend', svg);
+    chartShow(figure, svg + '</svg>');
   }
 
+  /** A ring of parts (data-chart="pie"), each a share of the whole, its label and value beside it. */
+  function drawRing(figure, rows, unit) {
+    const svgHeight = CHART_SIZE.height;
+    const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
+    const centre = { x: svgHeight / 2, y: svgHeight / 2 }, outer = svgHeight / 2 - 14, inner = outer * .56;
+    const colours = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-text-muted)', 'var(--color-line)'];
+    const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
+    let svg = '<svg class="chart-drawing" viewBox="0 0 ' + CHART_SIZE.width + ' ' + svgHeight + '" aria-hidden="true">';
+    let angle = 0;
+    rows.forEach((row, i) => {
+      const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
+      const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
+      const fill = row.highlight ? 'var(--color-accent)' : colours[i % colours.length];
+      const shown = chartShown(row, unit), percent = Math.round(share * 100) + ' %';
+      if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
+      const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
+      svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
+        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : ' (' + percent + ')') + '</text>';
+      angle = end;
+    });
+    chartShow(figure, svg + '</svg>');
+  }
+
+  /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
     const unit = figure.getAttribute('data-unit') || '';
-    if (figure.getAttribute('data-chart') === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars: their own layout)
-    const isLine = figure.getAttribute('data-chart') === 'line';
+    const kind = figure.getAttribute('data-chart');
+    if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
+    if (kind === 'pie') { drawRing(figure, rows, unit); return; }
+    const isLine = kind === 'line';
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
-    const labelSet = figure.getAttribute('data-chart') === 'pie' ? null : chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
-    const height = baseHeight + (labelSet ? (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight) : 0);
+    const labelSet = chartColumnLabels(figure, rows);   // (the labels' lines and size; more lines make the picture taller)
+    const height = baseHeight + (labelSet.maxLines - 1) * Math.round(labelSet.size * CHART_LABEL.lineHeight);
     const plotHeight = baseHeight - labelSpace - valueSpace;
-    // bars and lines: a signed domain, the zero line drawn where 0 is (the bottom when nothing is negative)
-    const values = rows.map(row => row.value);
-    const low = Math.min(0, ...values), high = low < 0 ? Math.max(0, ...values) : Math.max(1, ...values);
-    const columnWidth = width / Math.max(1, rows.length);
+    const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value)), Math.max(...rows.map(row => row.value)));   // (a signed domain, the zero line where 0 is)
+    const { low, high } = ticks;
+    const columnWidth = width / Math.max(1, rows.length), barWidth = Math.min(140, columnWidth * .6);
     const yOf = value => valueSpace + (high - value) / (high - low) * plotHeight;
     const zeroY = yOf(0);
+    const tickTexts = ticks.list.map(value => chartCompact(value) + (unit.length <= 2 ? unit : ''));
+    const tickRoom = columnWidth / 2 - (isLine ? 16 : barWidth / 2) - 8;
+    const showTicks = Math.max(...tickTexts.map(text => chartTextWidth(text, 20, figure))) <= tickRoom;
     let svg = '<svg class="chart-drawing" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
-    if (figure.getAttribute('data-chart') === 'pie') {   // a ring of parts, each a share of the whole, its label and value beside it
-      const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0) || 1;
-      const centre = { x: height / 2, y: height / 2 }, outer = height / 2 - 14, inner = outer * .56;
-      const colours = ['var(--color-teal)', 'var(--color-violet)', 'var(--color-rose)', 'var(--color-text-muted)', 'var(--color-line)'];
-      const at = (radius, angle) => (centre.x + radius * Math.sin(angle)).toFixed(1) + ' ' + (centre.y - radius * Math.cos(angle)).toFixed(1);
-      let angle = 0;
-      rows.forEach((row, i) => {
-        const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
-        const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
-        const fill = row.highlight ? 'var(--color-accent)' : colours[i % colours.length];
-        if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '" d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
-        const y = 40 + i * Math.min(64, (height - 60) / Math.max(1, rows.length));
-        const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;
-        svg += '<rect class="chart-key" x="' + (height + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
-          '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (height + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : ' (' + Math.round(share * 100) + ' %)') + '</text>';
-        angle = end;
-      });
-      svg += '</svg>';
-      const previous = figure.querySelector('.chart-drawing');
-      if (previous) previous.remove();
-      figure.insertAdjacentHTML('beforeend', svg);
-      return;
-    }
-    svg += '<line class="chart-axis" x1="0" x2="' + width + '" y1="' + zeroY + '" y2="' + zeroY + '"/>';
-    if (low < 0) svg += '<text class="chart-label chart-zero" x="4" y="' + (zeroY - 8) + '">0</text>';
+    svg += chartGridSvg(ticks, value => 'x1="0" x2="' + width + '" y1="' + yOf(value) + '" y2="' + yOf(value) + '"');
+    if (showTicks) svg += ticks.list.map((value, i) => '<text class="chart-tick" style="--i:' + i + '" x="2" y="' + (yOf(value) - 8) + '">' + escapeHtml(tickTexts[i]) + '</text>').join('');
     if (isLine) {
-      const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value)).join(' ');
-      svg += '<polyline class="chart-line" pathLength="1" points="' + points + '"/>';
+      const points = rows.map((row, i) => (columnWidth * (i + .5)) + ',' + yOf(row.value));
+      svg += '<path class="chart-area" d="M ' + columnWidth / 2 + ',' + zeroY + ' L ' + points.join(' L ') + ' L ' + columnWidth * (rows.length - .5) + ',' + zeroY + ' Z"/>';
+      svg += '<polyline class="chart-line" pathLength="1" points="' + points.join(' ') + '"/>';
     }
-    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit, 30, figure))))));   // (the values shrink to their column too)
+    const valueSize = Math.max(20, Math.min(30, Math.floor(30 * (columnWidth - 8) / Math.max(1, ...rows.map(row => chartTextWidth(chartShown(row, unit), 30, figure))))));   // (the values shrink to their column too)
     rows.forEach((row, i) => {
       const centerX = columnWidth * (i + .5);
       const top = yOf(row.value);
       const highlight = row.highlight ? ' is-highlight' : '';
       if (isLine) {
-        svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '" cx="' + centerX + '" cy="' + top + '" r="9"/>';
+        svg += '<circle class="chart-dot' + highlight + '" style="--i:' + i + '"' + chartTip(row, unit) + ' cx="' + centerX + '" cy="' + top + '" r="9"/>';
       } else {
-        const barWidth = Math.min(140, columnWidth * .6);
-        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '" x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
+        svg += '<rect class="chart-bar' + highlight + (row.value < 0 ? ' is-negative' : '') + '" style="--i:' + i + '"' + chartTip(row, unit) + ' x="' + (centerX - barWidth / 2) + '" y="' + Math.min(top, zeroY) + '" width="' + barWidth + '" height="' + Math.abs(zeroY - top) + '" rx="6"/>';
       }
-      const shown = unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit;   // "42%" with data-unit="%" stays "42%"
-      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(shown) + '</text>';
+      svg += '<text class="chart-value' + highlight + '" style="--i:' + i + (valueSize < 30 ? '; font-size:' + valueSize + 'px' : '') + '" x="' + centerX + '" y="' + ((row.value < 0 && !isLine ? zeroY : top) - 12) + '">' + escapeHtml(chartShown(row, unit)) + '</text>';
       svg += chartLabelSvg('chart-label', centerX, baseHeight - 12, labelSet.size, labelSet.lines[i], row.label);
     });
-    svg += '</svg>';
-    const old = figure.querySelector('.chart-drawing');
-    if (old) old.remove();
-    figure.insertAdjacentHTML('beforeend', svg);
+    chartShow(figure, svg + '</svg>');
   }
 
+  /* ---- Hover tooltip: an element with data-tip (a bar, a dot, a part of a ring) names itself beside the mouse while presenting ---- */
+  const hoverTip = {
+    node: null,
+    /** Shows `text` beside the pointer (no text: hides the tip). */
+    show(text, x, y) {
+      if (!this.node && text) {
+        this.node = document.createElement('div');
+        this.node.className = 'chart-tip';
+        this.node.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(this.node);
+      }
+      if (!this.node) return;
+      this.node.classList.toggle('is-shown', !!text);
+      if (!text) return;
+      this.node.textContent = text;
+      const box = this.node.getBoundingClientRect();
+      this.node.style.left = Math.max(8, Math.min(x + 16, innerWidth - box.width - 8)) + 'px';
+      this.node.style.top = Math.max(8, y - box.height - 14) + 'px';
+    },
+  };
+  document.addEventListener('pointermove', event => {
+    const target = event.pointerType === 'touch' ? null : event.target.closest('.deck:not(.is-editing) [data-tip]');
+    hoverTip.show(target ? target.getAttribute('data-tip') : '', event.clientX, event.clientY);
+  });
+  document.addEventListener('keydown', () => hoverTip.show(''));
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
      changed in the Texts drawer. The end time is set when the slide first comes on and kept while it
@@ -16165,6 +16246,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const circle = this.circle('fx-donut-seg fx-donut-seg-' + (index % 6 + 1));
         circle.setAttribute('stroke-dashoffset', String(-start));
         circle.setAttribute('data-index', String(index));
+        circle.setAttribute('data-tip', entry.label + ': ' + this.format(el, entry.value) + ' (' + Math.round(share) + ' %)');   // (the hover tip, section 7)
         circle.style.setProperty('--dash', dash);
         circle.style.setProperty('--dx', Math.cos(middle) * 16 + 'px');   // where it moves when lifted
         circle.style.setProperty('--dy', Math.sin(middle) * 16 + 'px');
@@ -16783,7 +16865,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const width = 1280, height = 360, top = 84, base = height - 16;
       const points = Array.from(el.querySelectorAll(':scope > ul > li')).map(item => {
         const text = (item.querySelector('b') || item).textContent;
-        return { value: parseWrittenNumber(text).value, callout: item.getAttribute('data-callout') || '' };
+        return { value: parseWrittenNumber(text).value, callout: item.getAttribute('data-callout') || '', tip: chartText(item.querySelector('span')) + ': ' + text.trim() };
       });
       if (points.length < 2) return;
       const low = Math.min(0, ...points.map(point => point.value));
@@ -16809,7 +16891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       svg += '<path class="area" d="' + area + '" fill="url(#' + gradient + ')"/>';
       svg += '<path class="line" d="' + line + '" pathLength="1"/>';
       points.forEach((point, index) => {
-        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" style="--at:' + (lengths[index] / total).toFixed(3) + '"/>';
+        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + (lengths[index] / total).toFixed(3) + '"/>';
       });
       svg += '</svg>';
       const plot = document.createElement('div');
@@ -20814,6 +20896,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      object in `effects`. A setting: { key, label (ui key), note (ui key, optional), type, read(element), write(element, value) }
        type 'number' or 'clicks': min, max (step); value a number    'text': value a short text
        type 'list': one item per line; read gives and write gets an array of lines; min, max lines
+       grid on a list: its lines can also be edited as cells ({ mode: 'pair' | 'pipes', note, flag, heads }: editorGrid, js 19c)
        fromTable: true on a list: its lines are the numbers of a data table when the element is linked (the editor shows them read-only)
        type 'choice': options(element) gives [value, text] pairs; value a text
      write changes only the authored markup (texts, attributes, list items, click markers), never the run-time parts;
@@ -20946,7 +21029,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ], 'fx.hint.liveNumber');
 
   effectSettings('donut', [{
-    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true,
+    key: 'slices', label: 'fx.set.slices', note: 'fx.set.slicesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair' },
     read: el => Array.from(el.querySelectorAll('.fx-donut-data > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll('.fx-donut-data > li')), lines, (item, line) => {
       const [label, value] = fxPair(line);
@@ -20962,7 +21045,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }]);
 
   effectSettings('bar-race', [{
-    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true,
+    key: 'table', label: 'fx.set.table', note: 'fx.set.tableNote', type: 'list', min: 2, max: 13, fromTable: true, grid: { mode: 'pipes' },
     read: el => Array.from(el.querySelectorAll('table tr')).map(row => Array.from(row.children).map(fxText).join(' | ')),
     write(el, lines) {
       fxWriteItems(Array.from(el.querySelectorAll('table tr')), lines, (row, line, index) => {
@@ -20992,7 +21075,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ], 'fx.hint.liveNumber');
 
   effectSettings('line-draw', [{
-    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true,
+    key: 'points', label: 'fx.set.points', note: 'fx.set.pointsNote', type: 'list', min: 2, max: 16, fromTable: true, grid: { mode: 'pair', note: true },
     read: el => Array.from(el.querySelectorAll(':scope > ul > li')).map(item =>
       fxText(item.querySelector('span')) + ': ' + fxText(item.querySelector('b')) + (item.getAttribute('data-callout') ? ' | ' + item.getAttribute('data-callout') : '')),
     write: (el, lines) => fxWriteItems(Array.from(el.querySelectorAll(':scope > ul > li')), lines, (item, line) => {
@@ -21004,7 +21087,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }]);
 
   effectSettings('funnel', [{
-    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true,
+    key: 'stages', label: 'fx.set.stages', note: 'fx.set.stagesNote', type: 'list', min: 2, max: 6, fromTable: true, grid: { mode: 'pair' },
     read: el => Array.from(el.querySelectorAll(':scope > ol > li')).map(item => fxText(item.querySelector('b')) + ': ' + fxText(item.querySelector('span'))),
     write(el, lines) {
       const old = Array.from(el.querySelectorAll(':scope > ol > li')), first = fxFirstStep(old);
@@ -21337,7 +21420,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { kind: 'change', label, text: (signed < 0 ? '−' : '+') + (written ? written.replace(/^[+\u2010-\u2013\u2212\uFE63\uFF0D-]\s*/, '') : '0'), number: signed, note };
   }
   effectSettings('waterfall', [{
-    key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9,
+    key: 'bars', label: 'fx.set.waterfall', note: 'fx.set.waterfallNote', type: 'list', min: 3, max: 9, grid: { mode: 'pair', note: true },
     problems(el) {   // (a written total that is not the sum of the bars)
       const total = waterfallTotal(el);
       return total && total.differs ? [ui('fx.set.waterfallTotal', { written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) })] : [];
@@ -21505,7 +21588,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
   effectSettings('interval', [
-    { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24,
+    { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pipes', heads: ['grid.name', 'grid.estimate', 'grid.low', 'grid.high'] },
       problems: intervalProblems,
       read: intervalLines,
       write(el, lines) {
@@ -39840,11 +39923,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       canvas.addEventListener('paste', event => {   // only plain text comes in
         if (!event.target.closest || !event.target.closest('[contenteditable="true"]')) return;
         event.preventDefault();
+        if (editorGrid.pasteIntoTable(event)) return;   // (cells from Excel into a table: the grid fills from this cell)
         const text = (event.clipboardData || window.clipboardData).getData('text/plain').replace(/\s*\r?\n\s*/g, ' ');   // one line: a new paragraph would break the layout
         document.execCommand('insertText', false, text);
       });
       canvas.addEventListener('keydown', event => {   // Enter finishes the text; Shift+Enter makes a new line
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
+        if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.target.blur(); return; }
         const key = event.key.toLowerCase();
         if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
@@ -41216,7 +41301,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         html += '<h4 data-ui="editor.sectionChart"></h4>' +
           field('editor.chartType', '<select data-element-field="chartType">' + option('bar', ui('chart.kindBar'), element.getAttribute('data-chart') || 'bar') + option('hbar', ui('chart.kindBarsH'), element.getAttribute('data-chart')) + option('line', ui('chart.kindLine'), element.getAttribute('data-chart')) + option('pie', ui('chart.kindPie'), element.getAttribute('data-chart')) + '</select>', ['bar', 'line', ''].includes(element.getAttribute('data-chart') || '') && chartColumnLabels(element, chartRowsOf(element)).tight ? ui('editor.chartLabelsTight') : undefined) +
           field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
-          field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(rows) + '</textarea>', ui('editor.chartRowsNote')) +
+          field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(rows) + '</textarea>' + editorGrid.buttonHtml({ mode: 'pair', flag: '*', min: 1, max: 12 }), ui('editor.chartRowsNote')) +
           (/^(bar|line)?$/.test(element.getAttribute('data-chart') || '') && chartColumnLabels(element, chartRowsOf(element)).tight ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartLabelsTight')) + '</p>' : '');   // (the labels had to shrink or be cut)
       } else if (kind === 'qr') {
         html += '<h4 data-ui="editor.sectionQr"></h4>' + field('editor.qrLink', '<input data-element-field="qr" value="' + escapeHtml(element.getAttribute('data-qr') || '') + '">');
@@ -41679,6 +41764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'table-add-row': () => this.editTable('add-row'), 'table-add-column': () => this.editTable('add-column'),
         'table-remove-row': () => this.editTable('remove-row'), 'table-remove-column': () => this.editTable('remove-column'),
         'table-highlight-row': () => { const row = element && element.closest('table.data-table tbody tr'); if (row) this.change(() => row.classList.toggle('is-highlight')); },
+        'edit-grid': () => editorGrid.open(button),   // a list field as a grid (js 19c)
         'count-up-on': () => this.countUpNumber(), 'count-up-off': () => this.countUpOff(),
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
         'table-rows-sequence': () => this.tableRowsAppear('sequence'), 'table-rows-clicks': () => this.tableRowsAppear('clicks'), 'table-rows-plain': () => this.tableRowsAppear('plain'),
@@ -42345,7 +42431,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const attributes = ' data-fx-setting="' + escapeHtml(setting.key) + '"' + (fed ? ' readonly aria-readonly="true"' : '');
         let input;
         if (setting.type === 'list') {
-          input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + '>' + escapeHtml(value.join('\n')) + '</textarea>';
+          input = '<textarea rows="' + clamp(value.length + 1, 3, 10) + '" spellcheck="false"' + attributes + '>' + escapeHtml(value.join('\n')) + '</textarea>' +
+            (setting.grid && !fed && !inForm ? editorGrid.buttonHtml(Object.assign({ min: setting.min, max: setting.max }, setting.grid)) : '');   // (Edit as a grid…)
         } else if (setting.type === 'choice') {
           input = '<select' + attributes + '>' + setting.options(host).map(([optionValue, text]) =>
             '<option value="' + escapeHtml(optionValue) + '"' + (optionValue === String(value) ? ' selected' : '') + '>' + escapeHtml(text) + '</option>').join('') + '</select>';
@@ -42922,7 +43009,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         html += '<div class="data-head"><label class="editor-field"><span>' + escapeHtml(ui('data.name')) + '</span><input data-dt-name maxlength="40" value="' + escapeHtml(table.name) + '"></label>' +
           '<span class="editor-buttons">' + button('add-row', 'data.addRow') + button('add-column', 'data.addColumn') + button('delete', 'data.deleteTable') + '</span></div>' +
           '<div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
-          table.columns.map((column, at) => '<th><div class="data-colhead"><input data-dt-col="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
+          table.columns.map((column, at) => '<th><div class="data-colhead"><input data-dt-col="' + at + '" data-r="-1" data-c="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
             (at > 0 ? '<button type="button" data-dt-act="delete-column" data-c="' + at + '" title="' + escapeHtml(ui('data.deleteColumn')) + '" aria-label="' + escapeHtml(ui('data.deleteColumn') + ': ' + column) + '">×</button>' : '') + '</div></th>').join('') + '</tr></thead><tbody>' +
           table.rows.map((row, at) => '<tr><th class="data-rownum"><button type="button" data-dt-act="delete-row" data-r="' + at + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row[0] || at + 1)) + '">×</button></th>' +
             row.map((value, column) => '<td>' + cellInput(at, column, value) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
@@ -42937,7 +43024,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('click', event => runSafely('data tables', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('data tables', () => this.onChange(event)));
       box.addEventListener('paste', event => runSafely('data tables', () => this.onPaste(event)));
-      box.addEventListener('keydown', event => runSafely('data tables', () => this.onKey(event)));
+      box.addEventListener('keydown', event => editorGrid.onKey(event));
       grid.replaceChildren(box);
       this.flagCells();
       const at = this.focus;
@@ -43058,26 +43145,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }, { quiet: true });
       }
     },
-    onKey(event) {
-      if (event.key !== 'Enter' || !event.target.matches('[data-dt-cell], [data-dt-col]')) return;
-      event.preventDefault();
-      const header = event.target.matches('[data-dt-col]');
-      const row = header ? -1 : Number(event.target.dataset.r), column = Number(header ? event.target.dataset.dtCol : event.target.dataset.c);
-      const next = editor.element.querySelector('.data-box [data-dt-cell][data-r="' + (row + 1) + '"][data-c="' + column + '"]');
-      if (next) next.focus(); else event.target.blur();   // (the one below, written first by its change; the last row stays)
-      if (next) next.select();
-    },
     /** Pasted cells (several, from Excel or a CSV file) fill the grid from the cell they are pasted into (one undo step). */
     onPaste(event) {
-      const input = event.target.closest('[data-dt-cell], [data-dt-col]');
-      if (!input) return;
-      const text = (event.clipboardData || window.clipboardData).getData('text');
-      if (!/[\t\n]/.test(text.replace(/\n+$/, ''))) return;   // (one value: the field takes it as usual)
-      event.preventDefault();
-      const lines = this.parseText(text);
-      if (!lines.length) return;
-      const header = input.matches('[data-dt-col]');
-      const row0 = header ? -1 : Number(input.dataset.r), column0 = Number(header ? input.dataset.dtCol : input.dataset.c);
+      const paste = editorGrid.pasted(event);
+      if (!paste) return;
+      const { lines, row: row0, column: column0 } = paste;
       this.edit(this.selected, 'data.historyPaste', { name: this.selected }, current => {
         const old = JSON.parse(JSON.stringify(current));
         const width = Math.min(this.MAX_COLUMNS, column0 + Math.max(...lines.map(line => line.length)));
@@ -43103,6 +43175,172 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Reusable blocks (Make reusable, Insert › Reusable block…, the Element tab's "Reusable block" section) ----
      The master of a block is stored in the BLOCKS block; the instances are elements with data-block="name" on the slides.
      Update all writes the selected instance over the others (one undo step), Detach makes one independent. */
+  /* ===========================================================================
+     19c. SPREADSHEET GRID (round 49E)
+       Every cell of a grid is an <input data-r="row" data-c="column"> (the header row of the Data tables window is row -1).
+       One set of keys and one paste for both grids: the Data tables window and the "Edit as a grid" window, which shows a
+       list field of the Element tab (chart rows, donut slices, funnel stages, ...) as cells and writes it back as the same lines.
+       A list field's button holds its shape in data-grid: { mode: 'pair' (label: value, then | note) or 'pipes' (cells split by |),
+       note (pair: a note column), flag (a mark in front of the line that a check box switches, "*" = highlighted), heads (ui keys
+       of the column names), min, max (rows) }.
+     =========================================================================== */
+  const editorGrid = {
+    /** The cell input one step from `input` (`down` rows, `across` columns), or null. */
+    near(input, down, across) {
+      const row = Number(input.dataset.r) + down, column = Number(input.dataset.c) + across;
+      return input.closest('table').querySelector('[data-r="' + row + '"][data-c="' + column + '"]');
+    },
+    /** Moves the typing to a cell and selects its text, so typing replaces it. */
+    goTo(input) { input.focus(); input.select(); },
+    /** Spreadsheet keys in a cell: Enter and ↓ go down, Shift+Enter and ↑ up, ← and → go sideways at the edge of the text (Tab goes on as usual).
+        Enter below the last row calls `atEnd` (a grid that can grow adds a row), else the cell is left. */
+    onKey(event, atEnd) {
+      const input = event.target;
+      if (!input.matches('[data-r][data-c]') || event.altKey || event.ctrlKey || event.metaKey) return;
+      const { key, shiftKey } = event, whole = input.selectionStart === 0 && input.selectionEnd === input.value.length;
+      let target;
+      if (key === 'Enter') target = this.near(input, shiftKey ? -1 : 1, 0);
+      else if (!shiftKey && (key === 'ArrowDown' || key === 'ArrowUp')) target = this.near(input, key === 'ArrowDown' ? 1 : -1, 0);
+      else if (!shiftKey && key === 'ArrowLeft' && (whole || input.selectionEnd === 0)) target = this.near(input, 0, -1);
+      else if (!shiftKey && key === 'ArrowRight' && (whole || input.selectionStart === input.value.length)) target = this.near(input, 0, 1);
+      else return;
+      event.preventDefault();
+      if (target) this.goTo(target);
+      else if (key === 'Enter' && !shiftKey && atEnd) atEnd(input);
+      else if (key === 'Enter') input.blur();   // (the change is written first)
+    },
+    /** Cells pasted into a cell (several, from Excel or a CSV file): { lines (rows of cells), row, column of the cell pasted into }, and the paste is taken over; null for one value (the cell takes it as usual). */
+    pasted(event) {
+      const input = event.target.closest('[data-r][data-c]');
+      const text = (event.clipboardData || window.clipboardData).getData('text');
+      if (!input || !/[\t\n]/.test(text.replace(/\n+$/, ''))) return null;
+      event.preventDefault();
+      const lines = editorTables.parseText(text);
+      return lines.length ? { lines, row: Number(input.dataset.r), column: Number(input.dataset.c) } : null;
+    },
+
+    /* ---- The table of a slide (its cells are typed in on the canvas) ---- */
+    /** The cell of a slide's table `step` rows from `cell` (and the same column), or null. */
+    tableCell(cell, step) {
+      const rows = Array.from(cell.closest('table').rows), row = rows[rows.indexOf(cell.parentElement) + step];
+      return row && row.cells[cell.cellIndex] || null;
+    },
+    /** Keys in a cell of a slide's table: Enter and ↓ (at the end of the text) go to the cell below, ↑ (at the start) to the cell above, Shift+Enter is a new line; true when the key was used. */
+    onTableKey(event) {
+      const cell = event.target.closest('table.data-table :is(td, th)');
+      if (!cell || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || !['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) return false;
+      const range = getSelection().rangeCount ? getSelection().getRangeAt(0) : null, rest = document.createRange();
+      rest.selectNodeContents(cell);
+      if (event.key === 'ArrowUp') { if (range) rest.setEnd(range.startContainer, range.startOffset); }   // (the text before the caret)
+      else if (range) rest.setStart(range.endContainer, range.endOffset);   // (the text after it)
+      if (event.key !== 'Enter' && (!range || rest.toString() !== '')) return false;   // (the caret is not at the edge: the key moves it inside the cell)
+      const next = this.tableCell(cell, event.key === 'ArrowUp' ? -1 : 1);
+      event.preventDefault();
+      if (!next) { if (event.key === 'Enter') cell.blur(); return true; }
+      next.focus();
+      getSelection().selectAllChildren(next);
+      return true;
+    },
+    /** Cells pasted from Excel (text with tabs) into a cell of a slide's table fill the table from that cell, in one undo step; what falls outside the table is said. True when used. */
+    pasteIntoTable(event) {
+      const cell = event.target.closest('table.data-table :is(td, th)'), text = (event.clipboardData || window.clipboardData).getData('text');
+      if (!cell || !text.includes('\t')) return false;
+      const lines = editorTables.parseText(text), rows = Array.from(cell.closest('table').rows), row0 = rows.indexOf(cell.parentElement);
+      let cut = false;
+      editorCanvas.change(() => lines.forEach((line, offset) => line.forEach((value, step) => {
+        const target = rows[row0 + offset] && rows[row0 + offset].cells[cell.cellIndex + step];
+        if (target) target.textContent = value; else cut = true;
+      })));
+      if (cut) showToast(ui('grid.cut'));
+      return true;
+    },
+
+    /* ---- Edit as a grid ---- */
+    /** The button under a list field that opens the grid window (`spec`: see the banner). */
+    buttonHtml(spec) {
+      return '<button type="button" class="editor-grid-open" data-action="edit-grid" data-grid="' + escapeHtml(JSON.stringify(spec)) + '">' + uiIcon('table') + escapeHtml(ui('grid.open')) + '</button>';
+    },
+    /** One line of the field as { flag, cells }. */
+    split(line, spec) {
+      const flag = !!spec.flag && line.startsWith(spec.flag), text = flag ? line.slice(spec.flag.length).trim() : line.trim();
+      if (spec.mode === 'pipes') return { flag, cells: fxParts(text) };
+      const parts = fxParts(text), [label, value] = fxPair(parts[0]);
+      return { flag, cells: spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value] };
+    },
+    /** The cells of one row as a line of the field. */
+    join(row, spec) {
+      const cells = row.cells.map(cell => cell.trim());
+      while (cells.length > 1 && !cells[cells.length - 1]) cells.pop();
+      let line = spec.mode === 'pipes' ? cells.join(' | ') : cells[0] + (cells[1] ? ': ' + cells[1] : '') + (cells[2] ? ' | ' + cells[2] : '');
+      if (row.flag && spec.flag) line = spec.flag + line;
+      return cells.some(Boolean) ? line : '';
+    },
+    /** Opens the window for a list field (its textarea): the lines as a grid; Apply writes the lines back through the field's own change. */
+    open(button) {
+      const field = button.closest('.editor-field').querySelector('textarea'), spec = JSON.parse(button.dataset.grid);
+      const rows = field.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => this.split(line, spec));
+      const columns = spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...rows.map(row => row.cells.length))) : (spec.note ? 3 : 2);
+      const name = field.closest('.editor-field').querySelector('span').textContent;
+      rows.forEach(row => { while (row.cells.length < columns) row.cells.push(''); row.cells.length = columns; });
+      const dialog = editor.openDialog(ui('grid.title', { name }));
+      const box = document.createElement('div');
+      box.className = 'data-box';
+      dialog.querySelector('.editor-template-grid').replaceChildren(box);
+      const state = { spec, rows, columns, field, box, heads: Array.from({ length: columns }, (x, at) => spec.heads && spec.heads[at] ? ui(spec.heads[at]) : (spec.mode === 'pipes' ? String.fromCharCode(65 + at) : ui(['grid.label', 'grid.value', 'grid.note'][at]))) };
+      box.addEventListener('input', event => { const input = event.target; if (input.matches('[data-c]')) state.rows[input.dataset.r].cells[input.dataset.c] = input.value; });
+      box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) state.rows[event.target.dataset.flag].flag = event.target.checked; });
+      box.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.apply(state); return; }
+        this.onKey(event, () => { this.addRow(state, true); });
+      });
+      box.addEventListener('paste', event => {
+        const paste = this.pasted(event);
+        if (!paste) return;
+        paste.lines.forEach((line, offset) => {
+          const at = paste.row + offset;
+          while (state.rows.length <= at && state.rows.length < (spec.max || 99)) state.rows.push({ flag: false, cells: new Array(columns).fill('') });
+          if (state.rows[at]) line.forEach((value, step) => { if (paste.column + step < columns) state.rows[at].cells[paste.column + step] = value; });
+        });
+        this.render(state, { row: paste.row, column: paste.column });
+      });
+      box.addEventListener('click', event => {
+        const act = event.target.closest('[data-grid-act]');
+        if (!act) return;
+        if (act.dataset.gridAct === 'apply') this.apply(state);
+        else if (act.dataset.gridAct === 'add') this.addRow(state, true);
+        else { state.rows.splice(Number(act.dataset.r), 1); this.render(state, { row: Math.min(Number(act.dataset.r), state.rows.length - 1), column: 0 }); }
+      });
+      this.render(state, editorTouch.on ? null : { row: 0, column: 0 });   // (a tablet: no keyboard coming up by itself)
+    },
+    /** A new empty row at the end (when the field allows one more), its first cell ready to type in. */
+    addRow(state, focus) {
+      if (state.rows.length >= (state.spec.max || 99)) { showToast(ui('grid.tooMany', { max: state.spec.max })); return; }
+      state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
+      this.render(state, focus ? { row: state.rows.length - 1, column: 0 } : null);
+    },
+    /** Draws the grid and the buttons; `at`: the cell to put the typing in. */
+    render(state, at) {
+      const { spec, rows, columns } = state, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
+      const cell = (row, column) => '<td><input data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
+      state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p><div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
+        state.heads.map(head => '<th>' + escapeHtml(head) + '</th>').join('') + (spec.flag ? '<th class="data-flag">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
+        rows.map((row, r) => '<tr><th class="data-rownum"><button type="button" data-grid-act="delete" data-r="' + r + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row.cells[0] || r + 1)) + '">×</button></th>' +
+          state.heads.map((head, c) => cell(r, c)).join('') +
+          (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
+        (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
+        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button><button type="button" class="is-primary" data-grid-act="apply"' + (tooFew ? ' disabled' : '') + '>' + escapeHtml(ui('grid.apply')) + '</button></div>';
+      const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');
+      if (target) this.goTo(target);
+    },
+    /** Writes the rows back as the lines of the field and lets the field's own change take it (one undo step); the window closes. */
+    apply(state) {
+      const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean);
+      if (lines.length < (state.spec.min || 1)) return;
+      editor.closeDialog();
+      state.field.value = lines.join('\n');
+      state.field.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+  };
   const editorBlocks = {
     OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
     OWN_ATTRIBUTES: ['id', 'data-morph', 'data-reveal-effect', 'data-reveal-step', 'data-editor-locked', 'data-editor-hidden', 'data-editor-name'],   // … its id, glide name, click effect and step, and layer marks
