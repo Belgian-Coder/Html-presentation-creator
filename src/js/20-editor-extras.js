@@ -107,6 +107,10 @@
         const label = rename && body.querySelector('.layer-label[data-path="' + path + '"]');   // the redrawn row
         if (label) runSafely('editor layers: rename', () => this.startRename(label));
       });
+      body.addEventListener('pointerdown', event => this.startRowDrag(event));
+      body.addEventListener('keydown', event => {   // Alt+↑ / Alt+↓ on a row: one place up or down (the keyboard's way to drag)
+        if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && event.target.matches('.layer-label')) { event.preventDefault(); this.stepRow(event.target, event.key === 'ArrowUp' ? -1 : 1); }
+      });
       body.addEventListener('pointerover', event => {
         const row = event.target.closest('.layer-row');
         this.showHover(row ? this.elementOf(row.querySelector('.layer-label')) : null);
@@ -295,6 +299,13 @@
         !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
+    /** The icon of a row: what the element is (the first selector that fits; a box when none does). */
+    LAYER_ICONS: [['img, .image-frame', 'image'], ['video, .video-frame', 'video'], ['audio, .sound-badge', 'music'], ['h1, h2, h3, h4, h5, h6', 'heading'], ['ul, ol', 'list'], ['table', 'table'], ['.chart', 'chart'],
+      ['.shape, .icon-art', 'shapes'], ['a, button', 'link'], ['p, li, span, blockquote, label', 'text']],
+    layerIcon(element) {
+      const kind = this.LAYER_ICONS.find(([selector]) => element.matches(selector));
+      return uiIcon(kind ? kind[1] : 'square', 'layer-kind');
+    },
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';
@@ -305,18 +316,19 @@
         for (let node = element.parentElement; node && node !== scene; node = node.parentElement) if (listed.has(node)) depth++;
         const path = editorCanvas.pathOf(element).join('/');
         const hidden = element.hasAttribute('data-editor-hidden'), locked = element.hasAttribute('data-editor-locked');
-        const toggle = (action, on, symbol, label) => '<button class="layer-toggle' + (on ? ' is-on' : '') + '" data-layer-action="' + action + '" data-path="' + path + '" aria-pressed="' + on + '"' +
-          ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + symbol + '</button>';
+        const button = (action, icon, label, on) => '<button class="layer-' + (on === undefined ? 'act' : 'toggle' + (on ? ' is-on' : '')) + '" data-layer-action="' + action + '" data-path="' + path + '"' + (on === undefined ? '' : ' aria-pressed="' + on + '"') +
+          ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + uiIcon(icon) + '</button>';   // (a toggle has a state: on or off; an action has none)
         const find = (this.cleanName(element.getAttribute('data-editor-name')) + ' ' + editorTools.textOf(element)).toLowerCase();   // what the find field looks in
         return '<li data-find="' + escapeHtml(find) + '" class="layer-row' + (element === editorCanvas.selected ? ' is-selected' : '') + (editorTools.group.includes(element) ? ' is-grouped' : '') +
           (hidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '') + '" style="--depth: ' + Math.min(depth, 8) + '">' +
+          '<span class="layer-grip" aria-hidden="true">' + uiIcon('grip') + '</span>' + this.layerIcon(element) +
           '<button class="layer-label" data-layer-action="select" data-path="' + path + '" title="' + escapeHtml(editorTools.textOf(element).slice(0, 120)) + '">' + escapeHtml(this.layerName(element)) +
           (editorCanvas.isFree(element) ? ' <small>' + escapeHtml(ui('editor.layerFree')) + '</small>' : '') + '</button>' +
-          toggle('hide', hidden, hidden ? '◌' : '👁', hidden ? 'editor.layerShow' : 'editor.layerHide') +
-          toggle('lock', locked, locked ? '🔒' : '🔓', locked ? 'editor.layerUnlock' : 'editor.layerLock') + '</li>';
+          button('rename', 'edit', 'editor.layerRename') +
+          button('hide', hidden ? 'eyeOff' : 'eye', hidden ? 'editor.layerShow' : 'editor.layerHide', hidden) +
+          button('lock', locked ? 'lock' : 'lockOpen', locked ? 'editor.layerUnlock' : 'editor.layerLock', locked) + '</li>';
       });
-      // (the explanation folded under one line: the rows come first)
-      return '<details class="editor-intro"><summary data-ui="editor.layersHow"></summary><p class="editor-note is-tip" data-ui="editor.layersNote"></p></details>' +
+      return editor.hintHtml('layers', 'editor.layersHint') +
         '<input type="search" class="layer-filter" value="' + escapeHtml(this.layerFilter) + '" placeholder="' + escapeHtml(ui('editor.layerFilter')) + '" aria-label="' + escapeHtml(ui('editor.layerFilter')) + '">' +
         '<p class="editor-note layer-none" hidden data-ui="editor.layerNone"></p>' +
         (rows.length ? '<ol class="editor-layers">' + rows.join('') + '</ol>' : emptyState('layers', 'editor.noLayers', 'editor.emptyLayersNext', '<button data-action="insert-menu" data-ui="editor.insertMenu"></button>'));
@@ -344,6 +356,7 @@
       if (editorTools.playStep >= 0) editorTools.stopPlaying();   // the still slide again (paths stay the same)
       const element = this.elementOf(button);
       if (!element) return;
+      if (action === 'rename') { this.startRename(button.closest('.layer-row').querySelector('.layer-label')); return; }   // (the name is typed in the row)
       if (action === 'select') {
         if (shift) editorTools.toggleGroup(element);
         else { editorTools.group = []; editorTools.drawGroup(); editorCanvas.selectElement(element); }   // a plain click in the list: only this one
@@ -358,6 +371,68 @@
       editorCanvas.change(() => element.toggleAttribute(attribute));
       showToast(ui({ 'data-editor-hidden': element.hasAttribute(attribute) ? 'editor.layerHidden' : 'editor.layerShown',
         'data-editor-locked': element.hasAttribute(attribute) ? 'editor.layerLocked' : 'editor.layerUnlocked' }[attribute]));
+    },
+    /** Dragging a row: a copy of it follows the pointer, a line shows where the element lands (before another element of the same box, or last).
+        A press without moving is a click. Esc cancels. On a touch screen only the grip drags (the rest scrolls). */
+    startRowDrag(event) {
+      const row = event.target.closest('.layer-row');
+      if (!row || event.button !== 0 || event.target.closest('.layer-toggle, .layer-act, .layer-rename') || (event.pointerType !== 'mouse' && !event.target.closest('.layer-grip'))) return;
+      const element = this.elementOf(row.querySelector('.layer-label'));
+      if (!element) return;
+      const list = row.parentElement, rect = row.getBoundingClientRect(), startY = event.clientY;
+      let ghost = null, line = null, before = null, valid = false;
+      const rows = () => Array.from(list.querySelectorAll('.layer-row:not([hidden])')).map(item => ({ item, element: this.elementOf(item.querySelector('.layer-label')) }));
+      const move = e => {
+        if (!ghost) {
+          if (Math.abs(e.clientY - startY) < 5) return;
+          ghost = row.cloneNode(true);
+          ghost.className += ' layer-ghost';
+          Object.assign(ghost.style, { left: rect.left + 'px', width: rect.width + 'px' });
+          line = document.createElement('i');
+          line.className = 'layer-drop';
+          list.append(line);
+          editor.element.append(ghost);
+          row.classList.add('is-dragging');
+        }
+        ghost.style.top = rect.top + (e.clientY - startY) + 'px';
+        // the line: before the first other element of the same box whose row middle is below the pointer; else after the last one (and what it holds)
+        const all = rows(), same = all.filter(entry => entry.element && entry.element !== element && entry.element.parentElement === element.parentElement);
+        const next = same.find(entry => { const box = entry.item.getBoundingClientRect(); return e.clientY < box.top + box.height / 2; });
+        before = next ? next.element : null;
+        valid = same.length > 0 && element.nextElementSibling !== before;
+        const last = same.length ? all.filter(entry => entry.element && same[same.length - 1].element.contains(entry.element)).pop().item : null;
+        line.hidden = !valid;
+        if (valid) { line.style.top = (next ? next.item.offsetTop : last.offsetTop + last.offsetHeight) - 1 + 'px'; line.style.setProperty('--depth', (next || same[same.length - 1]).item.style.getPropertyValue('--depth')); }
+      };
+      const finish = apply => {
+        ['pointermove', 'pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, type === 'pointermove' ? move : up, true));
+        window.removeEventListener('keydown', cancel, true);
+        if (!ghost) return;
+        ghost.remove(); line.remove(); row.classList.remove('is-dragging');
+        const stop = e => e.stopPropagation();   // (the click that follows the drop is not a selection)
+        window.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', stop, true), 0);
+        if (apply && valid) this.moveRow(element, before);
+      };
+      const up = () => finish(true);
+      const cancel = e => { if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+      window.addEventListener('pointermove', move, true);
+      window.addEventListener('pointerup', up, true);
+      window.addEventListener('pointercancel', up, true);
+      window.addEventListener('keydown', cancel, true);
+    },
+    /** The element goes before `before` (or last) in its box: one undo step. */
+    moveRow(element, before) {
+      if (this.refuses([element])) return;
+      editor.nextLabel = ui('editor.layerMoved');
+      editorCanvas.change(() => element.parentElement.insertBefore(element, before));
+      editor.nextLabel = null;
+    },
+    /** Alt+arrow on a row: the element swaps places with the one above or below it in its box. */
+    stepRow(label, direction) {
+      const element = this.elementOf(label), other = element && (direction < 0 ? element.previousElementSibling : element.nextElementSibling);
+      if (!other) return;
+      this.moveRow(element, direction < 0 ? other : other.nextElementSibling);
     },
     /** An outline on the slide around the element whose row the pointer is over. */
     showHover(element) {

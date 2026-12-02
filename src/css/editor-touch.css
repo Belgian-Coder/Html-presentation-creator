@@ -39,6 +39,9 @@
 .editor.is-touch .editor-slide-list li { padding: 8px; }
 .editor.is-touch .editor-slide-list li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
 .editor.is-touch :is(.layer-toggle, .anim-row > .anim-move) { opacity: 1; }   /* (no hover to show them) */
+.editor.is-touch .editor-panel-body.is-cards .editor-check input { --sw-w: 46px; --sw-h: 28px; }   /* (a switch of 44 px with room around it) */
+.editor.is-touch :is(.editor-stepper button, .layer-act, .layer-toggle) { min-width: 44px; min-height: 44px; }
+.editor.is-touch .layer-row { grid-template-columns: 28px 16px minmax(0, 1fr) auto auto auto; }   /* (the grip is the handle to drag by) */
 .editor.is-touch .layer-row { min-height: 44px; }
 .editor.is-touch .editor-path button { padding: 8px 4px; }
 .editor.is-touch { --tab-width: 40px; }
@@ -257,7 +260,7 @@
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
 .editor.is-touch .text-style-add { font-size: 13px; }
-.editor.is-touch :is(.editor-intro, .anim-pace, .editor-more-text, .editor-code-html) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
+.editor.is-touch :is(.anim-pace, .editor-more-text, .editor-code-html) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
 /* ==== Form view (js 20g editorForm): the slide as simple fields, a small live picture at the top; a phone opens in it.
    Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
 .editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
@@ -344,7 +347,5 @@
 :where(.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 24px; box-sizing: border-box; align-items: center; }
 :where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
 .editor summary { display: list-item; }
-.editor .layer-toggle { opacity: .75; }
-.editor .layer-toggle.is-on, .layer-row:hover .layer-toggle { opacity: 1; }
 .editor .anim-row > .anim-move { opacity: .85; }
 /* EDITOR-ONLY-END */

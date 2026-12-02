@@ -399,18 +399,85 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* messages in the editor stay over the slide area (left of the settings panel) and never cover the status bar */
 .deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: calc(50% - 160px); bottom: 56px; }
 @media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: calc(50% - 150px); } }   /* (still left of the narrower panel) */
-.editor-layers { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.layer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; align-items: center; padding: 2px 4px 2px calc(4px + var(--depth, 0) * 14px); border-radius: 6px; }
+/* ==== Slide, All slides and Layers tabs (round 49C): cards, hints, switches, steppers, layer rows ==== */
+/* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
+.editor-panel-body.is-cards { gap: 12px; }
+.editor-card { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
+.editor-card:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
+.editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
+.editor-panel-body.is-cards .editor-card > .editor-section-head { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
+.editor-panel-body.is-cards .editor-section-head::before { content: none; }
+.editor-panel-body.is-cards .editor-section-head::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
+.editor-panel-body.is-cards .editor-section-head[aria-expanded="false"]::after { rotate: -45deg; translate: -30% -50%; }
+.editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
+/* a hint: a lamp, a few words, a cross; no frame */
+.editor-hint { display: flex; align-items: flex-start; gap: 8px; padding: 8px 6px 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--color-accent) 9%, transparent); color: var(--color-text-muted); font-size: .8rem; line-height: 1.4; }
+.editor-hint > .ic { margin-top: 1px; color: var(--color-accent-text, var(--color-accent)); }
+.editor-hint p { flex: 1; margin: 0; }
+.editor .editor-hint-close { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-text-muted); }
+.editor .editor-hint-close:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+/* a tick box of these tabs is a switch: the text on the left, the switch on the right */
+.editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
+.editor-panel-body.is-cards .editor-check input { --sw-w: 34px; --sw-h: 20px; appearance: none; -webkit-appearance: none; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin: 0; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 24%, transparent); cursor: pointer; transition: var(--state-transition); }
+.editor-panel-body.is-cards .editor-check input::before { content: ""; position: absolute; left: 2px; top: 2px; width: calc(var(--sw-h) - 4px); height: calc(var(--sw-h) - 4px); border-radius: 50%; background: var(--color-text); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
+.editor-panel-body.is-cards .editor-check input:checked { background: var(--color-accent); }
+.editor-panel-body.is-cards .editor-check input:checked::before { translate: calc(var(--sw-w) - var(--sw-h)) 0; background: var(--color-background); }
+/* a number or time field with − and + (the field's name on the left, the stepper on the right) */
+.editor-field:has(> .editor-stepper) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.editor-field:has(> .editor-stepper) > small { grid-column: 1 / -1; }
+.editor-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); transition: var(--state-transition); }
+.editor-stepper:focus-within { border-color: var(--color-accent); }
+.editor .editor-stepper input { order: 1; width: 5.4em; border: 0; border-radius: 0; background: none; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.editor .editor-stepper input:focus { outline: none; }
+.editor-stepper input::placeholder { font-family: var(--font-body); font-size: .78rem; }
+.editor-stepper input::-webkit-inner-spin-button, .editor-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.editor .editor-stepper button { display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--color-text-muted); }
+.editor .editor-stepper button:hover { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-text); }
+.editor .editor-stepper button:focus-visible { outline-offset: -2px; }
+.editor .editor-stepper [data-step="-1"] { order: 0; border-radius: 7px 0 0 7px; }
+.editor .editor-stepper [data-step="1"] { order: 2; border-radius: 0 7px 7px 0; }
+/* the progress line, the footer and the logo corner as tiles: a small slide with the mark where it goes */
+.gallery-sample > i.gallery-slide { position: relative; overflow: hidden; width: 74%; height: 70%; }
+.gallery-slide u, .gallery-slide s { position: absolute; display: block; text-decoration: none; background: var(--color-accent); }
+.gallery-slide.is-top > u, .gallery-slide.is-bottom > u { left: 0; width: 55%; height: 4px; }
+.gallery-slide.is-top > u { top: 0; }
+.gallery-slide.is-bottom > u { bottom: 0; }
+.gallery-slide.is-none > u:only-child { display: none; }
+.gallery-footer > u { left: 6px; bottom: 4px; width: 8px; height: 5px; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 70%, transparent); }
+.gallery-footer > s { right: 6px; bottom: 5px; width: 22px; height: 3px; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 45%, transparent); }
+.gallery-footer:is(.is-none, .is-text) > u, .gallery-footer:is(.is-none, .is-number) > s { display: none; }
+.gallery-corner > u { width: 9px; height: 9px; border-radius: 2px; }
+.gallery-corner.is-top-right > u, .gallery-corner.is-bottom-right > u { right: 5px; }
+.gallery-corner.is-top-left > u, .gallery-corner.is-bottom-left > u { left: 5px; }
+.gallery-corner.is-top-right > u, .gallery-corner.is-top-left > u { top: 5px; }
+.gallery-corner.is-bottom-right > u, .gallery-corner.is-bottom-left > u { bottom: 5px; }
+/* the Layers tab: one row per element (a grip, its kind, its name, and on hover: rename, hide, lock) */
+.editor-layers { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.layer-row { display: grid; grid-template-columns: 14px 16px minmax(0, 1fr) auto auto auto; gap: 4px; align-items: center; padding: 1px 4px 1px calc(2px + var(--depth, 0) * 14px); border-radius: 8px; user-select: none; transition: var(--state-transition); }
+.layer-row:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .layer-row.is-selected { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .layer-row.is-grouped { box-shadow: inset 0 0 0 1px var(--color-accent); }
 .layer-row.is-hidden .layer-label { opacity: .5; text-decoration: line-through; }
+.layer-row.is-dragging { opacity: .35; }
+.layer-grip { display: grid; place-items: center; color: var(--color-text-muted); opacity: 0; cursor: grab; touch-action: none; transition: opacity var(--motion-quick) var(--ease-out); }
+.layer-row:is(:hover, :focus-within) .layer-grip { opacity: .8; }
+.layer-kind { color: var(--color-text-muted); }
+.layer-row.is-selected .layer-kind { color: var(--color-accent-text, var(--color-accent)); }
 .editor .layer-label { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; border: 0; background: none; padding: 4px 6px; }
 .layer-label small { color: var(--color-text-muted); font-size: .75rem; }
-.editor .layer-toggle { padding: 2px 6px; border: 0; background: none; opacity: .35; font-size: .85rem; line-height: 1.2; }
-.editor .layer-toggle.is-on, .layer-row:hover .layer-toggle { opacity: 1; }
-.editor .layer-rename { min-width: 0; padding: 3px 6px; font: inherit; }
+.editor :is(.layer-toggle, .layer-act) { display: grid; place-items: center; width: 26px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-text-muted); opacity: 0; font-size: .9rem; }
+.layer-row:is(:hover, :focus-within, .is-selected) :is(.layer-toggle, .layer-act), .editor .layer-toggle.is-on { opacity: 1; }
+.editor .layer-toggle.is-on { color: var(--color-accent-text, var(--color-accent)); }
+.editor :is(.layer-toggle, .layer-act):hover { background: color-mix(in srgb, var(--color-text) 12%, transparent); color: var(--color-text); }
+.editor .layer-rename { min-width: 0; padding: 3px 6px; font: inherit; grid-column: 3 / -1; }
 .editor .layer-filter { width: 100%; box-sizing: border-box; }
 .layer-row[hidden] { display: none; }
+@media (hover: none) { .layer-grip, .editor :is(.layer-toggle, .layer-act) { opacity: 1; } }   /* (no pointer to hover with: the controls are always there) */
+/* dragging: a copy of the row lifts and follows the pointer; a line shows where the element lands */
+.layer-ghost { position: fixed; z-index: 120; margin: 0; pointer-events: none; background: color-mix(in srgb, var(--color-surface) 90%, var(--color-accent)); box-shadow: 0 10px 28px rgb(0 0 0 / .4); scale: 1.03; animation: layer-lift var(--motion-quick) var(--ease-out); }
+@keyframes layer-lift { from { scale: 1; box-shadow: 0 0 0 rgb(0 0 0 / 0); } }
+.layer-drop { position: absolute; right: 4px; left: calc(2px + var(--depth, 0) * 14px); height: 2px; border-radius: 1px; background: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); pointer-events: none; transition: top var(--motion-quick) var(--ease-out); }
+.layer-drop[hidden] { display: none; }
 /* Overview (O): every slide large; drag one to move it */
 .editor.is-saving, .editor.is-saving * { cursor: progress !important; }   /* a save runs: the work waits (editor.blockEdits) */
 .editor-template-grid.is-overview { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
@@ -597,7 +664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-tips-toggle::before { content: "ⓘ "; }
 .editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
-.editor:not(.show-tips) .editor-panel-body .editor-field:has(> small) > span::after { content: " ⓘ"; color: var(--color-text-muted); font-size: .85em; }
+.editor:not(.show-tips) .editor-panel-body .editor-field:has(> small) > span:first-child::after { content: " ⓘ"; color: var(--color-text-muted); font-size: .85em; }
 .editor-panel-body h4 { margin-top: 14px; }
 .anim-pace > summary { margin-top: 6px; cursor: pointer; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .anim-pace[open] > summary { margin-bottom: 10px; }

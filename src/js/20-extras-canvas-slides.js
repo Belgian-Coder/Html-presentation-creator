@@ -334,7 +334,7 @@
         '<div class="editor-buttons"><button data-action="replace-logo" data-ui="editor.replaceLogo"></button></div>' +
         check('show', !logo.hasAttribute('hidden'), 'editor.logoShow') +
         '<div class="editor-row">' + editor.field('editor.logoCorner', '<select data-logo-field="corner">' + corners + '</select>') +
-        editor.field('editor.logoSize', '<input type="number" min="10" max="100" step="1" data-logo-field="size" value="' + this.logoSize(logo) + '">') + '</div>' +
+        editor.field('editor.logoSize', editor.stepperHtml('<input type="number" min="10" max="100" step="1" data-step-by="5" data-logo-field="size" value="' + this.logoSize(logo) + '">')) + '</div>' +
         check('large', logo.getAttribute('data-large') !== 'off', 'editor.logoLarge');
     },
     /** Size in the corner, in % of the logo's full size (the CSS default is 37%). */
