@@ -391,13 +391,13 @@
   }
 
   /* ---- Save a copy of the whole presentation with the settings written into it ----
-     The page keeps the HTML as it was loaded (ORIGINAL_HTML). The copy gets the current time plan
+     The page keeps the HTML as it was loaded (originalHtml()). The copy gets the current time plan
      as data-estimate values, all themes in the THEMES block, the spotlight settings as data-spotlight
      on the deck, the changed slide texts in the slides themselves, the interface texts in their
      block, and a new deck id, so the browser starts the copy with exactly these values instead of
      settings saved for the original. */
   function buildPresentationCopy() {
-    const copy = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
+    const copy = new DOMParser().parseFromString(originalHtml(), 'text/html');
     applySlideSettingsTo(copy);
     applyGlobalSettingsTo(copy);
     giveNewDeckId(copy);

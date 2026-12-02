@@ -126,7 +126,7 @@
         if (sessionStorage.getItem(flag)) return;
         sessionStorage.setItem(flag, '1');
       } catch (error) { /* no session storage: kept once per page load */ }
-      setTimeout(() => this.keep(html, 'opened'), 0);   // (after the editor has appeared)
+      whenIdle(() => this.keep(html, 'opened'));   // (after the editor has appeared, in a free moment: packing the file takes a while)
     },
     /** "Today 14:32", "Yesterday 09:05", or "2026-11-20 16:40". */
     timeLabel(at) {

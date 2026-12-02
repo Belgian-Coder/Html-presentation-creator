@@ -17,7 +17,7 @@
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
   function fileFingerprint() {
-    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(ORIGINAL_HTML);
+    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml());
     return fileFingerprint.value;
   }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value). */
@@ -193,7 +193,7 @@
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
         for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
     async loadModel() {
-      this.model = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
+      this.model = new DOMParser().parseFromString(originalHtml(), 'text/html');
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
