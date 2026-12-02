@@ -337,7 +337,6 @@
         if (performance.now() - fx.sentAt > 60) { fx.sentAt = performance.now(); this.tell(el, { type: 'move', x: point.x / fx.w, y: point.y / fx.h }); }
       });
       ['pointerup', 'pointercancel'].forEach(type => canvas.addEventListener(type, event => { event.stopPropagation(); fx.down = false; }));
-      canvas.addEventListener('touchend', event => event.stopPropagation());
       canvas.addEventListener('click', event => {   // a drag is scratching; a plain click still goes on to the slide
         if (fx.moved) { event.stopPropagation(); fx.moved = false; }
       });

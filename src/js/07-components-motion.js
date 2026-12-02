@@ -559,7 +559,7 @@
         const button = event.target.closest('[data-fx-change]');
         if (button) apply(Number(adjust.read(element)) + Number(button.dataset.fxChange) * (adjust.step || 1));
       });
-      ['pointerdown', 'touchend', 'dblclick'].forEach(type => bar.addEventListener(type, event => event.stopPropagation()));
+      ['pointerdown', 'dblclick'].forEach(type => bar.addEventListener(type, event => event.stopPropagation()));
       input.addEventListener('keydown', event => {   // typing here never changes slides
         event.stopPropagation();
         if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); }

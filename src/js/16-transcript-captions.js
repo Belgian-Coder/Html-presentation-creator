@@ -49,7 +49,6 @@
       this.status = panel.querySelector('.transcript-status');
       this.body = panel.querySelector('.transcript-body');
       this.body.addEventListener('focusin', event => { const line = event.target.closest && event.target.closest('.transcript-line'); if (line) this.rove(line); });
-      panel.addEventListener('touchend', event => event.stopPropagation());   // (a swipe in the panel is no slide change)
       deck.append(button, panel);
       window.addEventListener('resize', () => { if (this.opened) this.layout(); });
       this.entries = this.build();

@@ -38,7 +38,7 @@
 .settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
 .settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
 :where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); }
-.settings-header { display: flex; justify-content: space-between; align-items: center; }
+.settings-header { display: flex; justify-content: space-between; align-items: center; touch-action: none; }   /* (the title pulls the sheet down, js pullSheet) */
 .settings-header h2 { font-size: 1.8rem; }
 /* the body: the list of groups on the left, the cards in a list that scrolls (a narrow window: the list becomes a row above the cards) */
 .settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }

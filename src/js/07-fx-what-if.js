@@ -400,7 +400,7 @@
       chips.forEach(chip => { if (chip.button) press(chip.button, () => go(chip.index, true)); });
       range.addEventListener('pointerup', () => range.blur());
       [controls, chipBox].filter(Boolean).forEach(box => {
-        ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no swipe and no click of the slide)
+        ['pointerdown', 'mousedown', 'dblclick'].forEach(type => box.addEventListener(type, event => event.stopPropagation()));   // (a drag here is no click of the slide)
         box.addEventListener('keydown', event => {
           const onSlider = event.target === range && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
           const onButton = event.target.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter');
