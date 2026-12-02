@@ -93,6 +93,8 @@
       const parts = fxParts(text), [label, value] = fxPair(parts[0]);
       return { flag, cells: spec.note ? [label, value, parts.slice(1).join(' | ')] : [label, value] };
     },
+    /** How many cells a row of this shape has (`lengths`: the cells of each line of the field). */
+    columnsOf(spec, lengths) { return spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...lengths)) : (spec.note ? 3 : 2); },
     /** The cells of one row as a line of the field. */
     join(row, spec) {
       const cells = row.cells.map(cell => cell.trim());
@@ -105,7 +107,7 @@
     open(button) {
       const field = button.closest('.editor-field').querySelector('textarea'), spec = JSON.parse(button.dataset.grid);
       const rows = field.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => this.split(line, spec));
-      const columns = spec.mode === 'pipes' ? Math.min(8, Math.max(2, spec.heads ? spec.heads.length : 0, ...rows.map(row => row.cells.length))) : (spec.note ? 3 : 2);
+      const columns = this.columnsOf(spec, rows.map(row => row.cells.length));
       const name = field.closest('.editor-field').querySelector('span').textContent;
       rows.forEach(row => { while (row.cells.length < columns) row.cells.push(''); row.cells.length = columns; });
       const dialog = editor.openDialog(ui('grid.title', { name }));

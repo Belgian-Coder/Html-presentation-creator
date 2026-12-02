@@ -260,26 +260,23 @@
    Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
 .editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
   container-type: size; background: var(--color-presenter-background); user-select: text; -webkit-user-select: text; }
+.editor .editor-form { overflow-anchor: none; }   /* (a card drawn above the screen: the script keeps the place, drawCard) */
 .editor .editor-form[hidden] { display: none; }
 .editor.is-form-view .editor-canvas { visibility: hidden; }   /* (still laid out: Slide view comes back as it was) */
 .editor.is-form-view :is(.editor-quickbar, .editor-textbar, .editor-timeline, .editor-typing-done) { display: none !important; }
-.editor-form-head { position: relative; z-index: 2; display: grid; grid-template-columns: 48px minmax(0, 300px) 48px; justify-content: center; align-items: center; gap: 6px 10px;
-  padding: 10px 16px 6px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); user-select: none; -webkit-user-select: none; }
+/* the document: one card per slide; a card is a head (the picture, the name) and the fields */
+.editor-form-doc { display: grid; gap: 20px; max-width: 900px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.editor-form-card { display: grid; min-width: 0; scroll-margin-top: 12px; border: 1px solid var(--color-line); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 40%, transparent);
+  transition: border-color var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
+.editor-form-card.is-current { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent), 0 10px 28px rgb(0 0 0 / .22); }
+.editor-form-head { display: grid; grid-template-columns: minmax(0, 168px) minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 12px 14px 4px; user-select: none; -webkit-user-select: none; }
 .editor-form-thumb { cursor: pointer; }
-/* the head scrolls away with the fields; then a slim bar (‹ slide › ) stays at the top: a tap on it shows the picture again.
-   It takes no room in the flow (height 0), so nothing jumps when it comes */
-.editor-form-mini { position: sticky; top: 0; z-index: 3; height: 0; }
-.editor-form-mini-bar { position: absolute; top: 0; left: 0; right: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px;
-  padding: 2px 12px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); visibility: hidden; opacity: 0; transition: opacity var(--duration-fast), visibility 0s var(--duration-fast); }
-.editor-form.is-scrolled .editor-form-mini-bar { visibility: visible; opacity: 1; transition: opacity var(--duration-fast); }
-.editor .editor-form-peek { min-width: 0; gap: 6px; padding: 0 6px; background: none; border: 0; color: var(--color-text-muted); font-size: .9rem; }
-.editor-form-peek-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-form-peek b { color: var(--color-text); font-weight: 600; }
 .editor-form-thumb:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.editor .editor-form-step { justify-content: center; font-size: 1.6rem; line-height: 1; padding: 0; }
-.editor-form-where { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0; font-size: .9rem; color: var(--color-text-muted); text-align: center; }
+.editor-form-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+.editor-form-where > span { min-width: 0; overflow-wrap: anywhere; }
 .editor-form-where b { color: var(--color-text); font-weight: 600; }
-.editor-form-body { display: grid; gap: 14px; max-width: 720px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.editor-form-body { display: grid; gap: 14px; padding: 10px 14px 16px; min-width: 0; }
+.editor-form-body:empty { min-height: 140px; }   /* (a card not drawn yet keeps some room) */
 .editor-form-field { display: grid; gap: 4px; min-width: 0; }
 .editor-form-label, .editor-form-group > h4 { font-size: .85rem; color: var(--color-text-muted); }
 .editor-form-group { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
@@ -310,7 +307,12 @@
 .editor-form-table { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(6.5rem, 1fr)); gap: 4px; overflow-x: auto; touch-action: pan-x pan-y; padding-bottom: 4px; }
 .editor-form-table .editor-form-field { display: contents; }
 .editor-form-cell-empty { min-height: 44px; border: 1px dashed var(--color-line); border-radius: 8px; }
-.editor-form .editor-field { gap: 4px; }   /* (an effect's fields: Element tab › Effect) */
+.editor-form .editor-field { gap: 4px; position: relative; }   /* (an effect's fields: the Element tab's controls) */
+.editor-form .ctl-seg button { min-height: 44px; min-width: 44px; flex: 1; }
+.editor-form .editor-stepper button { min-width: 44px; min-height: 44px; }
+.editor-form .editor-field.ctl-range > input[type="number"] { padding: 6px 8px; }
+.editor-form .help-about { justify-self: start; }
+.editor:not(.show-tips) .editor-form :is(.editor-note.is-tip, .editor-field > small) { display: none; }   /* (the ⓘ says it) */
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
 .editor .editor-form-switch { font-weight: 600; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
@@ -323,18 +325,9 @@
 @container (max-width: 480px) {
   .editor-form-row { grid-template-columns: 22px minmax(0, 1fr); }
   .editor-form-row-tools { grid-column: 2; justify-content: flex-end; }
-  .editor-form-body { padding-inline: 12px; }
-}
-/* little height (a phone lying down, or the keyboard up): the head scrolls away with the fields... */
-@container (max-height: 520px) {
-  .editor-form-head { position: static; grid-template-columns: 44px minmax(0, 200px) 44px; padding-top: 6px; }
-}
-/* ...and when wide too, it stays beside them */
-@container (max-height: 560px) and (min-width: 620px) {
-  .editor-form-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; }
-  .editor-form-mini { display: none; }
-  .editor-form-head { position: sticky; top: 0; height: 100cqh; box-sizing: border-box; align-content: start; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; padding: 8px 8px; border-bottom: 0; border-right: 1px solid var(--color-line); }
-  .editor-form-where { flex-direction: column; gap: 4px; }
+  .editor-form-doc { padding-inline: 10px; }
+  .editor-form-head { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); padding-inline: 10px; }
+  .editor-form-body { padding-inline: 10px; }
 }
 /* ==== Accessibility (round 29B): targets of at least 24 px; the layer and order buttons readable at rest ==== */
 :where(.editor:not(.is-touch) :is(summary, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):not(.editor-stage *, .editor-thumb *)) { min-height: 24px; box-sizing: border-box; }   /* (a touch editor sizes its own: 44 px) */
@@ -344,9 +337,8 @@
 .editor summary { display: list-item; }
 .editor .anim-row > .anim-move { opacity: .85; }
 /* ==== Form view polish (round 51F): cards, a rail on a wide screen, soft switches ==== */
-.editor-form-body.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
+.editor-form-doc.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
 .editor .editor-canvas.is-entering { animation: ui-fade var(--motion-slow) var(--ease-out); }
-.editor-form-head { background: color-mix(in srgb, var(--color-surface) 35%, var(--color-presenter-background)); }
 .editor-form-thumb { border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / .35), 0 0 0 1px var(--color-line); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .editor-form-thumb:hover { translate: 0 -2px; box-shadow: 0 10px 26px rgb(0 0 0 / .42), 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent); }
 .editor-form-group { padding: 14px; border-radius: 14px; box-shadow: 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent) inset, 0 6px 18px rgb(0 0 0 / .16); }
@@ -359,13 +351,12 @@
 .editor-form-row:hover, .editor-form-row:focus-within { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .editor-form-row-tools { opacity: .55; transition: opacity var(--motion-quick); }
 .editor-form-row:is(:hover, :focus-within) .editor-form-row-tools { opacity: 1; }
-/* a wide screen: the picture and the way around stay in a rail beside the fields, which read like a page */
+/* a wide screen: each card has its picture in a rail beside the fields, which stays while the card scrolls */
 @container (min-width: 760px) {
-  .editor-form-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
-  .editor-form-mini { display: none; }
-  .editor-form-head { position: sticky; top: 0; height: 100cqh; box-sizing: border-box; align-content: start; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 10px 6px; padding: 24px 12px; border-bottom: 0; border-right: 1px solid var(--color-line); }
-  .editor-form-where { flex-direction: column; gap: 8px; }
-  .editor-form-body { padding-top: 24px; }
+  .editor-form-card { grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+  .editor-form-head { position: sticky; top: 12px; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; padding: 16px 12px 16px 16px; }
+  .editor-form-where { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .editor-form-body { padding-top: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .editor-form-body.is-entering, .editor .editor-canvas.is-entering { animation: none; } .editor-form-thumb { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .editor-form-doc.is-entering, .editor-form-card, .editor .editor-canvas.is-entering { animation: none; } .editor-form-thumb { transition: none; } }
 /* EDITOR-ONLY-END */

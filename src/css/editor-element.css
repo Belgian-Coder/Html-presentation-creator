@@ -7,7 +7,7 @@
 .editor-panel-body:not(.is-cards) .editor-section { gap: 12px; }
 /* the segment rows' own size: the whole line, each button an equal share (their pill look is shared, editor-panels.css) */
 .ctl-seg { display: flex; width: auto; }
-.editor-panel-body .ctl-seg button { flex: 1; height: 28px; padding: 0; color: var(--color-text-muted); }
+:is(.editor-panel-body, .editor-form) .ctl-seg button { flex: 1; height: 28px; padding: 0; color: var(--color-text-muted); }
 .ctl-seg .ic { width: 16px; height: 16px; }
 /* a section head with a picture (data-icon): the name in plain words, a quiet rule under it */
 .editor-panel-body h4[data-icon] { margin-top: 20px; padding: 6px 4px 8px; border-radius: 0; border-bottom: 1px solid var(--color-line); font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-text); }
@@ -86,18 +86,23 @@
 .fx-play .ic { width: 15px; height: 15px; }
 .fx-play[aria-pressed="false"] :is(.fx-when-on, .ic:nth-of-type(2)), .fx-play[aria-pressed="true"] :is(.fx-when-off, .ic:nth-of-type(1)) { display: none; }
 .fx-rows { position: relative; display: grid; gap: 4px; }
-.fx-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 0 2px; border-radius: 8px; }
-.fx-row:not(:has(> .fx-grip)) { grid-template-columns: minmax(0, 1fr); }
+:is(.fx-row, .fx-heads) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 0 2px; border-radius: 8px; }
+:is(.fx-row, .fx-heads):not(:has(> .fx-grip)) { grid-template-columns: minmax(0, 1fr); }
+.fx-heads { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-heads .fx-cells > span { padding-inline: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-cells { display: grid; gap: 4px; min-width: 0; }   /* (a row with several values: one cell each; the widths come with the list) */
+.fx-cells input { min-width: 0; padding-inline: 6px; }
+.fx-cells input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
 .fx-row.is-lifted { opacity: .35; }
 .fx-grip { display: grid; place-items: center; width: 18px; height: 28px; color: var(--color-text-muted); cursor: grab; touch-action: none; border-radius: 4px; }
 .fx-grip:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .fx-grip .ic { width: 14px; height: 14px; }
-.editor-panel-body .fx-row button.is-icon { width: 28px; height: 28px; min-width: 0; background: transparent; color: var(--color-text-muted); }
-.editor-panel-body .fx-row button.is-icon:hover:not(:disabled) { color: var(--color-rose, var(--color-text)); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+:is(.editor-panel-body, .editor-form) .fx-row button.is-icon { width: 28px; height: 28px; min-width: 0; background: transparent; color: var(--color-text-muted); }
+:is(.editor-panel-body, .editor-form) .fx-row button.is-icon:hover:not(:disabled) { color: var(--color-rose, var(--color-text)); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .fx-row .ic { width: 14px; height: 14px; }
-.editor-panel-body button.fx-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; }
+:is(.editor-panel-body, .editor-form) button.fx-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; }
 .fx-add .ic { width: 14px; height: 14px; }
-.editor.is-touch .fx-grip { width: 32px; height: 44px; }
-.editor.is-touch .fx-row input { min-height: 44px; }
+.editor.is-touch .fx-grip, .editor-form .fx-grip { width: 32px; height: 44px; }
+.editor.is-touch .fx-row input, .editor-form .fx-row input { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .fx-preview-box { animation: none; } }
 .editor-field:has(> .help-dot) > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */

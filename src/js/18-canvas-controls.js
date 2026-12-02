@@ -1,5 +1,5 @@
 //@ Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups.
-//@ uses: uiIcon, escapeHtml, clamp, editorCanvas (from 03-helpers, 18-editor-canvas)
+//@ uses: uiIcon, escapeHtml, clamp, editorCanvas (from 03-helpers, 18-editor-canvas); also used by the form view (20g) for an effect's fields
 //@ where: editor-only
   /* ===========================================================================
      PANEL CONTROLS: the panel's HTML keeps plain selects and number fields (so "find an action", the keys and the
@@ -161,7 +161,8 @@
       input.after(unit, slider);
       input.addEventListener('input', show);
       slider.addEventListener('input', () => { input.value = slider.value; show(); });
-      this.follow(slider, input);
+      if (field.closest('.editor-form')) slider.addEventListener('change', () => input.dispatchEvent(new Event('change', { bubbles: true })));   // (the form view writes an Effect value when the slider is let go; the panel's slider also moves the slide)
+      else this.follow(slider, input);
     },
     /** A slider moves its field while it is dragged: the slide follows at once (the panel keeps still), all the moves are ONE undo
         step, and the panel is drawn again on letting go. `range` is the slider, `field` the input whose change it makes (the number, or the slider itself). */
