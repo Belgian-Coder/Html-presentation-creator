@@ -73,6 +73,7 @@
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
     sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
     pointerTools.endZoom();                                  // both windows do this themselves (no message)
+    touchView.fit();                                         // (a slide pinched bigger on a phone)
     paceTracker.onSlideChange(state.currentIndex, index);   // book the time spent on the slide we leave
     presenterTimer.onSlideChange(index);
     logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)

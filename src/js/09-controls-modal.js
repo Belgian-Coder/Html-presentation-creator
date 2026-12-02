@@ -89,6 +89,30 @@
     byId('slideCounter').addEventListener('click', event => slideJump.toggle(event.currentTarget));   // the list of all slides (below)
   }
 
+  /* ---- Sheets on a phone: Settings and the slide list come up from the bottom with a handle (the editor's menus too) ---- */
+  const phoneWidth = matchMedia('(max-width: 600px)');
+  /** A finger on `handle` pulls `sheet` along; on release finish(dy, far) decides (far: a long pull or a quick flick), and the sheet springs back first.
+      allowed() says whether a pull may start now. */
+  function pullSheet(handle, sheet, finish, allowed = () => true) {
+    handle.addEventListener('pointerdown', event => {
+      if (!allowed() || event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;
+      const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
+      let dy = 0;
+      handle.setPointerCapture(event.pointerId);
+      sheet.classList.add('is-dragging');
+      handle.addEventListener('pointermove', moved => { dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
+      const end = ended => {
+        stop.abort();
+        sheet.classList.remove('is-dragging');
+        if (ended.type === 'pointercancel') dy = 0;
+        finish(dy, Math.abs(dy) > 70 || (Math.abs(dy) > 24 && Math.abs(dy) / Math.max(1, ended.timeStamp - startTime) > 0.5));
+        if (!sheet.classList.contains('is-leaving')) sheet.style.translate = '';   // (a closing menu keeps going down from where the finger left it)
+      };
+      handle.addEventListener('pointerup', end, { signal: stop.signal });
+      handle.addEventListener('pointercancel', end, { signal: stop.signal });
+    });
+  }
+
   /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
      arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
   const slideJump = {
@@ -104,6 +128,11 @@
         this.element = document.createElement('div');
         this.element.className = 'slide-jump';
         this.element.setAttribute('role', 'dialog');
+        this.grip = document.createElement('div');   // (a phone: the list is a sheet; the handle pulls it down to close it)
+        this.grip.className = 'sheet-handle';
+        this.grip.tabIndex = -1;   // (a touch on it keeps the focus inside the list, which would close at once otherwise)
+        this.grip.setAttribute('aria-hidden', 'true');
+        pullSheet(this.grip, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
         deck.appendChild(this.element);
@@ -125,7 +154,7 @@
         item.appendChild(button);
         list.appendChild(item);
       });
-      this.element.replaceChildren(list);
+      this.element.replaceChildren(this.grip, list);
       this.element.hidden = false;
       if (opener) opener.setAttribute('aria-expanded', 'true');
       const current = list.querySelector('[aria-current]') || list.querySelector('button');

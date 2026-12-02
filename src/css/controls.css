@@ -12,7 +12,7 @@
   border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 58%, transparent); backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 12px 36px rgb(0 0 0 / .32), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
   transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out); }
-.controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); }
+.controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .controls button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .controls button:active:not(:disabled) { scale: .92; }
 .controls button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
@@ -66,9 +66,26 @@
   .controls .chapter-bar { height: 44px; touch-action: none; }
 }
 .slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 12; --ui-shift: 10px; transform-origin: bottom right;
-  width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
+  width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); max-height: min(60dvh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
   background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
+/* ==== A phone or tablet in the hand (round 50C; js 9 touchView) ==== */
+.stage.is-gliding { transition: translate var(--motion-slow) var(--ease-out), scale var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .stage.is-gliding { transition: none; } }
+/* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
+.sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
+.sheet-handle::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
+.slide-jump > .sheet-handle, .settings-card > .sheet-handle { display: none; }
+/* held upright: the slide has room above and below, so the bar never covers it and stays; the slide gets a faint frame to show where it ends */
+@media (pointer: coarse) and (max-aspect-ratio: 4/5) {
+  .deck.is-idle .controls { opacity: 1; translate: 0; pointer-events: auto; }
+  .deck > .stage { box-shadow: 0 0 0 calc(1px / var(--stage-scale, 1)) var(--color-line), 0 calc(10px / var(--stage-scale, 1)) calc(40px / var(--stage-scale, 1)) rgb(0 0 0 / .35); }
+}
+/* a phone upright: the slide list comes up from the bottom as a sheet */
+@media (max-width: 600px) {
+  .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
+  .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
+}
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
 .slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
   color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.3; transition: var(--state-transition); }

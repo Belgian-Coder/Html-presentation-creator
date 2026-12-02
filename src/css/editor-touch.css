@@ -101,8 +101,7 @@
 .editor.is-compact .editor-menu.is-tall { max-height: calc(100% - 56px) !important; }
 .editor.is-compact :is(.editor-menu, .editor-dock).is-dragging { transition: none !important; }
 .editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { transition: translate 360ms var(--spring), height 360ms var(--spring), visibility 360ms; }
-.sheet-grip { position: sticky; top: -8px; z-index: 1; display: block; height: 28px; margin: -8px -8px 0; touch-action: none; cursor: grab; background: var(--color-presenter-background); }
-.sheet-grip::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
+.editor-menu > .sheet-handle { position: sticky; top: -8px; z-index: 1; display: block; margin: -8px -8px 0; background: var(--color-presenter-background); }   /* (the handle itself: css/controls) */
 .editor.has-drawer .editor-scrim, .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim, .editor.is-sheet:has(.editor-panel.is-open.is-tall) .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); animation: ui-fade var(--motion-base) var(--ease-out); }
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }

@@ -348,34 +348,19 @@
     },
     addGrip(menu) {
       const grip = document.createElement('div');
-      grip.className = 'sheet-grip';
+      grip.className = 'sheet-handle';
       grip.setAttribute('aria-hidden', 'true');
       menu.prepend(grip);
       this.dragSheet(grip, menu, () => this.closeSheets());
     },
-    /** A finger on a sheet's handle pulls the sheet along: down closes it (a tall one gets short first), up makes it tall;
+    /** A finger on a sheet's handle pulls the sheet along (pullSheet, js 9): down closes it (a tall one gets short first), up makes it tall;
         a short pull springs back. */
     dragSheet(handle, sheet, close) {
-      handle.addEventListener('pointerdown', event => {
-        if (!this.compact || event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;   // (a docked panel beside the slide is no sheet)
-        const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
-        let dy = 0;
-        handle.setPointerCapture(event.pointerId);
-        sheet.classList.add('is-dragging');
-        handle.addEventListener('pointermove', moved => { dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
-        const end = ended => {
-          stop.abort();
-          sheet.classList.remove('is-dragging');
-          if (ended.type === 'pointercancel') dy = 0;
-          const far = Math.abs(dy) > 70 || (Math.abs(dy) > 24 && Math.abs(dy) / Math.max(1, ended.timeStamp - startTime) > 0.5);   // a long pull, or a quick flick
-          if (far && dy < 0) this.setTall(sheet, true);
-          else if (far && sheet.classList.contains('is-tall')) this.setTall(sheet, false);
-          else if (far) close();
-          if (!sheet.classList.contains('is-leaving')) sheet.style.translate = '';   // (a closing menu keeps going down from where the finger left it)
-        };
-        handle.addEventListener('pointerup', end, { signal: stop.signal });
-        handle.addEventListener('pointercancel', end, { signal: stop.signal });
-      });
+      pullSheet(handle, sheet, (dy, far) => {
+        if (far && dy < 0) this.setTall(sheet, true);
+        else if (far && sheet.classList.contains('is-tall')) this.setTall(sheet, false);
+        else if (far) close();
+      }, () => this.compact);   // (a docked panel beside the slide is no sheet)
     },
     setTall(sheet, tall) {
       sheet.classList.toggle('is-tall', tall);
