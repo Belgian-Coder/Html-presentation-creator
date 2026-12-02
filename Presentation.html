@@ -5312,6 +5312,49 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
 .editor-routes fieldset { border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .trans-meter::after { transition: none; } }
+/* ==== File › Share and export… (js 20e editorShare; round 52A): one card per outcome ==== */
+.share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
+.share-box .editor-note { margin: 0; }
+.share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+.share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.share-card:not(.is-off):is(:hover, :focus-within) { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.share-card.is-off { opacity: .65; }
+.share-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: 1.02rem; letter-spacing: normal; }
+.share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.share-ic .ic { width: 20px; height: 20px; }
+.share-text { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
+/* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
+.share-pic { position: relative; display: block; width: 64px; height: 44px; margin-right: 4px; }
+.share-pic i { position: absolute; border-radius: 4px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
+.share-pic b { position: absolute; right: -4px; bottom: -4px; padding: 3px 5px; border-radius: 6px; background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 .6rem/1 var(--font-mono); letter-spacing: .04em; }
+.share-pic.is-slide i:nth-child(1) { left: 0; top: 0; width: 56px; height: 36px; }
+.share-pic.is-slide i:nth-child(2) { left: 6px; top: 8px; width: 26px; height: 5px; border: 0; background: var(--color-accent); }
+.share-pic.is-slide i:nth-child(3) { left: 6px; top: 18px; width: 38px; height: 4px; border: 0; }
+.share-pic.is-page i:nth-child(1) { left: 12px; top: 0; width: 32px; height: 40px; }
+.share-pic.is-page i:nth-child(2) { left: 18px; top: 8px; width: 20px; height: 4px; border: 0; background: var(--color-accent); }
+.share-pic.is-page i:nth-child(3) { left: 18px; top: 18px; width: 20px; height: 3px; border: 0; }
+.share-pic.is-strip i:nth-child(1) { left: 0; top: 0; width: 28px; height: 18px; }
+.share-pic.is-strip i:nth-child(2) { left: 18px; top: 12px; width: 28px; height: 18px; }
+.share-pic.is-strip i:nth-child(3) { left: 34px; top: 24px; width: 28px; height: 18px; background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface)); }
+.share-pic.is-stack i:nth-child(1) { left: 12px; top: 0; width: 44px; height: 30px; opacity: .55; }
+.share-pic.is-stack i:nth-child(2) { left: 6px; top: 6px; width: 44px; height: 30px; opacity: .8; }
+.share-pic.is-stack i:nth-child(3) { left: 0; top: 12px; width: 44px; height: 30px; }
+.share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
+.editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: 999px; border-color: transparent; background: none; font-size: .85rem; }
+.editor-template-grid .share-box .share-choices button[aria-checked="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
+.share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: .82rem; color: var(--color-text-muted); }
+.share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
+.share-facts .ic { width: 15px; height: 15px; margin-top: 1px; }
+.share-facts .is-in .ic { color: var(--color-teal); }
+.share-facts .is-out .ic { color: var(--color-rose); }
+.share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+.editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
+.share-why { font-size: .82rem; color: var(--color-text-muted); }
+.editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
+.editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { .share-card { animation: none; transition: none; translate: none; } }
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -10600,6 +10643,55 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.statusSlide": "Slide {number} / {count}",
   "menu.file": "File",
   "menu.subCopy": "Save a copy",
+  "cmd.shareExport": "Share and export…",
+  "share.title": "Share and export",
+  "share.intro": "Pick what you want to do. Each card says what the file holds and what stays private. Your own file does not change.",
+  "share.save": "Save…",
+  "share.print": "Print…",
+  "share.includes": "Holds: {list}",
+  "share.private": "Stays private: {list}",
+  "share.nothingPrivate": "Nothing is held back: it is a full copy.",
+  "share.inSlides": "the slides",
+  "share.inPresenter": "the presenter view",
+  "share.inNotes": "the speaker notes",
+  "share.inEditor": "the editor",
+  "share.privRecordings": "your rehearsal recordings",
+  "share.privCues": "production cues",
+  "share.privComments": "editor comments",
+  "share.privTables": "data tables and blocks",
+  "share.privNotes": "the speaker notes",
+  "share.audience.name": "Send to the audience",
+  "share.audience.text": "One file that anyone opens in a browser. They can watch, not edit.",
+  "share.audience.notes": "With presenter view",
+  "share.audience.slides": "Slides only",
+  "share.feedback.name": "Get feedback",
+  "share.feedback.text": "A copy people can comment on. Send their file back and import the comments.",
+  "share.feedback.import": "Import comments…",
+  "share.elsewhere.name": "Present elsewhere",
+  "share.elsewhere.text": "A set of files for someone who presents for you: the talk, a print file, a cue sheet and a media list.",
+  "share.selfrunning.name": "Run by itself",
+  "share.selfrunning.text": "Plays with your narration, with no one at the controls.",
+  "share.language.name": "In one language",
+  "share.language.text": "A copy with the slides in just one language.",
+  "share.language.label": "Language",
+  "share.language.view": "View only",
+  "share.language.edit": "Editable",
+  "share.language.none": "Add a language first (Slide, Languages).",
+  "share.print.name": "Print",
+  "share.print.text": "Paper or PDF: one slide a page, or a handout.",
+  "share.print.slides": "Slides",
+  "share.print.handout": "Handout",
+  "share.print.cues": "Cue sheet",
+  "share.images.name": "Images",
+  "share.images.text": "Each slide as a picture (PNG), for documents and social media.",
+  "share.reading.name": "Reading version",
+  "share.reading.text": "Plain text in a simple page: easy to read, search and use with a screen reader.",
+  "share.reading.plain": "Text only",
+  "share.reading.notes": "With notes",
+  "share.colleague.name": "Hand over to a colleague",
+  "share.colleague.text": "A copy that opens in the editor, so they can keep working on it.",
+  "share.colleague.full": "Full copy",
+  "share.colleague.noPresenter": "Without presenter view",
   "menu.subPrint": "Print and export",
   "menu.subImport": "Import",
   "menu.subWindows": "Windows",
@@ -13926,6 +14018,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     diamond: '<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
     spline: '<circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 17A12 12 0 0 1 17 5"/>',
     volume: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+    // Share and export (round 52A)
+    send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+    printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 9 5.15"/>',
     // the Element tab (round 49A): section heads, text and box alignment, order of layers, small actions
     alignLeft: '<path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/>',
     alignCenter: '<path d="M21 5H3"/><path d="M17 12H7"/><path d="M19 19H5"/>',
@@ -52782,6 +52881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-cues', 'cmd.slideCues', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'cues', nth: 0 })],   // the slide's production cues (round 34B)
     ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // File: the operator window for the production cues (round 34B)
     ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // File: the broadcast overlay (round 34B)
+    ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // File › Share and export… (round 52A): one window of cards for the commands below
     ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],   // File › Save a show pack… (round 32B)
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker (round 27B)
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // Settings and File menu: the Tech check (round 27B)
@@ -52869,7 +52969,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['save', 'save-as', 'new', 'versions', '-',
+    ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
       ['menu.subPrint', ['export-pdf', 'print-handout', 'print-cues', 'reading-version', 'save-pictures']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
@@ -52920,6 +53020,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /** Everyday words for actions (as SEARCH_WORDS for settings): "new slide" finds Add a slide, "picture" Insert an image. */
   const COMMAND_WORDS = {
+    'share-export': 'share export send copy save print pdf email review feedback images audience colleague present elsewhere',
     // (from a findability test of 25 features: the words a beginner tried that found nothing)
     'insert-break': 'break pause coffee countdown timer clock', 'guide-x': 'guide ruler line alignment helper vertical', 'guide-y': 'guide ruler line alignment helper horizontal',
     tips: 'help hints explanations explain text hide show', 'check-deck': 'check errors problems proofread review before presenting mistakes', 'tab-code': 'css javascript js script code html custom developer',
@@ -56117,6 +56218,123 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.pop) this.pop.hidden = true;
       if (this.popTarget) this.popTarget.removeAttribute('aria-describedby');
       this.popTarget = null;
+    },
+  };
+  /* ---- File › Share and export… (round 52A) ----
+     One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and
+     what stays private, and one Save. A card has variants (the choice row); each variant names the command that does the work (an id of
+     COMMANDS, or a function for a choice that goes in as an option) and the serialize options of the copy it makes. The lists of what is
+     in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-settings): no rule is copied here.
+     The old commands stay in the File menu and in "find an action". */
+  const SHARE_CARDS = [
+    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options, when?]], needs?, language?, more?, go? }
+    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
+      ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }],
+      ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
+    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [['one', '', 'review-copy', { review: true }]] },
+    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true }]] },
+    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
+    { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
+      ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true }],
+      ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
+    { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
+      ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
+      ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
+      ['cues', 'share.print.cues', 'print-cues', { previewCopy: true }, hasPresenterView]] },
+    { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [['one', '', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
+    { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', variants: [
+      ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
+      ['notes', 'share.reading.notes', () => editorShare.openReading(true), { withoutEditor: true, withoutPresenter: true }]] },
+    { id: 'colleague', icon: 'users', badge: 'HTML', pic: 'slide', variants: [
+      ['full', 'share.colleague.full', 'save-as', { newFile: true }],
+      ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
+  ];
+  /** The private things COPY_POLICY can name, by the first word of a row's "what": the interface text that names it for people (other rows are plumbing). */
+  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes' };
+
+  const editorShare = {
+    chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
+
+    /** The window: the cards. */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('share.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
+        SHARE_CARDS.map((card, n) => this.cardHtml(card, n)).join('') + '</div></div>';
+      const cards = grid.querySelector('.share-cards');
+      cards.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        const element = button && button.closest('.share-card');
+        if (!button || button.disabled || !element) return;
+        const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card);
+        if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
+        else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
+        else if (button.dataset.go) this.run(card);
+      });
+      cards.addEventListener('change', event => {
+        const element = event.target.closest('.share-card');
+        if (element && event.target.matches('select')) this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)).language = event.target.value;
+      });
+    },
+    /** The variants of a card that this copy of the editor can do. */
+    variantsOf(card) { return card.variants.filter(variant => !variant[4] || variant[4]()); },
+    /** What is chosen on a card now (the first choice at first; the language the editor shows). */
+    selection(card) {
+      const sel = this.chosen[card.id] || (this.chosen[card.id] = { variant: card.variants[0][0], language: card.language ? editorLanguages.code() : '' });
+      if (!this.variantsOf(card).some(variant => variant[0] === sel.variant)) sel.variant = this.variantsOf(card)[0][0];
+      return sel;
+    },
+    /** One card's markup. */
+    cardHtml(card, n) {
+      const sel = this.selection(card), why = card.needs ? card.needs() : '', variants = this.variantsOf(card);
+      const choices = variants.length > 1 ? '<div class="share-choices" role="radiogroup" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+        variants.map(variant => '<button type="button" role="radio" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
+      const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select' + (why ? ' disabled' : '') + '>' +
+        '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
+        editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
+      const more = card.more ? '<button type="button" data-more="1">' + escapeHtml(ui(card.more[1])) + '</button>' : '';
+      const element = document.createElement('article');
+      element.className = 'share-card' + (why ? ' is-off' : '');
+      element.dataset.card = card.id;
+      element.style.setProperty('--n', n);
+      element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
+        '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
+        '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' +
+        '<div class="share-actions"><button type="button" class="is-primary" data-go="1"' + (why ? ' disabled' : '') + '>' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + (why ? '' : more) +
+        (why ? '<span class="share-why">' + escapeHtml(why) + '</span>' : '') + '</div>';
+      this.refresh(element, card);
+      return element.outerHTML;
+    },
+    /** Marks the chosen variant and writes what this copy holds and what stays private. */
+    refresh(element, card) {
+      const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
+      element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-checked', String(button.dataset.choice === sel.variant)));
+      const kept = this.contents(variant[3]);
+      element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
+        '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>';
+    },
+    /** What a copy made with these serialize options holds, and what stays private ({ in, out }: interface text keys), read from COPY_POLICY. */
+    contents(options) {
+      const destinations = copyDestinations(options), file = !destinations.has('preview');   // (a print or a pdf: the page shows slides and notes only)
+      const kept = ['share.inSlides'];
+      if (file && !destinations.has('noPresenter')) kept.push('share.inPresenter');
+      if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
+      if (file && !destinations.has('view')) kept.push('share.inEditor');
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(Boolean);
+      return { in: kept, out: Array.from(new Set(out)) };
+    },
+    /** Save: the window closes and the card's command runs (the same one as in the File menu). */
+    run(card) {
+      const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
+      editor.closeDialog();
+      if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
+      else editorCommands.runCommand(run);
+    },
+    /** Save a reading version…, with its "Include the speaker notes" tick set to the choice. */
+    openReading(withNotes) {
+      readingVersion.withNotes = withNotes;
+      editorCommands.runCommand('reading-version');
     },
   };
   /* ===========================================================================

@@ -1,0 +1,120 @@
+//@ Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command.
+//@ uses: editor, editorCanvas, editorCommands, editorLanguages, editorNarration, readingVersion, escapeHtml, uiIcon, hasPresenterView, runSafely, COPY_POLICY, copyDestinations (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 17-editor-languages, 17-editor-narration, 17-editor-export, 03-helpers, 13-settings)
+//@ where: editor-only
+  /* ---- File › Share and export… (round 52A) ----
+     One card per outcome: an icon, one sentence, a small picture of the file, the choices of that outcome, what the copy holds and
+     what stays private, and one Save. A card has variants (the choice row); each variant names the command that does the work (an id of
+     COMMANDS, or a function for a choice that goes in as an option) and the serialize options of the copy it makes. The lists of what is
+     in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-settings): no rule is copied here.
+     The old commands stay in the File menu and in "find an action". */
+  const SHARE_CARDS = [
+    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options, when?]], needs?, language?, more?, go? }
+    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
+      ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }],
+      ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
+    { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [['one', '', 'review-copy', { review: true }]] },
+    { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true }]] },
+    { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },
+    { id: 'language', icon: 'globe', badge: 'HTML', pic: 'slide', language: true, needs: () => (editorLanguages.list().length ? '' : ui('share.language.none')), variants: [
+      ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true }],
+      ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
+    { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
+      ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
+      ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
+      ['cues', 'share.print.cues', 'print-cues', { previewCopy: true }, hasPresenterView]] },
+    { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [['one', '', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
+    { id: 'reading', icon: 'book', badge: 'HTML', pic: 'page', variants: [
+      ['plain', 'share.reading.plain', () => editorShare.openReading(false), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
+      ['notes', 'share.reading.notes', () => editorShare.openReading(true), { withoutEditor: true, withoutPresenter: true }]] },
+    { id: 'colleague', icon: 'users', badge: 'HTML', pic: 'slide', variants: [
+      ['full', 'share.colleague.full', 'save-as', { newFile: true }],
+      ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
+  ];
+  /** The private things COPY_POLICY can name, by the first word of a row's "what": the interface text that names it for people (other rows are plumbing). */
+  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes' };
+
+  const editorShare = {
+    chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
+
+    /** The window: the cards. */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('share.title'));
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
+        SHARE_CARDS.map((card, n) => this.cardHtml(card, n)).join('') + '</div></div>';
+      const cards = grid.querySelector('.share-cards');
+      cards.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        const element = button && button.closest('.share-card');
+        if (!button || button.disabled || !element) return;
+        const card = SHARE_CARDS.find(entry => entry.id === element.dataset.card);
+        if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
+        else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
+        else if (button.dataset.go) this.run(card);
+      });
+      cards.addEventListener('change', event => {
+        const element = event.target.closest('.share-card');
+        if (element && event.target.matches('select')) this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)).language = event.target.value;
+      });
+    },
+    /** The variants of a card that this copy of the editor can do. */
+    variantsOf(card) { return card.variants.filter(variant => !variant[4] || variant[4]()); },
+    /** What is chosen on a card now (the first choice at first; the language the editor shows). */
+    selection(card) {
+      const sel = this.chosen[card.id] || (this.chosen[card.id] = { variant: card.variants[0][0], language: card.language ? editorLanguages.code() : '' });
+      if (!this.variantsOf(card).some(variant => variant[0] === sel.variant)) sel.variant = this.variantsOf(card)[0][0];
+      return sel;
+    },
+    /** One card's markup. */
+    cardHtml(card, n) {
+      const sel = this.selection(card), why = card.needs ? card.needs() : '', variants = this.variantsOf(card);
+      const choices = variants.length > 1 ? '<div class="share-choices" role="radiogroup" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+        variants.map(variant => '<button type="button" role="radio" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
+      const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select' + (why ? ' disabled' : '') + '>' +
+        '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
+        editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
+      const more = card.more ? '<button type="button" data-more="1">' + escapeHtml(ui(card.more[1])) + '</button>' : '';
+      const element = document.createElement('article');
+      element.className = 'share-card' + (why ? ' is-off' : '');
+      element.dataset.card = card.id;
+      element.style.setProperty('--n', n);
+      element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
+        '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
+        '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' +
+        '<div class="share-actions"><button type="button" class="is-primary" data-go="1"' + (why ? ' disabled' : '') + '>' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + (why ? '' : more) +
+        (why ? '<span class="share-why">' + escapeHtml(why) + '</span>' : '') + '</div>';
+      this.refresh(element, card);
+      return element.outerHTML;
+    },
+    /** Marks the chosen variant and writes what this copy holds and what stays private. */
+    refresh(element, card) {
+      const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
+      element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-checked', String(button.dataset.choice === sel.variant)));
+      const kept = this.contents(variant[3]);
+      element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
+        '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>';
+    },
+    /** What a copy made with these serialize options holds, and what stays private ({ in, out }: interface text keys), read from COPY_POLICY. */
+    contents(options) {
+      const destinations = copyDestinations(options), file = !destinations.has('preview');   // (a print or a pdf: the page shows slides and notes only)
+      const kept = ['share.inSlides'];
+      if (file && !destinations.has('noPresenter')) kept.push('share.inPresenter');
+      if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
+      if (file && !destinations.has('view')) kept.push('share.inEditor');
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(Boolean);
+      return { in: kept, out: Array.from(new Set(out)) };
+    },
+    /** Save: the window closes and the card's command runs (the same one as in the File menu). */
+    run(card) {
+      const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
+      editor.closeDialog();
+      if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
+      else editorCommands.runCommand(run);
+    },
+    /** Save a reading version…, with its "Include the speaker notes" tick set to the choice. */
+    openReading(withNotes) {
+      readingVersion.withNotes = withNotes;
+      editorCommands.runCommand('reading-version');
+    },
+  };
