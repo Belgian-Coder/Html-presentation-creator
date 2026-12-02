@@ -6,9 +6,13 @@
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
+      const from = this.selectedIndex();
       this.selected = scene || null;
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
+      if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
+        editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
+      }
     },
     selectedIndex() { return this.modelScenes().indexOf(this.selected); },
     insertSlide(source, after) {
@@ -411,7 +415,9 @@
       if (!this.element) return;
       this.element.querySelector('.editor-file').textContent = currentFileName();
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
+      if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
       status.classList.toggle('is-unsaved', this.dirty);
       status.classList.toggle('is-saving', !!this.saving);   // (the dot before the words: css/13)
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window

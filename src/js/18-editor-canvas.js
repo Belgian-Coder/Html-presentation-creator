@@ -459,6 +459,31 @@
       else if (!this.lastDuplicate || this.lastDuplicate.path !== String(this.selectedPath)) this.lastDuplicate = null;
       if (options && options.rerender) editor.renderAll();
       else { this.drawSelection(); editor.renderSlideList(); editor.renderPanel(); }
+      if (options && options.appear) this.appear(editorTools.group.length > 1 ? editorTools.group : [this.selected]);
+    },
+    /** A new element (Duplicate) pops in instead of jumping into place. */
+    appear(elements) {
+      if (!motion.reduced) elements.forEach(element => element && element.animate([{ opacity: 0, scale: .9 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+    },
+    /** Delete: call before the change; the function it gives back, after the redraw, shows each element leaving as a faded copy of itself
+        (made in the parent it had, so the slide's styles reach it; a copy only on the canvas: cleanCopy drops data-fx-runtime). */
+    leaving(elements) {
+      if (motion.reduced) return () => {};
+      const ghosts = elements.map(element => {
+        const ghost = element.cloneNode(true);
+        if (!this.isFree(element)) Object.assign(ghost.style, { position: 'absolute', margin: '0', left: element.offsetLeft + 'px', top: element.offsetTop + 'px', width: element.offsetWidth + 'px', height: element.offsetHeight + 'px' });
+        ghost.classList.remove('is-editor-selected');
+        ghost.setAttribute('data-fx-runtime', '');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.inert = true;
+        return { ghost, parentPath: this.pathOf(element.parentElement) };
+      });
+      return () => ghosts.forEach(({ ghost, parentPath }) => {
+        const parent = parentPath.length ? this.elementAtPath(parentPath) : this.scene;
+        if (!parent) return;
+        parent.appendChild(ghost);
+        ghost.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .9 }], { duration: 180, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => ghost.remove();
+      });
     },
     onInput(event) {
       if (!event.target.isContentEditable) return;

@@ -3248,6 +3248,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 
 /* pop-up messages */
 .toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-rose) 70%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
+.toast:has(> .ic) { display: flex; align-items: center; gap: 10px; }   /* (Undo, Redo: a small picture before the words) */
+.toast > .ic { color: var(--color-accent-text, var(--color-accent)); }
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
@@ -4442,6 +4444,11 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-status { display: inline-flex; align-items: center; }
 .editor-status.is-unsaved::before { animation: status-breathe 2s ease-in-out infinite; }
 .editor-status.is-saving::before { background: none; box-shadow: none; border: 2px solid currentColor; border-top-color: transparent; box-sizing: border-box; animation: status-spin .8s linear infinite; }
+/* a save ended well: for two seconds the dot is a check that pops in (js/17 renderStatus) */
+.editor-status.is-saved-now::before { width: 14px; height: 14px; margin: 0 4px 0 -3px; border-radius: 0; box-shadow: none; animation: status-saved var(--duration-fast) var(--ease-pop);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 12.5 5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 12.5 5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+@keyframes status-saved { from { scale: .3; opacity: 0; rotate: -25deg; } }
 @keyframes status-breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 8%, transparent); scale: .85; } }
 @keyframes status-spin { to { rotate: 360deg; } }
 .editor-title { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
@@ -4548,23 +4555,28 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-selection.is-near-top .editor-handle[data-dir^="n"] { margin-top: var(--off-top, 0px); }
 .editor-selection.is-near-bottom .editor-handle[data-dir^="s"] { margin-top: calc(var(--handle) * -1 - var(--off-bottom, 0px)); }
 /* while dragging: x, y or width × height near the pointer; the line where a block goes; the box where it lands placed freely */
-.editor-readout { position: absolute; padding: calc(3px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: calc(6px / var(--editor-scale, .5)); background: var(--color-presenter-background); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(13px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; pointer-events: none; }
+.editor-readout { position: absolute; padding: calc(3px / var(--editor-scale, .5)) calc(9px / var(--editor-scale, .5)); border-radius: 999px; border: calc(1px / var(--editor-scale, .5)) solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(6px); box-shadow: 0 calc(4px / var(--editor-scale, .5)) calc(12px / var(--editor-scale, .5)) rgb(0 0 0 / .35); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; pointer-events: none; }
 .editor-insert-line { position: absolute; background: var(--color-teal); border-radius: 2px; pointer-events: none; }
 .editor-drop-box { position: absolute; border: calc(2px / var(--editor-scale, .5)) dashed var(--color-accent); border-radius: 6px; pointer-events: none; }
 .editor-drop-box::after { content: attr(data-label); position: absolute; left: 0; top: 100%; margin-top: calc(6px / var(--editor-scale, .5)); padding: calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: 6px; background: var(--color-accent); color: var(--color-presenter-background); font: 600 calc(13px / var(--editor-scale, .5)) var(--font-body); white-space: nowrap; }
 :is(.editor-readout, .editor-insert-line, .editor-drop-box)[hidden] { display: none; }
 .editor-stage .scene .is-editor-dragged { opacity: .45; }
-.editor-guide { position: absolute; background: var(--color-rose); }
+/* smart guides: a fine line of one screen pixel and a half, with a soft glow; it fades in where the dragged element snaps */
+.editor-guide { position: absolute; background: var(--color-rose); box-shadow: 0 0 calc(6px / var(--editor-scale, .5)) color-mix(in srgb, var(--color-rose) 70%, transparent); pointer-events: none; }
+.editor-guide:not([hidden]) { animation: ui-fade var(--motion-quick) var(--ease-out); }
 .editor-guide[hidden] { display: none; }
-.editor-guide.is-vertical { top: 0; bottom: 0; width: 2px; margin-left: -1px; }
-.editor-guide.is-horizontal { left: 0; right: 0; height: 2px; margin-top: -1px; }
+.editor-guide.is-vertical { top: 0; bottom: 0; width: calc(1.5px / var(--editor-scale, .5)); margin-left: calc(-.75px / var(--editor-scale, .5)); }
+.editor-guide.is-horizontal { left: 0; right: 0; height: calc(1.5px / var(--editor-scale, .5)); margin-top: calc(-.75px / var(--editor-scale, .5)); }
 /* equal spacing (section 20): a short bar across each equal gap */
 .editor-gap { position: absolute; background: var(--color-rose); pointer-events: none; }
-/* Alt over another element (section 20): the distances, with the number in slide pixels */
-.editor-distance { position: absolute; background: var(--color-rose); pointer-events: none; }
-.editor-distance.is-x { height: calc(2px / var(--editor-scale, .5)); translate: 0 -50%; }
-.editor-distance.is-y { width: calc(2px / var(--editor-scale, .5)); translate: -50% 0; }
-.editor-distance::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: calc(1px / var(--editor-scale, .5)) calc(6px / var(--editor-scale, .5)); border-radius: 4px; background: var(--color-rose); color: var(--color-on-rose); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
+/* Alt over another element (section 20): the distances, a fine line with end caps and the number in a pill (slide pixels) */
+.editor-distance { position: absolute; background: var(--color-rose); pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }
+.editor-distance.is-x { height: calc(1.5px / var(--editor-scale, .5)); translate: 0 -50%; }
+.editor-distance.is-y { width: calc(1.5px / var(--editor-scale, .5)); translate: -50% 0; }
+.editor-distance::before { content: ""; position: absolute; border: 0 solid var(--color-rose); }
+.editor-distance.is-x::before { inset: calc(-4px / var(--editor-scale, .5)) 0; border-width: 0 calc(1.5px / var(--editor-scale, .5)); }
+.editor-distance.is-y::before { inset: 0 calc(-4px / var(--editor-scale, .5)); border-width: calc(1.5px / var(--editor-scale, .5)) 0; }
+.editor-distance::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)); border-radius: 999px; background: var(--color-rose); color: var(--color-on-rose); box-shadow: 0 calc(2px / var(--editor-scale, .5)) calc(8px / var(--editor-scale, .5)) rgb(0 0 0 / .3); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; }
 .editor-gap.is-x { height: 2px; margin-top: -1px; }
 .editor-gap.is-y { width: 2px; margin-left: -1px; }
 .editor-stage .is-previewing { transition: none !important; }
@@ -4993,7 +5005,20 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
 /* New presentation: the starters (17 openNewDialog): the line under a name */
 .editor-template-grid .editor-starter-info { opacity: .7; font-size: .85em; }
-
+/* New presentation (js/17 openNewDialog): each starter is a small stack of its slides, with a lift and glow; the pointer on one pages through them */
+.editor-template-grid.is-starters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 4px 4px 10px; }
+.editor-template-grid.is-starters .starter-tile { position: relative; gap: 10px; padding: 20px 20px 14px 12px; isolation: isolate; text-align: left; border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 45ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-template-grid.is-starters .starter-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); box-shadow: 0 14px 32px color-mix(in srgb, var(--color-accent) 24%, transparent); }
+.is-starters .starter-tile .editor-thumb { position: relative; border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
+.is-starters .starter-tile:not(.is-blank)::before, .is-starters .starter-tile:not(.is-blank)::after { content: ""; position: absolute; z-index: -1; left: 12px; right: 20px; top: 20px; aspect-ratio: 16 / 9; border-radius: 8px; background: color-mix(in srgb, var(--color-surface) 90%, var(--color-text)); border: 1px solid var(--color-line); transition: translate var(--motion-base) var(--ease-out), rotate var(--motion-base) var(--ease-out); }
+.is-starters .starter-tile::before { translate: 8px -8px; }
+.is-starters .starter-tile::after { translate: 16px -16px; opacity: .6; }
+.is-starters .starter-tile:is(:hover, :focus-visible)::before { translate: 10px -9px; rotate: 1.5deg; }
+.is-starters .starter-tile:is(:hover, :focus-visible)::after { translate: 19px -16px; rotate: 3deg; }
+.is-starters .starter-tile.is-blank { border-style: dashed; }
+.is-starters .starter-name { font-weight: 700; font-size: 1.02rem; }
+.is-starters .starter-tile .editor-starter-info { font-size: .8rem; color: var(--color-text-muted); opacity: 1; }
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 .anim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 6px; border-radius: 6px; }
 /* one row per element: its name and ▲ ▼ · what it does and its order (or click) number · its timeline (v212: nothing overlaps in a narrow panel) */
@@ -5052,15 +5077,20 @@ audio.capedit-player { background: none; max-height: none; }
 .palette-hint { margin: 4px 6px 2px; font-size: .78rem; color: var(--color-text-muted); }
 .editor-panel-body .is-found { border-radius: 8px; animation: setting-found 2.2s ease-out; }
 @keyframes setting-found { 0%, 35% { box-shadow: 0 0 0 3px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
-/* the bar above the selection */
-.editor-quickbar { position: fixed; z-index: 40; display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+/* the bar above the selection: a glass pill of small pictures (their names are the quick labels); it glides to a new selection (js/20c placeBar) */
+.editor-quickbar { position: fixed; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; box-sizing: border-box; padding: 4px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  background: color-mix(in srgb, var(--color-presenter-background) 74%, transparent); backdrop-filter: blur(16px) saturate(1.5); box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); transition: opacity var(--motion-quick); }
+.editor-quickbar.is-gliding { transition: opacity var(--motion-quick), left var(--motion-slow) var(--ease-out), top var(--motion-slow) var(--ease-out); }
+.editor-quickbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-quickbar[hidden] { display: none; }
-.editor-quickbar { flex-wrap: wrap; box-sizing: border-box; }
-.editor:has(.editor-dialog:not([hidden])) .editor-quickbar, .editor:has(.editor-textbar:not([hidden])) .editor-quickbar { display: none; }   /* (a dialog is open: the bar waits behind it) */   /* a narrow canvas: two rows, never over the slide list or the panel */
-.editor-quickbar button { padding: 4px 9px; font-size: .82rem; border: 0; background: none; border-radius: 6px; }
-.editor-quickbar button:hover:not([disabled]) { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.quickbar-gap { width: 1px; margin: 4px 3px; background: var(--color-line); }
-.editor-quickbar { transition: opacity .12s; }
+.editor:has(.editor-dialog:not([hidden])) .editor-quickbar, .editor:has(.editor-textbar:not([hidden])) .editor-quickbar { display: none; }   /* (a dialog is open: the bar waits behind it) */
+.editor-quickbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: .82rem; border: 0; background: none; border-radius: 14px; transition: var(--state-transition); }
+.editor-quickbar button.is-icon { width: 30px; padding: 0; }
+.editor-quickbar .ic { width: 16px; height: 16px; }
+.editor-quickbar button:hover:not([disabled]) { background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-quickbar button:active:not([disabled]) { scale: .92; }
+.editor-quickbar :is([data-action="delete"], [data-action="group-delete"]):hover:not([disabled]) { background: color-mix(in srgb, var(--color-rose) 24%, transparent); color: var(--color-rose); }
+.quickbar-gap { width: 1px; height: 16px; margin: 0 4px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
 .editor-quickbar.is-faded { pointer-events: none; }
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
    demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
@@ -5414,13 +5444,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   padding: 8px 12px; border-radius: 12px; background: var(--color-presenter-background); border: 1px solid var(--color-accent); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
 .editor-spellbar[hidden] { display: none; }
 .editor-spellbar small { flex-basis: 100%; color: var(--color-text-muted); }
-.editor-textbar { position: fixed; z-index: 72; display: flex; gap: 2px; align-items: center; padding: 3px; border-radius: 10px;
-  background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: 0 10px 26px rgb(0 0 0 / .45); }
+.editor-textbar { position: fixed; z-index: 72; display: flex; gap: 2px; align-items: center; padding: 4px; border-radius: 16px;
+  background: color-mix(in srgb, var(--color-presenter-background) 74%, transparent); backdrop-filter: blur(16px) saturate(1.5); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }   /* (the glass of the selection bar) */
+.editor-textbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-textbar[hidden] { display: none; }
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck:has(.editor-menu:not([hidden])) > .toast { visibility: hidden; }
-.editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 6px; }
+.editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
 .editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor-textbar .is-bold { font-weight: 800; } .editor-textbar .is-italic { font-style: italic; font-family: Georgia, serif; }
 .editor .editor-textbar-link { width: 220px; padding: 3px 8px; font-size: .8rem; }
@@ -5718,7 +5749,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-move-menu button[aria-current] { opacity: 1; outline: 2px solid var(--color-accent); outline-offset: -2px; }
 /* the selection bar on a small screen: ⋯ More stays at its right end while the rest scrolls under it */
 .editor .quickbar-more-word { display: none; }
-.editor.is-compact .editor-quickbar [data-action="bar-more"] { position: sticky; right: -4px; margin-right: -4px; gap: 4px; background: var(--color-presenter-background); box-shadow: -14px 0 12px -6px var(--color-presenter-background); }
+.editor.is-compact .editor-quickbar [data-action="bar-more"] { width: auto; padding: 0 9px; position: sticky; right: -4px; margin-right: -4px; gap: 4px; background: var(--color-presenter-background); box-shadow: -14px 0 12px -6px var(--color-presenter-background); }
 .editor.is-compact .editor-quickbar .quickbar-more-word { display: inline; }
 /* a row that scrolls sideways fades at the side where more is hidden */
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
@@ -5761,7 +5792,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
 .editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
-.editor-bottom-bar .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; padding: 0; opacity: 1 !important; }
+.editor-bottom-bar .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
 .editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; text-align: left; }
@@ -10532,7 +10563,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.barBack": "Back",
   "cmd.barDuplicate": "Duplicate",
   "cmd.barDelete": "Delete",
-  "cmd.barMore": "⋯",
   "cmd.barSmaller": "A−",
   "cmd.barBigger": "A+",
   "cmd.barAnimate": "Animate",
@@ -13011,6 +13041,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     settings: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
     fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    highlighter: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    plainText: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
+    image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    toFront: '<rect x="3" y="3" width="12" height="12" rx="2" stroke-dasharray="3 3"/><rect x="9" y="9" width="12" height="12" rx="2"/>',
+    toBack: '<rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2" stroke-dasharray="3 3"/>',
   };
   /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
   function uiIcon(name) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + UI_ICONS[name] + '</svg>'; }
@@ -13059,11 +13097,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
-  function showToast(message) {
+  function showToast(message, icon) {
     deck.querySelectorAll('.toast').forEach(old => old.remove());
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
+    if (icon) toast.insertAdjacentHTML('afterbegin', uiIcon(icon));   // (a small picture before the words: Undo, Redo)
     toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
@@ -33537,7 +33576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange });
       this.future.push(now);
       this.restore(step);
-      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }));   // (what went back, and where)
+      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
     },
     redo() {
       if (!this.future.length) return;
@@ -33546,7 +33585,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.lastDuplicate = null;
       this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange }));
       this.restore(step);
-      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }));
+      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
     },
     /** A change: undo step first, then the change, then the screen and the draft. */
     edit(change, options) {
@@ -33993,31 +34032,52 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return false;
       }
     },
-    /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation. */
+    /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
+        Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
     openNewDialog() {
       const dialog = this.openDialog(ui('editor.chooseStarter'));
       const grid = dialog.querySelector('.editor-template-grid');
-      const assets = this.modelAssets();
+      const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
       grid.innerHTML = '';
-      const add = (id, scene, label, info) => {
+      grid.classList.add('is-starters');
+      const show = (button, scene) => {   // the picture on a tile: this slide, faded in
+        const stage = button.querySelector('.editor-thumb-stage');
+        stage.replaceChildren(editorCanvas.stillCopyOf(scene, assets));
+        fitHeroTitles(stage);
+        if (!motion.reduced) stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      };
+      const add = (id, scenes, label, info) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
         button.dataset.starter = id;
-        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span><span class="editor-starter-info"></span>';
-        button.querySelector('span').textContent = label;
+        button.className = 'starter-tile' + (id ? '' : ' is-blank');
+        button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
+        if (scenes.length > 1) { button.dataset.preview = id; decks.set(id, scenes); }
+        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="starter-name"></span><span class="editor-starter-info"></span>';
+        button.querySelector('.starter-name').textContent = label;
         button.querySelector('.editor-starter-info').textContent = info;
-        button.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
         grid.appendChild(button);
+        show(button, scenes[0]);
       };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
-      if (title) add('', title, ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      if (title) add('', [title], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
       Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
         const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
-        add(id, scenes[0], ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
+        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
       }));
       scaleThumbnails(grid);
+      if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
+        grid.hasPaging = true;
+        watchGalleryPreview(grid, tile => {
+          if (motion.reduced || !grid.classList.contains('is-starters')) return null;
+          const scenes = grid.starterDecks.get(tile.dataset.starter);
+          let at = 0;
+          const timer = setInterval(() => { at = (at + 1) % scenes.length; show(tile, scenes[at]); }, 1100);
+          return () => { clearInterval(timer); if (at) show(tile, scenes[0]); };
+        });
+      }
     },
     /** The starters of the STARTERS block: { name: [ { layout, title, secs, texts, tip } ] }. */
     starters() {
@@ -34177,9 +34237,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
+      const from = this.selectedIndex();
       this.selected = scene || null;
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
+      if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
+        editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
+      }
     },
     selectedIndex() { return this.modelScenes().indexOf(this.selected); },
     insertSlide(source, after) {
@@ -34582,7 +34646,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element) return;
       this.element.querySelector('.editor-file').textContent = currentFileName();
       const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
+      if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
       status.classList.toggle('is-unsaved', this.dirty);
       status.classList.toggle('is-saving', !!this.saving);   // (the dot before the words: css/13)
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
@@ -35079,7 +35145,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
-      dialog.querySelector('.editor-template-grid').classList.remove('is-layouts');   // (+ Slide adds it again: its tiles are what one column a line is for)
+      dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;
       dialog.querySelector('.editor-template-grid').scrollTop = 0;
@@ -39926,6 +39992,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (!this.lastDuplicate || this.lastDuplicate.path !== String(this.selectedPath)) this.lastDuplicate = null;
       if (options && options.rerender) editor.renderAll();
       else { this.drawSelection(); editor.renderSlideList(); editor.renderPanel(); }
+      if (options && options.appear) this.appear(editorTools.group.length > 1 ? editorTools.group : [this.selected]);
+    },
+    /** A new element (Duplicate) pops in instead of jumping into place. */
+    appear(elements) {
+      if (!motion.reduced) elements.forEach(element => element && element.animate([{ opacity: 0, scale: .9 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+    },
+    /** Delete: call before the change; the function it gives back, after the redraw, shows each element leaving as a faded copy of itself
+        (made in the parent it had, so the slide's styles reach it; a copy only on the canvas: cleanCopy drops data-fx-runtime). */
+    leaving(elements) {
+      if (motion.reduced) return () => {};
+      const ghosts = elements.map(element => {
+        const ghost = element.cloneNode(true);
+        if (!this.isFree(element)) Object.assign(ghost.style, { position: 'absolute', margin: '0', left: element.offsetLeft + 'px', top: element.offsetTop + 'px', width: element.offsetWidth + 'px', height: element.offsetHeight + 'px' });
+        ghost.classList.remove('is-editor-selected');
+        ghost.setAttribute('data-fx-runtime', '');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.inert = true;
+        return { ghost, parentPath: this.pathOf(element.parentElement) };
+      });
+      return () => ghosts.forEach(({ ghost, parentPath }) => {
+        const parent = parentPath.length ? this.elementAtPath(parentPath) : this.scene;
+        if (!parent) return;
+        parent.appendChild(ghost);
+        ghost.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .9 }], { duration: 180, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => ghost.remove();
+      });
     },
     onInput(event) {
       if (!event.target.isContentEditable) return;
@@ -41495,7 +41586,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           else if (this.isFree(copy)) editorTools.moveOffOthers(copy);   // visible next to the original
           this.selected = copy;
           this.duplicateFrom = this.isFree(element) ? here : null;
-        }, { rerender: true })),
+        }, { rerender: true, appear: true })),
         delete: () => {
           if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
           if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
@@ -41504,8 +41595,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           }
           if (!element || editorLayers.refusesRemoval([element])) return;
           if (!editor.nextLabel || editor.nextLabel === ui('cmd.delete')) editor.nextLabel = ui('editor.historyDelete', { what: editorTools.labelOf(element) });   // ("Deleted “The numbers”")
+          const leave = this.leaving([element]);
           this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
           this.selectElement(null);
+          leave();
           showToast(ui('editor.deletedUndo'));   // (how to get it back)
         },
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),
@@ -46654,8 +46747,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
       const members = this.group.slice();
       this.group = [];
+      const leave = editorCanvas.leaving(members);
       editorCanvas.change(() => { members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true });
       editorCanvas.selectElement(null);
+      leave();
     },
     /** Arrow keys with a group: every freely placed element of it moves. */
     nudgeGroup([dx, dy]) {
@@ -46687,7 +46782,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.moveOffOthers(copies.filter(copy => editorCanvas.isFree(copy)));   // visible next to the originals
         editorCanvas.selected = copies[0];
         this.group = copies;
-      }, { rerender: true });
+      }, { rerender: true, appear: true });
     },
     /* ---- Groups (Ctrl+G): elements placed freely together in one box that moves, turns and animates as one ---- */
     groupSelection() {
@@ -47361,7 +47456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const names = editor.history.slice(-steps).reverse().map(step => step.label || ui('editor.historyChange'));
           this.closeHistory();
           for (let i = 0; i < steps; i++) editor.undo();
-          if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }));   // (all of them named, not only the last)
+          if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');   // (all of them named, not only the last)
         },
         'apply-all-menu': () => {   // Slide tab: the two deck-wide actions in one menu (the same transition, the same timing)
           const picked = editor.pickedSlides();
@@ -50381,11 +50476,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- The quick label (round 47A): one styled tooltip for the top bar's buttons, the panel's tabs and the status bar's buttons ----
+  /* ---- The quick label (round 47A): one styled tooltip for the top bar's buttons, the panel's tabs, the status bar's buttons and the selection bar's ----
      The pointer (after a moment) or the keyboard on one shows its title text under it (above it at the screen's bottom); the browser's own
      slow tooltip is not wanted beside it, so the title moves to data-tip. A screen reader gets the text as the button's description. */
   const editorTip = {
-    selector: '.editor-bar button, .editor-tabs button, .editor-statusbar button',
+    selector: '.editor-bar button, .editor-tabs button, .editor-statusbar button, .editor-quickbar button',
     box: null, timer: 0, target: null, hiddenAt: 0,
     /** Once, when the editor is built. */
     watch(element) {
@@ -51281,7 +51376,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const members = editorTools.group.length > 1 ? editorTools.group.filter(item => item.isConnected) : null;   // several selected: a bar for all of them
       const hidden = !element || !outline || (outline.hidden && !members) || (editorTools.playStep >= 0 && !editorMotion.recording) ||
         editor.element.classList.contains('is-moving') || editor.element.classList.contains('is-dragging-handle') || !editor.element.querySelector('.editor-dialog').hidden || !editorCanvas.scene || !editorCanvas.scene.contains(element);
-      if (hidden) { if (bar) bar.hidden = true; return; }
+      if (hidden) { if (bar) bar.hidden = true; this.barFor = null; return; }
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'editor-quickbar';
@@ -51298,19 +51393,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const isImage = element.matches('img, .image-frame') || !!element.querySelector(':scope > img');
       const locked = (!members && editorLayers.isLocked(element));
       const memberLocked = !!members && members.some(item => editorLayers.isLocked(item));   // several: a locked one stays where it is (Align, Appear), but it is not deleted or restyled
-      const button = (action, label, title) => '<button data-action="' + action + '"' + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + escapeHtml(ui(label)) + '</button>';
+      // a button: a small picture when it has one (its name is the tooltip and the screen reader's label), else its short text
+      const button = (action, label, title, icon) => '<button data-action="' + action + '"' + (icon ? ' class="is-icon" aria-label="' + escapeHtml(ui(title || label)) + '"' : '') + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + (icon ? uiIcon(icon) : escapeHtml(ui(label))) + '</button>';
       const gap = '<span class="quickbar-gap"></span>';
       const html = members ? '<span class="quickbar-count">' + escapeHtml(ui('cmd.barCount', { count: members.length })) + '</span>' +
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
-          button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate') + button('group-delete', 'cmd.barDelete', 'cmd.delete')
-        : (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent') + button('plain', 'cmd.barPlain', 'cmd.plain') +
+          button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
+        : (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
-        (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage') + gap : '') +
-        (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack') + gap : '') +
-        button('bar-animate', 'cmd.barAnimate', 'cmd.animate') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate') + button('delete', 'cmd.barDelete', 'cmd.delete') +
-        '<button data-action="bar-more" title="' + escapeHtml(ui('cmd.more')) + '">' + escapeHtml(ui('cmd.barMore')) + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
+        (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
+        (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
+        button('bar-animate', 'cmd.barAnimate', 'cmd.animate', 'animations') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('delete', 'cmd.barDelete', 'cmd.delete', 'trash') +
+        '<button data-action="bar-more" class="is-icon" title="' + escapeHtml(ui('cmd.more')) + '" aria-label="' + escapeHtml(ui('cmd.more')) + '">' + uiIcon('more') + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+      const glides = !bar.hidden && this.barFor !== element;   // (shown already, now for another element: it glides there)
       bar.hidden = false;
       if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
       const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
@@ -51334,6 +51431,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried: round 30A)
       const top = candidates.find(candidate => !coversOthers(candidate)) ?? area.top + 4;
       bar.style.visibility = '';
+      bar.classList.toggle('is-gliding', glides);
+      this.barFor = element;
       bar.style.left = left + 'px';
       bar.style.top = top + 'px';
       this.fadeBar();

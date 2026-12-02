@@ -326,7 +326,7 @@
       const members = editorTools.group.length > 1 ? editorTools.group.filter(item => item.isConnected) : null;   // several selected: a bar for all of them
       const hidden = !element || !outline || (outline.hidden && !members) || (editorTools.playStep >= 0 && !editorMotion.recording) ||
         editor.element.classList.contains('is-moving') || editor.element.classList.contains('is-dragging-handle') || !editor.element.querySelector('.editor-dialog').hidden || !editorCanvas.scene || !editorCanvas.scene.contains(element);
-      if (hidden) { if (bar) bar.hidden = true; return; }
+      if (hidden) { if (bar) bar.hidden = true; this.barFor = null; return; }
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'editor-quickbar';
@@ -343,19 +343,21 @@
       const isImage = element.matches('img, .image-frame') || !!element.querySelector(':scope > img');
       const locked = (!members && editorLayers.isLocked(element));
       const memberLocked = !!members && members.some(item => editorLayers.isLocked(item));   // several: a locked one stays where it is (Align, Appear), but it is not deleted or restyled
-      const button = (action, label, title) => '<button data-action="' + action + '"' + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + escapeHtml(ui(label)) + '</button>';
+      // a button: a small picture when it has one (its name is the tooltip and the screen reader's label), else its short text
+      const button = (action, label, title, icon) => '<button data-action="' + action + '"' + (icon ? ' class="is-icon" aria-label="' + escapeHtml(ui(title || label)) + '"' : '') + ((locked && action !== 'command-palette') || (memberLocked && ['group-delete', 'bar-styles'].includes(action)) ? ' disabled' : '') + ' title="' + escapeHtml(ui(title || label)) + '">' + (icon ? uiIcon(icon) : escapeHtml(ui(label))) + '</button>';
       const gap = '<span class="quickbar-gap"></span>';
       const html = members ? '<span class="quickbar-count">' + escapeHtml(ui('cmd.barCount', { count: members.length })) + '</span>' +
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
-          button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate') + button('group-delete', 'cmd.barDelete', 'cmd.delete')
-        : (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent') + button('plain', 'cmd.barPlain', 'cmd.plain') +
+          button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
+        : (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
-        (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage') + gap : '') +
-        (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack') + gap : '') +
-        button('bar-animate', 'cmd.barAnimate', 'cmd.animate') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate') + button('delete', 'cmd.barDelete', 'cmd.delete') +
-        '<button data-action="bar-more" title="' + escapeHtml(ui('cmd.more')) + '">' + escapeHtml(ui('cmd.barMore')) + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
+        (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
+        (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
+        button('bar-animate', 'cmd.barAnimate', 'cmd.animate', 'animations') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('delete', 'cmd.barDelete', 'cmd.delete', 'trash') +
+        '<button data-action="bar-more" class="is-icon" title="' + escapeHtml(ui('cmd.more')) + '" aria-label="' + escapeHtml(ui('cmd.more')) + '">' + uiIcon('more') + '<span class="quickbar-more-word">' + escapeHtml(ui('editor.touchMoreWord')) + '</span></button>';   // ("⋯ More" on a small screen: css/13)
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+      const glides = !bar.hidden && this.barFor !== element;   // (shown already, now for another element: it glides there)
       bar.hidden = false;
       if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
       const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
@@ -379,6 +381,8 @@
       bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried: round 30A)
       const top = candidates.find(candidate => !coversOthers(candidate)) ?? area.top + 4;
       bar.style.visibility = '';
+      bar.classList.toggle('is-gliding', glides);
+      this.barFor = element;
       bar.style.left = left + 'px';
       bar.style.top = top + 'px';
       this.fadeBar();

@@ -362,31 +362,52 @@
         return false;
       }
     },
-    /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation. */
+    /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
+        Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
     openNewDialog() {
       const dialog = this.openDialog(ui('editor.chooseStarter'));
       const grid = dialog.querySelector('.editor-template-grid');
-      const assets = this.modelAssets();
+      const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
       grid.innerHTML = '';
-      const add = (id, scene, label, info) => {
+      grid.classList.add('is-starters');
+      const show = (button, scene) => {   // the picture on a tile: this slide, faded in
+        const stage = button.querySelector('.editor-thumb-stage');
+        stage.replaceChildren(editorCanvas.stillCopyOf(scene, assets));
+        fitHeroTitles(stage);
+        if (!motion.reduced) stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      };
+      const add = (id, scenes, label, info) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
         button.dataset.starter = id;
-        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span><span class="editor-starter-info"></span>';
-        button.querySelector('span').textContent = label;
+        button.className = 'starter-tile' + (id ? '' : ' is-blank');
+        button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
+        if (scenes.length > 1) { button.dataset.preview = id; decks.set(id, scenes); }
+        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span class="starter-name"></span><span class="editor-starter-info"></span>';
+        button.querySelector('.starter-name').textContent = label;
         button.querySelector('.editor-starter-info').textContent = info;
-        button.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
         grid.appendChild(button);
+        show(button, scenes[0]);
       };
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
-      if (title) add('', title, ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      if (title) add('', [title], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
       Object.keys(this.starters()).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
         const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.getAttribute('data-estimate')) || 0), 0);
-        add(id, scenes[0], ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
+        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: Math.round(seconds / 60) }));
       }));
       scaleThumbnails(grid);
+      if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
+        grid.hasPaging = true;
+        watchGalleryPreview(grid, tile => {
+          if (motion.reduced || !grid.classList.contains('is-starters')) return null;
+          const scenes = grid.starterDecks.get(tile.dataset.starter);
+          let at = 0;
+          const timer = setInterval(() => { at = (at + 1) % scenes.length; show(tile, scenes[at]); }, 1100);
+          return () => { clearInterval(timer); if (at) show(tile, scenes[0]); };
+        });
+      }
     },
     /** The starters of the STARTERS block: { name: [ { layout, title, secs, texts, tip } ] }. */
     starters() {

@@ -482,11 +482,11 @@
     },
   };
 
-  /* ---- The quick label (round 47A): one styled tooltip for the top bar's buttons, the panel's tabs and the status bar's buttons ----
+  /* ---- The quick label (round 47A): one styled tooltip for the top bar's buttons, the panel's tabs, the status bar's buttons and the selection bar's ----
      The pointer (after a moment) or the keyboard on one shows its title text under it (above it at the screen's bottom); the browser's own
      slow tooltip is not wanted beside it, so the title moves to data-tip. A screen reader gets the text as the button's description. */
   const editorTip = {
-    selector: '.editor-bar button, .editor-tabs button, .editor-statusbar button',
+    selector: '.editor-bar button, .editor-tabs button, .editor-statusbar button, .editor-quickbar button',
     box: null, timer: 0, target: null, hiddenAt: 0,
     /** Once, when the editor is built. */
     watch(element) {

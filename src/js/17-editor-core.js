@@ -316,7 +316,7 @@
       const now = Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange });
       this.future.push(now);
       this.restore(step);
-      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }));   // (what went back, and where)
+      showToast(ui('editor.undid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'undo');   // (what went back, and where)
     },
     redo() {
       if (!this.future.length) return;
@@ -325,7 +325,7 @@
       editorCanvas.lastDuplicate = null;
       this.history.push(Object.assign(this.snapshot(), { label: step.label, time: step.time, where: step.where, themeChange: step.themeChange }));
       this.restore(step);
-      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }));
+      showToast(ui('editor.redid', { what: (step.label || ui('editor.historyChange')) + (step.where ? ' (' + step.where + ')' : '') }), 'redo');
     },
     /** A change: undo step first, then the change, then the screen and the draft. */
     edit(change, options) {

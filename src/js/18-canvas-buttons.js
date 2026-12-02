@@ -39,7 +39,7 @@
           else if (this.isFree(copy)) editorTools.moveOffOthers(copy);   // visible next to the original
           this.selected = copy;
           this.duplicateFrom = this.isFree(element) ? here : null;
-        }, { rerender: true })),
+        }, { rerender: true, appear: true })),
         delete: () => {
           if (element && element.matches('table.data-table tr')) { this.editTable('remove-row'); return; }   // a row: − Row
           if (element && element.matches('table.data-table :is(td, th)')) {   // a cell: its text goes (the table keeps its shape)
@@ -48,8 +48,10 @@
           }
           if (!element || editorLayers.refusesRemoval([element])) return;
           if (!editor.nextLabel || editor.nextLabel === ui('cmd.delete')) editor.nextLabel = ui('editor.historyDelete', { what: editorTools.labelOf(element) });   // ("Deleted “The numbers”")
+          const leave = this.leaving([element]);
           this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
           this.selectElement(null);
+          leave();
           showToast(ui('editor.deletedUndo'));   // (how to get it back)
         },
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),

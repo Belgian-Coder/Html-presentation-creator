@@ -746,8 +746,10 @@
       if (this.group.length < 2 || editorLayers.refusesRemoval(this.group)) return;
       const members = this.group.slice();
       this.group = [];
+      const leave = editorCanvas.leaving(members);
       editorCanvas.change(() => { members.forEach(item => item.remove()); editorCanvas.selected = null; }, { rerender: true });
       editorCanvas.selectElement(null);
+      leave();
     },
     /** Arrow keys with a group: every freely placed element of it moves. */
     nudgeGroup([dx, dy]) {
@@ -779,5 +781,5 @@
         this.moveOffOthers(copies.filter(copy => editorCanvas.isFree(copy)));   // visible next to the originals
         editorCanvas.selected = copies[0];
         this.group = copies;
-      }, { rerender: true });
+      }, { rerender: true, appear: true });
     },
