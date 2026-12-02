@@ -305,4 +305,17 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
 /* New presentation: the starters (17 openNewDialog): the line under a name */
 .editor-template-grid .editor-starter-info { opacity: .7; font-size: .85em; }
-
+/* New presentation (js/17 openNewDialog): each starter is a small stack of its slides, with a lift and glow; the pointer on one pages through them */
+.editor-template-grid.is-starters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 4px 4px 10px; }
+.editor-template-grid.is-starters .starter-tile { position: relative; gap: 10px; padding: 20px 20px 14px 12px; isolation: isolate; text-align: left; border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 45ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.editor-template-grid.is-starters .starter-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); box-shadow: 0 14px 32px color-mix(in srgb, var(--color-accent) 24%, transparent); }
+.is-starters .starter-tile .editor-thumb { position: relative; border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
+.is-starters .starter-tile:not(.is-blank)::before, .is-starters .starter-tile:not(.is-blank)::after { content: ""; position: absolute; z-index: -1; left: 12px; right: 20px; top: 20px; aspect-ratio: 16 / 9; border-radius: 8px; background: color-mix(in srgb, var(--color-surface) 90%, var(--color-text)); border: 1px solid var(--color-line); transition: translate var(--motion-base) var(--ease-out), rotate var(--motion-base) var(--ease-out); }
+.is-starters .starter-tile::before { translate: 8px -8px; }
+.is-starters .starter-tile::after { translate: 16px -16px; opacity: .6; }
+.is-starters .starter-tile:is(:hover, :focus-visible)::before { translate: 10px -9px; rotate: 1.5deg; }
+.is-starters .starter-tile:is(:hover, :focus-visible)::after { translate: 19px -16px; rotate: 3deg; }
+.is-starters .starter-tile.is-blank { border-style: dashed; }
+.is-starters .starter-name { font-weight: 700; font-size: 1.02rem; }
+.is-starters .starter-tile .editor-starter-info { font-size: .8rem; color: var(--color-text-muted); opacity: 1; }

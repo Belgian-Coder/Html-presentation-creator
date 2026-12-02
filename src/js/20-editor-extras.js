@@ -175,7 +175,7 @@
           const names = editor.history.slice(-steps).reverse().map(step => step.label || ui('editor.historyChange'));
           this.closeHistory();
           for (let i = 0; i < steps; i++) editor.undo();
-          if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }));   // (all of them named, not only the last)
+          if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');   // (all of them named, not only the last)
         },
         'apply-all-menu': () => {   // Slide tab: the two deck-wide actions in one menu (the same transition, the same timing)
           const picked = editor.pickedSlides();

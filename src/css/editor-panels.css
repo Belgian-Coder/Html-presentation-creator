@@ -70,15 +70,20 @@
 .palette-hint { margin: 4px 6px 2px; font-size: .78rem; color: var(--color-text-muted); }
 .editor-panel-body .is-found { border-radius: 8px; animation: setting-found 2.2s ease-out; }
 @keyframes setting-found { 0%, 35% { box-shadow: 0 0 0 3px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
-/* the bar above the selection */
-.editor-quickbar { position: fixed; z-index: 40; display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+/* the bar above the selection: a glass pill of small pictures (their names are the quick labels); it glides to a new selection (js/20c placeBar) */
+.editor-quickbar { position: fixed; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; box-sizing: border-box; padding: 4px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  background: color-mix(in srgb, var(--color-presenter-background) 74%, transparent); backdrop-filter: blur(16px) saturate(1.5); box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); transition: opacity var(--motion-quick); }
+.editor-quickbar.is-gliding { transition: opacity var(--motion-quick), left var(--motion-slow) var(--ease-out), top var(--motion-slow) var(--ease-out); }
+.editor-quickbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-quickbar[hidden] { display: none; }
-.editor-quickbar { flex-wrap: wrap; box-sizing: border-box; }
-.editor:has(.editor-dialog:not([hidden])) .editor-quickbar, .editor:has(.editor-textbar:not([hidden])) .editor-quickbar { display: none; }   /* (a dialog is open: the bar waits behind it) */   /* a narrow canvas: two rows, never over the slide list or the panel */
-.editor-quickbar button { padding: 4px 9px; font-size: .82rem; border: 0; background: none; border-radius: 6px; }
-.editor-quickbar button:hover:not([disabled]) { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.quickbar-gap { width: 1px; margin: 4px 3px; background: var(--color-line); }
-.editor-quickbar { transition: opacity .12s; }
+.editor:has(.editor-dialog:not([hidden])) .editor-quickbar, .editor:has(.editor-textbar:not([hidden])) .editor-quickbar { display: none; }   /* (a dialog is open: the bar waits behind it) */
+.editor-quickbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: .82rem; border: 0; background: none; border-radius: 14px; transition: var(--state-transition); }
+.editor-quickbar button.is-icon { width: 30px; padding: 0; }
+.editor-quickbar .ic { width: 16px; height: 16px; }
+.editor-quickbar button:hover:not([disabled]) { background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-quickbar button:active:not([disabled]) { scale: .92; }
+.editor-quickbar :is([data-action="delete"], [data-action="group-delete"]):hover:not([disabled]) { background: color-mix(in srgb, var(--color-rose) 24%, transparent); color: var(--color-rose); }
+.quickbar-gap { width: 1px; height: 16px; margin: 0 4px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
 .editor-quickbar.is-faded { pointer-events: none; }
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
    demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
@@ -432,13 +437,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   padding: 8px 12px; border-radius: 12px; background: var(--color-presenter-background); border: 1px solid var(--color-accent); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
 .editor-spellbar[hidden] { display: none; }
 .editor-spellbar small { flex-basis: 100%; color: var(--color-text-muted); }
-.editor-textbar { position: fixed; z-index: 72; display: flex; gap: 2px; align-items: center; padding: 3px; border-radius: 10px;
-  background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: 0 10px 26px rgb(0 0 0 / .45); }
+.editor-textbar { position: fixed; z-index: 72; display: flex; gap: 2px; align-items: center; padding: 4px; border-radius: 16px;
+  background: color-mix(in srgb, var(--color-presenter-background) 74%, transparent); backdrop-filter: blur(16px) saturate(1.5); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }   /* (the glass of the selection bar) */
+.editor-textbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-textbar[hidden] { display: none; }
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck:has(.editor-menu:not([hidden])) > .toast { visibility: hidden; }
-.editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 6px; }
+.editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
 .editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor-textbar .is-bold { font-weight: 800; } .editor-textbar .is-italic { font-style: italic; font-family: Georgia, serif; }
 .editor .editor-textbar-link { width: 220px; padding: 3px 8px; font-size: .8rem; }

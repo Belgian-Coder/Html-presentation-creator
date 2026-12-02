@@ -289,7 +289,7 @@
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
-      dialog.querySelector('.editor-template-grid').classList.remove('is-layouts');   // (+ Slide adds it again: its tiles are what one column a line is for)
+      dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;
       dialog.querySelector('.editor-template-grid').scrollTop = 0;

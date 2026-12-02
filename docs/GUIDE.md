@@ -212,7 +212,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Layers tab](editor-layers.png)
 
-**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times.
+**New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**. A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Point at a starter to page through its slides.
 
 ![File › New presentation](editor-new-presentation.png)
 
