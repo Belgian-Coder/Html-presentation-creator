@@ -165,6 +165,7 @@
         'preview-appear': () => this.previewAppear(editorCanvas.selected),
         'preview-transition': () => this.previewTransition(),
         'pick-gradient': () => { this.closeHistory(); editorTools.setBackgroundGradient(button.dataset.value); },
+        'pick-background': () => { this.closeHistory(); editorTools.setBackground({ colour: button.dataset.colour, asset: button.dataset.asset }); },
         'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },

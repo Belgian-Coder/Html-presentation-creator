@@ -1,5 +1,5 @@
 //@ Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step).
-//@ uses: editorLayers, editorCanvas, editorTools, ANIMATION_PRESETS, webAnimation, escapeHtml, ui, CONFIG, runSafely, deck, galleryTileHtml, watchGalleryPreview (from 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 03-helpers, 04-texts, 01-config)
+//@ uses: editorLayers, editorCanvas, editorTools, ANIMATION_PRESETS, webAnimation, escapeHtml, ui, CONFIG, runSafely, deck, galleryTileHtml, watchGalleryPreview, setLook, lookParts (from 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 03-helpers, 04-texts, 01-config)
 //@ where: editor-only
   /* ===========================================================================
      GALLERY: a picker with many choices shows its current value and one button; the button opens this pane under it.
@@ -111,6 +111,29 @@
     if (value) deck.setAttribute(name, value); else deck.removeAttribute(name);
     return () => { if (before === null) deck.removeAttribute(name); else deck.setAttribute(name, before); };
   };
+  /** The selected picture (the block itself, or the picture inside it). */
+  const lookImage = () => { const item = editorCanvas.selected; return item && (item.matches('img') ? item : item.querySelector('img')); };
+  /** A small copy of the picture for the look tiles and the focus pad (the file can be large and eleven tiles would each decode it). */
+  const pictureThumbnail = image => {
+    const source = image.currentSrc || image.src;
+    if (image.naturalWidth && pictureThumbnail.source !== source) {   // (a picture still loading is not copied)
+      pictureThumbnail.source = pictureThumbnail.url = source;
+      try {
+        const scale = Math.min(1, 240 / image.naturalWidth), canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.naturalWidth * scale);
+        canvas.height = Math.round(image.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        pictureThumbnail.url = canvas.toDataURL('image/jpeg', .8);
+      } catch (error) { /* not drawable: the picture itself */ }
+    }
+    return pictureThumbnail.source === source ? pictureThumbnail.url : source;
+  };
+  /** The pointer on a look: the picture on the slide shows it (its brightness, contrast and colour stay) until the pointer leaves. */
+  const previewLook = value => {
+    const image = lookImage(), before = image.getAttribute('style');
+    setLook(image, value, lookParts(image).adjust);
+    return () => { if (before === null) image.removeAttribute('style'); else image.setAttribute('style', before); };
+  };
   const fontDemo = (value, select) => pickSample('<b>Aa</b><small>' + escapeHtml(ui('editor.fontSample')) + '</small>', 'gallery-font', 'font-family: ' + escapeHtml(fontStack(select, value)));
   const fontGroup = value => (/mono|serif|system/.test(value) ? 'editor.fontGroupMore' : 'editor.fontGroupTheme');
   /** Which panel fields have pictured choices: demo (a choice's picture), preview (the pointer on it), group (its heading), font (the value is shown in it). */
@@ -118,6 +141,8 @@
     fontFamily: { demo: fontDemo, group: fontGroup, preview: previewStyle('fontFamily'), font: true },
     fontHeadings: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
     fontText: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
+    imageLook: { demo: value => pickSample('<img alt="" src="' + pictureThumbnail(lookImage()) + '" style="filter: ' + escapeHtml(value) + '">', 'gallery-look'), preview: previewLook,
+      group: value => (value.startsWith('url(') ? 'editor.lookGroupDuotone' : 'editor.lookGroupFilters') },
     border: { demo: value => pickSample('<i style="color: var(--color-text); border: ' + escapeHtml(value || nowOf('border')) + '"></i>'), preview: previewStyle('border') },
     padding: { demo: value => pickSample('<i style="padding: ' + escapeHtml(value || nowOf('paddingTop')) + '"><u></u></i>', 'gallery-padding'), preview: previewStyle('padding') },
     shadow: { demo: value => pickSample('<i style="filter: ' + escapeHtml(value) + '"></i>', 'gallery-shadow'), preview: previewStyle('shadow') },

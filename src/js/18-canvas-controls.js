@@ -1,5 +1,5 @@
 //@ Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups.
-//@ uses: uiIcon, escapeHtml (from 03-helpers)
+//@ uses: uiIcon, escapeHtml, clamp, editorCanvas (from 03-helpers, 18-editor-canvas)
 //@ where: editor-only
   /* ===========================================================================
      PANEL CONTROLS: the panel's HTML keeps plain selects and number fields (so "find an action", the keys and the
@@ -36,8 +36,41 @@
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
+      body.querySelectorAll('.editor-adjust input[type="range"]').forEach(range => range.addEventListener('input', () => { range.nextElementSibling.textContent = range.value + '%'; }));   // (the value beside the slider)
+      body.querySelectorAll('.focus-pad').forEach(pad => this.focusPad(pad));
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
+    },
+    /** The focus pad (Image › Focus): the dot is dragged to the part of the picture that stays in view; the picture on the slide
+        follows, and the Focus field takes the value when the pointer is let go (one undo step). */
+    focusPad(pad) {
+      const select = pad.previousElementSibling.querySelector('select'), dot = pad.firstElementChild;
+      pad.addEventListener('pointerdown', event => {
+        const item = editorCanvas.selected, image = item && (item.matches('img') ? item : item.querySelector('img'));
+        if (!image) return;
+        event.preventDefault();
+        pad.setPointerCapture(event.pointerId);
+        const before = image.style.objectPosition, place = pad.getBoundingClientRect();
+        let value = before;
+        const move = pointer => {
+          const x = Math.round(clamp((pointer.clientX - place.left) / place.width * 100, 0, 100)), y = Math.round(clamp((pointer.clientY - place.top) / place.height * 100, 0, 100));
+          dot.style.left = x + '%';
+          dot.style.top = y + '%';
+          value = image.style.objectPosition = x + '% ' + y + '%';
+        };
+        const stop = () => {
+          pad.removeEventListener('pointermove', move);
+          pad.removeEventListener('pointerup', stop);
+          image.style.objectPosition = before;   // (the Focus field makes the change, so undo knows the old one)
+          if (value === before) return;
+          if (!Array.from(select.options).some(option => option.value === value)) select.add(new Option(value, value));
+          select.value = value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        pad.addEventListener('pointermove', move);
+        pad.addEventListener('pointerup', stop);
+        move(event);
+      });
     },
     /** The chosen option of a select, or null (nothing, or the "mixed" placeholder of several elements). */
     chosenOf(select) { return select.selectedOptions[0] && !select.selectedOptions[0].disabled ? select.value : null; },

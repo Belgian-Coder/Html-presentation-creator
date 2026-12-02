@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for the Style and Layout sections of the Element tab, and the Slide tab background.
 //@ inside: const editorTools = { ... } (from 19-tools-animations)
-//@ uses: editor, escapeHtml, uiIcon, editorControls, editorCanvas, showToast, editorLayers, lookParts, STYLE_COLOURS, flipTargetOf (from 17-editor-core, 03-helpers, 18-editor-canvas, 20-editor-extras, 19-tools-animations, 02-state)
+//@ uses: editor, escapeHtml, uiIcon, editorControls, editorCanvas, showToast, editorLayers, lookParts, pictureThumbnail, STYLE_COLOURS, flipTargetOf (from 17-editor-core, 03-helpers, 18-editor-canvas, 20-editor-extras, 19-tools-animations, 02-state)
 //@ where: editor-only
     /* ---- Style section of the Element tab ---- */
     styleSectionHtml(element) {
@@ -266,13 +266,18 @@
         (image.parentElement && image.parentElement !== editorCanvas.scene && getComputedStyle(image.parentElement).overflow === 'hidden' && !image.hasAttribute('data-animation') && !image.closest('.screenshot') ?   // (not the screenshot switcher: it moves and zooms its own pictures)   // in a frame that cuts it: room to zoom
           editor.field('editor.kenBurns', '<select data-tool-field="kenBurns">' + [['off', 'editor.kenBurnsOff'], ['', 'editor.kenBurnsIn'], ['out', 'editor.kenBurnsOut'], ['left', 'editor.kenBurnsLeft'], ['right', 'editor.kenBurnsRight']]
             .map(([value, label]) => '<option value="' + value + '"' + ((image.hasAttribute('data-ken-burns') ? (['out', 'left', 'right'].includes(image.getAttribute('data-ken-burns')) ? image.getAttribute('data-ken-burns') : '') : 'off') === value ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>').join('') + '</select>') : '') +
-        (fit === 'fill' && !zoom ? '' : editor.field('editor.imageFocus', '<select data-tool-field="objectPosition">' + focusChoices.map(focusOption).join('') + '</select>', ui('editor.imageFocusNote')));
+        (fit === 'fill' && !zoom ? '' : editor.field('editor.imageFocus', '<select data-tool-field="objectPosition">' + focusChoices.map(focusOption).join('') + '</select>', ui('editor.imageFocusNote')) + this.focusPadHtml(image, focus));
+    },
+    /** The focus pad (a small copy of the picture and a dot; editorControls.focusPad takes the drag): where the focus is now. */
+    focusPadHtml(image, focus) {
+      const [x, y] = (/^([\d.]+)% ([\d.]+)%$/.exec(focus) || ['', 50, 50]).slice(1);   // ('' = the middle; a hand-written value: the dot stays in the middle)
+      return '<div class="focus-pad" aria-hidden="true" style="aspect-ratio: ' + image.naturalWidth + ' / ' + image.naturalHeight + '; background-image: url(' + pictureThumbnail(image) + ')"><i style="left: ' + x + '%; top: ' + y + '%"></i></div>';
     },
     /** Brightness, Contrast and Colour sliders (Image section) and, when one is moved, a button that puts all three back. */
     adjustFieldsHtml(image) {
       const { adjust } = lookParts(image);
-      return '<div class="editor-row editor-adjust">' + ADJUSTS.map(([name, label, min, max], index) =>
-        editor.field(label, '<input type="range" data-tool-field="adjust-' + name + '" min="' + min + '" max="' + max + '" step="5" value="' + Math.round(adjust[index] * 100) + '" title="' + Math.round(adjust[index] * 100) + ' %">')).join('') + '</div>' +
+      return '<div class="editor-adjust">' + ADJUSTS.map(([name, label, min, max], index) =>
+        editor.field(label, '<input type="range" data-tool-field="adjust-' + name + '" min="' + min + '" max="' + max + '" step="5" value="' + Math.round(adjust[index] * 100) + '"><output>' + Math.round(adjust[index] * 100) + '%</output>')).join('') + '</div>' +
         (adjust.every(part => part === 1) ? '' : '<div class="editor-buttons"><button data-action="adjust-reset" data-ui="editor.adjustReset"></button></div>');
     },
     /** Frame (Image, Video): a browser window, a phone or a polaroid around a picture or video in its frame (data-frame, css/05). */

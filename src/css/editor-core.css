@@ -245,7 +245,9 @@
 .editor-path button:hover, .editor-path button:focus-visible { background: color-mix(in srgb, var(--color-teal) 16%, transparent); }
 .editor-path b { color: var(--color-text); font-weight: 600; }
 /* pictures dragged over the slide; a slide whose content runs off its bottom */
-.editor-canvas.is-dropping { outline: 3px dashed var(--color-accent); outline-offset: -10px; }
+.editor-canvas.is-dropping { outline: 3px dashed var(--color-accent); outline-offset: -10px; background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.editor-canvas.is-dropping::after { content: attr(data-drop-label); position: absolute; left: 50%; bottom: 24px; translate: -50% 0; z-index: 30; padding: 8px 18px; border-radius: 999px; background: var(--color-accent); color: var(--color-background, #000); font: 600 .95rem var(--font-body); box-shadow: 0 8px 24px rgb(0 0 0 / .35); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-canvas img.is-drop-target { outline: 3px solid var(--color-accent); outline-offset: -3px; filter: brightness(.7); }
 .status-overflow { color: var(--color-rose); font-weight: 600; cursor: pointer; text-decoration: underline dotted; }
 /* Image › Brightness, Contrast, Colour: three sliders side by side */
 /* Style › More text options: a folded group (a line with ▸ / ▾) */
@@ -253,21 +255,42 @@
 .editor-more-text > summary { cursor: pointer; color: var(--color-teal); font-size: .82rem; padding: 4px 0; }
 .editor-more-text[open] > summary { margin-bottom: 2px; }
 /* ✂ Crop… (19 openCrop): the whole picture, the part that shows in a frame (the rest darkened), four corners */
-.crop-tool { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: center; }
-.crop-area { position: relative; overflow: hidden; touch-action: none; user-select: none; line-height: 0; }
+.crop-tool { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: center; align-content: start; }
+.crop-area { align-self: start; height: fit-content; position: relative; overflow: hidden; touch-action: none; user-select: none; line-height: 0; }
 .crop-area img { display: block; max-width: min(900px, 80vw); max-height: 60vh; }
 .crop-box { position: absolute; outline: 2px solid var(--color-accent); box-shadow: 0 0 0 9999px rgb(0 0 0 / .6); cursor: move; }
-.crop-box i { position: absolute; width: 16px; height: 16px; border-radius: 4px; background: var(--color-accent); }
-.crop-box [data-corner="nw"] { left: -8px; top: -8px; cursor: nwse-resize; }
-.crop-box [data-corner="se"] { right: -8px; bottom: -8px; cursor: nwse-resize; }
-.crop-box [data-corner="ne"] { right: -8px; top: -8px; cursor: nesw-resize; }
-.crop-box [data-corner="sw"] { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.crop-box:focus-visible { outline-width: 3px; }
+/* (the handles sit just inside the frame: the area cuts what is outside it) */
+/* the rule-of-thirds grid shows while the frame is dragged */
+.crop-box::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--motion-quick); background:
+  linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 33.33% 0 / 1px 100% no-repeat, linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 66.66% 0 / 1px 100% no-repeat,
+  linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 0 33.33% / 100% 1px no-repeat, linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 0 66.66% / 100% 1px no-repeat; }
+.crop-tool.is-dragging .crop-box::before { opacity: 1; }
+.crop-box i { position: absolute; width: 18px; height: 18px; border-radius: 4px; background: var(--color-accent); box-shadow: 0 0 0 2px rgb(0 0 0 / .35); }
+.crop-box [data-edge="nw"] { left: -3px; top: -3px; cursor: nwse-resize; }
+.crop-box [data-edge="se"] { right: -3px; bottom: -3px; cursor: nwse-resize; }
+.crop-box [data-edge="ne"] { right: -3px; top: -3px; cursor: nesw-resize; }
+.crop-box [data-edge="sw"] { left: -3px; bottom: -3px; cursor: nesw-resize; }
+.crop-box :is([data-edge="n"], [data-edge="s"], [data-edge="e"], [data-edge="w"]) { display: none; }
+.crop-tool.is-free .crop-box :is([data-edge="n"], [data-edge="s"]) { display: block; left: calc(50% - 12px); width: 24px; height: 10px; }
+.crop-tool.is-free .crop-box :is([data-edge="e"], [data-edge="w"]) { display: block; top: calc(50% - 12px); width: 10px; height: 24px; }
+.crop-box [data-edge="n"] { top: -3px; cursor: ns-resize; }
+.crop-box [data-edge="s"] { bottom: -3px; cursor: ns-resize; }
+.crop-box [data-edge="e"] { right: -3px; cursor: ew-resize; }
+.crop-box [data-edge="w"] { left: -3px; cursor: ew-resize; }
 /* Animations tab: a word before each order / click number; the Slide tab's transition list hidden (the pictures choose; its speed stays) */
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
 .editor-apply-menu { width: min(300px, calc(100vw - 16px)); }
+/* Image › Brightness, Contrast, Colour: a name, a slider and its value on each line */
+.editor-adjust { display: grid; gap: 4px; }
+.editor-adjust .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }
 .editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
+.editor-adjust output { font-size: .8rem; color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+/* Image › Focus: the picture small, a dot to drag to the part that stays in view */
+.focus-pad { position: relative; width: min(100%, 220px); margin: -2px 0 6px; border-radius: 8px; background: center / cover no-repeat; box-shadow: inset 0 0 0 1px var(--color-line); cursor: crosshair; touch-action: none; overflow: hidden; }
+.focus-pad i { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; background: var(--color-accent); box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 2px 8px rgb(0 0 0 / .5); pointer-events: none; }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: .85rem; color: var(--color-text-muted); }
 .editor-field small, .editor-note { font-size: .8rem; color: var(--color-text-muted); margin: 0; }

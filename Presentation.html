@@ -4715,7 +4715,9 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-path button:hover, .editor-path button:focus-visible { background: color-mix(in srgb, var(--color-teal) 16%, transparent); }
 .editor-path b { color: var(--color-text); font-weight: 600; }
 /* pictures dragged over the slide; a slide whose content runs off its bottom */
-.editor-canvas.is-dropping { outline: 3px dashed var(--color-accent); outline-offset: -10px; }
+.editor-canvas.is-dropping { outline: 3px dashed var(--color-accent); outline-offset: -10px; background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.editor-canvas.is-dropping::after { content: attr(data-drop-label); position: absolute; left: 50%; bottom: 24px; translate: -50% 0; z-index: 30; padding: 8px 18px; border-radius: 999px; background: var(--color-accent); color: var(--color-background, #000); font: 600 .95rem var(--font-body); box-shadow: 0 8px 24px rgb(0 0 0 / .35); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-canvas img.is-drop-target { outline: 3px solid var(--color-accent); outline-offset: -3px; filter: brightness(.7); }
 .status-overflow { color: var(--color-rose); font-weight: 600; cursor: pointer; text-decoration: underline dotted; }
 /* Image › Brightness, Contrast, Colour: three sliders side by side */
 /* Style › More text options: a folded group (a line with ▸ / ▾) */
@@ -4723,21 +4725,42 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-more-text > summary { cursor: pointer; color: var(--color-teal); font-size: .82rem; padding: 4px 0; }
 .editor-more-text[open] > summary { margin-bottom: 2px; }
 /* ✂ Crop… (19 openCrop): the whole picture, the part that shows in a frame (the rest darkened), four corners */
-.crop-tool { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: center; }
-.crop-area { position: relative; overflow: hidden; touch-action: none; user-select: none; line-height: 0; }
+.crop-tool { grid-column: 1 / -1; display: grid; gap: 12px; justify-items: center; align-content: start; }
+.crop-area { align-self: start; height: fit-content; position: relative; overflow: hidden; touch-action: none; user-select: none; line-height: 0; }
 .crop-area img { display: block; max-width: min(900px, 80vw); max-height: 60vh; }
 .crop-box { position: absolute; outline: 2px solid var(--color-accent); box-shadow: 0 0 0 9999px rgb(0 0 0 / .6); cursor: move; }
-.crop-box i { position: absolute; width: 16px; height: 16px; border-radius: 4px; background: var(--color-accent); }
-.crop-box [data-corner="nw"] { left: -8px; top: -8px; cursor: nwse-resize; }
-.crop-box [data-corner="se"] { right: -8px; bottom: -8px; cursor: nwse-resize; }
-.crop-box [data-corner="ne"] { right: -8px; top: -8px; cursor: nesw-resize; }
-.crop-box [data-corner="sw"] { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.crop-box:focus-visible { outline-width: 3px; }
+/* (the handles sit just inside the frame: the area cuts what is outside it) */
+/* the rule-of-thirds grid shows while the frame is dragged */
+.crop-box::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--motion-quick); background:
+  linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 33.33% 0 / 1px 100% no-repeat, linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 66.66% 0 / 1px 100% no-repeat,
+  linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 0 33.33% / 100% 1px no-repeat, linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / .6)) 0 66.66% / 100% 1px no-repeat; }
+.crop-tool.is-dragging .crop-box::before { opacity: 1; }
+.crop-box i { position: absolute; width: 18px; height: 18px; border-radius: 4px; background: var(--color-accent); box-shadow: 0 0 0 2px rgb(0 0 0 / .35); }
+.crop-box [data-edge="nw"] { left: -3px; top: -3px; cursor: nwse-resize; }
+.crop-box [data-edge="se"] { right: -3px; bottom: -3px; cursor: nwse-resize; }
+.crop-box [data-edge="ne"] { right: -3px; top: -3px; cursor: nesw-resize; }
+.crop-box [data-edge="sw"] { left: -3px; bottom: -3px; cursor: nesw-resize; }
+.crop-box :is([data-edge="n"], [data-edge="s"], [data-edge="e"], [data-edge="w"]) { display: none; }
+.crop-tool.is-free .crop-box :is([data-edge="n"], [data-edge="s"]) { display: block; left: calc(50% - 12px); width: 24px; height: 10px; }
+.crop-tool.is-free .crop-box :is([data-edge="e"], [data-edge="w"]) { display: block; top: calc(50% - 12px); width: 10px; height: 24px; }
+.crop-box [data-edge="n"] { top: -3px; cursor: ns-resize; }
+.crop-box [data-edge="s"] { bottom: -3px; cursor: ns-resize; }
+.crop-box [data-edge="e"] { right: -3px; cursor: ew-resize; }
+.crop-box [data-edge="w"] { left: -3px; cursor: ew-resize; }
 /* Animations tab: a word before each order / click number; the Slide tab's transition list hidden (the pictures choose; its speed stays) */
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
 .editor-apply-menu { width: min(300px, calc(100vw - 16px)); }
+/* Image › Brightness, Contrast, Colour: a name, a slider and its value on each line */
+.editor-adjust { display: grid; gap: 4px; }
+.editor-adjust .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }
 .editor-adjust input[type="range"] { width: 100%; accent-color: var(--color-accent); }
+.editor-adjust output { font-size: .8rem; color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+/* Image › Focus: the picture small, a dot to drag to the part that stays in view */
+.focus-pad { position: relative; width: min(100%, 220px); margin: -2px 0 6px; border-radius: 8px; background: center / cover no-repeat; box-shadow: inset 0 0 0 1px var(--color-line); cursor: crosshair; touch-action: none; overflow: hidden; }
+.focus-pad i { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; background: var(--color-accent); box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 2px 8px rgb(0 0 0 / .5); pointer-events: none; }
 .editor-field { display: grid; gap: 3px; }
 .editor-field > span { font-size: .85rem; color: var(--color-text-muted); }
 .editor-field small, .editor-note { font-size: .8rem; color: var(--color-text-muted); margin: 0; }
@@ -5005,13 +5028,17 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .media-summary { margin: 0; display: grid; gap: 2px; }
 .media-summary span { color: var(--color-text-muted); font-size: .9rem; }
 .media-actions:empty { display: none; }
-.media-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.media-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
-.media-thumb { flex: 0 0 72px; width: 72px; height: 48px; display: grid; place-items: center; border-radius: 6px; background: var(--color-surface); overflow: hidden; }
-.media-thumb canvas { width: 72px; height: 48px; display: block; }
+/* the files as a grid of cards: the picture big, its name, its size and where it is used */
+.media-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.media-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); min-width: 0; transition: border-color var(--motion-quick), box-shadow var(--motion-quick), transform var(--motion-quick); }
+.media-row:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 8px 20px rgb(0 0 0 / .25); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .media-row { transition: none; transform: none !important; } }
+.media-thumb { flex: none; width: 100%; aspect-ratio: 3 / 2; display: grid; place-items: center; border-radius: 8px; background: var(--color-surface); overflow: hidden; }
+.media-thumb canvas { width: 100%; height: 100%; display: block; }
 .media-thumb canvas.is-broken { visibility: hidden; }
+.media-row > button { margin-top: auto; }
 .media-icon { font-size: 1.2rem; color: var(--color-text-muted); }
-.media-text { flex: 1 1 220px; display: grid; gap: 3px; min-width: 0; }
+.media-text { flex: 1 1 auto; align-content: start; display: grid; gap: 3px; min-width: 0; }
 .media-name { font: .85rem var(--font-mono); overflow-wrap: anywhere; }
 .media-meta { font-size: .85rem; color: var(--color-text-muted); }
 .media-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .85rem; }
@@ -5117,10 +5144,9 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-buttons { flex-wrap: wrap; }
 .editor.is-touch .narr button { min-height: 44px; }
 .editor-check-item.is-narration { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* slides without narration (quiet) */
-.editor-template-grid .media-row .media-relink { margin-left: auto; }
+.editor-template-grid .media-row :is(.media-relink, .media-replace) { align-self: flex-start; }
 .editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
 .editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: .8rem; overflow-wrap: anywhere; }
-.editor-template-grid .media-row .media-replace { margin-left: auto; }
 .editor.is-touch .editor-template-grid .media-box button { min-height: 44px; }
 /* Make pictures smaller (round 23B; js 17 mediaShrink) */
 .media-shrink-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
@@ -5375,6 +5401,9 @@ audio.capedit-player { background: none; max-height: none; }
 .gallery-pick:is(:hover, :focus-visible):not(:disabled)::after { translate: 0 -40%; }
 .gallery-pick:hover:not(:disabled) { border-color: var(--color-accent); }
 .gallery-sample { display: grid; place-items: center; }
+/* image looks: the selected picture under each filter */
+.gallery-demo.gallery-look { display: block; aspect-ratio: 3 / 2; }
+.gallery-look img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gallery-sample > i { display: block; width: 44%; height: 50%; max-width: 100%; max-height: 100%; box-sizing: border-box; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 12%, transparent); font-style: normal; }
 .gallery-font { align-content: center; gap: 1px; background: var(--color-background); color: var(--color-text); text-align: center; }
 .gallery-font b { font-size: 2rem; font-weight: 400; line-height: 1; }
@@ -11609,6 +11638,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.lookDim": "Dimmed (text over it reads well)",
   "editor.lookVivid": "Vivid",
   "editor.lookSoft": "Soft (blurred)",
+  "editor.bgGroupColours": "Colours",
+  "editor.bgGroupPictures": "Pictures in this presentation",
+  "editor.bgThemeBackground": "Theme background",
+  "editor.bgThemeSurface": "Theme surface",
+  "editor.dropAdd": "Drop to add the picture",
+  "editor.dropReplace": "Drop to replace this picture",
+  "editor.lookGroupFilters": "Filters",
+  "editor.lookGroupDuotone": "Duotone (two theme colours)",
   "editor.kenBurns": "Slow zoom while the slide shows (Ken Burns)",
   "editor.backgroundGradient": "Gradient",
   "editor.gradientNone": "None",
@@ -12039,7 +12076,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.menuCrop": "✂ Crop the picture…",
   "cmd.crop": "Crop the picture…",
   "editor.cropTitle": "Crop the picture",
-  "editor.cropNote": "Drag the frame to move it, a corner to make it larger or smaller. It keeps the shape of the picture's box, so nothing is stretched.",
+  "editor.cropNote": "Drag the frame to move it, a corner to resize it (Free: an edge too). Arrow keys nudge it, Enter crops, Esc cancels. A shape other than the box's makes the picture fill the box.",
+  "editor.cropFrame": "Crop frame",
+  "editor.cropShape": "Shape of the frame",
+  "editor.cropShapeBox": "Slide box",
+  "editor.cropShapeFree": "Free",
   "editor.cropApply": "Crop",
   "editor.cropWhole": "Whole picture",
   "editor.cropNotLoaded": "The picture has not loaded yet: try again in a moment.",
@@ -39411,7 +39452,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const where = [slides, use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
           use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
         return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
-          '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="144" height="96"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
+          '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="288" height="192"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
           '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
           '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
           (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
@@ -43083,8 +43124,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
+      body.querySelectorAll('.editor-adjust input[type="range"]').forEach(range => range.addEventListener('input', () => { range.nextElementSibling.textContent = range.value + '%'; }));   // (the value beside the slider)
+      body.querySelectorAll('.focus-pad').forEach(pad => this.focusPad(pad));
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
+    },
+    /** The focus pad (Image › Focus): the dot is dragged to the part of the picture that stays in view; the picture on the slide
+        follows, and the Focus field takes the value when the pointer is let go (one undo step). */
+    focusPad(pad) {
+      const select = pad.previousElementSibling.querySelector('select'), dot = pad.firstElementChild;
+      pad.addEventListener('pointerdown', event => {
+        const item = editorCanvas.selected, image = item && (item.matches('img') ? item : item.querySelector('img'));
+        if (!image) return;
+        event.preventDefault();
+        pad.setPointerCapture(event.pointerId);
+        const before = image.style.objectPosition, place = pad.getBoundingClientRect();
+        let value = before;
+        const move = pointer => {
+          const x = Math.round(clamp((pointer.clientX - place.left) / place.width * 100, 0, 100)), y = Math.round(clamp((pointer.clientY - place.top) / place.height * 100, 0, 100));
+          dot.style.left = x + '%';
+          dot.style.top = y + '%';
+          value = image.style.objectPosition = x + '% ' + y + '%';
+        };
+        const stop = () => {
+          pad.removeEventListener('pointermove', move);
+          pad.removeEventListener('pointerup', stop);
+          image.style.objectPosition = before;   // (the Focus field makes the change, so undo knows the old one)
+          if (value === before) return;
+          if (!Array.from(select.options).some(option => option.value === value)) select.add(new Option(value, value));
+          select.value = value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        pad.addEventListener('pointermove', move);
+        pad.addEventListener('pointerup', stop);
+        move(event);
+      });
     },
     /** The chosen option of a select, or null (nothing, or the "mixed" placeholder of several elements). */
     chosenOf(select) { return select.selectedOptions[0] && !select.selectedOptions[0].disabled ? select.value : null; },
@@ -45671,13 +45745,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (image.parentElement && image.parentElement !== editorCanvas.scene && getComputedStyle(image.parentElement).overflow === 'hidden' && !image.hasAttribute('data-animation') && !image.closest('.screenshot') ?   // (not the screenshot switcher: it moves and zooms its own pictures)   // in a frame that cuts it: room to zoom
           editor.field('editor.kenBurns', '<select data-tool-field="kenBurns">' + [['off', 'editor.kenBurnsOff'], ['', 'editor.kenBurnsIn'], ['out', 'editor.kenBurnsOut'], ['left', 'editor.kenBurnsLeft'], ['right', 'editor.kenBurnsRight']]
             .map(([value, label]) => '<option value="' + value + '"' + ((image.hasAttribute('data-ken-burns') ? (['out', 'left', 'right'].includes(image.getAttribute('data-ken-burns')) ? image.getAttribute('data-ken-burns') : '') : 'off') === value ? ' selected' : '') + '>' + escapeHtml(ui(label)) + '</option>').join('') + '</select>') : '') +
-        (fit === 'fill' && !zoom ? '' : editor.field('editor.imageFocus', '<select data-tool-field="objectPosition">' + focusChoices.map(focusOption).join('') + '</select>', ui('editor.imageFocusNote')));
+        (fit === 'fill' && !zoom ? '' : editor.field('editor.imageFocus', '<select data-tool-field="objectPosition">' + focusChoices.map(focusOption).join('') + '</select>', ui('editor.imageFocusNote')) + this.focusPadHtml(image, focus));
+    },
+    /** The focus pad (a small copy of the picture and a dot; editorControls.focusPad takes the drag): where the focus is now. */
+    focusPadHtml(image, focus) {
+      const [x, y] = (/^([\d.]+)% ([\d.]+)%$/.exec(focus) || ['', 50, 50]).slice(1);   // ('' = the middle; a hand-written value: the dot stays in the middle)
+      return '<div class="focus-pad" aria-hidden="true" style="aspect-ratio: ' + image.naturalWidth + ' / ' + image.naturalHeight + '; background-image: url(' + pictureThumbnail(image) + ')"><i style="left: ' + x + '%; top: ' + y + '%"></i></div>';
     },
     /** Brightness, Contrast and Colour sliders (Image section) and, when one is moved, a button that puts all three back. */
     adjustFieldsHtml(image) {
       const { adjust } = lookParts(image);
-      return '<div class="editor-row editor-adjust">' + ADJUSTS.map(([name, label, min, max], index) =>
-        editor.field(label, '<input type="range" data-tool-field="adjust-' + name + '" min="' + min + '" max="' + max + '" step="5" value="' + Math.round(adjust[index] * 100) + '" title="' + Math.round(adjust[index] * 100) + ' %">')).join('') + '</div>' +
+      return '<div class="editor-adjust">' + ADJUSTS.map(([name, label, min, max], index) =>
+        editor.field(label, '<input type="range" data-tool-field="adjust-' + name + '" min="' + min + '" max="' + max + '" step="5" value="' + Math.round(adjust[index] * 100) + '"><output>' + Math.round(adjust[index] * 100) + '%</output>')).join('') + '</div>' +
         (adjust.every(part => part === 1) ? '' : '<div class="editor-buttons"><button data-action="adjust-reset" data-ui="editor.adjustReset"></button></div>');
     },
     /** Frame (Image, Video): a browser window, a phone or a polaroid around a picture or video in its frame (data-frame, css/05). */
@@ -46606,18 +46685,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return done.emptied ? this.countText(done.emptied, 'editor.checkSampleEmptiedOne', 'editor.checkSampleEmptied') : ui('editor.checkSampleRemoved', { count: done.removed });
     },
     /** ✂ Crop… (Image section, right-click, Ctrl+K "crop"): the whole picture in a window with a frame over the part that
-        shows; drag the frame to move it, a corner to make it larger or smaller. The frame keeps the shape of the picture's
-        box on the slide, so nothing is stretched. Crop writes it as object-view-box: inset(top right bottom left) in %
-        (the same as Zoom), one undo step; Whole picture takes the crop away. */
+        shows (the rest darkened, a rule-of-thirds grid while it is dragged). Drag the frame to move it, a corner or an edge to
+        resize it; the arrow keys nudge it; Enter crops, Esc cancels. The shape presets (the slide's box, free, 1:1 …) lock the
+        frame's shape; a shape other than the box's makes the picture fill the box. Crop writes object-view-box: inset(top
+        right bottom left) in % (the same as Zoom), one undo step; Whole picture takes the crop away. */
     openCrop(image) {
       const natural = { w: image.naturalWidth, h: image.naturalHeight };
       if (!natural.w || !natural.h) { showToast(ui('editor.cropNotLoaded')); return; }
-      // the frame's width / height in % units (x is % of the picture's width, y % of its height); the box as laid out
-      // (offsetWidth/Height: a turned or scaled picture keeps its own shape)
-      const ratio = (image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h) / (natural.w / natural.h);
-      const fitWhole = () => { let w = 100, h = 100 / ratio; if (h > 100) { h = 100; w = 100 * ratio; } return { x: (100 - w) / 2, y: (100 - h) / 2, w, h }; };
+      // a shape (width / height of what shows) in the frame's units: x is % of the picture's width, y % of its height
+      const unitsOf = shape => shape / (natural.w / natural.h);
+      const boxShape = image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h;   // (as laid out: a turned or scaled picture keeps its own shape)
+      const SHAPES = [['box', boxShape, 'editor.cropShapeBox'], ['free', 0, 'editor.cropShapeFree'], ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9]];
+      let shape = SHAPES[0];
+      const fitted = () => {   // the largest frame of the chosen shape in the picture, round the middle of the present one
+        const ratio = unitsOf(shape[1]);
+        let w = Math.min(rect.w, 100), h = w / ratio;
+        if (h > 100) { h = 100; w = h * ratio; }
+        return { x: clamp(rect.x + rect.w / 2 - w / 2, 0, 100 - w), y: clamp(rect.y + rect.h / 2 - h / 2, 0, 100 - h), w, h };
+      };
+      let rect = { x: 0, y: 0, w: 100, h: 100 };
+      rect = fitted();
       // a crop or zoom already there: that part
-      let rect = fitWhole();
       const written = (image.style.getPropertyValue('object-view-box') || '').trim().match(/^inset\(([^)]*)\)$/);
       if (written) {
         const sides = written[1].trim().split(/\s+/).map(parseFloat);
@@ -46628,51 +46716,90 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const dialog = editor.openDialog(ui('editor.cropTitle'));
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="crop-tool"><div class="crop-area"><img alt="" draggable="false"><div class="crop-box">' +
-        ['nw', 'ne', 'sw', 'se'].map(corner => '<i data-corner="' + corner + '"></i>').join('') + '</div></div>' +
+      grid.innerHTML = '<div class="crop-tool"><div class="crop-area"><img alt="" draggable="false"><div class="crop-box" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
+        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div></div>' +
+        '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + SHAPES.map(([name, , label], index) =>
+          '<button data-shape="' + index + '" aria-pressed="' + (index === 0) + '">' + escapeHtml(label ? ui(label) : name) + '</button>').join('') + '</div>' +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.cropNote')) + '</p>' +
         '<div class="editor-buttons"><button data-crop="apply" class="is-primary">' + escapeHtml(ui('editor.cropApply')) + '</button><button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button></div></div>';
       const tool = grid.querySelector('.crop-tool'), area = tool.querySelector('.crop-area'), frame = tool.querySelector('.crop-box');
       area.querySelector('img').src = image.currentSrc || image.src;
-      const draw = () => Object.assign(frame.style, { left: rect.x + '%', top: rect.y + '%', width: rect.w + '%', height: rect.h + '%' });
+      const draw = () => {
+        Object.assign(frame.style, { left: rect.x + '%', top: rect.y + '%', width: rect.w + '%', height: rect.h + '%' });
+        tool.classList.toggle('is-free', !shape[1]);   // (only a free frame has edge handles)
+        tool.querySelectorAll('[data-shape]').forEach(button => button.setAttribute('aria-pressed', SHAPES[button.dataset.shape] === shape));
+      };
       draw();
+      frame.focus();
       area.addEventListener('pointerdown', event => {
-        const corner = event.target.closest('[data-corner]');
-        if (!corner && !event.target.closest('.crop-box')) return;
+        const handle = event.target.closest('[data-edge]');
+        if (!handle && !event.target.closest('.crop-box')) return;
         event.preventDefault();
+        frame.focus();
+        tool.classList.add('is-dragging');
         const place = area.getBoundingClientRect(), start = Object.assign({}, rect), from = { x: event.clientX, y: event.clientY };
-        const toPercent = pointer => ({ x: (pointer.clientX - place.left) / place.width * 100, y: (pointer.clientY - place.top) / place.height * 100 });
+        const edge = handle ? handle.dataset.edge : '', ratio = unitsOf(shape[1]);
         const move = pointer => {
-          if (!corner) {   // the whole frame
+          const point = { x: (pointer.clientX - place.left) / place.width * 100, y: (pointer.clientY - place.top) / place.height * 100 };
+          if (!edge) {   // the whole frame
             rect.x = clamp(start.x + (pointer.clientX - from.x) / place.width * 100, 0, 100 - rect.w);
             rect.y = clamp(start.y + (pointer.clientY - from.y) / place.height * 100, 0, 100 - rect.h);
-          } else {   // a corner: the opposite one stays, the frame keeps its shape
-            const east = corner.dataset.corner.includes('e'), south = corner.dataset.corner.includes('s');
-            const anchor = { x: east ? start.x : start.x + start.w, y: south ? start.y : start.y + start.h }, point = toPercent(pointer);
-            let w = clamp((east ? point.x - anchor.x : anchor.x - point.x), 5, east ? 100 - anchor.x : anchor.x), h = w / ratio;
+          } else if (shape[1]) {   // a corner of a frame with a shape: the opposite one stays, the shape stays
+            const east = edge.includes('e'), south = edge.includes('s');
+            const anchor = { x: east ? start.x : start.x + start.w, y: south ? start.y : start.y + start.h };
+            let w = clamp(east ? point.x - anchor.x : anchor.x - point.x, 5, east ? 100 - anchor.x : anchor.x), h = w / ratio;
             const roomDown = south ? 100 - anchor.y : anchor.y;
             if (h > roomDown) { h = roomDown; w = h * ratio; }
             rect = { x: east ? anchor.x : anchor.x - w, y: south ? anchor.y : anchor.y - h, w, h };
+          } else {   // free: the sides the handle holds follow the pointer
+            let { x, y } = start, right = start.x + start.w, bottom = start.y + start.h;
+            if (edge.includes('w')) x = clamp(point.x, 0, right - 5);
+            if (edge.includes('e')) right = clamp(point.x, x + 5, 100);
+            if (edge.includes('n')) y = clamp(point.y, 0, bottom - 5);
+            if (edge.includes('s')) bottom = clamp(point.y, y + 5, 100);
+            rect = { x, y, w: right - x, h: bottom - y };
           }
           draw();
         };
-        const stop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
+        const stop = () => {
+          tool.classList.remove('is-dragging');
+          ['pointermove', 'pointerup', 'pointercancel'].forEach((type, i) => window.removeEventListener(type, i ? stop : move));
+        };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', stop);
         window.addEventListener('pointercancel', stop);
       });
-      tool.addEventListener('click', event => {
-        const button = event.target.closest('[data-crop]');
-        if (!button) return;
-        const whole = button.dataset.crop === 'whole';
+      const finish = whole => {
         const percent = value => (Math.round(clamp(value, 0, 100) * 100) / 100) + '%';
         editorCanvas.change(() => {
           // (data-crop: a crop, never read as a Zoom, so a later Focus leaves it where it is)
           if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('object-view-box'); image.removeAttribute('data-crop'); }
-          else { image.style.setProperty('object-view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', ''); }
+          else {
+            image.style.setProperty('object-view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
+            // a shape other than the box's: the part fills the box (it is never stretched)
+            if (Math.abs(rect.w / rect.h * (natural.w / natural.h) / boxShape - 1) > .02 && ['', 'fill'].includes(image.style.objectFit)) image.style.objectFit = 'cover';
+          }
           if (!image.getAttribute('style')) image.removeAttribute('style');
         });
         editor.closeDialog();
+      };
+      tool.addEventListener('click', event => {
+        const button = event.target.closest('[data-crop], [data-shape]');
+        if (!button) return;
+        if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
+        shape = SHAPES[button.dataset.shape];
+        if (shape[1]) rect = fitted();
+        draw();
+        frame.focus();   // (Enter and the arrows go on working)
+      });
+      tool.addEventListener('keydown', event => {   // Enter crops; the arrows nudge the frame (Shift: five times as far)
+        if (event.key === 'Enter' && !event.target.closest('button')) { event.preventDefault(); finish(false); return; }
+        const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
+        if (!step || !event.target.closest('.crop-box')) return;
+        event.preventDefault();
+        rect.x = clamp(rect.x + step[0] * (event.shiftKey ? 5 : 1), 0, 100 - rect.w);
+        rect.y = clamp(rect.y + step[1] * (event.shiftKey ? 5 : 1), 0, 100 - rect.h);
+        draw();
       });
     },
     /** Add a comment (right-click, Edit menu, Ctrl+K): the Element tab with the cursor in the element's Comment field. */
@@ -46695,12 +46822,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<h4 data-ui="editor.sectionAuthorNotes"></h4><div class="editor-author-notes">' + noted.map(element => '<button data-action="select-note" data-path="' + editorCanvas.pathOf(element).join('/') + '"><b>' +
         escapeHtml(this.labelOf(element)) + '</b> ' + escapeHtml(element.getAttribute('data-editor-note')) + '</button>').join('') + '</div>';
     },
-    /** The pane of the slide's background gradients and patterns: each on the slide's own colour. */
-    gradientGalleryHtml() {
-      const current = editor.selected.style.getPropertyValue('--background-gradient').trim();
-      return editorGallery.group(ui('editor.backgroundGradient'), BACKGROUND_GRADIENTS.map(([value, label]) => editorGallery.tile({
-        attrs: 'data-action="pick-gradient" data-value="' + escapeHtml(value) + '"', name: ui(label), current: value === current,
-        demo: '<span class="gallery-demo" aria-hidden="true" style="background: ' + escapeHtml(value ? value + ', ' : '') + 'var(--color-background)"></span>' })).join(''));
+    /** The slide's background pane: the theme's colours, the gradients and patterns (each on the slide's own colour) and the
+        pictures already in the presentation. The pointer on a colour or gradient shows it on the slide. */
+    backgroundGalleryHtml() {
+      const scene = editor.selected, assets = editor.modelAssets();
+      const gradient = scene.style.getPropertyValue('--background-gradient').trim(), colour = scene.style.backgroundColor, picture = scene.getAttribute('data-asset-background');
+      const colours = [['--color-background', 'editor.bgThemeBackground'], ['--color-surface', 'editor.bgThemeSurface'], ['--color-accent', 'editor.colourAccent'], ['--color-teal', 'editor.colourTeal'],
+        ['--color-violet', 'editor.colourViolet'], ['--color-rose', 'editor.colourRose']].map(([token, label]) => editorGallery.tile({
+        attrs: 'data-action="pick-background" data-colour="var(' + token + ')"', name: ui(label), current: colour === 'var(' + token + ')', preview: 'c:var(' + token + ')',
+        demo: '<span class="gallery-demo" aria-hidden="true" style="background: var(' + token + ')"></span>' })).join('');
+      const gradients = BACKGROUND_GRADIENTS.map(([value, label]) => editorGallery.tile({
+        attrs: 'data-action="pick-gradient" data-value="' + escapeHtml(value) + '"', name: ui(label), current: value === gradient, preview: 'g:' + value,
+        demo: '<span class="gallery-demo" aria-hidden="true" style="background: ' + escapeHtml(value ? value + ', ' : '') + 'var(--color-background)"></span>' })).join('');
+      // (the pictures are filled in by fillBackgroundPictures: their data is not repeated in this text)
+      const pictures = Object.keys(assets).filter(name => /^data:image\//.test(assets[name])).slice(0, 12).map(name => editorGallery.tile({
+        attrs: 'data-action="pick-background" data-asset="' + escapeHtml(name) + '"', name: name.replace(/^.*\//, ''), current: name === picture,
+        demo: '<span class="gallery-demo gallery-look" aria-hidden="true"><img alt="" data-source="' + escapeHtml(name) + '"></span>' })).join('');
+      return editorGallery.group(ui('editor.bgGroupColours'), colours) + editorGallery.group(ui('editor.backgroundGradient'), gradients) + (pictures ? editorGallery.group(ui('editor.bgGroupPictures'), pictures) : '');
+    },
+    /** The pane's picture tiles show their files. */
+    fillBackgroundPictures(list) {
+      const assets = editor.modelAssets();
+      list.querySelectorAll('img[data-source]').forEach(image => { image.src = assets[image.dataset.source]; });
+    },
+    /** The pointer on a colour or gradient of the pane: the slide shows it until the pointer leaves. */
+    previewBackground(tile) {
+      const scene = editorCanvas.scene, before = scene.getAttribute('style'), [kind, value] = [tile.dataset.preview[0], tile.dataset.preview.slice(2)];
+      if (kind === 'c') scene.style.backgroundColor = value;
+      else if (value) scene.style.setProperty('--background-gradient', value);
+      else scene.style.removeProperty('--background-gradient');
+      return () => { if (before === null) scene.removeAttribute('style'); else scene.setAttribute('style', before); };
+    },
+    /** A colour (the theme's, so it follows a change of theme) or a picture of the presentation becomes the slide's background: one undo step. */
+    setBackground(tile) {
+      const scene = editor.selected;
+      if (!scene) return;
+      editor.edit(() => {
+        if (tile.colour) scene.style.backgroundColor = tile.colour;
+        else scene.setAttribute('data-asset-background', tile.asset);
+      }, { node: scene });
     },
     /** A background gradient (or none) over the slide's colour and image: --background-gradient (css/05); one undo step. */
     setBackgroundGradient(value) {
@@ -46709,7 +46869,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
     },
     slideSectionHtml(scene) {
-      const colour = scene.style.backgroundColor ? this.toHex(scene.style.backgroundColor) : '';
+      const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(scene).backgroundColor) : '';   // (a theme colour, var(…), shows as its colour)
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
       const gradient = scene.style.getPropertyValue('--background-gradient').trim();
       return '<h4 data-ui="editor.sectionBackground"></h4>' +
@@ -48653,6 +48813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'preview-appear': () => this.previewAppear(editorCanvas.selected),
         'preview-transition': () => this.previewTransition(),
         'pick-gradient': () => { this.closeHistory(); editorTools.setBackgroundGradient(button.dataset.value); },
+        'pick-background': () => { this.closeHistory(); editorTools.setBackground({ colour: button.dataset.colour, asset: button.dataset.asset }); },
         'pick-field': () => { this.closeHistory(); editorGallery.choose(button.dataset.value); },
         'pick-theme': () => { this.closeHistory(); editor.pickTheme(button.dataset.name); },
         'pick-transition': () => { this.closeHistory(); editor.setTransition(button.dataset.value); },
@@ -49870,6 +50031,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (value) deck.setAttribute(name, value); else deck.removeAttribute(name);
     return () => { if (before === null) deck.removeAttribute(name); else deck.setAttribute(name, before); };
   };
+  /** The selected picture (the block itself, or the picture inside it). */
+  const lookImage = () => { const item = editorCanvas.selected; return item && (item.matches('img') ? item : item.querySelector('img')); };
+  /** A small copy of the picture for the look tiles and the focus pad (the file can be large and eleven tiles would each decode it). */
+  const pictureThumbnail = image => {
+    const source = image.currentSrc || image.src;
+    if (image.naturalWidth && pictureThumbnail.source !== source) {   // (a picture still loading is not copied)
+      pictureThumbnail.source = pictureThumbnail.url = source;
+      try {
+        const scale = Math.min(1, 240 / image.naturalWidth), canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.naturalWidth * scale);
+        canvas.height = Math.round(image.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        pictureThumbnail.url = canvas.toDataURL('image/jpeg', .8);
+      } catch (error) { /* not drawable: the picture itself */ }
+    }
+    return pictureThumbnail.source === source ? pictureThumbnail.url : source;
+  };
+  /** The pointer on a look: the picture on the slide shows it (its brightness, contrast and colour stay) until the pointer leaves. */
+  const previewLook = value => {
+    const image = lookImage(), before = image.getAttribute('style');
+    setLook(image, value, lookParts(image).adjust);
+    return () => { if (before === null) image.removeAttribute('style'); else image.setAttribute('style', before); };
+  };
   const fontDemo = (value, select) => pickSample('<b>Aa</b><small>' + escapeHtml(ui('editor.fontSample')) + '</small>', 'gallery-font', 'font-family: ' + escapeHtml(fontStack(select, value)));
   const fontGroup = value => (/mono|serif|system/.test(value) ? 'editor.fontGroupMore' : 'editor.fontGroupTheme');
   /** Which panel fields have pictured choices: demo (a choice's picture), preview (the pointer on it), group (its heading), font (the value is shown in it). */
@@ -49877,6 +50061,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fontFamily: { demo: fontDemo, group: fontGroup, preview: previewStyle('fontFamily'), font: true },
     fontHeadings: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
     fontText: { demo: fontDemo, group: fontGroup, preview: previewDeckFont, font: true },
+    imageLook: { demo: value => pickSample('<img alt="" src="' + pictureThumbnail(lookImage()) + '" style="filter: ' + escapeHtml(value) + '">', 'gallery-look'), preview: previewLook,
+      group: value => (value.startsWith('url(') ? 'editor.lookGroupDuotone' : 'editor.lookGroupFilters') },
     border: { demo: value => pickSample('<i style="color: var(--color-text); border: ' + escapeHtml(value || nowOf('border')) + '"></i>'), preview: previewStyle('border') },
     padding: { demo: value => pickSample('<i style="padding: ' + escapeHtml(value || nowOf('paddingTop')) + '"><u></u></i>', 'gallery-padding'), preview: previewStyle('padding') },
     shadow: { demo: value => pickSample('<i style="filter: ' + escapeHtml(value) + '"></i>', 'gallery-shadow'), preview: previewStyle('shadow') },
@@ -52934,8 +53120,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorGallery.openField(button);
         return true;
       }
-      if (action === 'bar-gradient') {   // the slide's background gradients
-        editorGallery.open(button, 'editor-gradient-menu', editorTools.gradientGalleryHtml());
+      if (action === 'bar-gradient') {   // the slide's background: colours, gradients, pictures
+        editorGallery.open(button, 'editor-gradient-menu', editorTools.backgroundGalleryHtml(), tile => editorTools.previewBackground(tile));
+        if (editorLayers.historyList) editorTools.fillBackgroundPictures(editorLayers.historyList);
         return true;
       }
       if (action === 'bar-theme') {   // the themes (the pointer on one shows it on the slides until it leaves)
@@ -53000,21 +53187,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpDropping(canvas) {
       if (!canvas) return;
       const hasFiles = event => Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes('Files');
+      // the picture under the pointer takes the file in place of its own (Replace image); anywhere else the slide gets a new picture
+      let marked = null;
+      const mark = (event, over) => {
+        const target = over && event.target.closest ? event.target.closest('img') : null;
+        if (marked && marked !== target) marked.classList.remove('is-drop-target');
+        marked = target;
+        if (target) target.classList.add('is-drop-target');
+        canvas.classList.toggle('is-dropping', !!over);
+        canvas.dataset.dropLabel = over ? ui(target ? 'editor.dropReplace' : 'editor.dropAdd') : '';
+      };
       canvas.addEventListener('dragover', event => {
         if (!hasFiles(event)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
-        canvas.classList.add('is-dropping');
+        mark(event, true);
       });
-      canvas.addEventListener('dragleave', event => { if (!canvas.contains(event.relatedTarget)) canvas.classList.remove('is-dropping'); });
+      canvas.addEventListener('dragleave', event => { if (!canvas.contains(event.relatedTarget)) mark(event, false); });
       canvas.addEventListener('drop', event => {
         if (!hasFiles(event)) return;
         event.preventDefault();
-        canvas.classList.remove('is-dropping');
+        const picture = marked;
+        mark(event, false);
         const images = Array.from(event.dataTransfer.files).filter(file => /^image\//.test(file.type)).slice(0, 8);
         if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
         if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        images.forEach(file => editorTools.pasteImage(file));
+        if (picture) editorCanvas.replaceMedia(picture, images[0]);
+        else images.forEach(file => editorTools.pasteImage(file));
       });
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */
