@@ -488,7 +488,6 @@
           const have = element.getAttribute('data-rid');
           if (have && /^[\w-]{1,20}$/.test(have) && !used.has(have)) { used.add(have); return; }
           const id = 'e' + (next++).toString(36);
-          editor.record();
           element.setAttribute('data-rid', id);
           used.add(id);
           editor.changedNodes.add(scene);
@@ -496,7 +495,7 @@
         });
       });
       if (modelDeck && next > 0 && modelDeck.getAttribute('data-rid-next') !== String(next)) { modelDeck.setAttribute('data-rid-next', String(next)); if (!touched) editor.changed(); }
-      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids are part of the file from the next Save on; one undo step with Save a copy for review; the canvas is drawn again so that what is typed on it keeps them)
+      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids belong to the file, not to an edit: no undo step, so Undo never takes them from the comments that use them; the canvas is drawn again so that what is typed on it keeps them)
       return touched;
     },
     /** Takes the review ids (data-rid) off a copy and everything inside it: a duplicate, a paste or a block use gets new ones from ensureIds. */

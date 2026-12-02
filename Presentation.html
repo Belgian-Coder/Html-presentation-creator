@@ -4067,11 +4067,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--rv-soft); }
 .rv-progress i { display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: var(--rv-link); transition: width var(--motion-slow) var(--ease-out); }
 .rv-page { flex: 1 1 auto; overflow: auto; padding: 36px clamp(16px, 5vw, 72px) 72px; font-size: calc(1.2rem * var(--rv-scale)); line-height: 1.65; outline: none; scroll-behavior: smooth; }
-.rv-page > * { max-width: calc(56rem * var(--rv-scale)); margin-left: auto; margin-right: auto; --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out) both; }
+.rv-page > * { max-width: calc(56rem * var(--rv-scale)); margin-left: auto; margin-right: auto; --ui-shift: 8px; }
+.rv-page.is-new-slide > * { animation: ui-in var(--motion-slow) var(--ease-out) both; }   /* (only a new slide comes in; a click step on the same slide does not flash) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rv-page { scroll-behavior: auto; } }
 .rv-count { margin-top: 0; margin-bottom: .3em; color: var(--rv-link); font: 600 .62em/1.2 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .rv-title { margin-top: 0; margin-bottom: .6em; font: 700 1.75em/1.2 var(--font-display, var(--font-body, system-ui, sans-serif)); letter-spacing: var(--title-tracking, 0); text-wrap: balance; overflow-wrap: anywhere; }
 .rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--color-background); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
-.rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(.18625);   /* (298 px inside the 300 px box, border-box) */  pointer-events: none; }
 @media (max-width: 760px) { .rv-slide { display: none; } }
 .rv-page h3 { font-size: 1.15em; line-height: 1.3; margin: 1.4em auto .4em; }
 .rv-page p, .rv-page li { overflow-wrap: anywhere; }
@@ -5129,7 +5131,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-quickbar.is-gliding { transition: opacity var(--motion-quick), left var(--motion-slow) var(--ease-out), top var(--motion-slow) var(--ease-out); }
 .editor-quickbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-quickbar[hidden] { display: none; }
-.editor:has(.editor-dialog:not([hidden])) .editor-quickbar, .editor:has(.editor-textbar:not([hidden])) .editor-quickbar { display: none; }   /* (a dialog is open: the bar waits behind it) */
+.editor:has(.editor-dialog:not([hidden])) :is(.editor-quickbar, .editor-textbar), .editor:has(.editor-textbar:not([hidden])) .editor-quickbar { display: none; }   /* (a dialog is open: the bars of the selection wait behind it) */
 .editor-quickbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: .82rem; border: 0; background: none; border-radius: 14px; transition: var(--state-transition); }
 .editor-quickbar button.is-icon { width: 30px; padding: 0; }
 .editor-quickbar .ic { width: 16px; height: 16px; }
@@ -5495,7 +5497,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-textbar:not([hidden]) { --ui-shift: 6px; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-textbar[hidden] { display: none; }
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
-.editor:has(.editor-dialog:not([hidden])) :is(.editor-textbar, .editor-quickbar) { visibility: hidden; }   /* (a window is open: the bars of the selection stay behind it) */
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck:has(.editor-menu:not([hidden])) > .toast { visibility: hidden; }
 .editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
@@ -5772,7 +5773,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* ==== Sheets (round 48C; js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
    A grab handle drags them: down closes (a tall one gets short first), up makes them tall. The back button and Esc close them, a dimmed
    backdrop behind them closes on a tap. The properties sheet is dimmed only when tall (short, the slide above it stays in use). */
-.editor.is-touch { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
+.editor { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
 @keyframes sheet-up { from { translate: 0 100%; } }
 @keyframes sheet-down { to { translate: 0 100%; } }
 .editor.is-compact .editor-menu:not([hidden]) { animation: sheet-up 380ms var(--spring); transition: max-height 380ms var(--spring); }
@@ -13135,7 +13136,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     highlighter: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
     plainText: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
@@ -22936,6 +22936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function setUpSwipe() {
     let startX = null, startY = null;
     document.addEventListener('touchstart', event => {
+      if (event.target.closest && event.target.closest('.controls')) { startX = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
       startX = event.touches[0].clientX;
       startY = event.touches[0].clientY;
     }, { passive: true });
@@ -31830,6 +31831,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const html = '<figure class="rv-slide still-slide" aria-hidden="true"></figure><p class="rv-count">' + escapeHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + escapeHtml(title) + '</h2>\n' +
         (reading.html.trim() ? reading.html : '<p class="rv-empty">' + escapeHtml(ui('readview.empty')) + '</p>') +
         (more ? '<p class="rv-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+      page.classList.toggle('is-new-slide', changed);
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
       this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
       if (changed) page.scrollTop = 0;
@@ -31839,9 +31841,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawPicture(figure, index) {
       const picture = document.createElement('div');
       picture.className = 'rv-slide-stage';
-      picture.appendChild(makeStillCopy(index));
+      picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
       figure.appendChild(picture);
-      picture.style.transform = 'scale(' + figure.clientWidth / CONFIG.stage.width + ')';
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {
@@ -33641,7 +33642,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
       });
       editorCode.afterRestore();
-      editorCanvas.textPaths.clear();   // (the slides are other trees now: a remembered path would make an empty part of an effect "Type here")
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;
@@ -34181,7 +34181,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scaleThumbnails(grid);
       if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
         grid.hasPaging = true;
-        watchGalleryPreview(grid, tile => {
+        grid.stopPaging = watchGalleryPreview(grid, tile => {
           if (motion.reduced || !grid.classList.contains('is-starters')) return null;
           const scenes = grid.starterDecks.get(tile.dataset.starter);
           let at = 0;
@@ -35275,6 +35275,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element) return;
       layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
+      const grid = dialog.querySelector('.editor-template-grid');
+      if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
       modalWindow.hide(dialog);
       this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
       dialog.querySelector('.editor-template-grid').classList.remove('is-overview');
@@ -38106,8 +38108,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           else this.use(value);
         });
       }
-      const phone = editor.element.classList.contains('is-narrow');   // (no room for "(original)" in the top bar)
-      bar.replaceChildren(new Option(phone ? this.originalName() : ui('editor.langOriginal', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)),
+      bar.replaceChildren(new Option(ui('editor.langOriginal', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)),
         new Option(ui('editor.langTranslations'), '@translations'), new Option(ui('editor.langAdd'), '@add'));
       bar.value = this.code();
       const canvas = editor.element.querySelector('.editor-canvas');
@@ -38990,7 +38991,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const have = element.getAttribute('data-rid');
           if (have && /^[\w-]{1,20}$/.test(have) && !used.has(have)) { used.add(have); return; }
           const id = 'e' + (next++).toString(36);
-          editor.record();
           element.setAttribute('data-rid', id);
           used.add(id);
           editor.changedNodes.add(scene);
@@ -38998,7 +38998,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
       });
       if (modelDeck && next > 0 && modelDeck.getAttribute('data-rid-next') !== String(next)) { modelDeck.setAttribute('data-rid-next', String(next)); if (!touched) editor.changed(); }
-      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids are part of the file from the next Save on; one undo step with Save a copy for review; the canvas is drawn again so that what is typed on it keeps them)
+      if (touched) { editor.changed(); editor.renderAll(); }   // (the ids belong to the file, not to an edit: no undo step, so Undo never takes them from the comments that use them; the canvas is drawn again so that what is typed on it keeps them)
       return touched;
     },
     /** Takes the review ids (data-rid) off a copy and everything inside it: a duplicate, a paste or a block use gets new ones from ensureIds. */
@@ -39816,7 +39816,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   const editorCanvas = {
-    textPaths: new Map(),    // slide name -> paths of elements that had text (an emptied text stays editable)
     stageElement: null,
     scene: null,             // the copy of the slide on the canvas
     selected: null,          // the selected element in that copy
@@ -40005,20 +40004,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     makeTextsEditable(scene) {
       const editable = element => { element.setAttribute('contenteditable', 'true'); element.setAttribute('spellcheck', 'true'); };
-      const name = scene.getAttribute('data-name');
-      const hadText = this.textPaths.get(name) || new Set();
-      this.textPaths.set(name, hadText);
       scene.querySelectorAll('*').forEach(element => {
         // (a slide's own CSS is no text; a chart is drawn from its rows, but its caption is a text)
         if (element.closest('svg, style, script, .speaker-notes, [hidden], [data-no-edit], .chart, .count-up, [data-edit-attr], .break-timer time, .qr-code') && !element.matches('.chart > figcaption')) return;
         if (element.parentElement && element.parentElement.closest('[contenteditable="true"]')) return;   // already inside an editable text
         const textNodes = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
         const onlyInline = Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]'));
-        const path = this.pathOf(element).join('/');
-        if (textNodes.length) hadText.add(path);
-        // an emptied text stays editable: one that had text here, one Check my slides emptied (data-empty-text), a table's
+        // an emptied text stays editable: one marked as emptied (data-empty-text: by typing, or by Check my slides), a table's
         // cell, or an empty heading, paragraph, point or caption; it shows "Type here" on the canvas
-        const emptied = !textNodes.length && (hadText.has(path) || element.matches('[data-empty-text], table.data-table :is(td, th), p, h1, h2, h3, h4, h5, h6, li, figcaption, blockquote')) && Array.from(element.children).every(child => child.tagName === 'BR');
+        const emptied = !textNodes.length && (element.matches('[data-empty-text], table.data-table :is(td, th), p, h1, h2, h3, h4, h5, h6, li, figcaption, blockquote')) && Array.from(element.children).every(child => child.tagName === 'BR');
         if (emptied) element.setAttribute('data-editor-empty', ui('editor.typeHere'));
         // all of its text in one formatting tag (bold, underlined, …): the text itself is typed in, so its handles and Plain stay
         const formattedWhole = !textNodes.length && !INLINE_TAGS.has(element.tagName) && element.children.length === 1 && element.children[0].matches('b, strong, i, em, u, s, sup, sub, mark') && !element.children[0].hasAttribute('class') && element.textContent.trim() !== '';
@@ -40048,9 +40042,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       cueAccess.strip(copy);   // (click items out of the accessibility tree while presenting: not part of the slide)
       copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // canvas-only spans
       copy.querySelectorAll(':scope > .slide-footer').forEach(footer => footer.remove());   // the footer is written when the page opens
+      // an emptied text keeps a mark in the file (data-empty-text), so it stays editable after an undo, a save or a reload; typed in: the mark goes
+      copy.querySelectorAll('[contenteditable="true"]:not([data-editor-wrap]), [data-empty-text]').forEach(element => { if (element.textContent.trim()) element.removeAttribute('data-empty-text'); else element.setAttribute('data-empty-text', ''); });
       copy.querySelectorAll('[contenteditable]').forEach(element => { element.removeAttribute('contenteditable'); element.removeAttribute('spellcheck'); });
       copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));   // (canvas-only: "Type here")
-      copy.querySelectorAll('[data-empty-text]').forEach(element => { if (element.textContent.trim()) element.removeAttribute('data-empty-text'); });   // typed in: no longer an emptied text
       copy.querySelectorAll('.is-sample-text, [data-editor-sample]').forEach(element => { element.classList.remove('is-sample-text'); element.removeAttribute('data-editor-sample'); if (!element.getAttribute('class')) element.removeAttribute('class'); });   // (canvas-only marks)
       copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there
@@ -51496,7 +51491,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const outline = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-selection');
       const members = editorTools.group.length > 1 ? editorTools.group.filter(item => item.isConnected) : null;   // several selected: a bar for all of them
       const hidden = !element || !outline || (outline.hidden && !members) || (editorTools.playStep >= 0 && !editorMotion.recording) ||
-        editor.element.classList.contains('is-moving') || editor.element.classList.contains('is-dragging-handle') || !editor.element.querySelector('.editor-dialog').hidden || !editorCanvas.scene || !editorCanvas.scene.contains(element);
+        editor.element.classList.contains('is-moving') || editor.element.classList.contains('is-dragging-handle') || !editorCanvas.scene || !editorCanvas.scene.contains(element);
       if (hidden) { if (bar) bar.hidden = true; this.barFor = null; return; }
       if (!bar) {
         bar = document.createElement('div');
@@ -53535,7 +53530,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.classList.toggle('is-compact', this.compact);
       element.classList.toggle('is-sheet', this.sheet);
       element.classList.toggle('is-phone', width < 600 || height < 500);
-      if (element.classList.contains('is-narrow') !== width < 600) { element.classList.toggle('is-narrow', width < 600); editorLanguages.renderBar(); }   // (the language switcher words its first entry shorter on a phone)
+      element.classList.toggle('is-narrow', width < 600);
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
       runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && width >= 600 && (height > width || height >= 700)));   // (a tablet upright, or lying down with room under the slide)
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
@@ -53697,7 +53692,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         a short pull springs back. */
     dragSheet(handle, sheet, close) {
       handle.addEventListener('pointerdown', event => {
-        if (event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;
+        if (!this.compact || event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;   // (a docked panel beside the slide is no sheet)
         const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
         let dy = 0;
         handle.setPointerCapture(event.pointerId);

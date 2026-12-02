@@ -485,6 +485,7 @@
       const html = '<figure class="rv-slide still-slide" aria-hidden="true"></figure><p class="rv-count">' + escapeHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + escapeHtml(title) + '</h2>\n' +
         (reading.html.trim() ? reading.html : '<p class="rv-empty">' + escapeHtml(ui('readview.empty')) + '</p>') +
         (more ? '<p class="rv-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+      page.classList.toggle('is-new-slide', changed);
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
       this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
       if (changed) page.scrollTop = 0;
@@ -494,9 +495,8 @@
     drawPicture(figure, index) {
       const picture = document.createElement('div');
       picture.className = 'rv-slide-stage';
-      picture.appendChild(makeStillCopy(index));
+      picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
       figure.appendChild(picture);
-      picture.style.transform = 'scale(' + figure.clientWidth / CONFIG.stage.width + ')';
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {

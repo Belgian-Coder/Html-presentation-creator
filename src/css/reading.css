@@ -30,11 +30,13 @@
 .rv-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--rv-soft); }
 .rv-progress i { display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: var(--rv-link); transition: width var(--motion-slow) var(--ease-out); }
 .rv-page { flex: 1 1 auto; overflow: auto; padding: 36px clamp(16px, 5vw, 72px) 72px; font-size: calc(1.2rem * var(--rv-scale)); line-height: 1.65; outline: none; scroll-behavior: smooth; }
-.rv-page > * { max-width: calc(56rem * var(--rv-scale)); margin-left: auto; margin-right: auto; --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out) both; }
+.rv-page > * { max-width: calc(56rem * var(--rv-scale)); margin-left: auto; margin-right: auto; --ui-shift: 8px; }
+.rv-page.is-new-slide > * { animation: ui-in var(--motion-slow) var(--ease-out) both; }   /* (only a new slide comes in; a click step on the same slide does not flash) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rv-page { scroll-behavior: auto; } }
 .rv-count { margin-top: 0; margin-bottom: .3em; color: var(--rv-link); font: 600 .62em/1.2 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .rv-title { margin-top: 0; margin-bottom: .6em; font: 700 1.75em/1.2 var(--font-display, var(--font-body, system-ui, sans-serif)); letter-spacing: var(--title-tracking, 0); text-wrap: balance; overflow-wrap: anywhere; }
 .rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--color-background); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
-.rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(.18625);   /* (298 px inside the 300 px box, border-box) */  pointer-events: none; }
 @media (max-width: 760px) { .rv-slide { display: none; } }
 .rv-page h3 { font-size: 1.15em; line-height: 1.3; margin: 1.4em auto .4em; }
 .rv-page p, .rv-page li { overflow-wrap: anywhere; }

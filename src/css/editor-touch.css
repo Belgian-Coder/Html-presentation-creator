@@ -90,7 +90,7 @@
 /* ==== Sheets (round 48C; js 20f dragSheet, sheetsChanged): the Menu, the pickers and the properties rise from the bottom with a soft landing ====
    A grab handle drags them: down closes (a tall one gets short first), up makes them tall. The back button and Esc close them, a dimmed
    backdrop behind them closes on a tap. The properties sheet is dimmed only when tall (short, the slide above it stays in use). */
-.editor.is-touch { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
+.editor { --spring: linear(0, .35 6%, .65 13%, .85 21%, .95 30%, .995 42%, 1); }   /* fast first, then a soft settling */
 @keyframes sheet-up { from { translate: 0 100%; } }
 @keyframes sheet-down { to { translate: 0 100%; } }
 .editor.is-compact .editor-menu:not([hidden]) { animation: sheet-up 380ms var(--spring); transition: max-height 380ms var(--spring); }

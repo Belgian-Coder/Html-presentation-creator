@@ -302,7 +302,7 @@
       const outline = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-selection');
       const members = editorTools.group.length > 1 ? editorTools.group.filter(item => item.isConnected) : null;   // several selected: a bar for all of them
       const hidden = !element || !outline || (outline.hidden && !members) || (editorTools.playStep >= 0 && !editorMotion.recording) ||
-        editor.element.classList.contains('is-moving') || editor.element.classList.contains('is-dragging-handle') || !editor.element.querySelector('.editor-dialog').hidden || !editorCanvas.scene || !editorCanvas.scene.contains(element);
+        editor.element.classList.contains('is-moving') || editor.element.classList.contains('is-dragging-handle') || !editorCanvas.scene || !editorCanvas.scene.contains(element);
       if (hidden) { if (bar) bar.hidden = true; this.barFor = null; return; }
       if (!bar) {
         bar = document.createElement('div');

@@ -271,7 +271,6 @@
         if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
       });
       editorCode.afterRestore();
-      editorCanvas.textPaths.clear();   // (the slides are other trees now: a remembered path would make an empty part of an effect "Type here")
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;

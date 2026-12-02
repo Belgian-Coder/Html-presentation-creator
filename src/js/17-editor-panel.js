@@ -308,6 +308,8 @@
       if (!this.element) return;
       layoutPreview.stop();
       const dialog = this.element.querySelector('.editor-dialog');
+      const grid = dialog.querySelector('.editor-template-grid');
+      if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
       modalWindow.hide(dialog);
       this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
       dialog.querySelector('.editor-template-grid').classList.remove('is-overview');

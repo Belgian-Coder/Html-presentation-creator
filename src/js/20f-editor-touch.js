@@ -192,7 +192,7 @@
       element.classList.toggle('is-compact', this.compact);
       element.classList.toggle('is-sheet', this.sheet);
       element.classList.toggle('is-phone', width < 600 || height < 500);
-      if (element.classList.contains('is-narrow') !== width < 600) { element.classList.toggle('is-narrow', width < 600); editorLanguages.renderBar(); }   // (the language switcher words its first entry shorter on a phone)
+      element.classList.toggle('is-narrow', width < 600);
       element.classList.toggle('hides-menubar', this.compact && width < 1000);
       runSafely('slide strip', () => editorFilmstrip.applyLayout(element, this.on && this.compact && width >= 600 && (height > width || height >= 700)));   // (a tablet upright, or lying down with room under the slide)
       CONFIG.editor.handlePx = this.on ? this.handlePx * 2 : this.handlePx;   // (the handles' size on screen, css/13)
@@ -354,7 +354,7 @@
         a short pull springs back. */
     dragSheet(handle, sheet, close) {
       handle.addEventListener('pointerdown', event => {
-        if (event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;
+        if (!this.compact || event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;   // (a docked panel beside the slide is no sheet)
         const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
         let dy = 0;
         handle.setPointerCapture(event.pointerId);

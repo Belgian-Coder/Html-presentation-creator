@@ -164,7 +164,6 @@
   };
 
   const editorCanvas = {
-    textPaths: new Map(),    // slide name -> paths of elements that had text (an emptied text stays editable)
     stageElement: null,
     scene: null,             // the copy of the slide on the canvas
     selected: null,          // the selected element in that copy
@@ -353,20 +352,15 @@
     },
     makeTextsEditable(scene) {
       const editable = element => { element.setAttribute('contenteditable', 'true'); element.setAttribute('spellcheck', 'true'); };
-      const name = scene.getAttribute('data-name');
-      const hadText = this.textPaths.get(name) || new Set();
-      this.textPaths.set(name, hadText);
       scene.querySelectorAll('*').forEach(element => {
         // (a slide's own CSS is no text; a chart is drawn from its rows, but its caption is a text)
         if (element.closest('svg, style, script, .speaker-notes, [hidden], [data-no-edit], .chart, .count-up, [data-edit-attr], .break-timer time, .qr-code') && !element.matches('.chart > figcaption')) return;
         if (element.parentElement && element.parentElement.closest('[contenteditable="true"]')) return;   // already inside an editable text
         const textNodes = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
         const onlyInline = Array.from(element.children).every(child => INLINE_TAGS.has(child.tagName) && !child.matches('.count-up, [data-edit-attr], [data-no-edit]'));
-        const path = this.pathOf(element).join('/');
-        if (textNodes.length) hadText.add(path);
-        // an emptied text stays editable: one that had text here, one Check my slides emptied (data-empty-text), a table's
+        // an emptied text stays editable: one marked as emptied (data-empty-text: by typing, or by Check my slides), a table's
         // cell, or an empty heading, paragraph, point or caption; it shows "Type here" on the canvas
-        const emptied = !textNodes.length && (hadText.has(path) || element.matches('[data-empty-text], table.data-table :is(td, th), p, h1, h2, h3, h4, h5, h6, li, figcaption, blockquote')) && Array.from(element.children).every(child => child.tagName === 'BR');
+        const emptied = !textNodes.length && (element.matches('[data-empty-text], table.data-table :is(td, th), p, h1, h2, h3, h4, h5, h6, li, figcaption, blockquote')) && Array.from(element.children).every(child => child.tagName === 'BR');
         if (emptied) element.setAttribute('data-editor-empty', ui('editor.typeHere'));
         // all of its text in one formatting tag (bold, underlined, …): the text itself is typed in, so its handles and Plain stay
         const formattedWhole = !textNodes.length && !INLINE_TAGS.has(element.tagName) && element.children.length === 1 && element.children[0].matches('b, strong, i, em, u, s, sup, sub, mark') && !element.children[0].hasAttribute('class') && element.textContent.trim() !== '';
@@ -396,9 +390,10 @@
       cueAccess.strip(copy);   // (click items out of the accessibility tree while presenting: not part of the slide)
       copy.querySelectorAll('[data-editor-wrap]').forEach(wrap => wrap.replaceWith(...wrap.childNodes));   // canvas-only spans
       copy.querySelectorAll(':scope > .slide-footer').forEach(footer => footer.remove());   // the footer is written when the page opens
+      // an emptied text keeps a mark in the file (data-empty-text), so it stays editable after an undo, a save or a reload; typed in: the mark goes
+      copy.querySelectorAll('[contenteditable="true"]:not([data-editor-wrap]), [data-empty-text]').forEach(element => { if (element.textContent.trim()) element.removeAttribute('data-empty-text'); else element.setAttribute('data-empty-text', ''); });
       copy.querySelectorAll('[contenteditable]').forEach(element => { element.removeAttribute('contenteditable'); element.removeAttribute('spellcheck'); });
       copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));   // (canvas-only: "Type here")
-      copy.querySelectorAll('[data-empty-text]').forEach(element => { if (element.textContent.trim()) element.removeAttribute('data-empty-text'); });   // typed in: no longer an emptied text
       copy.querySelectorAll('.is-sample-text, [data-editor-sample]').forEach(element => { element.classList.remove('is-sample-text'); element.removeAttribute('data-editor-sample'); if (!element.getAttribute('class')) element.removeAttribute('class'); });   // (canvas-only marks)
       copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there

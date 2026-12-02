@@ -400,7 +400,7 @@
       scaleThumbnails(grid);
       if (!grid.hasPaging) {   // (one watch for the grid; the grid itself stays when another window fills it)
         grid.hasPaging = true;
-        watchGalleryPreview(grid, tile => {
+        grid.stopPaging = watchGalleryPreview(grid, tile => {
           if (motion.reduced || !grid.classList.contains('is-starters')) return null;
           const scenes = grid.starterDecks.get(tile.dataset.starter);
           let at = 0;

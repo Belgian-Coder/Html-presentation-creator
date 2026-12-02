@@ -314,6 +314,7 @@
   function setUpSwipe() {
     let startX = null, startY = null;
     document.addEventListener('touchstart', event => {
+      if (event.target.closest && event.target.closest('.controls')) { startX = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
       startX = event.touches[0].clientX;
       startY = event.touches[0].clientY;
     }, { passive: true });

@@ -333,8 +333,7 @@
           else this.use(value);
         });
       }
-      const phone = editor.element.classList.contains('is-narrow');   // (no room for "(original)" in the top bar)
-      bar.replaceChildren(new Option(phone ? this.originalName() : ui('editor.langOriginal', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)),
+      bar.replaceChildren(new Option(ui('editor.langOriginal', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)),
         new Option(ui('editor.langTranslations'), '@translations'), new Option(ui('editor.langAdd'), '@add'));
       bar.value = this.code();
       const canvas = editor.element.querySelector('.editor-canvas');
