@@ -131,7 +131,7 @@
     ['slide-skip', 'cmd.slideSkip', '', () => { editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'skip', nth: 0, press: true }); requestAnimationFrame(() => { if (editor.selected) showToast(ui(editor.selected.hasAttribute('data-skip') ? 'editor.skipOn' : 'editor.skipOff')); }); }],
     ['slide-backup', 'cmd.slideBackup', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'backup', nth: 0, press: true })],   // (ticks it, or unticks: its message says which)
     ['slide-background', 'cmd.slideBackground', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'background-image', nth: 0 })],
-    ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'transition', nth: 0 })],
+    ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'bar-transition', nth: 0, press: true })],
     ['talk-versions', 'cmd.talkVersions', '', () => editorRoutes.open()],   // All slides › Talk versions… (section 17 editorRoutes)
     ['slide-in-versions', 'cmd.slideInVersions', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'talk-versions', nth: 0 })],
     ['data-tables', 'cmd.dataTables', '', () => editorTables.open()],   // All slides › Data tables… (js 19c, round 19B)

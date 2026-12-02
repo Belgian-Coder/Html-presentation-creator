@@ -157,6 +157,7 @@
   const EMPTY_ART = {
     layers: '<rect x="28" y="40" width="64" height="26" rx="6"/><rect x="22" y="30" width="64" height="26" rx="6"/><rect class="accent" x="16" y="20" width="64" height="26" rx="6" stroke-dasharray="4 3"/><path class="plus" d="M48 33h16M56 25v16"/>',
     animations: '<path d="M14 58h92" stroke-dasharray="2 4"/><path d="M20 52q36-44 80 0" stroke-dasharray="3 4"/><circle cx="30" cy="40" r="4" opacity=".35"/><circle cx="48" cy="29" r="5" opacity=".6"/><circle class="accent float" cx="78" cy="27" r="7"/><path class="play" d="M76 24l6 3-6 3z"/>',
+    pointer: '<rect x="14" y="10" width="92" height="52" rx="6"/><rect x="26" y="20" width="44" height="10" rx="3" stroke-dasharray="4 3"/><path d="M26 40h56M26 48h34" opacity=".4"/><g class="float"><path class="accent" d="M72 30l0 24 6-6 5 11 5-2-5-11 8 0z"/></g>',
     slide: '<rect x="14" y="10" width="92" height="52" rx="6" stroke-dasharray="5 4"/><path d="M28 28h40M28 38h56M28 47h30" opacity=".4"/><circle class="accent" cx="90" cy="50" r="11"/><path class="plus" d="M84 50h12M90 44v12"/>',
   };
   /** An empty list: its picture, a title (optional), one line for the next step and optionally a button (html). */

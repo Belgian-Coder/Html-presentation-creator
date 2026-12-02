@@ -321,14 +321,12 @@
     renderPanel() {
       if (this.keepPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       const body = this.element.querySelector('.editor-panel-body');
-      if (this.panelTab === 'element' && !editorCanvas.selected) this.panelTab = 'slide';
       const focusBefore = this.focusSignature(body);
       this.element.querySelectorAll('.editor-tabs button').forEach(tab => {
         tab.classList.toggle('is-selected', tab.dataset.tab === this.panelTab);
         tab.setAttribute('aria-selected', String(tab.dataset.tab === this.panelTab));
         if (tab.dataset.tab === this.panelTab) body.setAttribute('aria-label', tab.querySelector('.tab-label').textContent);   // (the panel is named by its tab)
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
-        tab.disabled = tab.dataset.tab === 'element' && !editorCanvas.selected;
       });
       this.placeTabLine();
       if (this.panelTab === 'element') body.innerHTML = editorCanvas.elementPanelHtml();

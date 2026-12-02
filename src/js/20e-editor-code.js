@@ -187,6 +187,7 @@
     setUp() {
       const body = editor.element.querySelector('.editor-panel-body');
       body.addEventListener('input', event => {
+        if (event.target.matches('.code-field textarea')) this.syncGutter(event.target);
         if (event.target.matches('textarea[data-code]')) this.preview(event.target);
         if (event.target.matches('textarea[data-code], textarea[data-js]')) codeHints.update(event.target);
         if (event.target.matches('textarea[data-html]')) this.checkHtml(event.target);   // only says whether it can be used; written when you leave it
@@ -205,6 +206,7 @@
       });
       body.addEventListener('mousedown', event => { if (event.target.matches('textarea')) codeHints.close(); });   // a click moves the caret
       body.addEventListener('focusout', event => { if (event.target.matches('textarea')) setTimeout(() => { if (!codeHints.field || document.activeElement !== codeHints.field) codeHints.close(); }, 0); });
+      body.addEventListener('scroll', event => { if (event.target.matches('.code-field textarea')) this.syncGutter(event.target); }, true);
       body.addEventListener('toggle', event => { if (event.target.matches('details[data-html-open]')) this.htmlOpen[event.target.dataset.htmlOpen] = event.target.open; }, true);
       body.addEventListener('keydown', event => {
         const field = event.target.closest && event.target.closest('textarea[data-code], textarea[data-html], textarea[data-js]');
@@ -250,7 +252,15 @@
 
     panelHtml() {
       const element = editorCanvas.selected && editorCanvas.scene && editorCanvas.scene.contains(editorCanvas.selected) ? editorCanvas.selected : null;
-      const field = (place, text, rows, note, count) => '<textarea class="editor-code" data-code="' + place + '" rows="' + rows + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
+      // one titled card per code area: its picture, name and language, the field with its line numbers, the count and snippets
+      // (fold: the HTML and JavaScript cards open and close, the key remembers it while the editor is open; filled: a script starts open)
+      const card = (icon, lang, title, body, fold, filled) => {
+        const head = uiIcon(icon) + '<h4>' + title + '</h4><span class="code-lang">' + lang + '</span>';
+        if (!fold) return '<section class="code-card"><header>' + head + '</header>' + body + '</section>';
+        const open = this.htmlOpen[fold] === undefined ? !!filled : this.htmlOpen[fold];
+        return '<details class="code-card" data-html-open="' + fold + '"' + (open ? ' open' : '') + '><summary>' + head + '</summary>' + body + '</details>';
+      };
+      const field = (place, text, rows, note, count) => this.fieldHtml('data-code="' + place + '"', text, rows) +
         '<div class="editor-code-foot"><span class="editor-note" data-code-count="' + place + '">' + escapeHtml(count) + '</span>' +
         '<select data-code-snippet="' + place + '"><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
         CODE_SNIPPETS[place].map(([label], index) => '<option value="' + index + '">' + escapeHtml(ui(label)) + '</option>').join('') + '</select></div>' +
@@ -258,36 +268,51 @@
       let html = '<p class="editor-note is-tip">' + escapeHtml(ui('editor.codeIntro')) + '</p>';
       if (element) {
         const css = this.elementCss(element);
-        html += '<h4>' + escapeHtml(ui('editor.codeElement', { label: editorTools.labelOf(element) })) + '</h4>' +
-          field('element', css, Math.max(4, css.split('\n').length + 1), 'editor.codeElementNote', ui('editor.codeDeclarations', { count: css ? css.split('\n').length : 0 }));
+        html += card('square', 'CSS', escapeHtml(ui('editor.codeElement', { label: editorTools.labelOf(element) })),
+          field('element', css, Math.max(4, css.split('\n').length + 1), 'editor.codeElementNote', ui('editor.codeDeclarations', { count: css ? css.split('\n').length : 0 })));
         const rules = this.elementRules(element);
-        html += '<h4 data-ui="editor.codeRulesTitle"></h4>' + field('rules', rules, Math.max(3, rules.split('\n').length + 1), 'editor.codeRulesNote', ui('editor.codeRules', { count: this.rulesCount(rules) }));
-        html += this.htmlPartHtml('element', this.elementHtml(element));
-      } else html += '<h4 data-ui="editor.codeElementNone"></h4><p class="editor-note" data-ui="editor.codeElementPick"></p>';
+        html += card('palette', 'CSS', escapeHtml(ui('editor.codeRulesTitle')), field('rules', rules, Math.max(3, rules.split('\n').length + 1), 'editor.codeRulesNote', ui('editor.codeRules', { count: this.rulesCount(rules) })));
+        html += card('code', 'HTML', escapeHtml(ui('editor.htmlElement')), this.htmlPartHtml('element', this.elementHtml(element)), 'element');
+      } else html += '<section class="code-card">' + emptyState('pointer', 'editor.codeElementNone', 'editor.codeElementPick') + '</section>';
       const slide = this.slideCss(editorCanvas.scene);
-      html += '<h4 data-ui="editor.codeSlide"></h4>' + field('slide', slide, Math.max(5, slide.split('\n').length + 1), 'editor.codeSlideNote', ui('editor.codeRules', { count: slide ? this.ruleCount('@scope {' + slide + '}') : 0 }));
-      html += this.htmlPartHtml('slide', editor.selected ? editor.selected.outerHTML : '');
-      html += this.jsPartHtml('slide', this.slideJs(editorCanvas.scene));
+      html += card('file', 'CSS', escapeHtml(ui('editor.codeSlide')), field('slide', slide, Math.max(5, slide.split('\n').length + 1), 'editor.codeSlideNote', ui('editor.codeRules', { count: slide ? this.ruleCount('@scope {' + slide + '}') : 0 })));
+      html += card('code', 'HTML', escapeHtml(ui('editor.htmlSlide')), this.htmlPartHtml('slide', editor.selected ? editor.selected.outerHTML : ''), 'slide');
+      const slideJs = this.slideJs(editorCanvas.scene), deckJs = this.deckJs();
+      html += card('play', 'JS', escapeHtml(ui('editor.jsSlide')), this.jsPartHtml('slide', slideJs), 'js-slide', !!slideJs);
       const deckText = this.deckCss();
-      html += '<h4 data-ui="editor.codeDeck"></h4>' + field('deck', deckText, Math.max(5, deckText.split('\n').length + 1), 'editor.codeDeckNote', ui('editor.codeRules', { count: deckText ? this.ruleCount(deckText) : 0 }));
-      html += this.jsPartHtml('deck', this.deckJs(), '');
+      html += card('globe', 'CSS', escapeHtml(ui('editor.codeDeck')), field('deck', deckText, Math.max(5, deckText.split('\n').length + 1), 'editor.codeDeckNote', ui('editor.codeRules', { count: deckText ? this.ruleCount(deckText) : 0 })));
+      html += card('play', 'JS', escapeHtml(ui('editor.jsDeck')), this.jsPartHtml('deck', deckJs), 'js-deck', !!deckJs);
       const errors = customCode.errors.slice(-5);
-      html += '<div class="editor-buttons"><button data-action="code-run"' + (this.running ? ' class="is-current"' : '') + ' data-ui="editor.jsRun" data-ui-title="editor.jsRunTooltip"></button>' +
+      html += '<div class="code-run' + (this.running ? ' is-running' : '') + '"><span class="code-state" role="status"><i></i>' + escapeHtml(ui(this.running ? 'editor.codeRunning' : 'editor.codeStopped')) + '</span>' +
+        '<button data-action="code-run"' + (this.running ? ' class="is-current"' : '') + ' data-ui="editor.jsRun" data-ui-title="editor.jsRunTooltip"></button>' +
         '<button data-action="code-stop"' + (this.running ? '' : ' disabled') + ' data-ui="editor.jsStop"></button></div>' +
         (errors.length ? '<ul class="editor-js-errors">' + errors.map(error => '<li>' + escapeHtml(error.where + ': ' + error.message) + '</li>').join('') + '</ul>' : '') +
         '<p class="editor-note">' + escapeHtml(ui(customCode.safe ? 'editor.jsSafe' : 'editor.jsTrust')) + '</p>';
       return '<p class="editor-note is-warning">' + escapeHtml(ui('editor.codeExpertNote')) + '</p>' + html;   // (a beginner who opens it knows it is optional)
     },
 
+    /** A code field: line numbers on its left (one per line; they follow its scrolling) and the text. */
+    fieldHtml(attribute, text, rows) {
+      return '<div class="code-field"><div class="code-gutter" aria-hidden="true">' + this.lineNumbers(text) + '</div>' +
+        '<textarea class="editor-code" ' + attribute + ' rows="' + rows + '" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="' + escapeHtml(ui('editor.codeFieldLabel')) + '">' + escapeHtml(text) + '</textarea></div>';
+    },
+    lineNumbers(text) { return Array.from({ length: String(text).split('\n').length }, (_, i) => i + 1).join('\n'); },
+    /** The numbers beside a field again, after typing or scrolling in it. */
+    syncGutter(field) {
+      const gutter = field.previousElementSibling;
+      if (!gutter || !gutter.matches('.code-gutter')) return;
+      const numbers = this.lineNumbers(field.value);
+      if (gutter.textContent !== numbers) gutter.textContent = numbers;
+      gutter.scrollTop = field.scrollTop;
+    },
+
     /* ======== JAVASCRIPT ======== */
 
     jsPartHtml(place, text) {
-      const open = this.htmlOpen['js-' + place] === undefined ? !!text : this.htmlOpen['js-' + place];   // (closed by you: stays closed)
-      return '<details class="editor-code-html" data-html-open="js-' + place + '"' + (open ? ' open' : '') + '><summary>' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlide' : 'editor.jsDeck')) + '</summary>' +
-        '<textarea class="editor-code" data-js="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
+      return this.fieldHtml('data-js="' + place + '"', text, Math.min(24, Math.max(4, text.split('\n').length + 1))) +
         '<div class="editor-code-foot"><span class="editor-note" data-js-status="' + place + '"></span><select data-js-snippet="' + place + '"><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
         JS_SNIPPETS[place].map(([label], index) => '<option value="' + index + '">' + escapeHtml(ui(label)) + '</option>').join('') + '</select></div>' +
-        '<p class="editor-note">' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlideNote' : 'editor.jsDeckNote')) + '</p></details>';
+        '<p class="editor-note">' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlideNote' : 'editor.jsDeckNote')) + '</p>';
     },
     slideJs(scene) { const block = scene && scene.querySelector(':scope > script[data-slide-js]'); return block ? block.textContent.replace(/^\n+|\s+$/g, '') : ''; },
     deckJs() { const block = editor.model.getElementById('deckCustomJs'); return block ? block.textContent.replace(/^\n+|\s+$/g, '') : ''; },
@@ -381,10 +406,9 @@
     /** ▸ HTML: the element or the slide as the file holds it, in a field. */
     htmlPartHtml(place, text) {
       this.htmlBase[place] = text;   // what the field started from (a change made elsewhere since: see onHtmlChange)
-      return '<details class="editor-code-html" data-html-open="' + place + '"' + (this.htmlOpen[place] ? ' open' : '') + '><summary>' + escapeHtml(ui(place === 'element' ? 'editor.htmlElement' : 'editor.htmlSlide')) + '</summary>' +
-        '<textarea class="editor-code" data-html="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
+      return this.fieldHtml('data-html="' + place + '"', text, Math.min(24, Math.max(4, text.split('\n').length + 1))) +
         '<div class="editor-code-foot"><span class="editor-note" data-html-status="' + place + '"></span></div>' +
-        '<p class="editor-note">' + escapeHtml(ui(place === 'element' ? 'editor.htmlElementNote' : 'editor.htmlSlideNote')) + '</p></details>';
+        '<p class="editor-note">' + escapeHtml(ui(place === 'element' ? 'editor.htmlElementNote' : 'editor.htmlSlideNote')) + '</p>';
     },
     /** The selected element as the file holds it (the canvas's own helpers taken away). */
     elementHtml(element) {

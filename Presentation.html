@@ -5974,15 +5974,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .tl-dot { position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px; border-radius: 50%; box-sizing: border-box; background: #fff; border: 2px solid var(--color-teal); cursor: move; z-index: 1; }
 .tl-dot.is-selected { background: var(--color-accent); border-color: var(--color-accent); }
 .tl-dot.is-fixed { cursor: default; opacity: .6; }
-/* ==== The Code tab (section 20e) ==== */
-.editor textarea.editor-code { font: .8rem/1.5 var(--font-mono); white-space: pre; tab-size: 2; resize: vertical; min-height: 80px; background: color-mix(in srgb, var(--color-surface) 70%, black); }
+/* ==== The Code tab (section 20e): a card per code area, a field with line numbers ==== */
+.code-card { margin: 10px 0; border: 1px solid var(--color-line); border-radius: 12px; padding: 0 10px 8px; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
+.code-card > :is(header, summary) { display: flex; align-items: center; gap: 8px; margin: 0 -10px 8px; padding: 9px 10px; border-bottom: 1px solid var(--color-line); border-radius: 12px 12px 0 0; cursor: default; list-style: none; }
+.editor .code-card > summary { display: flex; cursor: pointer; transition: var(--state-transition); }
+.code-card > summary:hover { background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.code-card:not([open]):is(details) { padding-bottom: 0; }
+.code-card:not([open]):is(details) > summary { margin-bottom: 0; border-bottom-color: transparent; border-radius: 12px; }
+.code-card > summary::-webkit-details-marker { display: none; }
+.code-card > summary::after { content: ""; width: 7px; height: 7px; margin-left: 2px; border: solid var(--color-text-muted); border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate var(--motion-base) var(--ease-out); }
+.code-card[open] > summary::after { rotate: -135deg; }
+.code-card > :is(header, summary) > svg { width: 16px; height: 16px; flex: none; color: var(--color-accent-text, var(--color-accent)); }
+.code-card h4 { margin: 0; letter-spacing: .07em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76rem; }
+.code-lang { font: 600 .66rem/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: 6px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.code-card .editor-empty { padding-block: 14px; }
+.code-field { display: flex; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-surface) 70%, black); transition: var(--state-transition); }
+.code-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.code-gutter { flex: none; min-width: 2.2em; box-sizing: border-box; padding: 8px 8px 8px 6px; overflow: hidden; text-align: right; white-space: pre; user-select: none; font: .8rem/1.5 var(--font-mono); color: var(--color-text-muted); opacity: .7; background: color-mix(in srgb, var(--color-text) 5%, transparent); border-right: 1px solid var(--color-line); }
+.editor .code-field textarea.editor-code { flex: 1; min-width: 0; margin: 0; padding: 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: .8rem/1.5 var(--font-mono); white-space: pre; tab-size: 2; resize: vertical; min-height: 80px; }
+.code-run { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--color-line); border-radius: 12px; }
+.code-state { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--color-text-muted); }
+.code-state > i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted); opacity: .5; }
+.code-run.is-running .code-state { color: var(--color-teal); }
+.code-run.is-running .code-state > i { background: var(--color-teal); opacity: 1; animation: code-pulse 1.4s ease-in-out infinite; }
+@keyframes code-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-teal) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .code-run.is-running .code-state > i { animation: none; } }
 .editor-code-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .editor-code-foot select { width: auto; max-width: 60%; }
-.editor-code-html { margin: 2px 0 6px; }
-.editor-code-html summary { cursor: pointer; font-size: .78rem; color: var(--color-text-muted); padding: 2px 0; }
-.editor-code-html[open] summary { color: var(--color-text); }
-[data-html-status].is-warning { color: var(--color-rose); }
-.editor-js-errors { margin: 4px 0; padding-left: 18px; font: .74rem var(--font-mono); color: var(--color-rose); }
 .editor-code-hints { position: fixed; z-index: 96; min-width: 200px; max-width: 280px; max-height: 200px; overflow: auto; padding: 4px; border-radius: 8px;
   background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: 0 12px 30px rgb(0 0 0 / .45); font: .78rem var(--font-mono); }
 .editor-code-hints[hidden] { display: none; }
@@ -6598,7 +6616,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
 .editor.is-touch .text-style-add { font-size: 13px; }
-.editor.is-touch :is(.anim-pace, .editor-more-text, .editor-code-html) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
+.editor.is-touch :is(.anim-pace, .editor-more-text, .code-card) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
 /* ==== Form view (js 20g editorForm): the slide as simple fields, a small live picture at the top; a phone opens in it.
    Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
 .editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
@@ -13271,6 +13289,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fontGroupTheme": "Theme fonts",
   "editor.fontGroupMore": "Other fonts",
   "editor.emptyLayersNext": "Add a text, picture or shape to begin.",
+  "editor.elementEmptyTitle": "Nothing selected",
+  "editor.elementEmptyNext": "Select something on the slide to change it.",
+  "editor.selectFirst": "Select the first element",
+  "editor.codeFieldLabel": "Code",
+  "editor.codeRunning": "Running on the slide",
+  "editor.codeStopped": "Not running",
   "editor.emptyAnimTitle": "Nothing moves yet",
   "editor.emptyAnimNext": "Click an element on the slide, then choose an animation below.",
   "editor.weight": "Weight",
@@ -36867,14 +36891,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderPanel() {
       if (this.keepPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       const body = this.element.querySelector('.editor-panel-body');
-      if (this.panelTab === 'element' && !editorCanvas.selected) this.panelTab = 'slide';
       const focusBefore = this.focusSignature(body);
       this.element.querySelectorAll('.editor-tabs button').forEach(tab => {
         tab.classList.toggle('is-selected', tab.dataset.tab === this.panelTab);
         tab.setAttribute('aria-selected', String(tab.dataset.tab === this.panelTab));
         if (tab.dataset.tab === this.panelTab) body.setAttribute('aria-label', tab.querySelector('.tab-label').textContent);   // (the panel is named by its tab)
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
-        tab.disabled = tab.dataset.tab === 'element' && !editorCanvas.selected;
       });
       this.placeTabLine();
       if (this.panelTab === 'element') body.innerHTML = editorCanvas.elementPanelHtml();
@@ -42027,7 +42049,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.selectedPath = element ? this.pathOf(element) : null;
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
-        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
+        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments'].includes(editor.panelTab) || (!element && editor.panelTab === 'element') ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
         editor.renderPanel();
         this.drawSelection();
       }
@@ -42950,7 +42972,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     elementPanelHtml() {
       const element = this.selected;
-      if (!element) return '';
+      if (!element) return emptyState('pointer', 'editor.elementEmptyTitle', 'editor.elementEmptyNext', '<div class="editor-buttons"><button data-action="select-first" data-ui="editor.selectFirst"></button><button data-action="insert-menu" data-ui="editor.insertMenu"></button></div>');   // (nothing selected: what to do next)
       const field = (label, input, note) => editor.field(label, input, note);
       const placeDisabled = editorLayers.isLocked(element) ? ' disabled' : '';   // locked in the Layers tab: it stays where it is
       const step = revealStepOf(element);
@@ -50069,6 +50091,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         overview: () => this.openOverview(),
         history: () => this.openHistory(button),
         'insert-menu': () => editorInsert.open(button),
+        'select-first': () => { const first = this.layerElements().find(element => element.children.length || !element.matches('.content')); if (first) editorCanvas.selectElement(first); else editorInsert.open(button); },   // (the Element tab with nothing selected)
         'insert-tab': () => editorInsert.showTab(button.dataset.tab),
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
@@ -51338,6 +51361,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const EMPTY_ART = {
     layers: '<rect x="28" y="40" width="64" height="26" rx="6"/><rect x="22" y="30" width="64" height="26" rx="6"/><rect class="accent" x="16" y="20" width="64" height="26" rx="6" stroke-dasharray="4 3"/><path class="plus" d="M48 33h16M56 25v16"/>',
     animations: '<path d="M14 58h92" stroke-dasharray="2 4"/><path d="M20 52q36-44 80 0" stroke-dasharray="3 4"/><circle cx="30" cy="40" r="4" opacity=".35"/><circle cx="48" cy="29" r="5" opacity=".6"/><circle class="accent float" cx="78" cy="27" r="7"/><path class="play" d="M76 24l6 3-6 3z"/>',
+    pointer: '<rect x="14" y="10" width="92" height="52" rx="6"/><rect x="26" y="20" width="44" height="10" rx="3" stroke-dasharray="4 3"/><path d="M26 40h56M26 48h34" opacity=".4"/><g class="float"><path class="accent" d="M72 30l0 24 6-6 5 11 5-2-5-11 8 0z"/></g>',
     slide: '<rect x="14" y="10" width="92" height="52" rx="6" stroke-dasharray="5 4"/><path d="M28 28h40M28 38h56M28 47h30" opacity=".4"/><circle class="accent" cx="90" cy="50" r="11"/><path class="plus" d="M84 50h12M90 44v12"/>',
   };
   /** An empty list: its picture, a title (optional), one line for the next step and optionally a button (html). */
@@ -53397,7 +53421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-skip', 'cmd.slideSkip', '', () => { editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'skip', nth: 0, press: true }); requestAnimationFrame(() => { if (editor.selected) showToast(ui(editor.selected.hasAttribute('data-skip') ? 'editor.skipOn' : 'editor.skipOff')); }); }],
     ['slide-backup', 'cmd.slideBackup', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'backup', nth: 0, press: true })],   // (ticks it, or unticks: its message says which)
     ['slide-background', 'cmd.slideBackground', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'background-image', nth: 0 })],
-    ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'transition', nth: 0 })],
+    ['slide-transition', 'cmd.slideTransition', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'bar-transition', nth: 0, press: true })],
     ['talk-versions', 'cmd.talkVersions', '', () => editorRoutes.open()],   // All slides › Talk versions… (section 17 editorRoutes)
     ['slide-in-versions', 'cmd.slideInVersions', '', () => editorCommands.revealSetting('slide', { attribute: 'data-action', value: 'talk-versions', nth: 0 })],
     ['data-tables', 'cmd.dataTables', '', () => editorTables.open()],   // All slides › Data tables… (js 19c, round 19B)
@@ -56053,6 +56077,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp() {
       const body = editor.element.querySelector('.editor-panel-body');
       body.addEventListener('input', event => {
+        if (event.target.matches('.code-field textarea')) this.syncGutter(event.target);
         if (event.target.matches('textarea[data-code]')) this.preview(event.target);
         if (event.target.matches('textarea[data-code], textarea[data-js]')) codeHints.update(event.target);
         if (event.target.matches('textarea[data-html]')) this.checkHtml(event.target);   // only says whether it can be used; written when you leave it
@@ -56071,6 +56096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       body.addEventListener('mousedown', event => { if (event.target.matches('textarea')) codeHints.close(); });   // a click moves the caret
       body.addEventListener('focusout', event => { if (event.target.matches('textarea')) setTimeout(() => { if (!codeHints.field || document.activeElement !== codeHints.field) codeHints.close(); }, 0); });
+      body.addEventListener('scroll', event => { if (event.target.matches('.code-field textarea')) this.syncGutter(event.target); }, true);
       body.addEventListener('toggle', event => { if (event.target.matches('details[data-html-open]')) this.htmlOpen[event.target.dataset.htmlOpen] = event.target.open; }, true);
       body.addEventListener('keydown', event => {
         const field = event.target.closest && event.target.closest('textarea[data-code], textarea[data-html], textarea[data-js]');
@@ -56116,7 +56142,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     panelHtml() {
       const element = editorCanvas.selected && editorCanvas.scene && editorCanvas.scene.contains(editorCanvas.selected) ? editorCanvas.selected : null;
-      const field = (place, text, rows, note, count) => '<textarea class="editor-code" data-code="' + place + '" rows="' + rows + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
+      // one titled card per code area: its picture, name and language, the field with its line numbers, the count and snippets
+      // (fold: the HTML and JavaScript cards open and close, the key remembers it while the editor is open; filled: a script starts open)
+      const card = (icon, lang, title, body, fold, filled) => {
+        const head = uiIcon(icon) + '<h4>' + title + '</h4><span class="code-lang">' + lang + '</span>';
+        if (!fold) return '<section class="code-card"><header>' + head + '</header>' + body + '</section>';
+        const open = this.htmlOpen[fold] === undefined ? !!filled : this.htmlOpen[fold];
+        return '<details class="code-card" data-html-open="' + fold + '"' + (open ? ' open' : '') + '><summary>' + head + '</summary>' + body + '</details>';
+      };
+      const field = (place, text, rows, note, count) => this.fieldHtml('data-code="' + place + '"', text, rows) +
         '<div class="editor-code-foot"><span class="editor-note" data-code-count="' + place + '">' + escapeHtml(count) + '</span>' +
         '<select data-code-snippet="' + place + '"><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
         CODE_SNIPPETS[place].map(([label], index) => '<option value="' + index + '">' + escapeHtml(ui(label)) + '</option>').join('') + '</select></div>' +
@@ -56124,36 +56158,51 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let html = '<p class="editor-note is-tip">' + escapeHtml(ui('editor.codeIntro')) + '</p>';
       if (element) {
         const css = this.elementCss(element);
-        html += '<h4>' + escapeHtml(ui('editor.codeElement', { label: editorTools.labelOf(element) })) + '</h4>' +
-          field('element', css, Math.max(4, css.split('\n').length + 1), 'editor.codeElementNote', ui('editor.codeDeclarations', { count: css ? css.split('\n').length : 0 }));
+        html += card('square', 'CSS', escapeHtml(ui('editor.codeElement', { label: editorTools.labelOf(element) })),
+          field('element', css, Math.max(4, css.split('\n').length + 1), 'editor.codeElementNote', ui('editor.codeDeclarations', { count: css ? css.split('\n').length : 0 })));
         const rules = this.elementRules(element);
-        html += '<h4 data-ui="editor.codeRulesTitle"></h4>' + field('rules', rules, Math.max(3, rules.split('\n').length + 1), 'editor.codeRulesNote', ui('editor.codeRules', { count: this.rulesCount(rules) }));
-        html += this.htmlPartHtml('element', this.elementHtml(element));
-      } else html += '<h4 data-ui="editor.codeElementNone"></h4><p class="editor-note" data-ui="editor.codeElementPick"></p>';
+        html += card('palette', 'CSS', escapeHtml(ui('editor.codeRulesTitle')), field('rules', rules, Math.max(3, rules.split('\n').length + 1), 'editor.codeRulesNote', ui('editor.codeRules', { count: this.rulesCount(rules) })));
+        html += card('code', 'HTML', escapeHtml(ui('editor.htmlElement')), this.htmlPartHtml('element', this.elementHtml(element)), 'element');
+      } else html += '<section class="code-card">' + emptyState('pointer', 'editor.codeElementNone', 'editor.codeElementPick') + '</section>';
       const slide = this.slideCss(editorCanvas.scene);
-      html += '<h4 data-ui="editor.codeSlide"></h4>' + field('slide', slide, Math.max(5, slide.split('\n').length + 1), 'editor.codeSlideNote', ui('editor.codeRules', { count: slide ? this.ruleCount('@scope {' + slide + '}') : 0 }));
-      html += this.htmlPartHtml('slide', editor.selected ? editor.selected.outerHTML : '');
-      html += this.jsPartHtml('slide', this.slideJs(editorCanvas.scene));
+      html += card('file', 'CSS', escapeHtml(ui('editor.codeSlide')), field('slide', slide, Math.max(5, slide.split('\n').length + 1), 'editor.codeSlideNote', ui('editor.codeRules', { count: slide ? this.ruleCount('@scope {' + slide + '}') : 0 })));
+      html += card('code', 'HTML', escapeHtml(ui('editor.htmlSlide')), this.htmlPartHtml('slide', editor.selected ? editor.selected.outerHTML : ''), 'slide');
+      const slideJs = this.slideJs(editorCanvas.scene), deckJs = this.deckJs();
+      html += card('play', 'JS', escapeHtml(ui('editor.jsSlide')), this.jsPartHtml('slide', slideJs), 'js-slide', !!slideJs);
       const deckText = this.deckCss();
-      html += '<h4 data-ui="editor.codeDeck"></h4>' + field('deck', deckText, Math.max(5, deckText.split('\n').length + 1), 'editor.codeDeckNote', ui('editor.codeRules', { count: deckText ? this.ruleCount(deckText) : 0 }));
-      html += this.jsPartHtml('deck', this.deckJs(), '');
+      html += card('globe', 'CSS', escapeHtml(ui('editor.codeDeck')), field('deck', deckText, Math.max(5, deckText.split('\n').length + 1), 'editor.codeDeckNote', ui('editor.codeRules', { count: deckText ? this.ruleCount(deckText) : 0 })));
+      html += card('play', 'JS', escapeHtml(ui('editor.jsDeck')), this.jsPartHtml('deck', deckJs), 'js-deck', !!deckJs);
       const errors = customCode.errors.slice(-5);
-      html += '<div class="editor-buttons"><button data-action="code-run"' + (this.running ? ' class="is-current"' : '') + ' data-ui="editor.jsRun" data-ui-title="editor.jsRunTooltip"></button>' +
+      html += '<div class="code-run' + (this.running ? ' is-running' : '') + '"><span class="code-state" role="status"><i></i>' + escapeHtml(ui(this.running ? 'editor.codeRunning' : 'editor.codeStopped')) + '</span>' +
+        '<button data-action="code-run"' + (this.running ? ' class="is-current"' : '') + ' data-ui="editor.jsRun" data-ui-title="editor.jsRunTooltip"></button>' +
         '<button data-action="code-stop"' + (this.running ? '' : ' disabled') + ' data-ui="editor.jsStop"></button></div>' +
         (errors.length ? '<ul class="editor-js-errors">' + errors.map(error => '<li>' + escapeHtml(error.where + ': ' + error.message) + '</li>').join('') + '</ul>' : '') +
         '<p class="editor-note">' + escapeHtml(ui(customCode.safe ? 'editor.jsSafe' : 'editor.jsTrust')) + '</p>';
       return '<p class="editor-note is-warning">' + escapeHtml(ui('editor.codeExpertNote')) + '</p>' + html;   // (a beginner who opens it knows it is optional)
     },
 
+    /** A code field: line numbers on its left (one per line; they follow its scrolling) and the text. */
+    fieldHtml(attribute, text, rows) {
+      return '<div class="code-field"><div class="code-gutter" aria-hidden="true">' + this.lineNumbers(text) + '</div>' +
+        '<textarea class="editor-code" ' + attribute + ' rows="' + rows + '" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="' + escapeHtml(ui('editor.codeFieldLabel')) + '">' + escapeHtml(text) + '</textarea></div>';
+    },
+    lineNumbers(text) { return Array.from({ length: String(text).split('\n').length }, (_, i) => i + 1).join('\n'); },
+    /** The numbers beside a field again, after typing or scrolling in it. */
+    syncGutter(field) {
+      const gutter = field.previousElementSibling;
+      if (!gutter || !gutter.matches('.code-gutter')) return;
+      const numbers = this.lineNumbers(field.value);
+      if (gutter.textContent !== numbers) gutter.textContent = numbers;
+      gutter.scrollTop = field.scrollTop;
+    },
+
     /* ======== JAVASCRIPT ======== */
 
     jsPartHtml(place, text) {
-      const open = this.htmlOpen['js-' + place] === undefined ? !!text : this.htmlOpen['js-' + place];   // (closed by you: stays closed)
-      return '<details class="editor-code-html" data-html-open="js-' + place + '"' + (open ? ' open' : '') + '><summary>' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlide' : 'editor.jsDeck')) + '</summary>' +
-        '<textarea class="editor-code" data-js="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
+      return this.fieldHtml('data-js="' + place + '"', text, Math.min(24, Math.max(4, text.split('\n').length + 1))) +
         '<div class="editor-code-foot"><span class="editor-note" data-js-status="' + place + '"></span><select data-js-snippet="' + place + '"><option value="">' + escapeHtml(ui('editor.codeSnippet')) + '</option>' +
         JS_SNIPPETS[place].map(([label], index) => '<option value="' + index + '">' + escapeHtml(ui(label)) + '</option>').join('') + '</select></div>' +
-        '<p class="editor-note">' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlideNote' : 'editor.jsDeckNote')) + '</p></details>';
+        '<p class="editor-note">' + escapeHtml(ui(place === 'slide' ? 'editor.jsSlideNote' : 'editor.jsDeckNote')) + '</p>';
     },
     slideJs(scene) { const block = scene && scene.querySelector(':scope > script[data-slide-js]'); return block ? block.textContent.replace(/^\n+|\s+$/g, '') : ''; },
     deckJs() { const block = editor.model.getElementById('deckCustomJs'); return block ? block.textContent.replace(/^\n+|\s+$/g, '') : ''; },
@@ -56247,10 +56296,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** ▸ HTML: the element or the slide as the file holds it, in a field. */
     htmlPartHtml(place, text) {
       this.htmlBase[place] = text;   // what the field started from (a change made elsewhere since: see onHtmlChange)
-      return '<details class="editor-code-html" data-html-open="' + place + '"' + (this.htmlOpen[place] ? ' open' : '') + '><summary>' + escapeHtml(ui(place === 'element' ? 'editor.htmlElement' : 'editor.htmlSlide')) + '</summary>' +
-        '<textarea class="editor-code" data-html="' + place + '" rows="' + Math.min(24, Math.max(4, text.split('\n').length + 1)) + '" spellcheck="false" autocapitalize="off" autocomplete="off">' + escapeHtml(text) + '</textarea>' +
+      return this.fieldHtml('data-html="' + place + '"', text, Math.min(24, Math.max(4, text.split('\n').length + 1))) +
         '<div class="editor-code-foot"><span class="editor-note" data-html-status="' + place + '"></span></div>' +
-        '<p class="editor-note">' + escapeHtml(ui(place === 'element' ? 'editor.htmlElementNote' : 'editor.htmlSlideNote')) + '</p></details>';
+        '<p class="editor-note">' + escapeHtml(ui(place === 'element' ? 'editor.htmlElementNote' : 'editor.htmlSlideNote')) + '</p>';
     },
     /** The selected element as the file holds it (the canvas's own helpers taken away). */
     elementHtml(element) {

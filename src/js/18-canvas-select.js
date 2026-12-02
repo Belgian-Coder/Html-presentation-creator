@@ -31,7 +31,7 @@
       this.selectedPath = element ? this.pathOf(element) : null;
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
-        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
+        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments'].includes(editor.panelTab) || (!element && editor.panelTab === 'element') ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
         editor.renderPanel();
         this.drawSelection();
       }
