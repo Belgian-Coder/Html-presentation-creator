@@ -3,18 +3,27 @@
 //@ uses: editor, editorCanvas, clamp, escapeHtml, showToast, CONFIG, editorLayers, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
     /** ✂ Crop… (Image section, right-click, Ctrl+K "crop"): the whole picture in a window with a frame over the part that
-        shows; drag the frame to move it, a corner to make it larger or smaller. The frame keeps the shape of the picture's
-        box on the slide, so nothing is stretched. Crop writes it as object-view-box: inset(top right bottom left) in %
-        (the same as Zoom), one undo step; Whole picture takes the crop away. */
+        shows (the rest darkened, a rule-of-thirds grid while it is dragged). Drag the frame to move it, a corner or an edge to
+        resize it; the arrow keys nudge it; Enter crops, Esc cancels. The shape presets (the slide's box, free, 1:1 …) lock the
+        frame's shape; a shape other than the box's makes the picture fill the box. Crop writes object-view-box: inset(top
+        right bottom left) in % (the same as Zoom), one undo step; Whole picture takes the crop away. */
     openCrop(image) {
       const natural = { w: image.naturalWidth, h: image.naturalHeight };
       if (!natural.w || !natural.h) { showToast(ui('editor.cropNotLoaded')); return; }
-      // the frame's width / height in % units (x is % of the picture's width, y % of its height); the box as laid out
-      // (offsetWidth/Height: a turned or scaled picture keeps its own shape)
-      const ratio = (image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h) / (natural.w / natural.h);
-      const fitWhole = () => { let w = 100, h = 100 / ratio; if (h > 100) { h = 100; w = 100 * ratio; } return { x: (100 - w) / 2, y: (100 - h) / 2, w, h }; };
+      // a shape (width / height of what shows) in the frame's units: x is % of the picture's width, y % of its height
+      const unitsOf = shape => shape / (natural.w / natural.h);
+      const boxShape = image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h;   // (as laid out: a turned or scaled picture keeps its own shape)
+      const SHAPES = [['box', boxShape, 'editor.cropShapeBox'], ['free', 0, 'editor.cropShapeFree'], ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9]];
+      let shape = SHAPES[0];
+      const fitted = () => {   // the largest frame of the chosen shape in the picture, round the middle of the present one
+        const ratio = unitsOf(shape[1]);
+        let w = Math.min(rect.w, 100), h = w / ratio;
+        if (h > 100) { h = 100; w = h * ratio; }
+        return { x: clamp(rect.x + rect.w / 2 - w / 2, 0, 100 - w), y: clamp(rect.y + rect.h / 2 - h / 2, 0, 100 - h), w, h };
+      };
+      let rect = { x: 0, y: 0, w: 100, h: 100 };
+      rect = fitted();
       // a crop or zoom already there: that part
-      let rect = fitWhole();
       const written = (image.style.getPropertyValue('object-view-box') || '').trim().match(/^inset\(([^)]*)\)$/);
       if (written) {
         const sides = written[1].trim().split(/\s+/).map(parseFloat);
@@ -25,51 +34,90 @@
       }
       const dialog = editor.openDialog(ui('editor.cropTitle'));
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="crop-tool"><div class="crop-area"><img alt="" draggable="false"><div class="crop-box">' +
-        ['nw', 'ne', 'sw', 'se'].map(corner => '<i data-corner="' + corner + '"></i>').join('') + '</div></div>' +
+      grid.innerHTML = '<div class="crop-tool"><div class="crop-area"><img alt="" draggable="false"><div class="crop-box" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
+        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div></div>' +
+        '<div class="ctl-seg" role="group" aria-label="' + escapeHtml(ui('editor.cropShape')) + '">' + SHAPES.map(([name, , label], index) =>
+          '<button data-shape="' + index + '" aria-pressed="' + (index === 0) + '">' + escapeHtml(label ? ui(label) : name) + '</button>').join('') + '</div>' +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.cropNote')) + '</p>' +
         '<div class="editor-buttons"><button data-crop="apply" class="is-primary">' + escapeHtml(ui('editor.cropApply')) + '</button><button data-crop="whole">' + escapeHtml(ui('editor.cropWhole')) + '</button></div></div>';
       const tool = grid.querySelector('.crop-tool'), area = tool.querySelector('.crop-area'), frame = tool.querySelector('.crop-box');
       area.querySelector('img').src = image.currentSrc || image.src;
-      const draw = () => Object.assign(frame.style, { left: rect.x + '%', top: rect.y + '%', width: rect.w + '%', height: rect.h + '%' });
+      const draw = () => {
+        Object.assign(frame.style, { left: rect.x + '%', top: rect.y + '%', width: rect.w + '%', height: rect.h + '%' });
+        tool.classList.toggle('is-free', !shape[1]);   // (only a free frame has edge handles)
+        tool.querySelectorAll('[data-shape]').forEach(button => button.setAttribute('aria-pressed', SHAPES[button.dataset.shape] === shape));
+      };
       draw();
+      frame.focus();
       area.addEventListener('pointerdown', event => {
-        const corner = event.target.closest('[data-corner]');
-        if (!corner && !event.target.closest('.crop-box')) return;
+        const handle = event.target.closest('[data-edge]');
+        if (!handle && !event.target.closest('.crop-box')) return;
         event.preventDefault();
+        frame.focus();
+        tool.classList.add('is-dragging');
         const place = area.getBoundingClientRect(), start = Object.assign({}, rect), from = { x: event.clientX, y: event.clientY };
-        const toPercent = pointer => ({ x: (pointer.clientX - place.left) / place.width * 100, y: (pointer.clientY - place.top) / place.height * 100 });
+        const edge = handle ? handle.dataset.edge : '', ratio = unitsOf(shape[1]);
         const move = pointer => {
-          if (!corner) {   // the whole frame
+          const point = { x: (pointer.clientX - place.left) / place.width * 100, y: (pointer.clientY - place.top) / place.height * 100 };
+          if (!edge) {   // the whole frame
             rect.x = clamp(start.x + (pointer.clientX - from.x) / place.width * 100, 0, 100 - rect.w);
             rect.y = clamp(start.y + (pointer.clientY - from.y) / place.height * 100, 0, 100 - rect.h);
-          } else {   // a corner: the opposite one stays, the frame keeps its shape
-            const east = corner.dataset.corner.includes('e'), south = corner.dataset.corner.includes('s');
-            const anchor = { x: east ? start.x : start.x + start.w, y: south ? start.y : start.y + start.h }, point = toPercent(pointer);
-            let w = clamp((east ? point.x - anchor.x : anchor.x - point.x), 5, east ? 100 - anchor.x : anchor.x), h = w / ratio;
+          } else if (shape[1]) {   // a corner of a frame with a shape: the opposite one stays, the shape stays
+            const east = edge.includes('e'), south = edge.includes('s');
+            const anchor = { x: east ? start.x : start.x + start.w, y: south ? start.y : start.y + start.h };
+            let w = clamp(east ? point.x - anchor.x : anchor.x - point.x, 5, east ? 100 - anchor.x : anchor.x), h = w / ratio;
             const roomDown = south ? 100 - anchor.y : anchor.y;
             if (h > roomDown) { h = roomDown; w = h * ratio; }
             rect = { x: east ? anchor.x : anchor.x - w, y: south ? anchor.y : anchor.y - h, w, h };
+          } else {   // free: the sides the handle holds follow the pointer
+            let { x, y } = start, right = start.x + start.w, bottom = start.y + start.h;
+            if (edge.includes('w')) x = clamp(point.x, 0, right - 5);
+            if (edge.includes('e')) right = clamp(point.x, x + 5, 100);
+            if (edge.includes('n')) y = clamp(point.y, 0, bottom - 5);
+            if (edge.includes('s')) bottom = clamp(point.y, y + 5, 100);
+            rect = { x, y, w: right - x, h: bottom - y };
           }
           draw();
         };
-        const stop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
+        const stop = () => {
+          tool.classList.remove('is-dragging');
+          ['pointermove', 'pointerup', 'pointercancel'].forEach((type, i) => window.removeEventListener(type, i ? stop : move));
+        };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', stop);
         window.addEventListener('pointercancel', stop);
       });
-      tool.addEventListener('click', event => {
-        const button = event.target.closest('[data-crop]');
-        if (!button) return;
-        const whole = button.dataset.crop === 'whole';
+      const finish = whole => {
         const percent = value => (Math.round(clamp(value, 0, 100) * 100) / 100) + '%';
         editorCanvas.change(() => {
           // (data-crop: a crop, never read as a Zoom, so a later Focus leaves it where it is)
           if (whole || (rect.w > 99.5 && rect.h > 99.5)) { image.style.removeProperty('object-view-box'); image.removeAttribute('data-crop'); }
-          else { image.style.setProperty('object-view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', ''); }
+          else {
+            image.style.setProperty('object-view-box', 'inset(' + [rect.y, 100 - rect.x - rect.w, 100 - rect.y - rect.h, rect.x].map(percent).join(' ') + ')'); image.setAttribute('data-crop', '');
+            // a shape other than the box's: the part fills the box (it is never stretched)
+            if (Math.abs(rect.w / rect.h * (natural.w / natural.h) / boxShape - 1) > .02 && ['', 'fill'].includes(image.style.objectFit)) image.style.objectFit = 'cover';
+          }
           if (!image.getAttribute('style')) image.removeAttribute('style');
         });
         editor.closeDialog();
+      };
+      tool.addEventListener('click', event => {
+        const button = event.target.closest('[data-crop], [data-shape]');
+        if (!button) return;
+        if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
+        shape = SHAPES[button.dataset.shape];
+        if (shape[1]) rect = fitted();
+        draw();
+        frame.focus();   // (Enter and the arrows go on working)
+      });
+      tool.addEventListener('keydown', event => {   // Enter crops; the arrows nudge the frame (Shift: five times as far)
+        if (event.key === 'Enter' && !event.target.closest('button')) { event.preventDefault(); finish(false); return; }
+        const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
+        if (!step || !event.target.closest('.crop-box')) return;
+        event.preventDefault();
+        rect.x = clamp(rect.x + step[0] * (event.shiftKey ? 5 : 1), 0, 100 - rect.w);
+        rect.y = clamp(rect.y + step[1] * (event.shiftKey ? 5 : 1), 0, 100 - rect.h);
+        draw();
       });
     },
     /** Add a comment (right-click, Edit menu, Ctrl+K): the Element tab with the cursor in the element's Comment field. */
@@ -92,12 +140,45 @@
       return '<h4 data-ui="editor.sectionAuthorNotes"></h4><div class="editor-author-notes">' + noted.map(element => '<button data-action="select-note" data-path="' + editorCanvas.pathOf(element).join('/') + '"><b>' +
         escapeHtml(this.labelOf(element)) + '</b> ' + escapeHtml(element.getAttribute('data-editor-note')) + '</button>').join('') + '</div>';
     },
-    /** The pane of the slide's background gradients and patterns: each on the slide's own colour. */
-    gradientGalleryHtml() {
-      const current = editor.selected.style.getPropertyValue('--background-gradient').trim();
-      return editorGallery.group(ui('editor.backgroundGradient'), BACKGROUND_GRADIENTS.map(([value, label]) => editorGallery.tile({
-        attrs: 'data-action="pick-gradient" data-value="' + escapeHtml(value) + '"', name: ui(label), current: value === current,
-        demo: '<span class="gallery-demo" aria-hidden="true" style="background: ' + escapeHtml(value ? value + ', ' : '') + 'var(--color-background)"></span>' })).join(''));
+    /** The slide's background pane: the theme's colours, the gradients and patterns (each on the slide's own colour) and the
+        pictures already in the presentation. The pointer on a colour or gradient shows it on the slide. */
+    backgroundGalleryHtml() {
+      const scene = editor.selected, assets = editor.modelAssets();
+      const gradient = scene.style.getPropertyValue('--background-gradient').trim(), colour = scene.style.backgroundColor, picture = scene.getAttribute('data-asset-background');
+      const colours = [['--color-background', 'editor.bgThemeBackground'], ['--color-surface', 'editor.bgThemeSurface'], ['--color-accent', 'editor.colourAccent'], ['--color-teal', 'editor.colourTeal'],
+        ['--color-violet', 'editor.colourViolet'], ['--color-rose', 'editor.colourRose']].map(([token, label]) => editorGallery.tile({
+        attrs: 'data-action="pick-background" data-colour="var(' + token + ')"', name: ui(label), current: colour === 'var(' + token + ')', preview: 'c:var(' + token + ')',
+        demo: '<span class="gallery-demo" aria-hidden="true" style="background: var(' + token + ')"></span>' })).join('');
+      const gradients = BACKGROUND_GRADIENTS.map(([value, label]) => editorGallery.tile({
+        attrs: 'data-action="pick-gradient" data-value="' + escapeHtml(value) + '"', name: ui(label), current: value === gradient, preview: 'g:' + value,
+        demo: '<span class="gallery-demo" aria-hidden="true" style="background: ' + escapeHtml(value ? value + ', ' : '') + 'var(--color-background)"></span>' })).join('');
+      // (the pictures are filled in by fillBackgroundPictures: their data is not repeated in this text)
+      const pictures = Object.keys(assets).filter(name => /^data:image\//.test(assets[name])).slice(0, 12).map(name => editorGallery.tile({
+        attrs: 'data-action="pick-background" data-asset="' + escapeHtml(name) + '"', name: name.replace(/^.*\//, ''), current: name === picture,
+        demo: '<span class="gallery-demo gallery-look" aria-hidden="true"><img alt="" data-source="' + escapeHtml(name) + '"></span>' })).join('');
+      return editorGallery.group(ui('editor.bgGroupColours'), colours) + editorGallery.group(ui('editor.backgroundGradient'), gradients) + (pictures ? editorGallery.group(ui('editor.bgGroupPictures'), pictures) : '');
+    },
+    /** The pane's picture tiles show their files. */
+    fillBackgroundPictures(list) {
+      const assets = editor.modelAssets();
+      list.querySelectorAll('img[data-source]').forEach(image => { image.src = assets[image.dataset.source]; });
+    },
+    /** The pointer on a colour or gradient of the pane: the slide shows it until the pointer leaves. */
+    previewBackground(tile) {
+      const scene = editorCanvas.scene, before = scene.getAttribute('style'), [kind, value] = [tile.dataset.preview[0], tile.dataset.preview.slice(2)];
+      if (kind === 'c') scene.style.backgroundColor = value;
+      else if (value) scene.style.setProperty('--background-gradient', value);
+      else scene.style.removeProperty('--background-gradient');
+      return () => { if (before === null) scene.removeAttribute('style'); else scene.setAttribute('style', before); };
+    },
+    /** A colour (the theme's, so it follows a change of theme) or a picture of the presentation becomes the slide's background: one undo step. */
+    setBackground(tile) {
+      const scene = editor.selected;
+      if (!scene) return;
+      editor.edit(() => {
+        if (tile.colour) scene.style.backgroundColor = tile.colour;
+        else scene.setAttribute('data-asset-background', tile.asset);
+      }, { node: scene });
     },
     /** A background gradient (or none) over the slide's colour and image: --background-gradient (css/05); one undo step. */
     setBackgroundGradient(value) {
@@ -106,7 +187,7 @@
       editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
     },
     slideSectionHtml(scene) {
-      const colour = scene.style.backgroundColor ? this.toHex(scene.style.backgroundColor) : '';
+      const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(scene).backgroundColor) : '';   // (a theme colour, var(…), shows as its colour)
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
       const gradient = scene.style.getPropertyValue('--background-gradient').trim();
       return '<h4 data-ui="editor.sectionBackground"></h4>' +

@@ -163,13 +163,17 @@
 .media-summary { margin: 0; display: grid; gap: 2px; }
 .media-summary span { color: var(--color-text-muted); font-size: .9rem; }
 .media-actions:empty { display: none; }
-.media-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.media-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
-.media-thumb { flex: 0 0 72px; width: 72px; height: 48px; display: grid; place-items: center; border-radius: 6px; background: var(--color-surface); overflow: hidden; }
-.media-thumb canvas { width: 72px; height: 48px; display: block; }
+/* the files as a grid of cards: the picture big, its name, its size and where it is used */
+.media-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.media-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); min-width: 0; transition: border-color var(--motion-quick), box-shadow var(--motion-quick), transform var(--motion-quick); }
+.media-row:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 8px 20px rgb(0 0 0 / .25); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .media-row { transition: none; transform: none !important; } }
+.media-thumb { flex: none; width: 100%; aspect-ratio: 3 / 2; display: grid; place-items: center; border-radius: 8px; background: var(--color-surface); overflow: hidden; }
+.media-thumb canvas { width: 100%; height: 100%; display: block; }
 .media-thumb canvas.is-broken { visibility: hidden; }
+.media-row > button { margin-top: auto; }
 .media-icon { font-size: 1.2rem; color: var(--color-text-muted); }
-.media-text { flex: 1 1 220px; display: grid; gap: 3px; min-width: 0; }
+.media-text { flex: 1 1 auto; align-content: start; display: grid; gap: 3px; min-width: 0; }
 .media-name { font: .85rem var(--font-mono); overflow-wrap: anywhere; }
 .media-meta { font-size: .85rem; color: var(--color-text-muted); }
 .media-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .85rem; }
@@ -275,10 +279,9 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-buttons { flex-wrap: wrap; }
 .editor.is-touch .narr button { min-height: 44px; }
 .editor-check-item.is-narration { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* slides without narration (quiet) */
-.editor-template-grid .media-row .media-relink { margin-left: auto; }
+.editor-template-grid .media-row :is(.media-relink, .media-replace) { align-self: flex-start; }
 .editor-template-grid .media-box button { display: inline-flex; align-items: center; padding: 5px 10px; white-space: normal; }
 .editor-template-grid .media-box .media-go { padding: 2px 8px; font-size: .8rem; overflow-wrap: anywhere; }
-.editor-template-grid .media-row .media-replace { margin-left: auto; }
 .editor.is-touch .editor-template-grid .media-box button { min-height: 44px; }
 /* Make pictures smaller (round 23B; js 17 mediaShrink) */
 .media-shrink-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }

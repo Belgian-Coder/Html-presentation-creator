@@ -253,7 +253,7 @@
         const where = [slides, use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
           use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
         return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
-          '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="144" height="96"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
+          '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="288" height="192"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
           '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
           '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
           (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +

@@ -342,7 +342,7 @@ Tips for single layouts:
 
 ![The icon library](editor-icon-library.png)
 
-**Pictures.** Select an image and click **Replace the image…**, or drag a file from Windows Explorer onto it. Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too and is selected after pasting. **Crop the picture…** is in the Element tab. Tip: a picture keeps its proportions; **Shift** at a corner frees them.
+**Pictures.** Select an image and click **Replace the image…**, or drag a file from Windows Explorer onto it. Drag a picture file onto the slide to add it as an image block. A pasted screenshot works too and is selected after pasting. **Crop the picture…** is in the Element tab. Tip: a picture keeps its proportions; **Shift** at a corner frees them. **Look** opens a gallery of your own picture under each filter (the pointer on one shows it on the slide). **Crop…** has a thirds grid while you drag, shape presets (the slide's box, free, 1:1, 4:3, 3:2, 16:9), handles on the corners (and the edges when free), arrow keys to nudge, Enter to crop and Esc to cancel. Drag the dot on the **Focus** picture to choose the part that stays in view. While a file is dragged over a picture the picture is outlined and the file replaces it; anywhere else it adds a new picture.
 
 **Background picture.** *Slide › Background picture of this slide…* sets a picture behind a slide.
 

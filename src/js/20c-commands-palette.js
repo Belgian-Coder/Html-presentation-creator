@@ -432,8 +432,9 @@
         editorGallery.openField(button);
         return true;
       }
-      if (action === 'bar-gradient') {   // the slide's background gradients
-        editorGallery.open(button, 'editor-gradient-menu', editorTools.gradientGalleryHtml());
+      if (action === 'bar-gradient') {   // the slide's background: colours, gradients, pictures
+        editorGallery.open(button, 'editor-gradient-menu', editorTools.backgroundGalleryHtml(), tile => editorTools.previewBackground(tile));
+        if (editorLayers.historyList) editorTools.fillBackgroundPictures(editorLayers.historyList);
         return true;
       }
       if (action === 'bar-theme') {   // the themes (the pointer on one shows it on the slides until it leaves)
@@ -498,21 +499,33 @@
     setUpDropping(canvas) {
       if (!canvas) return;
       const hasFiles = event => Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes('Files');
+      // the picture under the pointer takes the file in place of its own (Replace image); anywhere else the slide gets a new picture
+      let marked = null;
+      const mark = (event, over) => {
+        const target = over && event.target.closest ? event.target.closest('img') : null;
+        if (marked && marked !== target) marked.classList.remove('is-drop-target');
+        marked = target;
+        if (target) target.classList.add('is-drop-target');
+        canvas.classList.toggle('is-dropping', !!over);
+        canvas.dataset.dropLabel = over ? ui(target ? 'editor.dropReplace' : 'editor.dropAdd') : '';
+      };
       canvas.addEventListener('dragover', event => {
         if (!hasFiles(event)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
-        canvas.classList.add('is-dropping');
+        mark(event, true);
       });
-      canvas.addEventListener('dragleave', event => { if (!canvas.contains(event.relatedTarget)) canvas.classList.remove('is-dropping'); });
+      canvas.addEventListener('dragleave', event => { if (!canvas.contains(event.relatedTarget)) mark(event, false); });
       canvas.addEventListener('drop', event => {
         if (!hasFiles(event)) return;
         event.preventDefault();
-        canvas.classList.remove('is-dropping');
+        const picture = marked;
+        mark(event, false);
         const images = Array.from(event.dataTransfer.files).filter(file => /^image\//.test(file.type)).slice(0, 8);
         if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
         if (editorTools.playStep >= 0) editorTools.stopPlaying();
-        images.forEach(file => editorTools.pasteImage(file));
+        if (picture) editorCanvas.replaceMedia(picture, images[0]);
+        else images.forEach(file => editorTools.pasteImage(file));
       });
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */
