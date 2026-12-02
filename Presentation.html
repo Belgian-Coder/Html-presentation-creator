@@ -79,6 +79,16 @@
 @keyframes ui-fade { from { opacity: 0; } }
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
+/* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
+   shows it; js/23 puts "deck-ready" on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
+@keyframes boot-in { from { opacity: 0; } }
+@keyframes boot-spin { to { rotate: 360deg; } }
+@keyframes boot-out { to { opacity: 0; } }
+html::after { content: ""; position: fixed; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; box-sizing: border-box; border-radius: 50%; pointer-events: none; z-index: 1000;
+  border: 2px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-top-color: var(--color-accent); box-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  animation: boot-in var(--motion-slow) .45s backwards, boot-spin .9s linear infinite, boot-out var(--motion-slow) 10s forwards;
+  transition: opacity var(--motion-slow) var(--ease-out), display var(--motion-slow) allow-discrete; }
+html.deck-ready::after { opacity: 0; display: none; }
 ::placeholder { color: var(--color-text-muted); opacity: 1; }   /* the browser's grey (#757575) fails on the dark and the Launch themes; the muted text colour is checked in all ten */
 /* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
 .ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -12937,8 +12947,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   'use strict';
 
   // The page exactly as it was loaded, before the script changes anything.
-  // "Save a copy with these settings" starts from this.
-  const ORIGINAL_HTML = document.documentElement.outerHTML;
+  // "Save a copy with these settings" starts from this. A copy of the tree is kept now (its text is shared, so it is quick) and written out
+  // as text only when something asks (the editor, a copy, the file's fingerprint): opening a big file does not first write out all of it.
+  const originalTree = document.implementation.createHTMLDocument('').importNode(document.documentElement, true);
+  let originalText = null;
+  function originalHtml() { return originalText || (originalText = originalTree.outerHTML); }
 
   /* ===========================================================================
      1. CONFIG
@@ -13256,6 +13269,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }
+
+  /** Runs `work` when the browser has nothing else to do (at the latest after `timeout` ms): for work nobody waits for, so it never delays a slide or a key. */
+  function whenIdle(work, timeout = 3000) {
+    if (window.requestIdleCallback) requestIdleCallback(work, { timeout });
+    else setTimeout(work, 200);
+  }
 
   /** "1:05" for 65 seconds. */
   function formatMinutesSeconds(seconds) {
@@ -28934,13 +28953,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- Save a copy of the whole presentation with the settings written into it ----
-     The page keeps the HTML as it was loaded (ORIGINAL_HTML). The copy gets the current time plan
+     The page keeps the HTML as it was loaded (originalHtml()). The copy gets the current time plan
      as data-estimate values, all themes in the THEMES block, the spotlight settings as data-spotlight
      on the deck, the changed slide texts in the slides themselves, the interface texts in their
      block, and a new deck id, so the browser starts the copy with exactly these values instead of
      settings saved for the original. */
   function buildPresentationCopy() {
-    const copy = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
+    const copy = new DOMParser().parseFromString(originalHtml(), 'text/html');
     applySlideSettingsTo(copy);
     applyGlobalSettingsTo(copy);
     giveNewDeckId(copy);
@@ -32543,7 +32562,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ===========================================================================
      17. EDITOR (press E, or the pencil button): make and change the presentation
      The editor works on a copy of this file's HTML (the "model": a document
-     built from ORIGINAL_HTML), never on the running slides. You see the
+     built from originalHtml()), never on the running slides. You see the
      slides in a list on the left, the chosen slide in the middle, and its
      settings on the right (section 18 draws the middle and the Element tab).
        Save (Ctrl+S)        writes the model into this HTML file itself. Chrome
@@ -32903,7 +32922,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (sessionStorage.getItem(flag)) return;
         sessionStorage.setItem(flag, '1');
       } catch (error) { /* no session storage: kept once per page load */ }
-      setTimeout(() => this.keep(html, 'opened'), 0);   // (after the editor has appeared)
+      whenIdle(() => this.keep(html, 'opened'));   // (after the editor has appeared, in a free moment: packing the file takes a while)
     },
     /** "Today 14:32", "Yesterday 09:05", or "2026-11-20 16:40". */
     timeLabel(at) {
@@ -33817,7 +33836,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
   function fileFingerprint() {
-    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(ORIGINAL_HTML);
+    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml());
     return fileFingerprint.value;
   }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value). */
@@ -33993,7 +34012,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
         for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
     async loadModel() {
-      this.model = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
+      this.model = new DOMParser().parseFromString(originalHtml(), 'text/html');
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
@@ -34316,7 +34335,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (record && stamp && record.savedAt === stamp && record.print === textFingerprint(text)) return true;
       // else: the file read the way this page was read (parsed), against the page as it was loaded
       const parsed = new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML;
-      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(ORIGINAL_HTML));
+      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(originalHtml()));
     },
     async allowWriting(handle) {
       try {
@@ -45956,7 +45975,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         it (the editor's model, or the file as opened when the editor was not open yet), so a state the slide reached
         while presenting does not count. Null when there is no such slide. */
     readingOfSlide(name, adjust) {
-      const model = editor.model || this.authoredModel || (this.authoredModel = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html'));
+      const model = editor.model || this.authoredModel || (this.authoredModel = new DOMParser().parseFromString(originalHtml(), 'text/html'));
       const modelScene = Array.from(model.querySelectorAll('#stage > section.scene')).find(scene => scene.getAttribute('data-name') === name);
       if (!modelScene) return null;
       const box = document.createElement('div');
@@ -56531,6 +56550,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
     reopenEditorAfterSave();
+    root.classList.add('deck-ready');   // the first slide is up: the start-up ring fades out (css/base.css)
+    performance.mark('deck-ready');
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
     if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
@@ -56550,8 +56571,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
-    // (looked for a moment after the first slide is shown: reading the drafts fingerprints the whole file, which the first paint need not wait for; round 30A)
-    if (hasEditor()) setTimeout(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); }), 1500);   // (not when the editor is already open, and never this page's own draft: typed in the first 1.5 s)
+    // (looked for a moment after the first slide is shown, in two free moments: the drafts are named by a fingerprint of the whole file, which the first paint need not wait for; rounds 30A, 50B)
+    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); })); }), 1500);   // (not when the editor is already open, and never this page's own draft: typed in the first 1.5 s)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own

@@ -85,6 +85,12 @@
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }
 
+  /** Runs `work` when the browser has nothing else to do (at the latest after `timeout` ms): for work nobody waits for, so it never delays a slide or a key. */
+  function whenIdle(work, timeout = 3000) {
+    if (window.requestIdleCallback) requestIdleCallback(work, { timeout });
+    else setTimeout(work, 200);
+  }
+
   /** "1:05" for 65 seconds. */
   function formatMinutesSeconds(seconds) {
     const rounded = Math.round(seconds);

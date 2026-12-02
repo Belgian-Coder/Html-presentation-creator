@@ -103,7 +103,7 @@
       if (record && stamp && record.savedAt === stamp && record.print === textFingerprint(text)) return true;
       // else: the file read the way this page was read (parsed), against the page as it was loaded
       const parsed = new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML;
-      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(ORIGINAL_HTML));
+      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(originalHtml()));
     },
     async allowWriting(handle) {
       try {

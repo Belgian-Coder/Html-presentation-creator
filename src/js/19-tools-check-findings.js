@@ -168,7 +168,7 @@
         it (the editor's model, or the file as opened when the editor was not open yet), so a state the slide reached
         while presenting does not count. Null when there is no such slide. */
     readingOfSlide(name, adjust) {
-      const model = editor.model || this.authoredModel || (this.authoredModel = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html'));
+      const model = editor.model || this.authoredModel || (this.authoredModel = new DOMParser().parseFromString(originalHtml(), 'text/html'));
       const modelScene = Array.from(model.querySelectorAll('#stage > section.scene')).find(scene => scene.getAttribute('data-name') === name);
       if (!modelScene) return null;
       const box = document.createElement('div');

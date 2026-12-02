@@ -26,7 +26,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 ## The parts
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
-- css/base.css, 127 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles. Defines: 2. DESIGN TOKENS, 3. BASE AND STAGE
+- css/base.css, 137 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles. Defines: 2. DESIGN TOKENS, 3. BASE AND STAGE
 - css/transitions.css, 151 lines: Section 4: slide transitions. Defines: 4. SLIDE TRANSITIONS
 - css/components.css, 484 lines: Section 5: shared text and components (charts, tables, quotes, code, ...). Defines: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the, Building blocks of the newer templat
 - css/effects-charts.css, 334 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block. Defines: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
@@ -60,10 +60,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks). Defines: deckTables, deckBlocks
 - data/fonts.html, 2.4 MB, 58 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
 - data/assets.html, 16 KB, 15 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
-- shell/script-open.html, 12 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
+- shell/script-open.html, 15 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 160 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object. Defines: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/02-state.js, 79 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page. Defines: byId, root, deckAssets, assetUrl, resolveAssets, deck, stage, chapterBar, slideCounter, SHOW_TEMPLATES, allScenes, scenes, mainSlideCount, DEFAULT_TITLE, +4 more
-- js/03-helpers.js, 495 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast). Defines: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +43 more
+- js/03-helpers.js, 501 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast). Defines: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +44 more
 - js/04-texts.js, 92 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block. Defines: interfaceTexts, ui, applyInterfaceTexts
 - js/04b-languages.js, 133 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start). Defines: LANGUAGE_NAMES, deckLanguages
 - js/05-sync.js, 577 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds. Defines: motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, kindMessages, isReply, +18 more
@@ -155,5 +155,5 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/21-audience-window.js, 111 lines: Section 21: the audience window (?audience=1). Defines: fullscreenHint, hideFullscreenHint, showFullscreenHint, moveAudienceWindow, setUpAudienceWindow, waitForPresenter, showAudienceWaiting, wakeLock, keepScreenAwake, fitStageToWindow, isFullscreenWindow
 - js/21b-viewer-keys.js, 79 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys. Defines: viewerKeys
 - js/22b-review.js, 262 lines: Section 22b: reviewMode, the comment bar of a review copy. Defines: reviewMode
-- js/23-startup.js, 122 lines: Section 23: init() and start-up. Defines: init, reopenEditorAfterSave, finishSaveAfterReload
+- js/23-startup.js, 124 lines: Section 23: init() and start-up. Defines: init, reopenEditorAfterSave, finishSaveAfterReload
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

@@ -5,7 +5,7 @@
   /* ===========================================================================
      17. EDITOR (press E, or the pencil button): make and change the presentation
      The editor works on a copy of this file's HTML (the "model": a document
-     built from ORIGINAL_HTML), never on the running slides. You see the
+     built from originalHtml()), never on the running slides. You see the
      slides in a list on the left, the chosen slide in the middle, and its
      settings on the right (section 18 draws the middle and the Element tab).
        Save (Ctrl+S)        writes the model into this HTML file itself. Chrome

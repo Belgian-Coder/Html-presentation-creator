@@ -69,6 +69,8 @@
     reviewMode.start();            // a review copy: the comment bar (round 23B)
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one (round 34A)
     reopenEditorAfterSave();
+    root.classList.add('deck-ready');   // the first slide is up: the start-up ring fades out (css/base.css)
+    performance.mark('deck-ready');
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
     if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
@@ -88,8 +90,8 @@
       return;
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
-    // (looked for a moment after the first slide is shown: reading the drafts fingerprints the whole file, which the first paint need not wait for; round 30A)
-    if (hasEditor()) setTimeout(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); }), 1500);   // (not when the editor is already open, and never this page's own draft: typed in the first 1.5 s)
+    // (looked for a moment after the first slide is shown, in two free moments: the drafts are named by a fingerprint of the whole file, which the first paint need not wait for; rounds 30A, 50B)
+    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); })); }), 1500);   // (not when the editor is already open, and never this page's own draft: typed in the first 1.5 s)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
