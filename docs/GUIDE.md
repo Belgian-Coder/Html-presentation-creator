@@ -204,7 +204,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 | Tab | Use it for |
 |---|---|
 | Element | Settings of the selected element: size, colour, how it appears |
-| Layers | Every element of the slide as a list. Hide or lock elements |
+| Layers | Every element of the slide as a list with an icon per kind. Drag a row (or press Alt+Up or Down) to reorder, double-click or use the pencil to rename, hide or lock it |
 | Animations | What appears or moves, in playing order |
 | Slide | Chapter title, planned time, transition, speaker, cues, notes, background |
 | All slides | Theme, Check my slides, Talk versions, Data tables, Reusable blocks, Links, media |
@@ -228,7 +228,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![Animations tab and timeline](editor-animations.png)
 
-**Slide tab.** It has three groups: *Layout* (**Change layout…**, footer and logo), *Timing and transition* (planned time, move on by itself, transition) and *In the talk* (hide, backup, talk versions, speaker, cues, notes, background). **Choose transition…** opens a gallery of small moving pictures; point at one to see it on the slide, click it to choose it (**▶ Preview** plays the chosen one). The same kind of gallery opens from **Choose style…** (text styles), **Choose theme…** (All slides tab: point at a theme to see the whole deck in it) and **Choose background…** (gradients). **Apply to all slides** copies this slide's transition or timing to every other slide (or those you pick), as one undo step.
+**Slide tab.** Each group is a card that folds; the hint at the top has a cross that closes it for good, times have **−** and **+** buttons, and the switches turn a setting on or off. It has three groups: *Layout* (**Change layout…**, footer and logo), *Timing and transition* (planned time, move on by itself, transition) and *In the talk* (hide, backup, talk versions, speaker, cues, notes, background). **Choose transition…** opens a gallery of small moving pictures; point at one to see it on the slide, click it to choose it (**▶ Preview** plays the chosen one). The same kind of gallery opens from **Choose style…** (text styles), **Choose theme…** (All slides tab: point at a theme to see the whole deck in it) and **Choose background…** (gradients). **Apply to all slides** copies this slide's transition or timing to every other slide (or those you pick), as one undo step.
 
 ![Slide tab](editor-slide.png)
 

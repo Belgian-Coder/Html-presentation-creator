@@ -4639,8 +4639,6 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* pictures dragged over the slide; a slide whose content runs off its bottom */
 .editor-canvas.is-dropping { outline: 3px dashed var(--color-accent); outline-offset: -10px; }
 .status-overflow { color: var(--color-rose); font-weight: 600; cursor: pointer; text-decoration: underline dotted; }
-/* nothing selected: how to start, at the top of the Slide tab */
-.editor-start-hint { margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--color-accent); color: var(--color-text); font-size: .85rem; }
 /* Image › Brightness, Contrast, Colour: three sliders side by side */
 /* Style › More text options: a folded group (a line with ▸ / ▾) */
 .editor-more-text { display: grid; gap: 8px; }
@@ -4657,8 +4655,6 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .crop-box [data-corner="ne"] { right: -8px; top: -8px; cursor: nesw-resize; }
 .crop-box [data-corner="sw"] { left: -8px; bottom: -8px; cursor: nesw-resize; }
 /* Animations tab: a word before each order / click number; the Slide tab's transition list hidden (the pictures choose; its speed stays) */
-/* a tab's explanation folded under one line (Layers) */
-.editor-intro > summary { cursor: pointer; color: var(--color-text-muted); font-size: .8rem; }
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
@@ -5350,18 +5346,85 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* messages in the editor stay over the slide area (left of the settings panel) and never cover the status bar */
 .deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: calc(50% - 160px); bottom: 56px; }
 @media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: calc(50% - 150px); } }   /* (still left of the narrower panel) */
-.editor-layers { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.layer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; align-items: center; padding: 2px 4px 2px calc(4px + var(--depth, 0) * 14px); border-radius: 6px; }
+/* ==== Slide, All slides and Layers tabs (round 49C): cards, hints, switches, steppers, layer rows ==== */
+/* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
+.editor-panel-body.is-cards { gap: 12px; }
+.editor-card { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
+.editor-card:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
+.editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
+.editor-panel-body.is-cards .editor-card > .editor-section-head { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
+.editor-panel-body.is-cards .editor-section-head::before { content: none; }
+.editor-panel-body.is-cards .editor-section-head::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
+.editor-panel-body.is-cards .editor-section-head[aria-expanded="false"]::after { rotate: -45deg; translate: -30% -50%; }
+.editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
+/* a hint: a lamp, a few words, a cross; no frame */
+.editor-hint { display: flex; align-items: flex-start; gap: 8px; padding: 8px 6px 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--color-accent) 9%, transparent); color: var(--color-text-muted); font-size: .8rem; line-height: 1.4; }
+.editor-hint > .ic { margin-top: 1px; color: var(--color-accent-text, var(--color-accent)); }
+.editor-hint p { flex: 1; margin: 0; }
+.editor .editor-hint-close { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-text-muted); }
+.editor .editor-hint-close:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+/* a tick box of these tabs is a switch: the text on the left, the switch on the right */
+.editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
+.editor-panel-body.is-cards .editor-check input { --sw-w: 34px; --sw-h: 20px; appearance: none; -webkit-appearance: none; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin: 0; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 24%, transparent); cursor: pointer; transition: var(--state-transition); }
+.editor-panel-body.is-cards .editor-check input::before { content: ""; position: absolute; left: 2px; top: 2px; width: calc(var(--sw-h) - 4px); height: calc(var(--sw-h) - 4px); border-radius: 50%; background: var(--color-text); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
+.editor-panel-body.is-cards .editor-check input:checked { background: var(--color-accent); }
+.editor-panel-body.is-cards .editor-check input:checked::before { translate: calc(var(--sw-w) - var(--sw-h)) 0; background: var(--color-background); }
+/* a number or time field with − and + (the field's name on the left, the stepper on the right) */
+.editor-field:has(> .editor-stepper) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.editor-field:has(> .editor-stepper) > small { grid-column: 1 / -1; }
+.editor-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); transition: var(--state-transition); }
+.editor-stepper:focus-within { border-color: var(--color-accent); }
+.editor .editor-stepper input { order: 1; width: 5.4em; border: 0; border-radius: 0; background: none; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.editor .editor-stepper input:focus { outline: none; }
+.editor-stepper input::placeholder { font-family: var(--font-body); font-size: .78rem; }
+.editor-stepper input::-webkit-inner-spin-button, .editor-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.editor .editor-stepper button { display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--color-text-muted); }
+.editor .editor-stepper button:hover { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-text); }
+.editor .editor-stepper button:focus-visible { outline-offset: -2px; }
+.editor .editor-stepper [data-step="-1"] { order: 0; border-radius: 7px 0 0 7px; }
+.editor .editor-stepper [data-step="1"] { order: 2; border-radius: 0 7px 7px 0; }
+/* the progress line, the footer and the logo corner as tiles: a small slide with the mark where it goes */
+.gallery-sample > i.gallery-slide { position: relative; overflow: hidden; width: 74%; height: 70%; }
+.gallery-slide u, .gallery-slide s { position: absolute; display: block; text-decoration: none; background: var(--color-accent); }
+.gallery-slide.is-top > u, .gallery-slide.is-bottom > u { left: 0; width: 55%; height: 4px; }
+.gallery-slide.is-top > u { top: 0; }
+.gallery-slide.is-bottom > u { bottom: 0; }
+.gallery-slide.is-none > u:only-child { display: none; }
+.gallery-footer > u { left: 6px; bottom: 4px; width: 8px; height: 5px; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 70%, transparent); }
+.gallery-footer > s { right: 6px; bottom: 5px; width: 22px; height: 3px; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 45%, transparent); }
+.gallery-footer:is(.is-none, .is-text) > u, .gallery-footer:is(.is-none, .is-number) > s { display: none; }
+.gallery-corner > u { width: 9px; height: 9px; border-radius: 2px; }
+.gallery-corner.is-top-right > u, .gallery-corner.is-bottom-right > u { right: 5px; }
+.gallery-corner.is-top-left > u, .gallery-corner.is-bottom-left > u { left: 5px; }
+.gallery-corner.is-top-right > u, .gallery-corner.is-top-left > u { top: 5px; }
+.gallery-corner.is-bottom-right > u, .gallery-corner.is-bottom-left > u { bottom: 5px; }
+/* the Layers tab: one row per element (a grip, its kind, its name, and on hover: rename, hide, lock) */
+.editor-layers { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.layer-row { display: grid; grid-template-columns: 14px 16px minmax(0, 1fr) auto auto auto; gap: 4px; align-items: center; padding: 1px 4px 1px calc(2px + var(--depth, 0) * 14px); border-radius: 8px; user-select: none; transition: var(--state-transition); }
+.layer-row:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .layer-row.is-selected { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .layer-row.is-grouped { box-shadow: inset 0 0 0 1px var(--color-accent); }
 .layer-row.is-hidden .layer-label { opacity: .5; text-decoration: line-through; }
+.layer-row.is-dragging { opacity: .35; }
+.layer-grip { display: grid; place-items: center; color: var(--color-text-muted); opacity: 0; cursor: grab; touch-action: none; transition: opacity var(--motion-quick) var(--ease-out); }
+.layer-row:is(:hover, :focus-within) .layer-grip { opacity: .8; }
+.layer-kind { color: var(--color-text-muted); }
+.layer-row.is-selected .layer-kind { color: var(--color-accent-text, var(--color-accent)); }
 .editor .layer-label { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; border: 0; background: none; padding: 4px 6px; }
 .layer-label small { color: var(--color-text-muted); font-size: .75rem; }
-.editor .layer-toggle { padding: 2px 6px; border: 0; background: none; opacity: .35; font-size: .85rem; line-height: 1.2; }
-.editor .layer-toggle.is-on, .layer-row:hover .layer-toggle { opacity: 1; }
-.editor .layer-rename { min-width: 0; padding: 3px 6px; font: inherit; }
+.editor :is(.layer-toggle, .layer-act) { display: grid; place-items: center; width: 26px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-text-muted); opacity: 0; font-size: .9rem; }
+.layer-row:is(:hover, :focus-within, .is-selected) :is(.layer-toggle, .layer-act), .editor .layer-toggle.is-on { opacity: 1; }
+.editor .layer-toggle.is-on { color: var(--color-accent-text, var(--color-accent)); }
+.editor :is(.layer-toggle, .layer-act):hover { background: color-mix(in srgb, var(--color-text) 12%, transparent); color: var(--color-text); }
+.editor .layer-rename { min-width: 0; padding: 3px 6px; font: inherit; grid-column: 3 / -1; }
 .editor .layer-filter { width: 100%; box-sizing: border-box; }
 .layer-row[hidden] { display: none; }
+@media (hover: none) { .layer-grip, .editor :is(.layer-toggle, .layer-act) { opacity: 1; } }   /* (no pointer to hover with: the controls are always there) */
+/* dragging: a copy of the row lifts and follows the pointer; a line shows where the element lands */
+.layer-ghost { position: fixed; z-index: 120; margin: 0; pointer-events: none; background: color-mix(in srgb, var(--color-surface) 90%, var(--color-accent)); box-shadow: 0 10px 28px rgb(0 0 0 / .4); scale: 1.03; animation: layer-lift var(--motion-quick) var(--ease-out); }
+@keyframes layer-lift { from { scale: 1; box-shadow: 0 0 0 rgb(0 0 0 / 0); } }
+.layer-drop { position: absolute; right: 4px; left: calc(2px + var(--depth, 0) * 14px); height: 2px; border-radius: 1px; background: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); pointer-events: none; transition: top var(--motion-quick) var(--ease-out); }
+.layer-drop[hidden] { display: none; }
 /* Overview (O): every slide large; drag one to move it */
 .editor.is-saving, .editor.is-saving * { cursor: progress !important; }   /* a save runs: the work waits (editor.blockEdits) */
 .editor-template-grid.is-overview { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
@@ -5595,7 +5658,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-tips-toggle::before { content: "ⓘ "; }
 .editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
-.editor:not(.show-tips) .editor-panel-body .editor-field:has(> small) > span::after { content: " ⓘ"; color: var(--color-text-muted); font-size: .85em; }
+.editor:not(.show-tips) .editor-panel-body .editor-field:has(> small) > span:first-child::after { content: " ⓘ"; color: var(--color-text-muted); font-size: .85em; }
 .editor-panel-body h4 { margin-top: 14px; }
 /* Animations tab: one line per element (name · what it does · ▲▼ · its number), its timing a thin bar under it */
 .anim-transport button { padding: 4px 9px; }
@@ -5721,6 +5784,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-slide-list li { padding: 8px; }
 .editor.is-touch .editor-slide-list li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
 .editor.is-touch :is(.layer-toggle, .anim-row > .anim-move) { opacity: 1; }   /* (no hover to show them) */
+.editor.is-touch .editor-panel-body.is-cards .editor-check input { --sw-w: 46px; --sw-h: 28px; }   /* (a switch of 44 px with room around it) */
+.editor.is-touch :is(.editor-stepper button, .layer-act, .layer-toggle) { min-width: 44px; min-height: 44px; }
+.editor.is-touch .layer-row { grid-template-columns: 28px 16px minmax(0, 1fr) auto auto auto; }   /* (the grip is the handle to drag by) */
 .editor.is-touch .layer-row { min-height: 44px; }
 .editor.is-touch .editor-path button { padding: 8px 4px; }
 .editor.is-touch { --tab-width: 40px; }
@@ -5939,7 +6005,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .anim-row > .anim-label { min-height: 44px; }
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
 .editor.is-touch .text-style-add { font-size: 13px; }
-.editor.is-touch :is(.editor-intro, .anim-pace, .editor-more-text, .editor-code-html) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
+.editor.is-touch :is(.anim-pace, .editor-more-text, .editor-code-html) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
 /* ==== Form view (js 20g editorForm): the slide as simple fields, a small live picture at the top; a phone opens in it.
    Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
 .editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
@@ -6026,8 +6092,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 :where(.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 24px; box-sizing: border-box; align-items: center; }
 :where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
 .editor summary { display: list-item; }
-.editor .layer-toggle { opacity: .75; }
-.editor .layer-toggle.is-on, .layer-row:hover .layer-toggle { opacity: 1; }
 .editor .anim-row > .anim-move { opacity: .85; }
 /* EDITOR-ONLY-END */
 </style>
@@ -11835,7 +11899,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.orderShort": "order",
   "editor.clickShort": "click",
   "editor.codeExpertNote": "For experts: the code behind the slides. Everything here can also be done with the other tabs.",
-  "editor.layersHow": "ⓘ How this list works",
   "editor.layerItems": "{count} items",
   "editor.numberKeptWithin": "That number is kept between {min} and {max}.",
   "editor.regionSlide": "The slide",
@@ -12408,9 +12471,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.dragOrder": "order {order}",
   "editor.shapeThickness": "Thickness",
   "editor.tabLayers": "Layers",
-  "editor.layersNote": "Every element of this slide, in the order of the file (a later one lies on top; freely placed ones lie above the rest, and To the front / To the back change that). Click to select, Shift+click to add to the selection or take out again, double-click to give it a name. 👁 hides an element while you edit, to reach what is under it; 🔒 locks it, so it cannot be clicked, dragged, moved or deleted, not even with the block that holds it (it does go along when that block moves); nothing new goes inside a locked block. Presenting shows the slide as always.",
   "editor.noLayers": "This slide has no elements yet.",
   "editor.layerFree": "free",
+  "editor.layersHint": "Click a row to select it, Shift+click to add more. Drag a row (or press Alt+Up or Down) to reorder: a later element lies on top. The eye hides an element while you edit; the lock keeps it from changes.",
+  "editor.layerRename": "Rename",
+  "editor.layerMoved": "Changed the order of an element",
+  "editor.hintClose": "Hide this hint",
+  "editor.stepLess": "Less",
+  "editor.stepMore": "More",
   "editor.layerHide": "Hide while editing",
   "editor.layerShow": "Show again",
   "editor.layerLock": "Lock: no clicking, dragging, moving or deleting",
@@ -13110,6 +13178,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     animations: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
     slide: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
     deck: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    // (icons of the Slide, All slides and Layers tabs)
+    layoutTemplate: '<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
+    timer: '<path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/>',
+    mic: '<path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>',
+    type: '<path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    lockOpen: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+    eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+    grip: '<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',
+    minus: '<path d="M5 12h14"/>',
+    lightbulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+    square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+    text: '<path d="M17 6H3"/><path d="M21 12H3"/><path d="M15 18H3"/>',
+    heading: '<path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/>',
+    list: '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
+    table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
+    video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    shapes: '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>',
+    footer: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/>',
+    repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     code: '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
     palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -34679,8 +34770,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
       // Image sliders (Brightness, Contrast, Colour): the picture follows while you drag (the change on letting go is kept)
       element.querySelector('.editor-panel-body').addEventListener('input', event => { if (event.target.matches('input[type="range"][data-tool-field^="adjust-"]')) runSafely('adjust', () => editorTools.previewAdjust(event.target)); });
-      // a section's heading folds or opens it (a click, or Enter / Space on it)
-      element.querySelector('.editor-panel-body').addEventListener('click', event => { const head = event.target.closest('.editor-section-head'); if (head) this.toggleSection(head); });
+      // a section's heading folds or opens it (a click, or Enter / Space on it); a stepper button changes its field; a hint's cross closes it
+      element.querySelector('.editor-panel-body').addEventListener('click', event => {
+        const head = event.target.closest('.editor-section-head'), step = event.target.closest('.editor-stepper [data-step]'), close = event.target.closest('[data-hint-close]');
+        if (head) this.toggleSection(head); else if (step) this.stepField(step); else if (close) this.dismissHint(close);
+      });
       element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
         const head = event.target.closest('.editor-section-head');
         if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }
@@ -35304,13 +35398,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
       applyInterfaceTexts(body);
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
+      body.classList.toggle('is-cards', ['slide', 'deck'].includes(this.panelTab));   // (the Slide and All slides tabs: each section a card)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       // nothing selected: the first thing the panel says is how to start (not the slide's technical fields)
       // More text options (Style): opened or folded, it stays so for the next element (this visit)
       // (only a click on its line counts, not a panel or Ctrl+K opening it)
       body.querySelectorAll('details.editor-more-text > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.moreTextOpen = !summary.parentElement.open; }));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
-      if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', '<p class="editor-start-hint">' + escapeHtml(ui('cmd.panelStartHint')) + '</p>');
+      if (this.panelTab === 'slide' && !editorCanvas.selected) body.insertAdjacentHTML('afterbegin', this.hintHtml('start', 'cmd.panelStartHint'));
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       this.restoreFocus(body, focusBefore);
@@ -35338,13 +35433,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'editor.sectionInsert': () => true,
         'editor.sectionLink': () => !(selected && (selected.hasAttribute('data-goto') || selected.hasAttribute('data-href'))),
         'editor.sectionMore': () => !(selected && (selected.hasAttribute('data-editor-name') || selected.hasAttribute('data-editor-note'))),
+        'editor.sectionTemplate': () => true, 'editor.sectionFind': () => true, 'media.section': () => true, 'linkmap.section': () => true, 'data.panelSection': () => true,   // (the rare ones of the Slide and All slides tabs)
       };
+      const cards = body.classList.contains('is-cards');
       Array.from(body.querySelectorAll(':scope > h4')).forEach(head => {
         const key = head.getAttribute('data-ui') || head.textContent.trim();
         const section = document.createElement('div');
         section.className = 'editor-section';
         for (let node = head.nextSibling; node && !(node.nodeType === 1 && node.matches('h4'));) { const next = node.nextSibling; section.appendChild(node); node = next; }
         head.after(section);
+        if (cards) {   // a card: its icon (drawn over the heading: a language change rewrites the heading's text), the heading and its section
+          const card = document.createElement('div');
+          card.className = 'editor-card';
+          head.before(card);
+          card.insertAdjacentHTML('beforeend', uiIcon(this.SECTION_ICONS[key] || 'sliders', 'card-icon'));
+          card.append(head, section);
+        }
         head.classList.add('editor-section-head');
         head.setAttribute('role', 'button');
         head.tabIndex = 0;
@@ -35352,6 +35456,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.setFolded(head, hasOwn(remembered, key) ? !!remembered[key] : !!(FOLDED_AT_FIRST[key] && FOLDED_AT_FIRST[key]()));
       });
     },
+    SECTION_ICONS: { 'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
+      'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table', 'editor.sectionAuthorNotes': 'edit' },
     setFolded(head, folded) {
       head.setAttribute('aria-expanded', String(!folded));
       if (head.nextElementSibling && head.nextElementSibling.matches('.editor-section')) head.nextElementSibling.hidden = folded;
@@ -35373,6 +35479,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (details && !details.open) details.open = true;   // (More text options)
       const section = control && control.closest('.editor-section');
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
+    },
+    /** A light hint with a lamp and a close button; one closed stays closed in this browser (Tips on brings all of them back). */
+    hintHtml(id, textKey) {
+      if (this.dismissedHints()[id]) return '';
+      const close = escapeHtml(ui('editor.hintClose'));
+      return '<div class="editor-hint" role="note">' + uiIcon('lightbulb') + '<p>' + escapeHtml(ui(textKey)) + '</p>' +
+        '<button type="button" class="editor-hint-close" data-hint-close="' + id + '" title="' + close + '" aria-label="' + close + '">' + uiIcon('close') + '</button></div>';
+    },
+    dismissedHints() {
+      try { return JSON.parse(localStorage.getItem('presentation-editor.hints') || '{}') || {}; } catch (e) { return {}; }
+    },
+    dismissHint(button) {
+      try { localStorage.setItem('presentation-editor.hints', JSON.stringify(Object.assign(this.dismissedHints(), { [button.dataset.hintClose]: true }))); } catch (e) { /* not remembered */ }
+      fadeOut(button.closest('.editor-hint'));
+    },
+    /** A number or time field with a minus and a plus button (the input comes first in the label, so a click on the name focuses it, not a button).
+        data-step-by on the input: how much one press adds (else its step). */
+    stepperHtml(inputHtml) {
+      const button = (direction, icon, key) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(ui(key)) + '">' + uiIcon(icon) + '</button>';
+      return '<span class="editor-stepper">' + inputHtml + button(-1, 'minus', 'editor.stepLess') + button(1, 'plus', 'editor.stepMore') + '</span>';
+    },
+    /** A stepper button: the field takes the new value as if it was typed (its own change: one undo step, its limits kept). */
+    stepField(button) {
+      const input = button.parentElement.querySelector('input'), asTime = input.type === 'text';
+      const now = asTime ? parseMinutesSeconds(input.value) : parseFloat(input.value);
+      const next = (Number.isFinite(now) ? now : 0) + Number(button.dataset.step) * Number(input.dataset.stepBy || input.step || 1);
+      const value = clamp(next, input.min === '' ? 0 : Number(input.min), input.max === '' ? Infinity : Number(input.max));
+      input.value = asTime ? secondsToField(value) : value;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     },
     field(label, inputHtml, note) {
       return '<label class="editor-field"' + (note ? ' title="' + escapeHtml(note) + '"' : '') + '><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</label>';
@@ -35409,8 +35544,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         // Timing and transition: the planned time, moving on by itself, the transition (▶ Preview sits on its list); the two
         // deck-wide actions are one menu button
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
-        this.field('editor.slideTime', '<input data-slide-field="estimate" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
-        this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
+        this.field('editor.slideTime', this.stepperHtml('<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">'), ui('editor.slideTimeNote')) +
+        this.field('editor.slideAdvance', this.stepperHtml('<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">'), ui('editor.slideAdvanceNote')) +
         editorGallery.summary(escapeHtml(this.transitionLabel(transition)), 'bar-transition', 'editor.chooseTransition') +   // (the pictures of all transitions are in its pane)
         this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
         '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
@@ -35485,12 +35620,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>' +
         // (the theme first, as people look for it here; then the footer, timing and progress line of all slides)
         '<h4 data-ui="editor.sectionDeckPlay"></h4>' +
-        this.field('editor.deckStagger', '<input type="number" min="0" max="2000" step="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger', 130) + '">', ui('editor.deckStaggerNote')) +
+        this.field('editor.deckStagger', this.stepperHtml('<input type="number" min="0" max="2000" step="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger', 130) + '">'), ui('editor.deckStaggerNote')) +
         this.field('editor.progressLine', '<select data-deck-field="progressLine">' + ['', 'top', 'bottom'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-progress-line') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.progressLine_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.progressLineNote')) +
         '<label class="editor-check"><input type="checkbox" data-deck-field="loop"' + (deckElement.hasAttribute('data-loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.deckLoop')) + '</span></label>' +
         this.field('editor.deckFooter', '<select data-deck-field="footer">' + ['', 'number', 'text', 'both'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-footer') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.footer_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.deckFooterNote')) +
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
-        this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">', ui('editor.deckEnterDelayNote')) +
+        this.field('editor.deckEnterDelay', this.stepperHtml('<input type="number" min="0" max="3000" step="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay', 300) + '">'), ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
         mediaInventory.panelHtml() +   // Pictures and media… (round 12A)
@@ -47507,6 +47642,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const label = rename && body.querySelector('.layer-label[data-path="' + path + '"]');   // the redrawn row
         if (label) runSafely('editor layers: rename', () => this.startRename(label));
       });
+      body.addEventListener('pointerdown', event => this.startRowDrag(event));
+      body.addEventListener('keydown', event => {   // Alt+↑ / Alt+↓ on a row: one place up or down (the keyboard's way to drag)
+        if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && event.target.matches('.layer-label')) { event.preventDefault(); this.stepRow(event.target, event.key === 'ArrowUp' ? -1 : 1); }
+      });
       body.addEventListener('pointerover', event => {
         const row = event.target.closest('.layer-row');
         this.showHover(row ? this.elementOf(row.querySelector('.layer-label')) : null);
@@ -47695,6 +47834,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
+    /** The icon of a row: what the element is (the first selector that fits; a box when none does). */
+    LAYER_ICONS: [['img, .image-frame', 'image'], ['video, .video-frame', 'video'], ['audio, .sound-badge', 'music'], ['h1, h2, h3, h4, h5, h6', 'heading'], ['ul, ol', 'list'], ['table', 'table'], ['.chart', 'chart'],
+      ['.shape, .icon-art', 'shapes'], ['a, button', 'link'], ['p, li, span, blockquote, label', 'text']],
+    layerIcon(element) {
+      const kind = this.LAYER_ICONS.find(([selector]) => element.matches(selector));
+      return uiIcon(kind ? kind[1] : 'square', 'layer-kind');
+    },
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';
@@ -47705,18 +47851,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         for (let node = element.parentElement; node && node !== scene; node = node.parentElement) if (listed.has(node)) depth++;
         const path = editorCanvas.pathOf(element).join('/');
         const hidden = element.hasAttribute('data-editor-hidden'), locked = element.hasAttribute('data-editor-locked');
-        const toggle = (action, on, symbol, label) => '<button class="layer-toggle' + (on ? ' is-on' : '') + '" data-layer-action="' + action + '" data-path="' + path + '" aria-pressed="' + on + '"' +
-          ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + symbol + '</button>';
+        const button = (action, icon, label, on) => '<button class="layer-' + (on === undefined ? 'act' : 'toggle' + (on ? ' is-on' : '')) + '" data-layer-action="' + action + '" data-path="' + path + '"' + (on === undefined ? '' : ' aria-pressed="' + on + '"') +
+          ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + uiIcon(icon) + '</button>';   // (a toggle has a state: on or off; an action has none)
         const find = (this.cleanName(element.getAttribute('data-editor-name')) + ' ' + editorTools.textOf(element)).toLowerCase();   // what the find field looks in
         return '<li data-find="' + escapeHtml(find) + '" class="layer-row' + (element === editorCanvas.selected ? ' is-selected' : '') + (editorTools.group.includes(element) ? ' is-grouped' : '') +
           (hidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '') + '" style="--depth: ' + Math.min(depth, 8) + '">' +
+          '<span class="layer-grip" aria-hidden="true">' + uiIcon('grip') + '</span>' + this.layerIcon(element) +
           '<button class="layer-label" data-layer-action="select" data-path="' + path + '" title="' + escapeHtml(editorTools.textOf(element).slice(0, 120)) + '">' + escapeHtml(this.layerName(element)) +
           (editorCanvas.isFree(element) ? ' <small>' + escapeHtml(ui('editor.layerFree')) + '</small>' : '') + '</button>' +
-          toggle('hide', hidden, hidden ? '◌' : '👁', hidden ? 'editor.layerShow' : 'editor.layerHide') +
-          toggle('lock', locked, locked ? '🔒' : '🔓', locked ? 'editor.layerUnlock' : 'editor.layerLock') + '</li>';
+          button('rename', 'edit', 'editor.layerRename') +
+          button('hide', hidden ? 'eyeOff' : 'eye', hidden ? 'editor.layerShow' : 'editor.layerHide', hidden) +
+          button('lock', locked ? 'lock' : 'lockOpen', locked ? 'editor.layerUnlock' : 'editor.layerLock', locked) + '</li>';
       });
-      // (the explanation folded under one line: the rows come first)
-      return '<details class="editor-intro"><summary data-ui="editor.layersHow"></summary><p class="editor-note is-tip" data-ui="editor.layersNote"></p></details>' +
+      return editor.hintHtml('layers', 'editor.layersHint') +
         '<input type="search" class="layer-filter" value="' + escapeHtml(this.layerFilter) + '" placeholder="' + escapeHtml(ui('editor.layerFilter')) + '" aria-label="' + escapeHtml(ui('editor.layerFilter')) + '">' +
         '<p class="editor-note layer-none" hidden data-ui="editor.layerNone"></p>' +
         (rows.length ? '<ol class="editor-layers">' + rows.join('') + '</ol>' : emptyState('layers', 'editor.noLayers', 'editor.emptyLayersNext', '<button data-action="insert-menu" data-ui="editor.insertMenu"></button>'));
@@ -47744,6 +47891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorTools.playStep >= 0) editorTools.stopPlaying();   // the still slide again (paths stay the same)
       const element = this.elementOf(button);
       if (!element) return;
+      if (action === 'rename') { this.startRename(button.closest('.layer-row').querySelector('.layer-label')); return; }   // (the name is typed in the row)
       if (action === 'select') {
         if (shift) editorTools.toggleGroup(element);
         else { editorTools.group = []; editorTools.drawGroup(); editorCanvas.selectElement(element); }   // a plain click in the list: only this one
@@ -47758,6 +47906,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.change(() => element.toggleAttribute(attribute));
       showToast(ui({ 'data-editor-hidden': element.hasAttribute(attribute) ? 'editor.layerHidden' : 'editor.layerShown',
         'data-editor-locked': element.hasAttribute(attribute) ? 'editor.layerLocked' : 'editor.layerUnlocked' }[attribute]));
+    },
+    /** Dragging a row: a copy of it follows the pointer, a line shows where the element lands (before another element of the same box, or last).
+        A press without moving is a click. Esc cancels. On a touch screen only the grip drags (the rest scrolls). */
+    startRowDrag(event) {
+      const row = event.target.closest('.layer-row');
+      if (!row || event.button !== 0 || event.target.closest('.layer-toggle, .layer-act, .layer-rename') || (event.pointerType !== 'mouse' && !event.target.closest('.layer-grip'))) return;
+      const element = this.elementOf(row.querySelector('.layer-label'));
+      if (!element) return;
+      const list = row.parentElement, rect = row.getBoundingClientRect(), startY = event.clientY;
+      let ghost = null, line = null, before = null, valid = false;
+      const rows = () => Array.from(list.querySelectorAll('.layer-row:not([hidden])')).map(item => ({ item, element: this.elementOf(item.querySelector('.layer-label')) }));
+      const move = e => {
+        if (!ghost) {
+          if (Math.abs(e.clientY - startY) < 5) return;
+          ghost = row.cloneNode(true);
+          ghost.className += ' layer-ghost';
+          Object.assign(ghost.style, { left: rect.left + 'px', width: rect.width + 'px' });
+          line = document.createElement('i');
+          line.className = 'layer-drop';
+          list.append(line);
+          editor.element.append(ghost);
+          row.classList.add('is-dragging');
+        }
+        ghost.style.top = rect.top + (e.clientY - startY) + 'px';
+        // the line: before the first other element of the same box whose row middle is below the pointer; else after the last one (and what it holds)
+        const all = rows(), same = all.filter(entry => entry.element && entry.element !== element && entry.element.parentElement === element.parentElement);
+        const next = same.find(entry => { const box = entry.item.getBoundingClientRect(); return e.clientY < box.top + box.height / 2; });
+        before = next ? next.element : null;
+        valid = same.length > 0 && element.nextElementSibling !== before;
+        const last = same.length ? all.filter(entry => entry.element && same[same.length - 1].element.contains(entry.element)).pop().item : null;
+        line.hidden = !valid;
+        if (valid) { line.style.top = (next ? next.item.offsetTop : last.offsetTop + last.offsetHeight) - 1 + 'px'; line.style.setProperty('--depth', (next || same[same.length - 1]).item.style.getPropertyValue('--depth')); }
+      };
+      const finish = apply => {
+        ['pointermove', 'pointerup', 'pointercancel'].forEach(type => window.removeEventListener(type, type === 'pointermove' ? move : up, true));
+        window.removeEventListener('keydown', cancel, true);
+        if (!ghost) return;
+        ghost.remove(); line.remove(); row.classList.remove('is-dragging');
+        const stop = e => e.stopPropagation();   // (the click that follows the drop is not a selection)
+        window.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', stop, true), 0);
+        if (apply && valid) this.moveRow(element, before);
+      };
+      const up = () => finish(true);
+      const cancel = e => { if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+      window.addEventListener('pointermove', move, true);
+      window.addEventListener('pointerup', up, true);
+      window.addEventListener('pointercancel', up, true);
+      window.addEventListener('keydown', cancel, true);
+    },
+    /** The element goes before `before` (or last) in its box: one undo step. */
+    moveRow(element, before) {
+      if (this.refuses([element])) return;
+      editor.nextLabel = ui('editor.layerMoved');
+      editorCanvas.change(() => element.parentElement.insertBefore(element, before));
+      editor.nextLabel = null;
+    },
+    /** Alt+arrow on a row: the element swaps places with the one above or below it in its box. */
+    stepRow(label, direction) {
+      const element = this.elementOf(label), other = element && (direction < 0 ? element.previousElementSibling : element.nextElementSibling);
+      if (!other) return;
+      this.moveRow(element, direction < 0 ? other : other.nextElementSibling);
     },
     /** An outline on the slide around the element whose row the pointer is over. */
     showHover(element) {
@@ -48507,7 +48717,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button data-action="replace-logo" data-ui="editor.replaceLogo"></button></div>' +
         check('show', !logo.hasAttribute('hidden'), 'editor.logoShow') +
         '<div class="editor-row">' + editor.field('editor.logoCorner', '<select data-logo-field="corner">' + corners + '</select>') +
-        editor.field('editor.logoSize', '<input type="number" min="10" max="100" step="1" data-logo-field="size" value="' + this.logoSize(logo) + '">') + '</div>' +
+        editor.field('editor.logoSize', editor.stepperHtml('<input type="number" min="10" max="100" step="1" data-step-by="5" data-logo-field="size" value="' + this.logoSize(logo) + '">')) + '</div>' +
         check('large', logo.getAttribute('data-large') !== 'off', 'editor.logoLarge');
     },
     /** Size in the corner, in % of the logo's full size (the CSS default is 37%). */
@@ -48686,7 +48896,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Every select named in PICKS becomes a button (called when the panel is drawn). */
     upgradeFields(body) {
       body.querySelectorAll('select').forEach(select => {
-        const name = select.dataset.toolField || select.dataset.deckField || select.dataset.elementField;
+        const name = select.dataset.toolField || select.dataset.deckField || select.dataset.elementField || select.dataset.logoField;
         if (!PICKS[name]) return;
         select.hidden = true;
         select.insertAdjacentHTML('afterend', '<button type="button" class="gallery-pick" data-action="bar-pick" data-pick="' + name + '" aria-haspopup="true"' + (select.disabled ? ' disabled' : '') + '></button>');
@@ -48759,6 +48969,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     border: { demo: value => pickSample('<i style="color: var(--color-text); border: ' + escapeHtml(value || nowOf('border')) + '"></i>'), preview: previewStyle('border') },
     padding: { demo: value => pickSample('<i style="padding: ' + escapeHtml(value || nowOf('paddingTop')) + '"><u></u></i>', 'gallery-padding'), preview: previewStyle('padding') },
     shadow: { demo: value => pickSample('<i style="filter: ' + escapeHtml(value) + '"></i>', 'gallery-shadow'), preview: previewStyle('shadow') },
+    // (the slide's progress line, footer and logo corner: a small slide with the mark where it goes)
+    progressLine: { demo: value => pickSample('<i class="gallery-slide is-' + (value || 'none') + '"><u></u></i>') },
+    footer: { demo: value => pickSample('<i class="gallery-slide gallery-footer is-' + (value || 'none') + '"><u></u><s></s></i>') },
+    corner: { demo: value => pickSample('<i class="gallery-slide gallery-corner is-' + (value || 'top-right') + '"><u></u></i>') },
     speed: { demo: value => pickSample('<u></u><i style="--run: ' + (/^[\d.]+m?s$/.test(value) ? value : '.6s') + '"></i>', 'gallery-speed') },   // (a dot runs to and fro at that speed)
   };
 

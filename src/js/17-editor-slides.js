@@ -337,8 +337,11 @@
       element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
       // Image sliders (Brightness, Contrast, Colour): the picture follows while you drag (the change on letting go is kept)
       element.querySelector('.editor-panel-body').addEventListener('input', event => { if (event.target.matches('input[type="range"][data-tool-field^="adjust-"]')) runSafely('adjust', () => editorTools.previewAdjust(event.target)); });
-      // a section's heading folds or opens it (a click, or Enter / Space on it)
-      element.querySelector('.editor-panel-body').addEventListener('click', event => { const head = event.target.closest('.editor-section-head'); if (head) this.toggleSection(head); });
+      // a section's heading folds or opens it (a click, or Enter / Space on it); a stepper button changes its field; a hint's cross closes it
+      element.querySelector('.editor-panel-body').addEventListener('click', event => {
+        const head = event.target.closest('.editor-section-head'), step = event.target.closest('.editor-stepper [data-step]'), close = event.target.closest('[data-hint-close]');
+        if (head) this.toggleSection(head); else if (step) this.stepField(step); else if (close) this.dismissHint(close);
+      });
       element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
         const head = event.target.closest('.editor-section-head');
         if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); this.toggleSection(head); }

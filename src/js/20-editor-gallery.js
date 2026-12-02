@@ -1,4 +1,4 @@
-//@ Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step).
+//@ Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step).
 //@ uses: editorLayers, editorCanvas, editorTools, ANIMATION_PRESETS, webAnimation, escapeHtml, ui, CONFIG, runSafely, deck, galleryTileHtml, watchGalleryPreview (from 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 03-helpers, 04-texts, 01-config)
 //@ where: editor-only
   /* ===========================================================================
@@ -48,7 +48,7 @@
     /** Every select named in PICKS becomes a button (called when the panel is drawn). */
     upgradeFields(body) {
       body.querySelectorAll('select').forEach(select => {
-        const name = select.dataset.toolField || select.dataset.deckField || select.dataset.elementField;
+        const name = select.dataset.toolField || select.dataset.deckField || select.dataset.elementField || select.dataset.logoField;
         if (!PICKS[name]) return;
         select.hidden = true;
         select.insertAdjacentHTML('afterend', '<button type="button" class="gallery-pick" data-action="bar-pick" data-pick="' + name + '" aria-haspopup="true"' + (select.disabled ? ' disabled' : '') + '></button>');
@@ -121,6 +121,10 @@
     border: { demo: value => pickSample('<i style="color: var(--color-text); border: ' + escapeHtml(value || nowOf('border')) + '"></i>'), preview: previewStyle('border') },
     padding: { demo: value => pickSample('<i style="padding: ' + escapeHtml(value || nowOf('paddingTop')) + '"><u></u></i>', 'gallery-padding'), preview: previewStyle('padding') },
     shadow: { demo: value => pickSample('<i style="filter: ' + escapeHtml(value) + '"></i>', 'gallery-shadow'), preview: previewStyle('shadow') },
+    // (the slide's progress line, footer and logo corner: a small slide with the mark where it goes)
+    progressLine: { demo: value => pickSample('<i class="gallery-slide is-' + (value || 'none') + '"><u></u></i>') },
+    footer: { demo: value => pickSample('<i class="gallery-slide gallery-footer is-' + (value || 'none') + '"><u></u><s></s></i>') },
+    corner: { demo: value => pickSample('<i class="gallery-slide gallery-corner is-' + (value || 'top-right') + '"><u></u></i>') },
     speed: { demo: value => pickSample('<u></u><i style="--run: ' + (/^[\d.]+m?s$/.test(value) ? value : '.6s') + '"></i>', 'gallery-speed') },   // (a dot runs to and fro at that speed)
   };
 
