@@ -99,7 +99,14 @@
   function showControlsBriefly() {
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
-    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), CONFIG.controls.hideAfterMs);
+    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), matchMedia('(pointer: coarse)').matches ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
+  }
+
+  /** A tap on the middle of the slide (a phone or tablet): the bar goes away when it shows, and comes back when it is hidden. */
+  function toggleControls() {
+    if (deck.classList.contains('is-idle')) { showControlsBriefly(); return; }
+    clearTimeout(hideControlsTimer);
+    deck.classList.add('is-idle');
   }
 
   function showCursorBriefly() {
@@ -113,7 +120,6 @@
       showCursorBriefly();
       if (event.clientY > window.innerHeight - CONFIG.controls.wakeZonePx) showControlsBriefly();
     }, { passive: true });
-    document.addEventListener('touchstart', showControlsBriefly, { passive: true });
     showControlsBriefly();
     showCursorBriefly();
   }

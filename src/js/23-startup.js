@@ -31,7 +31,7 @@
     setUpAutoHide();
     setUpButtons();
     document.addEventListener('keydown', handleKeyDown);
-    setUpSwipe();
+    setUpTouch();
     setUpPointerTools();
     pointerTools.applySpotlightSettings();
     window.addEventListener('hashchange', () => {   // a link to a slide (#name); a name of no slide changes nothing

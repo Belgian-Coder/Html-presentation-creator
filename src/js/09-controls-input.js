@@ -1,4 +1,4 @@
-//@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, swipe; key gating by window kind.
+//@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up, touch (swipe, tap, pinch); key gating by window kind.
 //@ uses: CONFIG, state, byId, sync, presenter, deck, modalWindow, isKey (from 01-config, 02-state, 05-sync, 10-timer-rehearsals, 09-controls-modal)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
@@ -317,25 +317,118 @@
     else if (isKey(event, 'fullscreen')) toggleFullscreen();
   }
 
-  /* ---- Touch: swipe left for Next, right for Back ---- */
-  function setUpSwipe() {
-    let startX = null, startY = null;
-    document.addEventListener('touchstart', event => {
-      if (event.target.closest && event.target.closest('.controls')) { startX = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
-      startX = event.touches[0].clientX;
-      startY = event.touches[0].clientY;
-    }, { passive: true });
-    document.addEventListener('touchend', event => {
-      if (sync.kind.follows) return;   // (an extra window only follows the presenter)
-      if (startX === null || settingsPanel.isOpen() || editorIsOpen() || ink.mode) return;   // (a line drawn with a finger is no swipe)   // a drag inside the settings panel never changes slides
-      const deltaX = event.changedTouches[0].clientX - startX;
-      const deltaY = event.changedTouches[0].clientY - startY;
-      const isHorizontalSwipe = Math.abs(deltaX) > CONFIG.swipe.minDistancePx && Math.abs(deltaX) > Math.abs(deltaY) * CONFIG.swipe.horizontalRatio;
-      if (isHorizontalSwipe) {
-        if (deltaX < 0) goNext();
-        else goBack();
-      }
-      startX = startY = null;
-    });
-  }
+  /* ---- Touch: a finger on the slide (a phone or tablet) ----
+     One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
+     goes back or on, a tap in the middle shows or hides the controls. Two fingers pinch the slide bigger; then one finger moves it
+     and a double tap fits it again. */
+  const touchView = {
+    zoom: 1, x: 0, y: 0,   // the pinched slide: its size (1 = fitted) and how far it sits from the middle, in px
+    gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
+    lastTap: 0,
+    maxZoom: 4,
+    own: 'a, button, input, select, textarea, summary, label, video, audio, canvas, iframe, [contenteditable="true"], [role="button"]',   // (things on the slide that answer a touch themselves)
 
+    /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
+    busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
+    onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
+
+    start(event) {
+      const touches = event.touches;
+      if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
+      if (slideJump.isOpen()) { slideJump.close(); this.gesture = null; return; }   // (a touch outside the slide list closes it and does nothing else)
+      if (this.busy()) { this.gesture = null; return; }
+      const onSlide = this.onSlide(event.target);
+      if (touches.length === 2 && onSlide) this.beginPinch(touches);
+      else if (touches.length === 1) {
+        this.gesture = { kind: 'tap', onSlide, plain: !event.target.closest(this.own), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+        if (onSlide) this.hintTurn();
+      }
+    },
+    move(event) {
+      const g = this.gesture, touches = event.touches;
+      if (!g) return;
+      if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
+      if (touches.length !== 1) return;
+      const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
+      if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap)
+      if (g.kind === 'pan') this.place(this.zoom, this.x + touches[0].clientX - g.lastX, this.y + touches[0].clientY - g.lastY);
+      else if (g.kind === 'swipe' && g.onSlide) stage.style.translate = clamp(dx * .35, -70, 70) + 'px 0';   // (the slide follows a little)
+      g.lastX = touches[0].clientX;
+      g.lastY = touches[0].clientY;
+    },
+    end(event) {
+      const g = this.gesture;
+      if (!g) return;
+      if (event.touches.length) {   // (one finger of a pinch lifted: the other one moves the slide)
+        this.gesture = g.kind === 'pinch' ? { kind: 'pan', onSlide: true, lastX: event.touches[0].clientX, lastY: event.touches[0].clientY } : g;
+        return;
+      }
+      this.gesture = null;
+      const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
+      if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
+      else if (g.kind === 'swipe') {
+        this.glide(() => { stage.style.translate = ''; });
+        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
+      }
+      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && g.plain && event.timeStamp - g.at < 400) this.tapped(g.x, g.y, event.timeStamp);
+    },
+    /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls. */
+    tapped(x, y, time) {
+      if (this.zoom > 1) {
+        if (time - this.lastTap < 320) this.fit();
+        this.lastTap = time;
+      }
+      else if (isBlank()) setBlank(false);
+      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) showControlsBriefly();   // (the bar's own place: it comes back)
+      else if (x < innerWidth / 3) goBack();
+      else if (x > innerWidth * 2 / 3) goNext();
+      else toggleControls();
+    },
+
+    /** Two fingers: the slide grows and shrinks with them, and the point between them stays between them. */
+    beginPinch(touches) {
+      const [a, b] = touches;
+      this.gesture = { kind: 'pinch', onSlide: true, size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2] };
+      stage.style.translate = '';
+      if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
+    },
+    pinch(touches) {
+      const g = this.gesture, [a, b] = touches;
+      const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
+      const middle = [(a.clientX + b.clientX) / 2 - innerWidth / 2, (a.clientY + b.clientY) / 2 - innerHeight / 2];
+      const start = [(g.centre[0] - innerWidth / 2 - g.x) / g.zoom, (g.centre[1] - innerHeight / 2 - g.y) / g.zoom];   // (the slide point that was between the fingers)
+      this.place(zoom, middle[0] - zoom * start[0], middle[1] - zoom * start[1]);
+    },
+    /** Sets the zoom and the place; the slide never leaves the screen (a slide smaller than the screen stays in the middle). */
+    place(zoom, x, y) {
+      const fitted = Number(stage.style.getPropertyValue('--stage-scale')) || 1;
+      const room = (size, view) => Math.max(0, (size * fitted * zoom - view) / 2);
+      this.zoom = zoom;
+      this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, innerWidth), room(CONFIG.stage.width, innerWidth)) : 0;
+      this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, innerHeight), room(CONFIG.stage.height, innerHeight)) : 0;
+      stage.style.scale = zoom > 1 ? zoom : '';
+      stage.style.translate = zoom > 1 ? this.x + 'px ' + this.y + 'px' : '';
+    },
+    /** The slide fits the screen again (a new slide does this too). */
+    fit() { if (this.zoom > 1) this.glide(() => this.place(1, 0, 0)); },
+    /** Runs `change` with a short glide (css .is-gliding). */
+    glide(change) {
+      stage.classList.add('is-gliding');
+      change();
+      clearTimeout(this.glideTimer);
+      this.glideTimer = setTimeout(() => stage.classList.remove('is-gliding'), 260);
+    },
+    /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
+    hintTurn() {
+      if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      storage.write(CONFIG.storageKeys.touchHint, 'yes');
+      showToast(ui('touch.turnHint'), 'phone');
+    },
+  };
+
+  function setUpTouch() {
+    document.addEventListener('touchstart', event => touchView.start(event), { passive: true });
+    document.addEventListener('touchmove', event => touchView.move(event), { passive: true });
+    document.addEventListener('touchend', event => touchView.end(event));
+    document.addEventListener('touchcancel', event => touchView.end(event));
+  }

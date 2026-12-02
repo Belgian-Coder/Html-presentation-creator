@@ -15,7 +15,7 @@
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700 },   // (withSlideMs: after it starts to rise in with the slide)   // (settleMs: after its click effect, then it bursts)       // 🎉 Confetti on its click (data-confetti, section 6)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)                      // a slide that left is reset once its fade-out is done
-    controls: { hideAfterMs: 2500, wakeZonePx: 110 }, // the bottom bar hides when idle; the mouse near the bottom shows it
+    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
     countUp: {
@@ -132,6 +132,7 @@
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
+      touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown (round 50C)
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)

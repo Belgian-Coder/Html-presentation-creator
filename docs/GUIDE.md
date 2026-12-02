@@ -66,6 +66,8 @@ A viewer who opens a copy without the editor sees a small key hint once (arrows,
 
 **Find a slide for a question.** Press **Ctrl+F** or **/** (or click **Find** in the presenter view) and type a few words. Every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it. **Show to audience** puts it on the projector. **Show it finished** shows it with all clicks done. **↩ Back to where I was** returns both windows to the slide and click you left. Backup slides for questions come after the last slide. Next never goes there. Open them from the Slides drawer or the chapter list.
 
+**Watching on a phone or tablet.** Swipe left or right, or tap the left or right third of the slide, to go back or on; the slide follows your finger a little and snaps. Tap the middle to show or hide the controls (held upright they stay). Pinch to read small text, drag to move the zoomed slide, double-tap to fit it again. Settings and the slide list come up from the bottom; pull the handle down to close them.
+
 **Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Booth mode*). The talk plays by itself, 20 seconds per slide, and starts again at the end. Any key, click or touch stops it.
 
 **Calm motion.** *Settings › Calm motion* stops the endless floating and glowing in the whole presentation. Slides still appear one after the other. The choice stays in this browser and the audience window follows.

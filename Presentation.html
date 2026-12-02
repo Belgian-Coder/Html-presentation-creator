@@ -90,7 +90,7 @@
    =========================================================================== */
 html, body { height: 100%; overscroll-behavior-x: none; }   /* (a sideways swipe on a phone changes slides, never goes back a page) */
 body { background: var(--color-background); color: var(--color-text); font-family: var(--font-body); font-size: 16px; line-height: 1.45; overflow: clip; margin: 0; }
-.deck { position: relative; height: 100%; overflow: clip; user-select: none; -webkit-user-select: none; }
+.deck { position: relative; height: 100%; height: 100dvh; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
@@ -111,7 +111,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
 .deck[data-slide="quality"] .glow-amber, .deck[data-slide="flow"] .glow-amber, .deck[data-slide="takeaways"] .glow-amber { opacity: 0; }
 
-.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center; }
+.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
 
 /* logo: large on the first and last slide, small in the corner on all others.
    Its settings sit on the <div class="logo"> itself (editor: Presentation tab, Logo):
@@ -3193,7 +3193,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 58%, transparent); backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 12px 36px rgb(0 0 0 / .32), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
   transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out); }
-.controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); }
+.controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .controls button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .controls button:active:not(:disabled) { scale: .92; }
 .controls button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
@@ -3247,9 +3247,26 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .controls .chapter-bar { height: 44px; touch-action: none; }
 }
 .slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 12; --ui-shift: 10px; transform-origin: bottom right;
-  width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
+  width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); max-height: min(60dvh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
   background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
+/* ==== A phone or tablet in the hand (round 50C; js 9 touchView) ==== */
+.stage.is-gliding { transition: translate var(--motion-slow) var(--ease-out), scale var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .stage.is-gliding { transition: none; } }
+/* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
+.sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
+.sheet-handle::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
+.slide-jump > .sheet-handle, .settings-card > .sheet-handle { display: none; }
+/* held upright: the slide has room above and below, so the bar never covers it and stays; the slide gets a faint frame to show where it ends */
+@media (pointer: coarse) and (max-aspect-ratio: 4/5) {
+  .deck.is-idle .controls { opacity: 1; translate: 0; pointer-events: auto; }
+  .deck > .stage { box-shadow: 0 0 0 calc(1px / var(--stage-scale, 1)) var(--color-line), 0 calc(10px / var(--stage-scale, 1)) calc(40px / var(--stage-scale, 1)) rgb(0 0 0 / .35); }
+}
+/* a phone upright: the slide list comes up from the bottom as a sheet */
+@media (max-width: 600px) {
+  .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
+  .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
+}
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
 .slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
   color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.3; transition: var(--state-transition); }
@@ -4085,6 +4102,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .reading-view.is-dark { --rv-bg: #121217; --rv-fg: #f3f3f7; --rv-muted: #bcbcc8; --rv-line: #4a4a58; --rv-soft: #20202a; --rv-link: #8ab4f8; }
 .reading-view.is-contrast { --rv-bg: #000000; --rv-fg: #ffffff; --rv-muted: #ffffff; --rv-line: #ffffff; --rv-soft: #000000; --rv-link: #ffe94d; }
 .reading-view button, .reading-view select { font: .95rem/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; border-radius: 10px; border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; transition: var(--state-transition); }
+@media (pointer: coarse) { .reading-view button, .reading-view select { min-height: 44px; touch-action: manipulation; } }   /* (a finger) */
 .reading-view button:hover:not(:disabled), .reading-view select:hover { border-color: var(--rv-link); background: color-mix(in srgb, var(--rv-link) 12%, var(--rv-soft)); }
 .reading-view button:active:not(:disabled) { scale: .96; }
 .reading-view button:disabled { opacity: .45; cursor: default; }
@@ -4222,6 +4240,14 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
   .settings-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
   .settings-card .settings-nav button { flex: none; }
+}
+/* a phone upright: Settings comes up from the bottom as a sheet with a handle (js 9 pullSheet) */
+@media (max-width: 600px) {
+  .settings-panel { place-items: end center; }
+  .settings-card { width: 100%; height: min(92%, 760px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); --ui-shift: 48px; --ui-scale: 1; }
+  .settings-panel[hidden] .settings-card { translate: 0 48px; scale: 1; }
+  .settings-card.is-dragging { transition: none; }
+  .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
 }
 /* the theme tiles, the colour swatches and the time table */
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -6034,8 +6060,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-menu.is-tall { max-height: calc(100% - 56px) !important; }
 .editor.is-compact :is(.editor-menu, .editor-dock).is-dragging { transition: none !important; }
 .editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { transition: translate 360ms var(--spring), height 360ms var(--spring), visibility 360ms; }
-.sheet-grip { position: sticky; top: -8px; z-index: 1; display: block; height: 28px; margin: -8px -8px 0; touch-action: none; cursor: grab; background: var(--color-presenter-background); }
-.sheet-grip::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
+.editor-menu > .sheet-handle { position: sticky; top: -8px; z-index: 1; display: block; margin: -8px -8px 0; background: var(--color-presenter-background); }   /* (the handle itself: css/controls) */
 .editor.has-drawer .editor-scrim, .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim, .editor.is-sheet:has(.editor-panel.is-open.is-tall) .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); animation: ui-fade var(--motion-base) var(--ease-out); }
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
@@ -8551,6 +8576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        data-ui-placeholder / data-ui-aria-label set those attributes. -->
   <div class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
       <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="settings.close"></button></div>
       <p class="settings-note settings-source" id="settingsSource"></p>
       <div class="settings-body">
@@ -10783,6 +10809,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pickedOtherContent": "{file} holds another version or another presentation, not the one open here. Replace it with your work?",
   "editor.savedCopyNewPlace": "Saved a separate copy as {file} in the folder you chose. This file is not changed yet: Save again and choose this file to save into it.",
   "controls.slideList": "All slides: pick one to go there",
+  "touch.turnHint": "Tip: turn your phone sideways for a bigger slide",
+  "touch.zoomHint": "Double-tap to fit the slide again",
   "audience.waiting": "Waiting for the presenter window… (B shows the slides here)",
   "cmd.rehearsals": "Rehearsals…",
   "rehearse.button": "Rehearse",
@@ -12963,7 +12991,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700 },   // (withSlideMs: after it starts to rise in with the slide)   // (settleMs: after its click effect, then it bursts)       // 🎉 Confetti on its click (data-confetti, section 6)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)                      // a slide that left is reset once its fade-out is done
-    controls: { hideAfterMs: 2500, wakeZonePx: 110 }, // the bottom bar hides when idle; the mouse near the bottom shows it
+    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
     countUp: {
@@ -13080,6 +13108,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off (round 28B)
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
+      touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown (round 50C)
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal (round 33B)
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column (round 17B)
@@ -13415,6 +13444,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The one set of small line icons of the interface (Lucide, ISC licence, 24 x 24 box; stroke style in css/base.css `.ic`). */
   const UI_ICONS = {
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+    phone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
@@ -22170,6 +22200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
     sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
     pointerTools.endZoom();                                  // both windows do this themselves (no message)
+    touchView.fit();                                         // (a slide pinched bigger on a phone)
     paceTracker.onSlideChange(state.currentIndex, index);   // book the time spent on the slide we leave
     presenterTimer.onSlideChange(index);
     logPresenterEvent('slide', index);   // (the presenter view's event log, round 23A)
@@ -22553,7 +22584,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function showControlsBriefly() {
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
-    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), CONFIG.controls.hideAfterMs);
+    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), matchMedia('(pointer: coarse)').matches ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
+  }
+
+  /** A tap on the middle of the slide (a phone or tablet): the bar goes away when it shows, and comes back when it is hidden. */
+  function toggleControls() {
+    if (deck.classList.contains('is-idle')) { showControlsBriefly(); return; }
+    clearTimeout(hideControlsTimer);
+    deck.classList.add('is-idle');
   }
 
   function showCursorBriefly() {
@@ -22567,7 +22605,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showCursorBriefly();
       if (event.clientY > window.innerHeight - CONFIG.controls.wakeZonePx) showControlsBriefly();
     }, { passive: true });
-    document.addEventListener('touchstart', showControlsBriefly, { passive: true });
     showControlsBriefly();
     showCursorBriefly();
   }
@@ -22994,6 +23031,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     byId('slideCounter').addEventListener('click', event => slideJump.toggle(event.currentTarget));   // the list of all slides (below)
   }
 
+  /* ---- Sheets on a phone: Settings and the slide list come up from the bottom with a handle (the editor's menus too) ---- */
+  const phoneWidth = matchMedia('(max-width: 600px)');
+  /** A finger on `handle` pulls `sheet` along; on release finish(dy, far) decides (far: a long pull or a quick flick), and the sheet springs back first.
+      allowed() says whether a pull may start now. */
+  function pullSheet(handle, sheet, finish, allowed = () => true) {
+    handle.addEventListener('pointerdown', event => {
+      if (!allowed() || event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;
+      const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
+      let dy = 0;
+      handle.setPointerCapture(event.pointerId);
+      sheet.classList.add('is-dragging');
+      handle.addEventListener('pointermove', moved => { dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
+      const end = ended => {
+        stop.abort();
+        sheet.classList.remove('is-dragging');
+        if (ended.type === 'pointercancel') dy = 0;
+        finish(dy, Math.abs(dy) > 70 || (Math.abs(dy) > 24 && Math.abs(dy) / Math.max(1, ended.timeStamp - startTime) > 0.5));
+        if (!sheet.classList.contains('is-leaving')) sheet.style.translate = '';   // (a closing menu keeps going down from where the finger left it)
+      };
+      handle.addEventListener('pointerup', end, { signal: stop.signal });
+      handle.addEventListener('pointercancel', end, { signal: stop.signal });
+    });
+  }
+
   /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
      arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
   const slideJump = {
@@ -23009,6 +23070,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.element = document.createElement('div');
         this.element.className = 'slide-jump';
         this.element.setAttribute('role', 'dialog');
+        this.grip = document.createElement('div');   // (a phone: the list is a sheet; the handle pulls it down to close it)
+        this.grip.className = 'sheet-handle';
+        this.grip.tabIndex = -1;   // (a touch on it keeps the focus inside the list, which would close at once otherwise)
+        this.grip.setAttribute('aria-hidden', 'true');
+        pullSheet(this.grip, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
         deck.appendChild(this.element);
@@ -23030,7 +23096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.appendChild(button);
         list.appendChild(item);
       });
-      this.element.replaceChildren(list);
+      this.element.replaceChildren(this.grip, list);
       this.element.hidden = false;
       if (opener) opener.setAttribute('aria-expanded', 'true');
       const current = list.querySelector('[aria-current]') || list.querySelector('button');
@@ -23373,28 +23439,121 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'fullscreen')) toggleFullscreen();
   }
 
-  /* ---- Touch: swipe left for Next, right for Back ---- */
-  function setUpSwipe() {
-    let startX = null, startY = null;
-    document.addEventListener('touchstart', event => {
-      if (event.target.closest && event.target.closest('.controls')) { startX = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
-      startX = event.touches[0].clientX;
-      startY = event.touches[0].clientY;
-    }, { passive: true });
-    document.addEventListener('touchend', event => {
-      if (sync.kind.follows) return;   // (an extra window only follows the presenter)
-      if (startX === null || settingsPanel.isOpen() || editorIsOpen() || ink.mode) return;   // (a line drawn with a finger is no swipe)   // a drag inside the settings panel never changes slides
-      const deltaX = event.changedTouches[0].clientX - startX;
-      const deltaY = event.changedTouches[0].clientY - startY;
-      const isHorizontalSwipe = Math.abs(deltaX) > CONFIG.swipe.minDistancePx && Math.abs(deltaX) > Math.abs(deltaY) * CONFIG.swipe.horizontalRatio;
-      if (isHorizontalSwipe) {
-        if (deltaX < 0) goNext();
-        else goBack();
-      }
-      startX = startY = null;
-    });
-  }
+  /* ---- Touch: a finger on the slide (a phone or tablet) ----
+     One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
+     goes back or on, a tap in the middle shows or hides the controls. Two fingers pinch the slide bigger; then one finger moves it
+     and a double tap fits it again. */
+  const touchView = {
+    zoom: 1, x: 0, y: 0,   // the pinched slide: its size (1 = fitted) and how far it sits from the middle, in px
+    gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
+    lastTap: 0,
+    maxZoom: 4,
+    own: 'a, button, input, select, textarea, summary, label, video, audio, canvas, iframe, [contenteditable="true"], [role="button"]',   // (things on the slide that answer a touch themselves)
 
+    /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
+    busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
+    onSlide(target) { return stage.parentElement === deck && (target === deck || stage.contains(target)); },   // (the presenter view's own slide is not it)
+
+    start(event) {
+      const touches = event.touches;
+      if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
+      if (slideJump.isOpen()) { slideJump.close(); this.gesture = null; return; }   // (a touch outside the slide list closes it and does nothing else)
+      if (this.busy()) { this.gesture = null; return; }
+      const onSlide = this.onSlide(event.target);
+      if (touches.length === 2 && onSlide) this.beginPinch(touches);
+      else if (touches.length === 1) {
+        this.gesture = { kind: 'tap', onSlide, plain: !event.target.closest(this.own), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+        if (onSlide) this.hintTurn();
+      }
+    },
+    move(event) {
+      const g = this.gesture, touches = event.touches;
+      if (!g) return;
+      if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
+      if (touches.length !== 1) return;
+      const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
+      if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap)
+      if (g.kind === 'pan') this.place(this.zoom, this.x + touches[0].clientX - g.lastX, this.y + touches[0].clientY - g.lastY);
+      else if (g.kind === 'swipe' && g.onSlide) stage.style.translate = clamp(dx * .35, -70, 70) + 'px 0';   // (the slide follows a little)
+      g.lastX = touches[0].clientX;
+      g.lastY = touches[0].clientY;
+    },
+    end(event) {
+      const g = this.gesture;
+      if (!g) return;
+      if (event.touches.length) {   // (one finger of a pinch lifted: the other one moves the slide)
+        this.gesture = g.kind === 'pinch' ? { kind: 'pan', onSlide: true, lastX: event.touches[0].clientX, lastY: event.touches[0].clientY } : g;
+        return;
+      }
+      this.gesture = null;
+      const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
+      if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
+      else if (g.kind === 'swipe') {
+        this.glide(() => { stage.style.translate = ''; });
+        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
+      }
+      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && g.plain && event.timeStamp - g.at < 400) this.tapped(g.x, g.y, event.timeStamp);
+    },
+    /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls. */
+    tapped(x, y, time) {
+      if (this.zoom > 1) {
+        if (time - this.lastTap < 320) this.fit();
+        this.lastTap = time;
+      }
+      else if (isBlank()) setBlank(false);
+      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) showControlsBriefly();   // (the bar's own place: it comes back)
+      else if (x < innerWidth / 3) goBack();
+      else if (x > innerWidth * 2 / 3) goNext();
+      else toggleControls();
+    },
+
+    /** Two fingers: the slide grows and shrinks with them, and the point between them stays between them. */
+    beginPinch(touches) {
+      const [a, b] = touches;
+      this.gesture = { kind: 'pinch', onSlide: true, size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), zoom: this.zoom, x: this.x, y: this.y, centre: [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2] };
+      stage.style.translate = '';
+      if (!this.hinted && this.zoom === 1) { this.hinted = true; showToast(ui('touch.zoomHint'), 'search'); }
+    },
+    pinch(touches) {
+      const g = this.gesture, [a, b] = touches;
+      const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
+      const middle = [(a.clientX + b.clientX) / 2 - innerWidth / 2, (a.clientY + b.clientY) / 2 - innerHeight / 2];
+      const start = [(g.centre[0] - innerWidth / 2 - g.x) / g.zoom, (g.centre[1] - innerHeight / 2 - g.y) / g.zoom];   // (the slide point that was between the fingers)
+      this.place(zoom, middle[0] - zoom * start[0], middle[1] - zoom * start[1]);
+    },
+    /** Sets the zoom and the place; the slide never leaves the screen (a slide smaller than the screen stays in the middle). */
+    place(zoom, x, y) {
+      const fitted = Number(stage.style.getPropertyValue('--stage-scale')) || 1;
+      const room = (size, view) => Math.max(0, (size * fitted * zoom - view) / 2);
+      this.zoom = zoom;
+      this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, innerWidth), room(CONFIG.stage.width, innerWidth)) : 0;
+      this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, innerHeight), room(CONFIG.stage.height, innerHeight)) : 0;
+      stage.style.scale = zoom > 1 ? zoom : '';
+      stage.style.translate = zoom > 1 ? this.x + 'px ' + this.y + 'px' : '';
+    },
+    /** The slide fits the screen again (a new slide does this too). */
+    fit() { if (this.zoom > 1) this.glide(() => this.place(1, 0, 0)); },
+    /** Runs `change` with a short glide (css .is-gliding). */
+    glide(change) {
+      stage.classList.add('is-gliding');
+      change();
+      clearTimeout(this.glideTimer);
+      this.glideTimer = setTimeout(() => stage.classList.remove('is-gliding'), 260);
+    },
+    /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
+    hintTurn() {
+      if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      storage.write(CONFIG.storageKeys.touchHint, 'yes');
+      showToast(ui('touch.turnHint'), 'phone');
+    },
+  };
+
+  function setUpTouch() {
+    document.addEventListener('touchstart', event => touchView.start(event), { passive: true });
+    document.addEventListener('touchmove', event => touchView.move(event), { passive: true });
+    document.addEventListener('touchend', event => touchView.end(event));
+    document.addEventListener('touchcancel', event => touchView.end(event));
+  }
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
      The time plan (seconds per slide, Settings), the presenter's timer and the
@@ -29167,6 +29326,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Creates the pickers, the time fields and the button actions once. */
     build() {
       this.buildNav();
+      const card = this.element.querySelector('.settings-card');   // (a phone: Settings is a sheet from the bottom; the handle and the title pull it down, so does a tap beside it)
+      [card.querySelector('.sheet-handle'), card.querySelector('.settings-header')].forEach(handle => pullSheet(handle, card, (dy, far) => { if (far && dy > 0) this.close(); }, () => phoneWidth.matches));
+      this.element.addEventListener('pointerdown', event => { if (event.target === this.element) this.close(); });
       this.buildThemePane();
       this.buildColorPickers();
       this.buildEstimateFields();
@@ -54776,34 +54938,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     addGrip(menu) {
       const grip = document.createElement('div');
-      grip.className = 'sheet-grip';
+      grip.className = 'sheet-handle';
       grip.setAttribute('aria-hidden', 'true');
       menu.prepend(grip);
       this.dragSheet(grip, menu, () => this.closeSheets());
     },
-    /** A finger on a sheet's handle pulls the sheet along: down closes it (a tall one gets short first), up makes it tall;
+    /** A finger on a sheet's handle pulls the sheet along (pullSheet, js 9): down closes it (a tall one gets short first), up makes it tall;
         a short pull springs back. */
     dragSheet(handle, sheet, close) {
-      handle.addEventListener('pointerdown', event => {
-        if (!this.compact || event.target.closest('button, input, select') || (event.pointerType === 'mouse' && event.button)) return;   // (a docked panel beside the slide is no sheet)
-        const startY = event.clientY, startTime = event.timeStamp, stop = new AbortController();
-        let dy = 0;
-        handle.setPointerCapture(event.pointerId);
-        sheet.classList.add('is-dragging');
-        handle.addEventListener('pointermove', moved => { dy = moved.clientY - startY; sheet.style.translate = '0 ' + (dy < 0 ? dy / 3 : dy) + 'px'; }, { signal: stop.signal });
-        const end = ended => {
-          stop.abort();
-          sheet.classList.remove('is-dragging');
-          if (ended.type === 'pointercancel') dy = 0;
-          const far = Math.abs(dy) > 70 || (Math.abs(dy) > 24 && Math.abs(dy) / Math.max(1, ended.timeStamp - startTime) > 0.5);   // a long pull, or a quick flick
-          if (far && dy < 0) this.setTall(sheet, true);
-          else if (far && sheet.classList.contains('is-tall')) this.setTall(sheet, false);
-          else if (far) close();
-          if (!sheet.classList.contains('is-leaving')) sheet.style.translate = '';   // (a closing menu keeps going down from where the finger left it)
-        };
-        handle.addEventListener('pointerup', end, { signal: stop.signal });
-        handle.addEventListener('pointercancel', end, { signal: stop.signal });
-      });
+      pullSheet(handle, sheet, (dy, far) => {
+        if (far && dy < 0) this.setTall(sheet, true);
+        else if (far && sheet.classList.contains('is-tall')) this.setTall(sheet, false);
+        else if (far) close();
+      }, () => this.compact);   // (a docked panel beside the slide is no sheet)
     },
     setTall(sheet, tall) {
       sheet.classList.toggle('is-tall', tall);
@@ -56502,7 +56649,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpAutoHide();
     setUpButtons();
     document.addEventListener('keydown', handleKeyDown);
-    setUpSwipe();
+    setUpTouch();
     setUpPointerTools();
     pointerTools.applySpotlightSettings();
     window.addEventListener('hashchange', () => {   // a link to a slide (#name); a name of no slide changes nothing

@@ -80,7 +80,7 @@
    =========================================================================== */
 html, body { height: 100%; overscroll-behavior-x: none; }   /* (a sideways swipe on a phone changes slides, never goes back a page) */
 body { background: var(--color-background); color: var(--color-text); font-family: var(--font-body); font-size: 16px; line-height: 1.45; overflow: clip; margin: 0; }
-.deck { position: relative; height: 100%; overflow: clip; user-select: none; -webkit-user-select: none; }
+.deck { position: relative; height: 100%; height: 100dvh; overflow: clip; user-select: none; -webkit-user-select: none; }
 .deck:focus { outline: none; }   /* the keyboard goes back to the slides after Settings or the editor (focusReturn): no ring */
 .deck img { -webkit-user-drag: none; user-drag: none; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce(), round 29B) */
@@ -101,7 +101,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
 .deck[data-slide="quality"] .glow-amber, .deck[data-slide="flow"] .glow-amber, .deck[data-slide="takeaways"] .glow-amber { opacity: 0; }
 
-.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center; }
+.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
 
 /* logo: large on the first and last slide, small in the corner on all others.
    Its settings sit on the <div class="logo"> itself (editor: Presentation tab, Logo):

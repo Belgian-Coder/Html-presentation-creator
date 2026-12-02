@@ -63,6 +63,14 @@
   .settings-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
   .settings-card .settings-nav button { flex: none; }
 }
+/* a phone upright: Settings comes up from the bottom as a sheet with a handle (js 9 pullSheet) */
+@media (max-width: 600px) {
+  .settings-panel { place-items: end center; }
+  .settings-card { width: 100%; height: min(92%, 760px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); --ui-shift: 48px; --ui-scale: 1; }
+  .settings-panel[hidden] .settings-card { translate: 0 48px; scale: 1; }
+  .settings-card.is-dragging { transition: none; }
+  .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
+}
 /* the theme tiles, the colour swatches and the time table */
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .theme-current { flex: 1; color: var(--color-text-muted); }
