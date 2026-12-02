@@ -255,7 +255,6 @@
     eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
     grip: '<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',
     minus: '<path d="M5 12h14"/>',
-    lightbulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
     square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
     text: '<path d="M17 6H3"/><path d="M21 12H3"/><path d="M15 18H3"/>',
     heading: '<path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/>',
@@ -424,7 +423,10 @@
     seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
     start() {
       const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => this.sync(element)); };
-      new MutationObserver(records => records.forEach(record => { if (record.type === 'attributes') this.sync(record.target); else record.addedNodes.forEach(scan); }))
+      new MutationObserver(records => records.forEach(record => {
+        if (record.target.closest('#stage, .editor-stage')) return;   // (the slides change classes all the time and hold no controls)
+        if (record.type === 'attributes') this.sync(record.target); else record.addedNodes.forEach(scan);
+      }))
         .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
       scan(document.body);
     },

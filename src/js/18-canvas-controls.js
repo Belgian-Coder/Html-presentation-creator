@@ -1,12 +1,14 @@
-//@ Section 18: editorControls, the Element tab's modern controls: icon buttons for a few choices, colour swatches, sliders with a live value, folded groups.
+//@ Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups.
 //@ uses: uiIcon, escapeHtml (from 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
-     ELEMENT TAB CONTROLS: the panel's HTML keeps plain selects and number fields (so "find an action", the keys and the
-     undo steps work as before). After each drawing `upgrade` puts a nicer control next to some of them:
+     PANEL CONTROLS: the panel's HTML keeps plain selects and number fields (so "find an action", the keys and the
+     undo steps work as before). After each drawing of any tab `upgrade` puts a nicer control next to some of them:
        - a select with a few icon choices (alignment, when it appears) shows a row of icon buttons;
        - the Colour select shows a row of swatches, the colour picker is the last one;
-       - a number field with data-slider="min,max,neutral" (and data-unit) gets a slider that follows it.
+       - a number or time field with data-step-by (how much one press adds) gets a minus and a plus button;
+       - a number field with data-slider="min,max,neutral" (and data-unit) gets a slider that follows it;
+       - every slider moves the slide while it is dragged, all moves one undo step.
      A new control only sets the old field and fires its change event; the old field stays in the page, hidden.
      =========================================================================== */
 
@@ -24,14 +26,16 @@
     plain(text) { return String(text || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); },
     /** The headings of drawn parts as small headings inside one section (Advanced holds Animation, Glide, Link, …). */
     subheads(html) { return html.replace(/<h4\b/g, '<h5 class="editor-subhead"').replace(/<\/h4>/g, '</h5>'); },
-    /** After the Element tab is drawn: its controls get their modern look. */
+    /** After a tab is drawn: its controls get their modern look. */
     upgrade(body) {
       body.querySelectorAll('select').forEach(select => {
         const name = select.dataset.toolField || select.dataset.elementField;
         if (SEGMENT_ICONS[name]) this.segments(select, SEGMENT_ICONS[name]);
         else if (name === 'color') this.swatches(select);
       });
+      body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
+      body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
     },
@@ -87,8 +91,26 @@
         if (button && button.dataset.value !== chosen) { select.value = button.dataset.value; select.dispatchEvent(new Event('change', { bubbles: true })); }
       });
     },
-    /** A number field with a slider under it (data-slider="min,max,neutral"): the slider moves the number as it is dragged and
-        gives the change once, when it is let go. The number stays the field (typing, the scrubbing label, the undo step). */
+    /** A number or time field with a minus and a plus button (the input stays first in its label, so a click on the name focuses it, not a button).
+        A press: the field takes the new value as if it was typed (its own change: one undo step, its limits kept). */
+    stepper(input) {
+      const asTime = input.type === 'text', wrap = document.createElement('span');
+      const button = (direction, icon, key) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(ui(key)) + '">' + uiIcon(icon) + '</button>';
+      wrap.className = 'editor-stepper';
+      input.replaceWith(wrap);
+      wrap.append(input);
+      wrap.insertAdjacentHTML('beforeend', button(-1, 'minus', 'editor.stepLess') + button(1, 'plus', 'editor.stepMore'));
+      wrap.addEventListener('click', event => {
+        const pressed = event.target.closest('[data-step]');
+        if (!pressed) return;
+        const now = asTime ? parseMinutesSeconds(input.value) : parseFloat(input.value);
+        const next = (Number.isFinite(now) ? now : 0) + Number(pressed.dataset.step) * Number(input.dataset.stepBy || input.step || 1);
+        const value = clamp(next, input.min === '' ? 0 : Number(input.min), input.max === '' ? Infinity : Number(input.max));
+        input.value = asTime ? secondsToField(value) : value;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    },
+    /** A number field with a slider under it (data-slider="min,max,neutral"). The number stays the field (typing, the scrubbing label, the undo step). */
     slider(input) {
       const [min, max, neutral] = input.dataset.slider.split(',').map(Number);
       const field = input.parentElement, slider = document.createElement('input'), unit = document.createElement('em');
@@ -103,6 +125,20 @@
       input.after(unit, slider);
       input.addEventListener('input', show);
       slider.addEventListener('input', () => { input.value = slider.value; show(); });
-      slider.addEventListener('change', event => { event.stopPropagation(); input.value = slider.value; input.dispatchEvent(new Event('change', { bubbles: true })); });
+      this.follow(slider, input);
+    },
+    /** A slider moves its field while it is dragged: the slide follows at once (the panel keeps still), all the moves are ONE undo
+        step, and the panel is drawn again on letting go. `range` is the slider, `field` the input whose change it makes (the number, or the slider itself). */
+    follow(range, field) {
+      let step = null;
+      const apply = done => {
+        step = step || { recorded: false };
+        editor.oneStep = step;
+        editor.keepPanel = !done;
+        try { editor.onPanelChange({ target: field, type: 'change' }); } finally { editor.oneStep = null; editor.keepPanel = false; }
+        if (done) step = null;
+      };
+      range.addEventListener('input', () => apply(false));
+      range.addEventListener('change', event => { event.stopPropagation(); apply(true); });
     },
   };

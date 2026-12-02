@@ -361,10 +361,9 @@
   function chartShown(row, unit) { return unit && row.valueText.endsWith(unit) ? row.valueText : row.valueText + unit; }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
   function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
-  /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them). */
+  /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
   function chartTicks(min, max) {
-    const top = max > min ? max : min + 1, raw = (top - min) / 4, power = Math.pow(10, Math.floor(Math.log10(raw))), part = raw / power;
-    const step = (part <= 1 ? 1 : part <= 2 ? 2 : part <= 2.5 ? 2.5 : part <= 5 ? 5 : 10) * power;
+    const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);
     const low = Math.floor(min / step + 1e-9), high = Math.ceil(top / step - 1e-9), list = [];
     for (let k = low; k <= high; k++) list.push(k * step);
     return { low: low * step, high: high * step, list };
@@ -493,4 +492,4 @@
     const target = event.pointerType === 'touch' ? null : event.target.closest('.deck:not(.is-editing) [data-tip]');
     hoverTip.show(target ? target.getAttribute('data-tip') : '', event.clientX, event.clientY);
   });
-  document.addEventListener('keydown', () => hoverTip.show(''));
+  ['keydown', 'pointerdown'].forEach(type => document.addEventListener(type, () => hoverTip.show('')));   // (a key or a click may change the slide: the tip comes back with the next move)

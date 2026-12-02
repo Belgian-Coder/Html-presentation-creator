@@ -337,12 +337,10 @@
       element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
       ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
       element.querySelector('.editor-panel-body').addEventListener('change', event => this.onPanelChange(event));
-      // Image sliders (Brightness, Contrast, Colour): the picture follows while you drag (the change on letting go is kept)
-      element.querySelector('.editor-panel-body').addEventListener('input', event => { if (event.target.matches('input[type="range"][data-tool-field^="adjust-"]')) runSafely('adjust', () => editorTools.previewAdjust(event.target)); });
-      // a section's heading folds or opens it (a click, or Enter / Space on it); a stepper button changes its field; a hint's cross closes it
+      // a section's heading folds or opens it (a click, or Enter / Space on it)
       element.querySelector('.editor-panel-body').addEventListener('click', event => {
-        const head = event.target.closest('.editor-section-head'), step = event.target.closest('.editor-stepper [data-step]'), close = event.target.closest('[data-hint-close]');
-        if (head) this.toggleSection(head); else if (step) this.stepField(step); else if (close) this.dismissHint(close);
+        const head = event.target.closest('.editor-section-head');
+        if (head) this.toggleSection(head);
       });
       element.querySelector('.editor-panel-body').addEventListener('keydown', event => {
         const head = event.target.closest('.editor-section-head');
@@ -620,7 +618,7 @@
       const active = document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
-      const attributes = Array.from(active.attributes).filter(attribute => attribute.name.startsWith('data-') && !attribute.name.startsWith('data-ui')).map(attribute => [attribute.name, attribute.value]);
+      const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
       return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0 };
     },

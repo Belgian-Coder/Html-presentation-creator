@@ -170,7 +170,8 @@
         field.classList.remove('is-found');
         void field.offsetWidth;   // (restarts the glow when it is found again)
         field.classList.add('is-found');
-        now.focus({ preventScroll: true });
+        const stand = now.hidden ? now.nextElementSibling : null;   // (a select shown as icons, swatches or a gallery button: the keyboard goes to what replaces it)
+        (stand && (stand.matches('button') ? stand : stand.querySelector('button')) || now).focus({ preventScroll: true });
         setTimeout(() => field.classList.remove('is-found'), 2200);
       });
     },

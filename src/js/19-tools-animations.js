@@ -204,6 +204,10 @@
   /** What "Copy" puts on the system clipboard for an element, so Paste knows it is the editor's own. */
   const CLIPBOARD_MARK = '[Presentation editor element] ';
 
+  /** What an element is, by selector, for its small picture in the lists (editorTools.iconOf). */
+  const ELEMENT_ICONS = [['img, .image-frame', 'image'], ['video, .video-frame', 'video'], ['audio, .sound-badge', 'music'], ['h1, h2, h3, h4, h5, h6', 'heading'], ['ul, ol', 'list'], ['table', 'table'], ['.chart', 'chart'],
+    ['.shape, .icon-art', 'shapes'], ['a, button', 'link'], ['p, li, span, blockquote, label', 'text']];
+
   const editorTools = {
     clipboard: null,      // the last copied element(s): { html, files, label } (the label ends in a unique "#id")
     copyCount: 0,
@@ -266,13 +270,10 @@
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
       return element.tagName.toLowerCase();
     },
-    /** The small picture before an element's name in the lists: what it is. */
+    /** The small picture before an element's name in the lists (Layers, the animation list, the timeline): what it is (the first selector that fits; a box when none does). */
     iconOf(element) {
-      if (element.matches('img, .image-frame')) return 'image';
-      if (element.matches('video, .video-frame')) return 'video';
-      if (element.matches('audio')) return 'volume';
-      if (element.matches('.shape, .icon-art')) return 'shapes';
-      return this.textOf(element) ? 'type' : 'layers';
+      const kind = ELEMENT_ICONS.find(([selector]) => element.matches(selector));
+      return kind ? kind[1] : 'square';
     },
     /** Its text with a space between the texts of different elements ("49 stories delivered", not "49stories delivered"). */
     textOf(element) {

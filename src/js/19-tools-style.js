@@ -74,7 +74,7 @@
         // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
         members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')]);
       const group = (key, used, label, content) => '<details class="editor-more-text" data-more="' + key + '"' + (used || editorControls.moreOpen[key] ? ' open' : '') + '><summary>' + escapeHtml(ui(label)) + '</summary>' + content + '</details>';
-      return '<h4 data-ui="editor.sectionStyle" data-icon="palette"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') +   // text styles (section 20)
+      return '<h4 data-ui="editor.sectionStyle"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') +   // text styles (section 20)
         (textual && !wordless ? editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>') : '') +
         (textual ? editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
           option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select><input type="color" class="ctl-custom" data-tool-field="colorCustom" value="' + colourNow + '" title="' + escapeHtml(ui('editor.colourPick')) + '" aria-label="' + escapeHtml(ui('editor.colourPick')) + '">') +
@@ -274,17 +274,6 @@
       return '<div class="editor-row editor-adjust">' + ADJUSTS.map(([name, label, min, max], index) =>
         editor.field(label, '<input type="range" data-tool-field="adjust-' + name + '" min="' + min + '" max="' + max + '" step="5" value="' + Math.round(adjust[index] * 100) + '" title="' + Math.round(adjust[index] * 100) + ' %">')).join('') + '</div>' +
         (adjust.every(part => part === 1) ? '' : '<div class="editor-buttons"><button data-action="adjust-reset" data-ui="editor.adjustReset"></button></div>');
-    },
-    /** While a slider moves: the picture on the canvas follows at once (the canvas is a copy; the change on letting go is the undo step). */
-    previewAdjust(input) {
-      const element = editorCanvas.selected;
-      const image = element && (element.matches('img') ? element : element.querySelector('img'));
-      const index = ADJUSTS.findIndex(([name]) => input.dataset.toolField === 'adjust-' + name);
-      if (!image || index < 0) return;
-      const parts = lookParts(image);
-      parts.adjust[index] = Number(input.value) / 100;
-      setLook(image, parts.preset, parts.adjust);
-      input.title = input.value + ' %';
     },
     /** Frame (Image, Video): a browser window, a phone or a polaroid around a picture or video in its frame (data-frame, css/05). */
     frameFieldHtml(media) {
