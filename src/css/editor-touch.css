@@ -334,7 +334,7 @@
 :where(.editor:not(.is-touch) summary:not(.editor-stage *, .editor-thumb *)) { min-width: 24px; }
 :where(.editor:not(.is-touch) label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 24px; box-sizing: border-box; align-items: center; }
 :where(.editor:not(.is-touch) input[type="range"]) { min-height: 24px; }
-.editor summary { display: list-item; }
+:where(.editor summary) { display: list-item; }   /* (no weight: a summary with its own layout keeps it) */
 .editor .anim-row > .anim-move { opacity: .85; }
 /* ==== Form view polish (round 51F): cards, a rail on a wide screen, soft switches ==== */
 .editor-form-doc.is-entering { animation: ui-in var(--motion-slow) var(--ease-out); --ui-shift: 10px; --ui-scale: 1; }
