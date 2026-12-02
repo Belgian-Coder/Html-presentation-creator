@@ -53580,8 +53580,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     closeDock(side) {
       const dock = editorCommands.dockOf(side);
       if (!dock || !this.isFolded(side)) return;
-      if (dock.contains(document.activeElement)) document.activeElement.blur();
+      const hadFocus = dock.contains(document.activeElement);
+      if (hadFocus) document.activeElement.blur();
       editorCommands.closeDock(side);
+      const opener = hadFocus && editor.element.querySelector('[data-action="touch-' + (side === 'left' ? 'slides' : 'panel') + '"]');
+      if (opener && opener.getClientRects().length) opener.focus({ preventScroll: true });   // (the keyboard goes back to the button that opened it)
     },
     /** × in a drawer's head: that side hides. */
     hideDock(side) {
