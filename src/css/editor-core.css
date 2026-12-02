@@ -359,14 +359,18 @@
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }
 .editor-template-grid button[data-import-index][aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 .editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--color-background); }
-/* File > Earlier versions (17 editorVersions): one row a version, with its first slide as a still picture */
-.editor-versions { grid-column: 1 / -1; display: grid; gap: 10px; }
-.editor-version { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
-.editor-version .editor-thumb { flex: 0 0 176px; width: 176px; }
-.editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .11; }
-.editor-version-text { flex: 1 1 180px; display: grid; gap: 2px; min-width: 0; }
+/* File > Earlier versions (17 editorVersions): a card a version, its first slide as a still picture over its time, what changed and its buttons */
+.editor-versions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, 242px); justify-content: start; gap: 14px; }
+.editor-version { display: flex; flex-wrap: wrap; align-content: start; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
+.editor-version:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 18px rgb(0 0 0 / .28); }
+.editor-version .editor-thumb { flex: 0 0 100%; width: 224px; }
+.editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .1167; }
+.editor-version-text { flex: 1 1 100%; display: grid; gap: 2px; min-width: 0; padding: 0 2px; }
 .editor-version-text b { font-family: var(--font-heading); }
 .editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.editor-version-text > b:first-child:not(:has(.editor-version-badge)) { font-size: .95rem; }
+.editor-version > button { flex: 1 1 auto; justify-content: center; }
+.editor-version > button[data-version="restore"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); font-weight: 600; }
 /* Earlier versions › Keep this version (17 editorVersions.dressPin): a kept version on top, marked, with its note */
 .editor-version.is-pinned { border-color: var(--color-accent); }
 .editor-version-text .editor-version-badge { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; color: var(--color-background); background: var(--color-accent); }

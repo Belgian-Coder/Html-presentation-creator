@@ -336,6 +336,7 @@
       else if (this.panelTab === 'layers') { body.innerHTML = editorLayers.panelHtml(); editorLayers.applyLayerFilter(body); }
       else if (this.panelTab === 'deck') body.innerHTML = this.deckPanelHtml();
       else if (this.panelTab === 'code') body.innerHTML = editorCode.panelHtml();   // section 20e
+      else if (this.panelTab === 'comments') body.innerHTML = editorComments.panelHtml();   // section 20
       else body.innerHTML = (editorCanvas.selected ? '' : '<p class="editor-note is-tip" data-ui="cmd.panelStartHint"></p>') + this.slidePanelHtml();   // (nothing selected: first how to start)
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
       applyInterfaceTexts(body);
@@ -347,6 +348,8 @@
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
+      editorComments.markTab(this.element);   // the open comments counted on their tab
+      if (this.panelTab === 'comments') editorComments.afterRender(body);
       this.restoreFocus(body, focusBefore);
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
     },
@@ -395,7 +398,7 @@
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
-      'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table', 'editor.sectionAuthorNotes': 'edit' },
+      'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
     setFolded(head, folded) {
       head.setAttribute('aria-expanded', String(!folded));
       if (head.nextElementSibling && head.nextElementSibling.matches('.editor-section')) head.nextElementSibling.hidden = folded;
@@ -468,7 +471,6 @@
         editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
-        editorTools.slideNotesHtml() +   // the notes for the editor on this slide
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
     },

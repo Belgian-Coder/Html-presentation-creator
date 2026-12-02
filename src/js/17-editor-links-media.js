@@ -459,7 +459,7 @@
      Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review
      comments…: the .json a reviewer downloaded. Each comment becomes an editor note (data-editor-note, the "Comment" field
      of the Element tab) on the element it names, or on the slide's first heading when that element is gone, written
-     "[Name] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
+     "[Name · when] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
      so the same file imported again adds nothing twice. One undo step. */
   const editorReview = {
     /** Save a copy for review…: asks where to put the file, like the other copies to share. */
@@ -538,16 +538,20 @@
       if (!fresh.length) { showToast(ui('editor.reviewNothingNew')); return { added: 0, skipped, name }; }
       editor.nextLabel = ui('editor.reviewHistory');
       let unplaced = 0;
+      const touched = new Set();   // (the elements that got a comment: the Comments tab marks them New)
       try {
         editor.edit(() => fresh.forEach(({ id, scene, comment, text }) => {
           const { element, placed } = this.placeFor(scene, comment);
           if (!placed && comment.target) unplaced++;   // (a comment of the whole slide has no element to lose)
           const note = (element.getAttribute('data-editor-note') || '').trim();
-          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + '] ' + (!placed && comment.target ? ui('editor.reviewUnplaced') + ' ' : '') + text);
+          const at = new Date(comment.at), when = isNaN(at) ? '' : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[\]·]/g, '');   // (who and when: "[Ana · 2 Dec, 14:05] text")
+          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + (when ? ' · ' + when : '') + '] ' + (!placed && comment.target ? ui('editor.reviewUnplaced') + ' ' : '') + text);
           element.setAttribute('data-review-ids', ((element.getAttribute('data-review-ids') || '') + ' ' + id).trim());
           editor.changedNodes.add(scene);
+          touched.add(element);
         }));
       } finally { editor.nextLabel = null; }
+      editorComments.showImported(touched);
       showToast([ui('editor.reviewImported', { count: fresh.length, name }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
       return { added: fresh.length, skipped, unplaced, name };
     },

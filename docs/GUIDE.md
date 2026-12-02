@@ -248,7 +248,7 @@ The Element tab is in sections: **Text**, **Style**, **Layout**, **How it appear
 
 **Links between slides.** *Slide › Links between slides…* lists every link that jumps to a slide: agenda items, buttons, shapes and text links. Each row says where the link is, what it says and where it goes. A link whose slide is gone is red. **Fix…** or **Change…** picks another slide, as one undo step. Choose a *Talk version* to see which links leave it. A link to a backup slide is fine. An agenda item whose chapter ends before it starts is flagged.
 
-**Comments.** *Edit › Add a comment to the selected element* keeps a private comment on an element. Review comments from others arrive in the same field.
+**Comments.** *Edit › Add a comment to the selected element* keeps a private comment on an element. Review comments from others arrive in the same field. Each comment shows as an avatar pin on the slide; the **Comments** tab lists them as threads (this slide or all), with Reply, Resolve and Reopen, and a click shows the element with a pulse.
 
 **Undo.** **Ctrl+Z** undoes, **Ctrl+Y** redoes. The arrow next to Undo lists the last changes. While you type in a field, Ctrl+Z first undoes that typing.
 

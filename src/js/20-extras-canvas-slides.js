@@ -383,12 +383,26 @@
 
     /* ======== UNDO HISTORY ======== */
 
-    /* ---- History (▾ next to Undo): the last changes by name ---- */
+    /* ---- History (▾ next to Undo): the last changes by name, a timeline with an icon for the kind of change ---- */
+    /** The icon of an undo step, from what it changed: slides added or removed, reordered, a theme, a comment, text, or looks. */
+    historyIcon(step, after) {
+      const strip = html => html.replace(/<[^>]*>/g, '');
+      const before = step.children, now = after.children;
+      if (step.themeChange) return 'palette';
+      if (before.length !== now.length) return now.length > before.length ? 'plus' : 'trash';
+      const pairs = before.map((html, at) => [html, now[at]]).filter(([was, is]) => was !== is);
+      if (!pairs.length) return 'settings';   // (the deck's own settings, a talk version, a block)
+      if (before.slice().sort().join() === now.slice().sort().join()) return 'grip';   // (the same slides in another order)
+      const quiet = html => html.replace(/ data-(?:editor-note(?:-done)?|review-ids)="[^"]*"/g, '');
+      if (pairs.every(([was, is]) => quiet(was) === quiet(is))) return 'comment';
+      return pairs.some(([was, is]) => strip(was) !== strip(is)) ? 'type' : 'sliders';
+    },
     openHistory(button) {
-      const steps = editor.history.slice(-20).reverse();
+      const steps = editor.history.slice(-20), live = editor.snapshot();
       const time = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      this.openList(button, 'editor-history', steps.length ? steps.map((step, i) => '<button role="menuitem" data-action="history-go" data-steps="' + (i + 1) + '">' +
-        '<span>' + escapeHtml(step.label || ui('editor.historyChange')) + '</span><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') :
+      const rows = steps.map((step, i) => '<button role="menuitem" data-action="history-go" data-steps="' + (steps.length - i) + '"><span class="history-icon">' + uiIcon(this.historyIcon(step, steps[i + 1] || live)) + '</span>' +
+        '<span class="history-text"><b>' + escapeHtml(step.label || ui('editor.historyChange')) + '</b><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></span></button>').reverse();
+      this.openList(button, 'editor-history', steps.length ? '<p class="history-now"><span aria-hidden="true"></span>' + escapeHtml(ui('editor.historyNow')) + '</p>' + rows.join('') + '<p class="editor-note history-hint">' + escapeHtml(ui('editor.historyHint')) + '</p>' :
         '<p class="editor-note">' + escapeHtml(ui('editor.historyEmpty')) + '</p>');
     },
     /* ---- + Insert (bar): what Insert in the Element tab offers, at any time ---- */

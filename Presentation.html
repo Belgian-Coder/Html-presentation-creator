@@ -4829,14 +4829,18 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }
 .editor-template-grid button[data-import-index][aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 .editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--color-background); }
-/* File > Earlier versions (17 editorVersions): one row a version, with its first slide as a still picture */
-.editor-versions { grid-column: 1 / -1; display: grid; gap: 10px; }
-.editor-version { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
-.editor-version .editor-thumb { flex: 0 0 176px; width: 176px; }
-.editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .11; }
-.editor-version-text { flex: 1 1 180px; display: grid; gap: 2px; min-width: 0; }
+/* File > Earlier versions (17 editorVersions): a card a version, its first slide as a still picture over its time, what changed and its buttons */
+.editor-versions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, 242px); justify-content: start; gap: 14px; }
+.editor-version { display: flex; flex-wrap: wrap; align-content: start; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
+.editor-version:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 18px rgb(0 0 0 / .28); }
+.editor-version .editor-thumb { flex: 0 0 100%; width: 224px; }
+.editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .1167; }
+.editor-version-text { flex: 1 1 100%; display: grid; gap: 2px; min-width: 0; padding: 0 2px; }
 .editor-version-text b { font-family: var(--font-heading); }
 .editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.editor-version-text > b:first-child:not(:has(.editor-version-badge)) { font-size: .95rem; }
+.editor-version > button { flex: 1 1 auto; justify-content: center; }
+.editor-version > button[data-version="restore"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); font-weight: 600; }
 /* Earlier versions › Keep this version (17 editorVersions.dressPin): a kept version on top, marked, with its note */
 .editor-version.is-pinned { border-color: var(--color-accent); }
 .editor-version-text .editor-version-badge { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; color: var(--color-background); background: var(--color-accent); }
@@ -5307,10 +5311,20 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-menubar-menu.is-columns > * { break-inside: avoid; }
 .editor-menubar-menu.is-columns > button { width: 100%; box-sizing: border-box; }
 .editor-menubar-menu.is-columns > hr { margin: 4px 0; }
-/* History (▾ next to Undo, section 20): the last changes, newest first */
-.editor-history { width: 300px; max-height: 60vh; overflow: auto; }
-.editor-history button { display: flex; justify-content: space-between; gap: 12px; }
-.editor-history small { color: var(--color-text-muted); font-family: var(--font-mono); }
+/* History (▾ next to Undo, section 20): a timeline, newest first; each step has an icon for its kind of change */
+.editor-history { width: 320px; max-height: 60vh; overflow: auto; --line: 25px; }
+.editor-history .history-now { display: flex; align-items: center; gap: 10px; margin: 2px 0 0; padding: 4px 10px; font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.history-now span { width: 8px; height: 8px; margin-inline: 8px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.editor-history button { position: relative; display: flex; align-items: center; gap: 10px; }
+.editor-history button::before { content: ""; position: absolute; left: calc(10px + 12px); top: -8px; bottom: 50%; width: 2px; background: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.editor-history button:not(:last-of-type)::after { content: ""; position: absolute; left: calc(10px + 12px); top: 50%; bottom: -8px; width: 2px; background: color-mix(in srgb, var(--color-text) 22%, transparent); }
+.editor-history .history-icon { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--color-text) 10%, var(--color-presenter-background)); color: var(--color-text); }
+.editor-history .history-icon .ic { width: 14px; height: 14px; }
+.editor-history button:hover .history-icon, .editor-history button:focus-visible .history-icon { background: var(--color-accent); color: var(--color-background); }
+.editor-history .history-text { display: grid; min-width: 0; }
+.editor-history .history-text b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-history small { color: var(--color-text-muted); font-family: var(--font-mono); font-size: .72rem; }
+.editor-history .history-hint { margin: 6px 10px 2px; font-size: .75rem; }
 .editor .editor-history-button { padding-inline: 8px; }
 /* find an action (section 20c): a glass window at the top; the rows in groups with an icon, the keys as keycaps */
 .editor-palette { position: fixed; z-index: 96; left: 0; right: 0; margin-inline: auto; top: 72px; width: min(600px, calc(100vw - 32px)); display: grid; gap: 4px; padding: 8px; border-radius: 16px; background: color-mix(in srgb, var(--color-presenter-background) 92%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid var(--color-line); box-shadow: 0 24px 64px rgba(0, 0, 0, .5), 0 0 0 4px color-mix(in srgb, var(--color-text) 4%, transparent); animation: ui-in var(--motion-base) var(--ease-out); }
@@ -5727,10 +5741,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-textbar-colours button { width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--swatch); border: 2px solid var(--color-line); font-size: .7rem; line-height: 1; color: var(--color-presenter-background); }
 .editor .editor-textbar-colours button:hover { background: var(--swatch); outline: 2px solid var(--color-accent); }
 .editor .editor-add-property { margin: 6px 0 2px; font-size: .78rem; }
-/* notes for the editor (Element tab): a dashed violet outline on the canvas; listed in the Slide tab */
-.editor-stage .scene [data-editor-note] { outline: 2px dashed color-mix(in srgb, var(--color-violet) 75%, transparent); outline-offset: 5px; }
-.editor-author-notes { display: grid; gap: 4px; }
-.editor .editor-author-notes button { text-align: left; font-size: .8rem; padding: 6px 8px; border-left: 3px solid var(--color-violet); }
 /* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
    there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
 .editor-check-summary { margin: 10px 0 8px; font-size: .85rem; font-weight: 600; }
@@ -5878,6 +5888,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 /* quiet scrollbars (they inherit) */
 .editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
+
+/* ==== Comments (round 51E; js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
+.comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 .68rem var(--font-body); letter-spacing: .02em; }
+.comment-avatar.is-small { width: 22px; height: 22px; font-size: .6rem; }
+.editor .editor-overlay .editor-pin { --s: calc(30px / var(--editor-scale, 1)); all: unset; position: absolute; z-index: 3; box-sizing: border-box; width: var(--s); height: var(--s); border: calc(2px / var(--editor-scale, 1)) solid #fff; border-radius: 50% 50% 50% 0; pointer-events: auto; cursor: pointer; box-shadow: 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); transition: scale var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out); transform-origin: 0 100%; }
+.editor-pin .comment-avatar { width: 100%; height: 100%; border-radius: inherit; font-size: calc(12px / var(--editor-scale, 1)); }
+.editor-pin:hover, .editor-pin.is-active { scale: 1.18; }
+.editor-pin:focus-visible { outline: calc(2px / var(--editor-scale, 1)) solid var(--color-accent); outline-offset: calc(2px / var(--editor-scale, 1)); }
+.editor-pin.is-active { z-index: 4; box-shadow: 0 0 0 calc(3px / var(--editor-scale, 1)) var(--color-accent), 0 calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)) rgb(0 0 0 / .45); }
+.editor-pin-done { display: none; position: absolute; inset: 0; place-items: center; border-radius: inherit; background: rgb(0 0 0 / .55); color: #fff; }
+.editor-pin-done .ic { width: 55%; height: 55%; }
+.editor-pin.is-done { opacity: .6; }
+.editor-pin.is-done .editor-pin-done { display: grid; }
+.editor-comment-pulse { position: absolute; border-radius: calc(6px / var(--editor-scale, 1)); outline: calc(3px / var(--editor-scale, 1)) solid var(--color-violet); outline-offset: calc(4px / var(--editor-scale, 1)); pointer-events: none; animation: comment-pulse 1.4s var(--ease-out) both; }
+@keyframes comment-pulse { 0% { opacity: 0; outline-offset: calc(14px / var(--editor-scale, 1)); } 25% { opacity: 1; } 55% { opacity: 1; outline-offset: calc(4px / var(--editor-scale, 1)); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-comment-pulse { animation: none; opacity: .9; } }
+.editor .editor-tabs button { position: relative; }
+.editor-tabs .tab-count { position: absolute; top: 1px; left: 21px; pointer-events: none; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--color-violet); color: #1b1535; font: 600 .66rem/16px var(--font-mono); text-align: center; }
+.comments-top { display: grid; gap: 8px; margin-bottom: 10px; }
+.comments-top .ctl-seg { display: flex; width: auto; }
+.editor .comments-top .ctl-seg button { flex: 1; }
+.comment-list { display: grid; gap: 10px; margin-top: 10px; }
+.comment-card { display: grid; gap: 6px; padding: 8px 10px 8px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-violet); border-radius: 10px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
+.comment-card.is-active { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 12%, transparent); }
+.comment-card.is-done { border-left-color: var(--color-line); opacity: .7; }
+.comment-card.is-pulsing { animation: ui-fade var(--motion-slow) var(--ease-out); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-violet) 45%, transparent); }
+.editor .comment-card .comment-target { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 3px 4px; border: 0; background: none; text-align: left; font-size: .8rem; color: var(--color-text-muted); }
+.editor .comment-card .comment-target:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+.comment-target .ic { width: 14px; height: 14px; flex: none; color: var(--color-violet); }
+.comment-target b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-weight: 600; }
+.comment-target small { margin-left: auto; flex: none; font-size: .72rem; }
+.comment-target em { flex: none; padding: 0 7px; border-radius: 999px; background: var(--color-accent); color: var(--color-background); font: 600 .66rem/16px var(--font-mono); font-style: normal; text-transform: uppercase; }
+.comment-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.comment-lines li { display: flex; gap: 8px; align-items: flex-start; }
+.comment-lines li > div { min-width: 0; }
+.comment-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .8rem; }
+.comment-who small { color: var(--color-text-muted); font-size: .72rem; }
+.comment-lines p { margin: 1px 0 0; font-size: .84rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-lost { display: inline-block; margin-top: 3px; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-rose); color: var(--color-rose); font-size: .7rem; }
+.comment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.comment-actions .comment-reply { flex: 1 1 120px; min-width: 0; border-radius: 999px; padding: 4px 12px; }
+.editor .comment-actions button { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; }
+.comment-actions .ic, .comments-top + .editor-buttons .ic { width: 14px; height: 14px; }
+.editor .comments-top + .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
 /* ==== Element tab (script section 18, editorControls) ====
    One rhythm: 12 px between controls, 20 px above a section, 3 px between a name and its control. */
 .editor-panel-body { gap: 12px; }
@@ -6075,7 +6129,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-narrow .editor-template-grid, .editor.is-narrow .editor-template-grid.is-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .editor.is-narrow .editor-template-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: max-content; }   /* (a row that scrolls sideways keeps its height in the grid) */
 .editor.is-narrow .editor-template-tabs button { flex: none; }
-.editor.is-narrow .editor-version .editor-thumb { flex-basis: 100%; width: 100%; }
 .editor.is-phone .icon-results { height: max(160px, calc(var(--vv-height, 100vh) - 190px)); }
 /* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
 .editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }
@@ -11659,7 +11712,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.authorNote": "Comment (only in the editor)",
   "editor.authorNotePlaceholder": "e.g. check this number with Ann",
   "editor.authorNoteNote": "Only in the editor (a dashed violet outline; listed in the Slide tab). Never shown when presenting, left out of the copies without editor.",
-  "editor.sectionAuthorNotes": "Comments on this slide",
   "editor.checkDeck": "✓ Check my slides",
   "editor.checkAgain": "Check again",
   "editor.checkAllGood": "Nothing left to look at: every text fits and reads well, every image has a description, and no slide has too many words, a missing title or link, a comment or an example text.",
@@ -12841,6 +12893,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.historyBigger": "Text bigger",
   "editor.historySmaller": "Text smaller",
   "editor.historyEmpty": "No changes yet",
+  "editor.historyNow": "Now",
+  "editor.historyHint": "Pick a step to go back before it.",
+  "editor.tabComments": "Comments",
+  "editor.commentsThisSlide": "This slide",
+  "editor.commentsAllSlides": "All slides",
+  "editor.commentsOpen": "Open ({count})",
+  "editor.commentsResolved": "Resolved ({count})",
+  "editor.commentsEmpty": "No comments here yet. Select something on the slide and add one, or import a reviewer's file.",
+  "editor.commentsAllDone": "All comments are resolved.",
+  "editor.commentsNoneResolved": "Nothing is resolved yet.",
+  "editor.commentsAdd": "Comment on the selected element",
+  "editor.commentsImport": "Import review comments\u2026",
+  "editor.commentYou": "You",
+  "editor.commentReply": "Reply\u2026",
+  "editor.commentResolve": "Resolve",
+  "editor.commentReopen": "Reopen",
+  "editor.commentDelete": "Delete this comment thread",
+  "editor.commentGo": "Show the element on the slide",
+  "editor.commentNew": "New",
+  "editor.commentLost": "Its element is gone: the comment sits on the slide's first heading.",
+  "editor.commentSlide": "Slide {number}",
+  "editor.commentPin": "{who}: {text}",
+  "editor.commentResolveHistory": "Resolve comment",
+  "editor.commentReopenHistory": "Reopen comment",
+  "editor.commentReplyHistory": "Reply to comment",
+  "editor.commentDeleteHistory": "Delete comment",
   "editor.key_ctrlShiftSize": "Ctrl+Shift+. / Ctrl+Shift+,",
   "editor.key_ctrlShiftSizeText": "Text of the selected element(s) one size bigger / smaller (the keys of > and < on a US keyboard; the same keys by position on others)",
   "editor.imageZoom": "Zoom",
@@ -13535,6 +13613,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     backward: '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
     flipX: '<path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/>',
     flipY: '<path d="m17 3-5 5-5-5h10"/><path d="m17 21-5-5-5 5h10"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/>',
+    // comments and history (round 51E)
+    comment: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>',
+    reopen: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     pointer: '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
     move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
   };
@@ -29163,7 +29244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
     ['new', 'attr', 'data-routes data-talk-minutes data-optional-chapters'],   // (the talk versions and length belong to the old slides)
-    ['view', 'attr', 'data-editor-note data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
+    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
@@ -34258,7 +34339,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // (e.g. after dragging a timeline bar, or changing the talk length in Check my slides)
       if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; }
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
-      if (['animations', 'layers', 'code', 'deck'].includes(tabBefore)) this.panelTab = tabBefore;
+      if (['animations', 'layers', 'code', 'deck', 'comments'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();
       this.renderAll();
     },
@@ -35199,6 +35280,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button role="tab" data-tab="animations" data-ui-title="editor.tabAnimations">' + uiIcon('animations') + '<span class="tab-label" data-ui="editor.tabAnimations"></span></button>' +
             '<button role="tab" data-tab="slide" data-ui-title="editor.tabSlide">' + uiIcon('slide') + '<span class="tab-label" data-ui="editor.tabSlide"></span></button>' +
             '<button role="tab" data-tab="deck" data-ui-title="editor.tabDeckTooltip">' + uiIcon('deck') + '<span class="tab-label" data-ui="editor.tabDeck"></span></button>' +
+            '<button role="tab" data-tab="comments" data-ui-title="editor.tabComments">' + uiIcon('comment') + '<span class="tab-label" data-ui="editor.tabComments"></span></button>' +
             '<button role="tab" data-tab="code" data-ui-title="editor.tabCodeTooltip">' + uiIcon('code') + '<span class="tab-label" data-ui="editor.tabCode"></span></button>' +
           '</div>' +
           '<div class="editor-panel-body" role="tabpanel"></div>' +
@@ -35345,7 +35427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
-      else if (!editorTools.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
+      else if (!editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     renderAll() {
       if (!this.element || !this.model) return;
@@ -35501,7 +35583,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.classList.toggle('is-in-chapter', chapters[index].size > 1);
         const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
           (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
-          (scene.querySelector('[data-editor-note]') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
+          (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
         item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
         const pictureStage = item.querySelector('.editor-thumb-stage');
@@ -35915,6 +35997,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (this.panelTab === 'layers') { body.innerHTML = editorLayers.panelHtml(); editorLayers.applyLayerFilter(body); }
       else if (this.panelTab === 'deck') body.innerHTML = this.deckPanelHtml();
       else if (this.panelTab === 'code') body.innerHTML = editorCode.panelHtml();   // section 20e
+      else if (this.panelTab === 'comments') body.innerHTML = editorComments.panelHtml();   // section 20
       else body.innerHTML = (editorCanvas.selected ? '' : '<p class="editor-note is-tip" data-ui="cmd.panelStartHint"></p>') + this.slidePanelHtml();   // (nothing selected: first how to start)
       runSafely('timeline', () => editorTimeline.render());   // the animation panel follows (section 20d)
       applyInterfaceTexts(body);
@@ -35926,6 +36009,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
+      editorComments.markTab(this.element);   // the open comments counted on their tab
+      if (this.panelTab === 'comments') editorComments.afterRender(body);
       this.restoreFocus(body, focusBefore);
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
     },
@@ -35974,7 +36059,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
-      'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table', 'editor.sectionAuthorNotes': 'edit' },
+      'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
     setFolded(head, folded) {
       head.setAttribute('aria-expanded', String(!folded));
       if (head.nextElementSibling && head.nextElementSibling.matches('.editor-section')) head.nextElementSibling.hidden = folded;
@@ -36047,7 +36132,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
-        editorTools.slideNotesHtml() +   // the notes for the editor on this slide
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
     },
@@ -39583,7 +39667,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review
      comments…: the .json a reviewer downloaded. Each comment becomes an editor note (data-editor-note, the "Comment" field
      of the Element tab) on the element it names, or on the slide's first heading when that element is gone, written
-     "[Name] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
+     "[Name · when] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
      so the same file imported again adds nothing twice. One undo step. */
   const editorReview = {
     /** Save a copy for review…: asks where to put the file, like the other copies to share. */
@@ -39662,16 +39746,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!fresh.length) { showToast(ui('editor.reviewNothingNew')); return { added: 0, skipped, name }; }
       editor.nextLabel = ui('editor.reviewHistory');
       let unplaced = 0;
+      const touched = new Set();   // (the elements that got a comment: the Comments tab marks them New)
       try {
         editor.edit(() => fresh.forEach(({ id, scene, comment, text }) => {
           const { element, placed } = this.placeFor(scene, comment);
           if (!placed && comment.target) unplaced++;   // (a comment of the whole slide has no element to lose)
           const note = (element.getAttribute('data-editor-note') || '').trim();
-          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + '] ' + (!placed && comment.target ? ui('editor.reviewUnplaced') + ' ' : '') + text);
+          const at = new Date(comment.at), when = isNaN(at) ? '' : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[\]·]/g, '');   // (who and when: "[Ana · 2 Dec, 14:05] text")
+          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + (when ? ' · ' + when : '') + '] ' + (!placed && comment.target ? ui('editor.reviewUnplaced') + ' ' : '') + text);
           element.setAttribute('data-review-ids', ((element.getAttribute('data-review-ids') || '') + ' ' + id).trim());
           editor.changedNodes.add(scene);
+          touched.add(element);
         }));
       } finally { editor.nextLabel = null; }
+      editorComments.showImported(touched);
       showToast([ui('editor.reviewImported', { count: fresh.length, name }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
       return { added: fresh.length, skipped, unplaced, name };
     },
@@ -40850,7 +40938,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.selectedPath = element ? this.pathOf(element) : null;
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
-        editor.panelTab = editorMotion.recording ? 'animations' : editor.panelTab === 'code' ? 'code' : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
+        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
         editor.renderPanel();
         this.drawSelection();
       }
@@ -41076,6 +41164,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const outline = this.stageElement && this.stageElement.querySelector('.editor-selection');
       if (!outline) return;
       runSafely('effect hints', () => this.drawEffectHints());
+      runSafely('comment pins', () => editorComments.drawPins());
       runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
       if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
@@ -46205,7 +46294,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!(scene.getAttribute('data-title') || '').trim()) findings.push([scene, null, ui('editor.checkNoTitle'), [], 'title']);
         const words = wordCount(scene);
         if (words > this.CHECK_MAX_WORDS) { const list = this.biggestListOf(scene); findings.push([scene, list, ui('editor.checkWords', { count: words }), list ? ['split'] : [], 'words']); }
-        scene.querySelectorAll('[data-editor-note]').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
+        scene.querySelectorAll('[data-editor-note]:not([data-editor-note-done])').forEach(element => findings.push([scene, element, ui('editor.checkNote', { note: element.getAttribute('data-editor-note') }), [], 'note']));
         scene.querySelectorAll('[data-goto]').forEach(element => { if (!names.has(element.getAttribute('data-goto'))) findings.push([scene, element, ui('editor.checkLink', { name: element.getAttribute('data-goto') }), [], 'link']); });
         scene.querySelectorAll('.fx-waterfall').forEach(chart => { const total = waterfallTotal(chart); if (total && total.differs) findings.push([scene, total.item, ui('editor.checkWaterfallTotal', { label: total.label, written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) }), [], 'total']); });   // (the printed total is not what the bars add up to)
         this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
@@ -46583,14 +46672,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       field.scrollIntoView({ block: 'center' });
       field.focus();
     },
-    /** The editor notes on this slide's elements (Element tab, Note for the editor): a click selects the element. */
-    slideNotesHtml() {
-      const scene = editorCanvas.scene;
-      const noted = scene ? Array.from(scene.querySelectorAll('[data-editor-note]')) : [];
-      if (!noted.length) return '';
-      return '<h4 data-ui="editor.sectionAuthorNotes"></h4><div class="editor-author-notes">' + noted.map(element => '<button data-action="select-note" data-path="' + editorCanvas.pathOf(element).join('/') + '"><b>' +
-        escapeHtml(this.labelOf(element)) + '</b> ' + escapeHtml(element.getAttribute('data-editor-note')) + '</button>').join('') + '</div>';
-    },
     /** The pane of the slide's background gradients and patterns: each on the slide's own colour. */
     gradientGalleryHtml() {
       const current = editor.selected.style.getPropertyValue('--background-gradient').trim();
@@ -46917,7 +46998,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (heading) heading.scrollIntoView({ block: 'start' });
         }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
         'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
-        'select-note': () => { const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number)); if (target) { editorCanvas.selectElement(target); editor.panelTab = 'element'; editor.renderPanel(); } },
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));
@@ -49579,12 +49659,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ======== UNDO HISTORY ======== */
 
-    /* ---- History (▾ next to Undo): the last changes by name ---- */
+    /* ---- History (▾ next to Undo): the last changes by name, a timeline with an icon for the kind of change ---- */
+    /** The icon of an undo step, from what it changed: slides added or removed, reordered, a theme, a comment, text, or looks. */
+    historyIcon(step, after) {
+      const strip = html => html.replace(/<[^>]*>/g, '');
+      const before = step.children, now = after.children;
+      if (step.themeChange) return 'palette';
+      if (before.length !== now.length) return now.length > before.length ? 'plus' : 'trash';
+      const pairs = before.map((html, at) => [html, now[at]]).filter(([was, is]) => was !== is);
+      if (!pairs.length) return 'settings';   // (the deck's own settings, a talk version, a block)
+      if (before.slice().sort().join() === now.slice().sort().join()) return 'grip';   // (the same slides in another order)
+      const quiet = html => html.replace(/ data-(?:editor-note(?:-done)?|review-ids)="[^"]*"/g, '');
+      if (pairs.every(([was, is]) => quiet(was) === quiet(is))) return 'comment';
+      return pairs.some(([was, is]) => strip(was) !== strip(is)) ? 'type' : 'sliders';
+    },
     openHistory(button) {
-      const steps = editor.history.slice(-20).reverse();
+      const steps = editor.history.slice(-20), live = editor.snapshot();
       const time = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      this.openList(button, 'editor-history', steps.length ? steps.map((step, i) => '<button role="menuitem" data-action="history-go" data-steps="' + (i + 1) + '">' +
-        '<span>' + escapeHtml(step.label || ui('editor.historyChange')) + '</span><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') :
+      const rows = steps.map((step, i) => '<button role="menuitem" data-action="history-go" data-steps="' + (steps.length - i) + '"><span class="history-icon">' + uiIcon(this.historyIcon(step, steps[i + 1] || live)) + '</span>' +
+        '<span class="history-text"><b>' + escapeHtml(step.label || ui('editor.historyChange')) + '</b><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></span></button>').reverse();
+      this.openList(button, 'editor-history', steps.length ? '<p class="history-now"><span aria-hidden="true"></span>' + escapeHtml(ui('editor.historyNow')) + '</p>' + rows.join('') + '<p class="editor-note history-hint">' + escapeHtml(ui('editor.historyHint')) + '</p>' :
         '<p class="editor-note">' + escapeHtml(ui('editor.historyEmpty')) + '</p>');
     },
     /* ---- + Insert (bar): what Insert in the Element tab offers, at any time ---- */
@@ -49803,6 +49897,188 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return '<div class="editor-empty"><svg class="empty-art" viewBox="0 0 120 76" aria-hidden="true">' + EMPTY_ART[art] + '</svg>' +
       (title ? '<b>' + escapeHtml(ui(title)) + '</b>' : '') + '<p>' + escapeHtml(ui(next)) + '</p>' + (buttonHtml || '') + '</div>';
   }
+  /* ===========================================================================
+     COMMENTS. A comment thread is the editor note of one element (data-editor-note, one comment a line: "[Name] text" or
+     "[Name · when] text" from an imported review, any other line is yours). Resolved: data-editor-note-done on the element.
+     The canvas shows an avatar pin at the element's corner; the Comments tab lists the threads of this slide or of all,
+     each with its element, Resolve / Reopen, a reply field and a jump that selects the element with a pulse.
+     =========================================================================== */
+
+  const editorComments = {
+    everySlide: false,   // the tab lists this slide's threads (false) or all slides' (true)
+    resolved: false,     // the tab lists the open threads (false) or the resolved ones (true)
+    items: [],           // the threads the tab shows now: { scene, element, n, lines, done } (model elements)
+    fresh: new Set(),    // the elements an import has just written to (marked New until the tab is left)
+    boundBody: null,     // the panel body the reply keys are listened on
+
+    /** The comments of a note: "[Name · when] text" is a reviewer's; a line without a name is yours. */
+    lines(note) {
+      const lost = ui('editor.reviewUnplaced');
+      return note.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+        const named = /^\[([^\]·]+?)(?: · ([^\]]+))?\]\s*(.*)$/.exec(line);
+        const text = named ? named[3] : line;
+        const gone = text.startsWith(lost);
+        return { who: named ? named[1].trim() : ui('editor.commentYou'), when: named && named[2] || '', text: gone ? text.slice(lost.length).trim() : text, gone };
+      });
+    },
+    /** A person's colour and initials, the same every time (from the name). */
+    avatarHtml(who, small) {
+      const hue = Array.from(who).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 360, 7);
+      const words = who.split(/\s+/).filter(Boolean);
+      const initials = (words.length > 1 ? words[0][0] + words[words.length - 1][0] : who.slice(0, 1)).toUpperCase();
+      return '<span class="comment-avatar' + (small ? ' is-small' : '') + '" style="--hue: ' + hue + '" aria-hidden="true">' + escapeHtml(initials) + '</span>';
+    },
+    /** The threads of the model slides (the selected one, or all), as the tab shows them. */
+    threads(everySlide) {
+      const scenes = everySlide ? editor.modelScenes() : [editor.selected];
+      return scenes.filter(Boolean).flatMap(scene => Array.from(scene.querySelectorAll('[data-editor-note]')).map((element, n) => ({
+        scene, element, n, lines: this.lines(element.getAttribute('data-editor-note')), done: element.hasAttribute('data-editor-note-done') })));
+    },
+    /** How many threads in the whole presentation are still open. */
+    openCount() { return editor.model ? editor.model.querySelectorAll('section.scene [data-editor-note]:not([data-editor-note-done])').length : 0; },
+
+    /* ---- The pins on the canvas ---- */
+    /** An avatar pin on each commented element of the slide (built once per drawing of the slide, placed every time). */
+    drawPins() {
+      const overlay = editorCanvas.stageElement.querySelector('.editor-overlay');
+      if (!overlay || !editorCanvas.scene) return;
+      const noted = Array.from(editorCanvas.scene.querySelectorAll('[data-editor-note]'));
+      if (noted.length && !overlay.querySelector('.editor-pin')) noted.forEach((element, n) => {
+        const [first] = this.lines(element.getAttribute('data-editor-note'));
+        if (!first || !element.getClientRects().length) return;   // (a hidden element, e.g. the speaker notes, has no pin)
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'editor-pin';
+        pin.dataset.n = n;
+        pin.innerHTML = this.avatarHtml(first.who) + '<i class="editor-pin-done">' + uiIcon('check') + '</i>';
+        pin.title = ui('editor.commentPin', { who: first.who, text: first.text.length > 90 ? first.text.slice(0, 89) + '…' : first.text });
+        pin.setAttribute('aria-label', pin.title);
+        pin.addEventListener('pointerdown', event => event.stopPropagation());
+        pin.addEventListener('click', event => { event.stopPropagation(); this.show(editor.selected, n); });
+        overlay.appendChild(pin);
+      });
+      overlay.querySelectorAll('.editor-pin').forEach(pin => {
+        const element = noted[Number(pin.dataset.n)];
+        if (!element) return;
+        const box = editorCanvas.boxInStage(element), size = 30 / editorCanvas.scale;
+        pin.style.left = Math.max(0, Math.min(box.left + box.width - size * .35, CONFIG.stage.width - size)) + 'px';
+        pin.style.top = Math.max(0, Math.min(box.top - size * .65, CONFIG.stage.height - size)) + 'px';
+        pin.classList.toggle('is-done', element.hasAttribute('data-editor-note-done'));
+        pin.classList.toggle('is-active', element === editorCanvas.selected);
+      });
+    },
+    /** A ring that pulses once around an element of the canvas (a thread was opened). */
+    pulse(element) {
+      const overlay = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-overlay');
+      if (!overlay || !element) return;
+      const box = editorCanvas.boxInStage(element), ring = document.createElement('div');
+      ring.className = 'editor-comment-pulse';
+      Object.assign(ring.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+      overlay.appendChild(ring);
+      setTimeout(() => ring.remove(), 1400);
+    },
+
+    /* ---- The Comments tab ---- */
+    /** A thread opened (a pin, a card): its slide and element shown with a pulse; the tab on its card. */
+    show(scene, n) {
+      const thread = this.threads(false).find(item => item.scene === scene && item.n === n);
+      if (!thread) return;
+      editorTools.goToFinding(scene, thread.element);
+      editor.panelTab = 'comments';
+      if (thread.done) this.resolved = true;
+      editor.renderPanel();
+      editorCommands.openDock('right');
+      const card = editor.element.querySelector('.comment-card[data-slide="' + scene.getAttribute('data-name') + '"][data-n="' + n + '"]');
+      if (card) { card.scrollIntoView({ block: 'nearest' }); playAgain(card, 'is-pulsing'); }
+      this.pulse(editorCanvas.selected);
+    },
+    /** The tab: a row of switches, the thread cards, and what to do when there are none. */
+    panelHtml() {
+      const all = this.threads(this.everySlide);
+      const open = all.filter(item => !item.done), done = all.filter(item => item.done);
+      this.items = (this.resolved ? done : open);
+      const switchHtml = (action, pressed, text) => '<button data-action="' + action + '" aria-pressed="' + pressed + '">' + escapeHtml(text) + '</button>';
+      const slides = editor.modelScenes();
+      const card = (item, index) => {
+        const name = editorTools.labelOf(item.element), number = slides.indexOf(item.scene) + 1;
+        const fresh = this.fresh.has(item.element), selected = item.element === editorCanvas.selected;
+        return '<article class="comment-card' + (item.done ? ' is-done' : '') + (selected ? ' is-active' : '') + '" data-slide="' + escapeHtml(item.scene.getAttribute('data-name')) + '" data-n="' + item.n + '">' +
+          '<button class="comment-target" data-action="comment-go" data-index="' + index + '" title="' + escapeHtml(ui('editor.commentGo')) + '">' + uiIcon('comment') +
+            '<b>' + escapeHtml(name) + '</b><small>' + escapeHtml(ui('editor.commentSlide', { number })) + '</small>' + (fresh ? '<em>' + escapeHtml(ui('editor.commentNew')) + '</em>' : '') + '</button>' +
+          '<ul class="comment-lines">' + item.lines.map(line => '<li>' + this.avatarHtml(line.who, true) + '<div><span class="comment-who"><b>' + escapeHtml(line.who) + '</b>' +
+            (line.when ? '<small>' + escapeHtml(line.when) + '</small>' : '') + '</span><p>' + escapeHtml(line.text) + '</p>' +
+            (line.gone ? '<span class="comment-lost" title="' + escapeHtml(ui('editor.commentLost')) + '">' + escapeHtml(ui('editor.reviewUnplaced')) + '</span>' : '') + '</div></li>').join('') + '</ul>' +
+          '<div class="comment-actions"><input class="comment-reply" data-comment-reply="' + index + '" maxlength="300" placeholder="' + escapeHtml(ui('editor.commentReply')) + '" aria-label="' + escapeHtml(ui('editor.commentReply')) + '">' +
+            '<button data-action="comment-done" data-index="' + index + '" title="' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '">' + uiIcon(item.done ? 'reopen' : 'check') + '<span>' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '</span></button>' +
+            '<button data-action="comment-delete" data-index="' + index + '" title="' + escapeHtml(ui('editor.commentDelete')) + '" aria-label="' + escapeHtml(ui('editor.commentDelete')) + '">' + uiIcon('trash') + '</button></div></article>';
+      };
+      const empty = ui(!all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone');
+      return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
+        switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
+        switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
+        '<div class="editor-buttons"><button data-action="comment-add"' + (editorCanvas.selected ? '' : ' disabled') + '>' + uiIcon('plus') + '<span>' + escapeHtml(ui('editor.commentsAdd')) + '</span></button>' +
+        '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
+        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : '<p class="editor-note">' + escapeHtml(empty) + '</p>') + '</div>';
+    },
+    /** After the tab is drawn: the reply fields send on Enter; the open thread of the selection scrolls into view. */
+    afterRender(body) {
+      if (this.boundBody !== body) {
+        this.boundBody = body;
+        body.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('.comment-reply')) { event.preventDefault(); this.reply(Number(event.target.dataset.commentReply), event.target.value); } });
+      }
+      const active = body.querySelector('.comment-card.is-active');
+      if (active) active.scrollIntoView({ block: 'nearest' });
+    },
+    /** The count on the Comments tab (open threads in the whole presentation). */
+    markTab(panel) {
+      const tab = panel.querySelector('.editor-tabs [data-tab="comments"]'), count = this.openCount();
+      if (editor.panelTab !== 'comments') this.fresh.clear();   // (New lasts while the tab is open)
+      if (!tab) return;
+      let badge = tab.querySelector('.tab-count');
+      if (!badge) { badge = document.createElement('span'); badge.className = 'tab-count'; tab.appendChild(badge); }
+      badge.textContent = count;
+      badge.hidden = !count;
+    },
+    /** The tab's buttons. True when the action was one of them. */
+    runAction(action, button) {
+      const item = this.items[Number(button && button.dataset.index)];
+      const actions = {
+        'comments-open': () => { this.resolved = false; },
+        'comments-done': () => { this.resolved = true; },
+        'comments-slide': () => { this.everySlide = false; },
+        'comments-every': () => { this.everySlide = true; },
+        'comment-add': () => editorTools.openComment(editorCanvas.selected),
+        'review-import': () => editorReview.importFile(),
+        'comment-go': () => { if (item) { this.fresh.delete(item.element); this.show(item.scene, item.n); } },
+        'comment-done': () => item && this.change(item, item.done ? 'editor.commentReopenHistory' : 'editor.commentResolveHistory', element => { if (item.done) element.removeAttribute('data-editor-note-done'); else element.setAttribute('data-editor-note-done', ''); }),
+        'comment-delete': () => item && this.change(item, 'editor.commentDeleteHistory', element => ['data-editor-note', 'data-editor-note-done'].forEach(name => element.removeAttribute(name))),
+      };
+      if (!actions[action]) return false;
+      actions[action]();
+      if (action.startsWith('comments-')) editor.renderPanel();
+      return true;
+    },
+    /** A reply: a new line in the thread's note, one undo step. */
+    reply(index, text) {
+      const item = this.items[index];
+      text = String(text).replace(/\s+/g, ' ').trim();
+      if (item && text) this.change(item, 'editor.commentReplyHistory', element => element.setAttribute('data-editor-note', element.getAttribute('data-editor-note').trim() + '\n' + text));
+    },
+    /** One change to a thread's element (in the model, so any slide), as one undo step with its name. */
+    change(item, label, work) {
+      editor.nextLabel = ui(label);
+      try { editor.edit(() => work(item.element), { node: item.element }); } finally { editor.nextLabel = null; }
+    },
+    /** After an import: the Comments tab on the slides' threads, the ones just written marked New. */
+    showImported(elements) {
+      this.fresh = new Set(elements);
+      this.everySlide = true;
+      this.resolved = false;
+      editor.panelTab = 'comments';
+      editor.renderPanel();
+      editorCommands.openDock('right');
+    },
+  };
   /* ===========================================================================
      20b. EDITOR MOTION: the timeline, easing and recording (the object editorMotion)
      TIMELINE (Animations tab)

@@ -282,7 +282,7 @@
       // (e.g. after dragging a timeline bar, or changing the talk length in Check my slides)
       if (keepPath) { editorCanvas.selectedPath = keepPath; this.panelTab = 'element'; }
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
-      if (['animations', 'layers', 'code', 'deck'].includes(tabBefore)) this.panelTab = tabBefore;
+      if (['animations', 'layers', 'code', 'deck', 'comments'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();
       this.renderAll();
     },

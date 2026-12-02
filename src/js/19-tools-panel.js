@@ -1,4 +1,4 @@
-//@ Section 19: editorTools methods for Crop, comments, used colours, changes from the panel, buttons, inserted blocks.
+//@ Section 19: editorTools methods for Crop, adding a comment, used colours, changes from the panel, buttons, inserted blocks.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
 //@ uses: editor, editorCanvas, clamp, escapeHtml, showToast, CONFIG, editorLayers, stage (from 17-editor-core, 18-editor-canvas, 03-helpers, 01-config, 20-editor-extras, 02-state)
 //@ where: editor-only
@@ -83,14 +83,6 @@
       editor.unfoldAround(field);
       field.scrollIntoView({ block: 'center' });
       field.focus();
-    },
-    /** The editor notes on this slide's elements (Element tab, Note for the editor): a click selects the element. */
-    slideNotesHtml() {
-      const scene = editorCanvas.scene;
-      const noted = scene ? Array.from(scene.querySelectorAll('[data-editor-note]')) : [];
-      if (!noted.length) return '';
-      return '<h4 data-ui="editor.sectionAuthorNotes"></h4><div class="editor-author-notes">' + noted.map(element => '<button data-action="select-note" data-path="' + editorCanvas.pathOf(element).join('/') + '"><b>' +
-        escapeHtml(this.labelOf(element)) + '</b> ' + escapeHtml(element.getAttribute('data-editor-note')) + '</button>').join('') + '</div>';
     },
     /** The pane of the slide's background gradients and patterns: each on the slide's own colour. */
     gradientGalleryHtml() {
@@ -418,7 +410,6 @@
           if (heading) heading.scrollIntoView({ block: 'start' });
         }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
         'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
-        'select-note': () => { const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number)); if (target) { editorCanvas.selectElement(target); editor.panelTab = 'element'; editor.renderPanel(); } },
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));
