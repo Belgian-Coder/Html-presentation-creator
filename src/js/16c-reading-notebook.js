@@ -364,6 +364,7 @@
             '<button type="button" class="rv-notes" data-ui="readview.notebook"></button>' +
           '</div>' +
           '<p class="rv-state" role="status"></p>' +
+          '<div class="rv-progress" aria-hidden="true"><i></i></div>' +
         '</header>' +
         '<main class="rv-page" tabindex="-1"></main>' +
         '<div class="rv-captions" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
@@ -481,12 +482,21 @@
       const more = live && !!scene.querySelector('[data-cue-hidden]');   // (click items not shown yet)
       page.setAttribute('data-slide', scene.dataset.name);
       page.setAttribute('lang', document.documentElement.lang || 'en');
-      const html = '<p class="rv-count">' + escapeHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + escapeHtml(title) + '</h2>\n' +
+      const html = '<figure class="rv-slide still-slide" aria-hidden="true"></figure><p class="rv-count">' + escapeHtml(ui('readview.slideOf', { place: slideCounterText(index) })) + '</p><h2 class="rv-title">' + escapeHtml(title) + '</h2>\n' +
         (reading.html.trim() ? reading.html : '<p class="rv-empty">' + escapeHtml(ui('readview.empty')) + '</p>') +
         (more ? '<p class="rv-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
-      if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; }
+      if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
+      this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
       if (changed) page.scrollTop = 0;
       this.refreshMarks();
+    },
+    /** The slide's picture beside its words (a still copy, scaled into its box; the words stay the page's own). */
+    drawPicture(figure, index) {
+      const picture = document.createElement('div');
+      picture.className = 'rv-slide-stage';
+      picture.appendChild(makeStillCopy(index));
+      figure.appendChild(picture);
+      picture.style.transform = 'scale(' + figure.clientWidth / CONFIG.stage.width + ')';
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {
@@ -739,7 +749,7 @@
       const body = list.map(item => '<section>\n<h2>' + (item.marked ? '<span aria-label="' + escapeHtml(ui('notebook.docBookmark')) + '">★</span> ' : '') + escapeHtml(this.label(item)) + '</h2>\n<p><a href="' + escapeHtml(this.link(item)) + '">' + escapeHtml(ui('notebook.docLink')) + '</a></p>\n' +
         (item.note.trim() ? '<blockquote>' + item.note.trim().split(/\r?\n/).map(line => escapeHtml(line)).join('<br>\n') + '</blockquote>\n' : '') + '</section>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +
-        '<style>body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } h1 { font-size: 1.8rem; } h2 { font-size: 1.25rem; margin-top: 2rem; } blockquote { margin: .75rem 0; padding: .25rem 1rem; border-left: 4px solid #c9cad3; background: #f2f3f6; } a { color: #0b57d0; }</style>\n</head>\n<body>\n' +
+        '<style>body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } h1 { font-size: 2.2rem; line-height: 1.15; letter-spacing: -.02em; } h2 { font-size: 1.25rem; margin: 0 0 .25rem; } section { margin: 1.25rem 0; padding: 1rem 1.25rem; border: 1px solid #d7d8de; border-radius: 14px; } blockquote { margin: .75rem 0 0; padding: .25rem 1rem; border-left: 4px solid #0b57d0; background: #f2f3f6; border-radius: 0 10px 10px 0; } a { color: #0b57d0; } @media print { section { break-inside: avoid; } }</style>\n</head>\n<body>\n' +
         '<h1>' + escapeHtml(title) + '</h1>\n<p>' + escapeHtml(ui('notebook.docMade', { date, count: list.length })) + '</p>\n' + body + '\n</body>\n</html>\n';
     },
     /** Downloads the notes as Markdown ('md') or a web page ('html'). */
