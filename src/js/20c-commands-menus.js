@@ -222,7 +222,7 @@
       const reason = this.blockedReason(needs);
       const state = this.checked(row);
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
-        '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {

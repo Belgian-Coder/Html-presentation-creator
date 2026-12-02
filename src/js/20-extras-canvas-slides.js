@@ -403,7 +403,7 @@
       const rows = steps.map((step, i) => '<button role="menuitem" data-action="history-go" data-steps="' + (steps.length - i) + '"><span class="history-icon">' + uiIcon(this.historyIcon(step, steps[i + 1] || live)) + '</span>' +
         '<span class="history-text"><b>' + escapeHtml(step.label || ui('editor.historyChange')) + '</b><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></span></button>').reverse();
       this.openList(button, 'editor-history', steps.length ? '<p class="history-now"><span aria-hidden="true"></span>' + escapeHtml(ui('editor.historyNow')) + '</p>' + rows.join('') + '<p class="editor-note history-hint">' + escapeHtml(ui('editor.historyHint')) + '</p>' :
-        '<p class="editor-note">' + escapeHtml(ui('editor.historyEmpty')) + '</p>');
+        emptyState('history', 'editor.historyEmpty', 'editor.historyEmptyNext'));
     },
     /** A pop-up list under a bar button (History, + Insert): one at a time; a second click on its button closes it. */
     openList(button, className, innerHtml) {

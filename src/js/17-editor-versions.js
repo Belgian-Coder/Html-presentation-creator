@@ -173,10 +173,10 @@
       const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
-      const note = document.createElement('p');
-      note.className = 'editor-note';
-      note.style.gridColumn = '1 / -1';
-      note.textContent = ui(entries.length || others.length ? 'editor.versionsNote' : 'editor.versionsEmpty') + (entries.length || others.length ? ' ' + ui('versions.keepHint') : '');
+      const note = document.createElement('div');
+      note.className = 'editor-versions-note';
+      const any = entries.length || others.length;
+      note.innerHTML = any ? uiIcon('history') + '<p>' + escapeHtml(ui('editor.versionsNote') + ' ' + ui('versions.keepHint')) + '</p>' : emptyState('history', 'editor.versionsEmptyTitle', 'editor.versionsEmpty');
       grid.appendChild(note);
       const list = document.createElement('div');
       list.className = 'editor-versions';
@@ -189,8 +189,8 @@
         row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
         const change = changes.get(meta);
         row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (meta === oldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
-        row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
-        row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
+        row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
+        row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
         if (origin) {   // a kept version of another copy: where it comes from
@@ -222,16 +222,16 @@
     /** A row's keep part: Keep this version; or, kept, its name, note, Rename and Unpin. */
     dressPin(row, meta) {
       const text = row.querySelector('.editor-version-text');
-      const button = (kind, label, tooltip) => {
+      const button = (kind, icon, label, tooltip) => {
         const element = document.createElement('button');
         element.dataset.version = kind;
-        element.textContent = ui(label);
+        element.innerHTML = uiIcon(icon) + escapeHtml(ui(label));
         if (tooltip) element.title = ui(tooltip);
         row.querySelector('[data-version="restore"]').before(element);
         return element;
       };
       if (!meta.pin) {
-        button('pin', 'versions.pin', 'versions.pinTooltip').addEventListener('click', () => this.askPin(row, meta));
+        button('pin', 'bookmark', 'versions.pin', 'versions.pinTooltip').addEventListener('click', () => this.askPin(row, meta));
         return;
       }
       row.classList.add('is-pinned');
@@ -247,8 +247,8 @@
         note.textContent = meta.pin.note;
         text.appendChild(note);
       }
-      button('pin', 'versions.rename').addEventListener('click', () => this.askPin(row, meta));
-      button('unpin', 'versions.unpin', 'versions.unpinTooltip').addEventListener('click', () => this.setPin(meta, null));
+      button('pin', 'pen', 'versions.rename').addEventListener('click', () => this.askPin(row, meta));
+      button('unpin', 'close', 'versions.unpin', 'versions.unpinTooltip').addEventListener('click', () => this.setPin(meta, null));
     },
     /** The small form of Keep this version (and Rename): a name and a note; Enter or Keep keeps it, Esc or Cancel not. */
     askPin(row, meta) {

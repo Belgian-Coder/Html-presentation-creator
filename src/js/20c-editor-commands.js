@@ -279,6 +279,24 @@
     const walk = items => items.forEach(row => { if (Array.isArray(row)) walk(row[1]); else if (typeof row === 'string' && row !== '-' && !MENU_OF[row]) MENU_OF[row] = menuId; });
     walk(rows);
   });
+  /** One icon per command (UI_ICONS name) for the menus and "find an action"; a command without one gets the icon of its group. */
+  const COMMAND_ICONS = {
+    'share-export': 'send', save: 'save', 'save-as': 'download', new: 'plus', versions: 'history', 'review-copy': 'users', 'export-clean': 'send', 'export-no-presenter': 'package', 'export-slides-only': 'slide', 'show-pack': 'package', 'narrated-copy': 'mic', 'save-one-language': 'globe',
+    'export-pdf': 'printer', 'print-handout': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
+    settings: 'settings', 'tech-check': 'check', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
+    undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
+    find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',
+    'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond',
+    'insert-chart': 'chart', 'insert-table': 'table', 'insert-cards': 'deck', 'insert-numbers': 'lineChart', 'insert-steps': 'list', 'insert-roadmap': 'timeline', 'insert-agenda': 'list', 'insert-break': 'timer', 'insert-progress': 'sliders', 'insert-footer': 'footer',
+    'style-title': 'heading', 'style-heading': 'heading', 'style-body': 'text', bold: 'bold', accent: 'highlighter', 'align-left': 'alignLeft', 'align-centre': 'alignCenter', 'align-right': 'alignRight', 'list-bullets': 'list', 'list-numbers': 'list',
+    'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',
+    'add-slide': 'plus', 'duplicate-slide': 'copy', 'delete-slide': 'trash', 'change-layout': 'layoutTemplate', 'reset-layout': 'rotateCcw', 'slide-background': 'image', 'slide-notes': 'pen', 'slide-transition': 'next', 'preview-transition': 'play',
+    'slide-up': 'arrowUp', 'slide-down': 'arrowDown', 'slide-move-to': 'move', overview: 'deck', 'slide-time': 'clock', narration: 'mic', rehearsals: 'timer', 'slide-skip': 'eyeOff', translations: 'globe', 'language-add': 'globe', 'tab-slide': 'slide',
+    'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
+    group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
+    'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
+    shortcuts: 'info', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'info', 'tips-again': 'info',
+  };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],

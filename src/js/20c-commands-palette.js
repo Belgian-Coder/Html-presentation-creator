@@ -227,12 +227,12 @@
         const [icon, heading] = PALETTE_GROUPS[group];
         return '<div class="palette-group" role="group" aria-label="' + escapeHtml(ui(heading)) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(ui(heading)) + '</p>' + items.map(row => {
           const index = at++;
-          return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(icon) +
+          return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(COMMAND_ICONS[row.id] || icon) +
             '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +
             (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</span>' +
             (row.keys ? '<span class="palette-keys">' + keycapsHtml(row.keys) + '</span>' : '') + '</div>';
         }).join('') + '</div>';
-      }).join('') : '<p class="editor-note">' + escapeHtml(ui('cmd.nothing')) + '</p>';
+      }).join('') : emptyState('search', 'cmd.nothingTitle', 'cmd.nothing');
       // nothing selected: the settings of an element can't be found yet; say how
       if (query && !editorCanvas.selected) state.list.insertAdjacentHTML('beforeend', '<p class="palette-hint">' + escapeHtml(ui('cmd.selectForSettings')) + '</p>');
       this.highlight(state.index);

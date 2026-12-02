@@ -38,8 +38,13 @@
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
-.editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
+.editor-menubar-menu button { display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
+/* a menu icon sits in a small tile; a switch that is on lights its tile; a row's icon warms up under the pointer */
+.editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: 6px; color: var(--color-text-muted); transition: color var(--state-transition), background var(--state-transition), scale var(--motion-quick) var(--ease-out); }
+.editor-menubar-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) > .ic { color: var(--color-accent-text, var(--color-accent)); scale: 1.1; }
+.editor-menubar-menu [aria-checked="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
 .editor-menubar-menu [aria-disabled="true"] { opacity: var(--disabled-opacity); }
 .editor-menubar-menu [aria-disabled="true"] kbd { color: inherit; }   /* (a muted hint that is also faded would fall under 3:1) */
@@ -410,6 +415,13 @@
 .editor-version:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 18px rgb(0 0 0 / .28); }
 .editor-version .editor-thumb { flex: 0 0 100%; width: 224px; }
 .editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .1167; }
+/* the note above the versions: an icon and the text in a soft panel */
+.editor-versions-note { grid-column: 1 / -1; align-self: start; display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--color-accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-line)); font-size: .88rem; color: var(--color-text-muted); }
+.editor-versions-note > .ic { flex: none; width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
+.editor-versions-note p { margin: 0; }
+.editor-versions-note:has(.editor-empty) { display: block; border: 0; background: none; }
+.editor-version > button { display: inline-flex; align-items: center; gap: 5px; padding-inline: 9px; }
+.editor-version > button .ic { width: 15px; height: 15px; }
 .editor-version-text { flex: 1 1 100%; display: grid; gap: 2px; min-width: 0; padding: 0 2px; }
 .editor-version-text b { font-family: var(--font-heading); }
 .editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }

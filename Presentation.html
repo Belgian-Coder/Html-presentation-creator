@@ -4594,8 +4594,13 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
-.editor-menubar-menu button { display: grid !important; grid-template-columns: 18px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
+.editor-menubar-menu button { display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
+/* a menu icon sits in a small tile; a switch that is on lights its tile; a row's icon warms up under the pointer */
+.editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: 6px; color: var(--color-text-muted); transition: color var(--state-transition), background var(--state-transition), scale var(--motion-quick) var(--ease-out); }
+.editor-menubar-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) > .ic { color: var(--color-accent-text, var(--color-accent)); scale: 1.1; }
+.editor-menubar-menu [aria-checked="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
 .editor-menubar-menu [aria-disabled="true"] { opacity: var(--disabled-opacity); }
 .editor-menubar-menu [aria-disabled="true"] kbd { color: inherit; }   /* (a muted hint that is also faded would fall under 3:1) */
@@ -4966,6 +4971,13 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-version:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 18px rgb(0 0 0 / .28); }
 .editor-version .editor-thumb { flex: 0 0 100%; width: 224px; }
 .editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .1167; }
+/* the note above the versions: an icon and the text in a soft panel */
+.editor-versions-note { grid-column: 1 / -1; align-self: start; display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--color-accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-line)); font-size: .88rem; color: var(--color-text-muted); }
+.editor-versions-note > .ic { flex: none; width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
+.editor-versions-note p { margin: 0; }
+.editor-versions-note:has(.editor-empty) { display: block; border: 0; background: none; }
+.editor-version > button { display: inline-flex; align-items: center; gap: 5px; padding-inline: 9px; }
+.editor-version > button .ic { width: 15px; height: 15px; }
 .editor-version-text { flex: 1 1 100%; display: grid; gap: 2px; min-width: 0; padding: 0 2px; }
 .editor-version-text b { font-family: var(--font-heading); }
 .editor-version-text span { color: var(--color-text-muted); font-size: .85rem; overflow-wrap: anywhere; }
@@ -10852,7 +10864,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_ctrlKText": "Find any action by typing a few letters; also Go to a slide",
   "cmd.title": "Find an action or setting",
   "cmd.placeholder": "Type what you want to do or change (e.g. insert star, shadow, transparent, go to 5)…",
-  "cmd.nothing": "Nothing found. Try other words.",
+  "cmd.nothingTitle": "Nothing found",
+  "cmd.nothing": "Try other words, or fewer of them.",
   "cmd.groupRecent": "Recent",
   "cmd.groupGo": "Go to slide",
   "cmd.groupSettings": "Settings",
@@ -11456,7 +11469,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.versionsTitle": "Earlier versions",
   "editor.versionsNote": "Every save keeps a copy in this browser (the last 15), and the file as it was when you opened it. Restore puts one into the editor as an unsaved change: Undo takes it back.",
   "editor.versionsNone": "Earlier versions are not available here: this browser does not let the page keep files (a private window, or blocked site data).",
-  "editor.versionsEmpty": "No earlier versions yet. They appear here after the next save.",
+  "editor.versionsEmptyTitle": "No earlier versions yet",
+  "editor.versionsEmpty": "Each save keeps a copy here, so you can come back to it.",
   "editor.versionsToday": "Today",
   "editor.versionsYesterday": "Yesterday",
   "editor.versionsSlides": "{count} slides",
@@ -13432,6 +13446,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.historyBigger": "Text bigger",
   "editor.historySmaller": "Text smaller",
   "editor.historyEmpty": "No changes yet",
+  "editor.historyEmptyNext": "Each change you make shows up here, so you can go back to any step.",
   "editor.historyNow": "Now",
   "editor.historyHint": "Pick a step to go back before it.",
   "editor.tabComments": "Comments",
@@ -14161,6 +14176,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    // menu icons (round 53B)
+    cut: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+    clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    bold: '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+    download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+    bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
     highlighter: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
     plainText: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
@@ -34091,10 +34113,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
-      const note = document.createElement('p');
-      note.className = 'editor-note';
-      note.style.gridColumn = '1 / -1';
-      note.textContent = ui(entries.length || others.length ? 'editor.versionsNote' : 'editor.versionsEmpty') + (entries.length || others.length ? ' ' + ui('versions.keepHint') : '');
+      const note = document.createElement('div');
+      note.className = 'editor-versions-note';
+      const any = entries.length || others.length;
+      note.innerHTML = any ? uiIcon('history') + '<p>' + escapeHtml(ui('editor.versionsNote') + ' ' + ui('versions.keepHint')) + '</p>' : emptyState('history', 'editor.versionsEmptyTitle', 'editor.versionsEmpty');
       grid.appendChild(note);
       const list = document.createElement('div');
       list.className = 'editor-versions';
@@ -34107,8 +34129,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
         const change = changes.get(meta);
         row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (meta === oldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
-        row.querySelector('[data-version="restore"]').textContent = ui('editor.versionsRestore');
-        row.querySelector('[data-version="download"]').textContent = ui('editor.versionsDownload');
+        row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
+        row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
         row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
         row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
         if (origin) {   // a kept version of another copy: where it comes from
@@ -34140,16 +34162,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A row's keep part: Keep this version; or, kept, its name, note, Rename and Unpin. */
     dressPin(row, meta) {
       const text = row.querySelector('.editor-version-text');
-      const button = (kind, label, tooltip) => {
+      const button = (kind, icon, label, tooltip) => {
         const element = document.createElement('button');
         element.dataset.version = kind;
-        element.textContent = ui(label);
+        element.innerHTML = uiIcon(icon) + escapeHtml(ui(label));
         if (tooltip) element.title = ui(tooltip);
         row.querySelector('[data-version="restore"]').before(element);
         return element;
       };
       if (!meta.pin) {
-        button('pin', 'versions.pin', 'versions.pinTooltip').addEventListener('click', () => this.askPin(row, meta));
+        button('pin', 'bookmark', 'versions.pin', 'versions.pinTooltip').addEventListener('click', () => this.askPin(row, meta));
         return;
       }
       row.classList.add('is-pinned');
@@ -34165,8 +34187,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         note.textContent = meta.pin.note;
         text.appendChild(note);
       }
-      button('pin', 'versions.rename').addEventListener('click', () => this.askPin(row, meta));
-      button('unpin', 'versions.unpin', 'versions.unpinTooltip').addEventListener('click', () => this.setPin(meta, null));
+      button('pin', 'pen', 'versions.rename').addEventListener('click', () => this.askPin(row, meta));
+      button('unpin', 'close', 'versions.unpin', 'versions.unpinTooltip').addEventListener('click', () => this.setPin(meta, null));
     },
     /** The small form of Keep this version (and Rename): a name and a note; Enter or Keep keeps it, Esc or Cancel not. */
     askPin(row, meta) {
@@ -51113,7 +51135,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = steps.map((step, i) => '<button role="menuitem" data-action="history-go" data-steps="' + (steps.length - i) + '"><span class="history-icon">' + uiIcon(this.historyIcon(step, steps[i + 1] || live)) + '</span>' +
         '<span class="history-text"><b>' + escapeHtml(step.label || ui('editor.historyChange')) + '</b><small>' + escapeHtml([step.where, step.time ? time(step.time) : ''].filter(Boolean).join(' · ')) + '</small></span></button>').reverse();
       this.openList(button, 'editor-history', steps.length ? '<p class="history-now"><span aria-hidden="true"></span>' + escapeHtml(ui('editor.historyNow')) + '</p>' + rows.join('') + '<p class="editor-note history-hint">' + escapeHtml(ui('editor.historyHint')) + '</p>' :
-        '<p class="editor-note">' + escapeHtml(ui('editor.historyEmpty')) + '</p>');
+        emptyState('history', 'editor.historyEmpty', 'editor.historyEmptyNext'));
     },
     /** A pop-up list under a bar button (History, + Insert): one at a time; a second click on its button closes it. */
     openList(button, className, innerHtml) {
@@ -51338,6 +51360,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const EMPTY_ART = {
     layers: '<rect x="28" y="40" width="64" height="26" rx="6"/><rect x="22" y="30" width="64" height="26" rx="6"/><rect class="accent" x="16" y="20" width="64" height="26" rx="6" stroke-dasharray="4 3"/><path class="plus" d="M48 33h16M56 25v16"/>',
     animations: '<path d="M14 58h92" stroke-dasharray="2 4"/><path d="M20 52q36-44 80 0" stroke-dasharray="3 4"/><circle cx="30" cy="40" r="4" opacity=".35"/><circle cx="48" cy="29" r="5" opacity=".6"/><circle class="accent float" cx="78" cy="27" r="7"/><path class="play" d="M76 24l6 3-6 3z"/>',
+    search: '<path d="M20 22h34M20 34h24M20 46h30" opacity=".4"/><circle class="accent float" cx="74" cy="36" r="15"/><path class="plus" d="M85 47l12 12"/>',
+    history: '<path d="M18 38h84" stroke-dasharray="2 5"/><circle cx="30" cy="38" r="5" opacity=".4"/><circle cx="56" cy="38" r="6" opacity=".6"/><circle class="accent float" cx="86" cy="38" r="11"/><path class="plus" d="M86 32v6l4 3"/>',
     slide: '<rect x="14" y="10" width="92" height="52" rx="6" stroke-dasharray="5 4"/><path d="M28 28h40M28 38h56M28 47h30" opacity=".4"/><circle class="accent" cx="90" cy="50" r="11"/><path class="plus" d="M84 50h12M90 44v12"/>',
   };
   /** An empty list: its picture, a title (optional), one line for the next step and optionally a button (html). */
@@ -53545,6 +53569,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const walk = items => items.forEach(row => { if (Array.isArray(row)) walk(row[1]); else if (typeof row === 'string' && row !== '-' && !MENU_OF[row]) MENU_OF[row] = menuId; });
     walk(rows);
   });
+  /** One icon per command (UI_ICONS name) for the menus and "find an action"; a command without one gets the icon of its group. */
+  const COMMAND_ICONS = {
+    'share-export': 'send', save: 'save', 'save-as': 'download', new: 'plus', versions: 'history', 'review-copy': 'users', 'export-clean': 'send', 'export-no-presenter': 'package', 'export-slides-only': 'slide', 'show-pack': 'package', 'narrated-copy': 'mic', 'save-one-language': 'globe',
+    'export-pdf': 'printer', 'print-handout': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
+    settings: 'settings', 'tech-check': 'check', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
+    undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
+    find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',
+    'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond',
+    'insert-chart': 'chart', 'insert-table': 'table', 'insert-cards': 'deck', 'insert-numbers': 'lineChart', 'insert-steps': 'list', 'insert-roadmap': 'timeline', 'insert-agenda': 'list', 'insert-break': 'timer', 'insert-progress': 'sliders', 'insert-footer': 'footer',
+    'style-title': 'heading', 'style-heading': 'heading', 'style-body': 'text', bold: 'bold', accent: 'highlighter', 'align-left': 'alignLeft', 'align-centre': 'alignCenter', 'align-right': 'alignRight', 'list-bullets': 'list', 'list-numbers': 'list',
+    'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',
+    'add-slide': 'plus', 'duplicate-slide': 'copy', 'delete-slide': 'trash', 'change-layout': 'layoutTemplate', 'reset-layout': 'rotateCcw', 'slide-background': 'image', 'slide-notes': 'pen', 'slide-transition': 'next', 'preview-transition': 'play',
+    'slide-up': 'arrowUp', 'slide-down': 'arrowDown', 'slide-move-to': 'move', overview: 'deck', 'slide-time': 'clock', narration: 'mic', rehearsals: 'timer', 'slide-skip': 'eyeOff', translations: 'globe', 'language-add': 'globe', 'tab-slide': 'slide',
+    'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
+    group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
+    'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
+    shortcuts: 'info', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'info', 'tips-again': 'info',
+  };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
@@ -54042,7 +54084,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const reason = this.blockedReason(needs);
       const state = this.checked(row);
       return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') + '>' +
-        '<span class="menu-check">' + (state ? '✓' : '') + '</span><span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
@@ -54578,12 +54620,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const [icon, heading] = PALETTE_GROUPS[group];
         return '<div class="palette-group" role="group" aria-label="' + escapeHtml(ui(heading)) + '"><p class="palette-heading" aria-hidden="true">' + escapeHtml(ui(heading)) + '</p>' + items.map(row => {
           const index = at++;
-          return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(icon) +
+          return '<div class="palette-row' + (row.reason ? ' is-disabled' : '') + '" role="option" data-index="' + index + '" id="paletteRow' + index + '">' + uiIcon(COMMAND_ICONS[row.id] || icon) +
             '<span class="palette-text"><span class="palette-label">' + escapeHtml(row.label) + (row.reason ? ' <small>' + escapeHtml(row.reason) + '</small>' : '') + '</span>' +
             (row.where ? '<small class="palette-where">' + escapeHtml(row.where) + '</small>' : '') + '</span>' +
             (row.keys ? '<span class="palette-keys">' + keycapsHtml(row.keys) + '</span>' : '') + '</div>';
         }).join('') + '</div>';
-      }).join('') : '<p class="editor-note">' + escapeHtml(ui('cmd.nothing')) + '</p>';
+      }).join('') : emptyState('search', 'cmd.nothingTitle', 'cmd.nothing');
       // nothing selected: the settings of an element can't be found yet; say how
       if (query && !editorCanvas.selected) state.list.insertAdjacentHTML('beforeend', '<p class="palette-hint">' + escapeHtml(ui('cmd.selectForSettings')) + '</p>');
       this.highlight(state.index);
