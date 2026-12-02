@@ -170,7 +170,7 @@
     },
     /** Leaves crop mode without writing anything (the slide is drawn again, another slide opens, Esc). */
     cancelCrop() { if (this.cropEnd) this.cropEnd(); },
-    /** Add a comment (right-click, Edit menu, Ctrl+K): the Comments tab with the cursor in its new-comment field. */
+    /** Add a comment (right-click, Edit menu): the Comments tab with the cursor in its new-comment field. */
     openComment(element) {
       if (!element) { showToast(ui('cmd.needsElement')); return; }
       editor.panelTab = 'comments';
