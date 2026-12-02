@@ -55,6 +55,7 @@
     window.addEventListener('resize', fitStageToWindow);
     fitStageToWindow();
     customCode.start();            // your own scripts give their hooks (section 16b; ?safe=1: off)
+    choiceAria.start();            // a control that shows its choice with a class says it to a screen reader too (section 3)
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);

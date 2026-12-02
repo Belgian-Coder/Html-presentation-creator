@@ -161,6 +161,7 @@
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
+      stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
@@ -181,6 +182,7 @@
       this.flushDraft();
       this.element.hidden = true;
       deck.classList.remove('is-editing');
+      stage.inert = false;
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again

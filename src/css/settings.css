@@ -101,7 +101,7 @@
 :is(.editor-gallery-menu, .settings-card) .gallery-tile:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 26%, transparent); }
 :is(.editor-gallery-menu, .settings-card) .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
 .gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
-:is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: .4; }
+:is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: var(--disabled-opacity); }
 .gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
 .gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
@@ -177,7 +177,7 @@
 .presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
 .presenter-tools .presenter-rehearse-voice.is-recording::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
-.settings-card button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
+.settings-card button:disabled { opacity: var(--disabled-opacity); cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
 .settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
 .settings-card .text-field { width: 220px; }

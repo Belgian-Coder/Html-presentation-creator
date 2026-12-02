@@ -419,8 +419,10 @@
       const list = this.historyList = document.createElement('div');
       this.historyButton = button;   // keyboard: Esc gives it the focus back
       list.className = 'editor-menu ' + className;
-      list.setAttribute('role', 'menu');
       list.innerHTML = innerHtml;
+      list.setAttribute('role', list.querySelector('[role="menuitem"]') ? 'menu' : 'group');   // (a menu has menu items; a gallery or a list of choices is a labelled group)
+      list.setAttribute('aria-label', button.getAttribute('aria-label') || button.textContent.trim() || button.title);   // (named by its button)
+      button.setAttribute('aria-expanded', 'true');
       editor.element.appendChild(list);
       const box = button.getBoundingClientRect();
       list.style.left = box.left + 'px';
@@ -461,6 +463,7 @@
       if (!this.historyList) return false;
       fadeOut(this.historyList);
       this.historyList = null;
+      this.historyButton.setAttribute('aria-expanded', 'false');
       editorGallery.stopHover();   // (a preview under the pointer stops with the list)
       document.removeEventListener('pointerdown', this.historyOutside, true);
       return true;

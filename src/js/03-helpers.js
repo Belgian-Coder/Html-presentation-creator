@@ -350,6 +350,30 @@
     announcer.timer = setTimeout(() => { announcer.region.textContent = message; }, 80);   // (a quick run of messages: the last one is said)
   }
 
+  /** A control that shows its state with a class only (is-current, is-selected, is-active, is-on) says it to a screen reader too, once for the whole interface:
+      aria-selected on a tab, aria-current on a button. A control that keeps one of the aria states itself is left alone. */
+  const choiceAria = {
+    pattern: /(^| )is-(current|selected|active|on)( |$)/,
+    own: ['aria-pressed', 'aria-selected', 'aria-checked', 'aria-expanded', 'aria-current'],
+    seen: new WeakSet(),   // the controls this keeps up to date (they showed a choice at least once)
+    start() {
+      const scan = root => { if (root.nodeType === 1) [root, ...root.querySelectorAll('button[class], [role="tab"]')].forEach(element => this.sync(element)); };
+      new MutationObserver(records => records.forEach(record => { if (record.type === 'attributes') this.sync(record.target); else record.addedNodes.forEach(scan); }))
+        .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+      scan(document.body);
+    },
+    sync(element) {
+      if (!element.matches('button, [role="tab"]') || element.closest('.scene')) return;
+      const on = this.pattern.test(element.getAttribute('class') || ''), tab = element.getAttribute('role') === 'tab';
+      if (!on && !this.seen.has(element)) { if (tab && !element.hasAttribute('aria-selected')) element.setAttribute('aria-selected', 'false'); return; }
+      if (!this.seen.has(element) && this.own.some(name => element.hasAttribute(name) && !(tab && name === 'aria-selected'))) return;
+      this.seen.add(element);
+      if (tab) element.setAttribute('aria-selected', String(on));
+      else if (on) element.setAttribute('aria-current', 'true');
+      else element.removeAttribute('aria-current');
+    },
+  };
+
   /** Keeps Tab and Shift+Tab inside a window (round 29B): from its last control on to its first, and back; a keyboard left on the page comes in. */
   function trapTab(container, event) {
     const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)

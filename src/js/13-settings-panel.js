@@ -229,6 +229,8 @@
         number.textContent = index + 1;
         field.appendChild(input);
         this.estimateTitles.push(title);
+        title.id = 'estimateTitle' + index;
+        input.setAttribute('aria-labelledby', title.id + ' estimatePlanHead');   // (the field is named by its slide and its column)
         realized.className = 'realized-time';
         input.addEventListener('input', () => {
           const isInvalid = parseMinutesSeconds(input.value) === null;

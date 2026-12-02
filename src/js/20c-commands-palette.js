@@ -185,6 +185,7 @@
       const box = document.createElement('div');
       box.className = 'editor-palette';
       box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');   // (Tab stays in it)
       box.setAttribute('aria-label', ui('cmd.title'));
       box.innerHTML = '<div class="palette-search">' + uiIcon('search') + '<input class="palette-input" role="combobox" aria-expanded="true" aria-controls="editorPaletteList" aria-label="' + escapeHtml(ui('cmd.title')) + '" spellcheck="false" autocomplete="off" placeholder="' + escapeHtml(ui('cmd.placeholder')) + '"></div>' +
         '<div class="palette-list" id="editorPaletteList" role="listbox"></div>' +
@@ -237,7 +238,8 @@
     },
     highlight(index) {
       const state = this.palette;
-      if (!state || !state.rows.length) return;
+      if (!state) return;
+      if (!state.rows.length) { state.input.removeAttribute('aria-activedescendant'); return; }   // (nothing found: no row to point at)
       state.index = clamp(index, 0, state.rows.length - 1);
       state.list.querySelectorAll('.palette-row').forEach(row => row.classList.toggle('is-current', Number(row.dataset.index) === state.index));
       const current = state.list.querySelector('#paletteRow' + state.index);

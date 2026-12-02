@@ -237,8 +237,11 @@
     closeDock(side) {
       const dock = editorCommands.dockOf(side);
       if (!dock || !this.isFolded(side)) return;
-      if (dock.contains(document.activeElement)) document.activeElement.blur();
+      const held = dock.contains(document.activeElement);
+      if (held) document.activeElement.blur();
       editorCommands.closeDock(side);
+      const opener = editor.element.querySelector(side === 'left' ? '.editor-compact-slides' : '.editor-compact-panel');
+      if (held && opener && !dock.contains(opener)) opener.focus({ preventScroll: true });   // (the keyboard goes back to the button that opened the drawer)
     },
     /** × in a drawer's head: that side hides. */
     hideDock(side) {
