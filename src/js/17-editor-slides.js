@@ -212,7 +212,7 @@
           '</span><span class="editor-bar-group">' +
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
             '<button class="editor-find-button" data-action="command-palette" data-ui-title="editor.findButtonTooltip">' + uiIcon('search') + '<span class="bar-label" data-ui="editor.findButton"></span></button>' +
-          '</span><span class="editor-bar-group editor-lang-group"><select class="editor-lang-select" data-ui-title="editor.langSwitchTooltip" data-ui-aria-label="editor.langSwitchLabel"></select></span>' +   // the language of the slides (round 25A)
+          '</span><span class="editor-bar-group editor-lang-group"><button class="editor-lang-button" data-action="language-menu" aria-haspopup="menu" data-ui-title="editor.langSwitchTooltip"><i class="lang-chip" aria-hidden="true"></i><span class="lang-name"></span></button></span>' +   // the language of the slides (round 25A)
           '<span class="editor-bar-spacer"></span>' +
           '<span class="editor-bar-group">' +
             '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
@@ -229,13 +229,16 @@
             '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></div>' +
           '<ol class="editor-slide-list" role="listbox" data-ui-aria-label="editor.slides"></ol>' +
           '<div class="editor-slide-actions">' +
-            '<button data-action="add-slide" data-ui="editor.addSlide"></button>' +
-            '<button data-action="duplicate-slide" data-ui="editor.duplicateSlide"></button>' +
-            '<button data-action="duplicate-glide" data-ui="editor.duplicateGlide" data-ui-title="editor.duplicateGlideTooltip"></button>' +
-            '<button data-action="overview" data-ui="editor.overview" data-ui-title="editor.overviewTooltip"></button>' +
-            '<button data-action="delete-slide" data-ui="editor.deleteSlide"></button>' +
-            '<button data-action="slide-up" data-ui-title="editor.slideUp" data-ui-aria-label="editor.slideUp">↑</button>' +
-            '<button data-action="slide-down" data-ui-title="editor.slideDown" data-ui-aria-label="editor.slideDown">↓</button>' +
+            '<button class="is-primary editor-add-slide" data-action="add-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>' +
+            '<div class="editor-icon-strip" role="group" data-ui-aria-label="editor.slideActionsGroup">' +
+              '<button data-action="duplicate-slide" data-ui-title="editor.duplicateSlide" data-ui-aria-label="editor.duplicateSlide">' + uiIcon('copy') + '</button>' +
+              '<button data-action="duplicate-glide" data-ui-title="editor.duplicateGlideTooltip" data-ui-aria-label="editor.glideName">' + uiIcon('repeat') + '</button>' +
+              '<button data-action="overview" data-ui-title="editor.overviewTooltip" data-ui-aria-label="editor.overview">' + uiIcon('grid') + '</button>' +
+              '<button data-action="slide-up" data-ui-title="editor.slideUp" data-ui-aria-label="editor.slideUp">' + uiIcon('arrowUp') + '</button>' +
+              '<button data-action="slide-down" data-ui-title="editor.slideDown" data-ui-aria-label="editor.slideDown">' + uiIcon('arrowDown') + '</button>' +
+              '<button data-action="touch-move-to" data-ui-title="editor.touchMoveToTooltip" data-ui-aria-label="editor.touchMoveTo">' + uiIcon('move') + '</button>' +
+              '<button class="is-danger" data-action="delete-slide" data-ui-title="editor.deleteSlide" data-ui-aria-label="editor.deleteSlide">' + uiIcon('trash') + '</button>' +
+            '</div>' +
           '</div>' +
         '</nav>' +
         '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
@@ -281,11 +284,11 @@
           '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
           '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">+</button></span>' +
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.viewGroup">' +
-          '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui-title="editor.gridTooltip">' + uiIcon('grid') + '<span data-ui="editor.grid"></span></button>' +
-          '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui-title="editor.snapTooltip">' + uiIcon('snap') + '<span data-ui="editor.snap"></span></button>' +
-          '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideAddX">' + uiIcon('guideV') + '<span data-ui="editor.guideWord"></span></button>' +
-          '<button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">' + uiIcon('guideH') + '<span data-ui="editor.guideWord"></span></button></span>' +
-          '<span class="status-group status-view" role="group" data-ui-aria-label="editor.tlTitle"><button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui-title="editor.tlToggleTooltip">' + uiIcon('timeline') + '<span data-ui="editor.tlTitle"></span></button></span></span>' +
+          '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui-title="editor.gridTooltip" data-ui-aria-label="editor.grid">' + uiIcon('grid') + '</button>' +
+          '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui-title="editor.snapTooltip" data-ui-aria-label="editor.snap">' + uiIcon('snap') + '</button>' +
+          '<button data-action="guide-add-x" data-ui-title="editor.guideAddX" data-ui-aria-label="editor.guideVertical">' + uiIcon('guideV') + '</button>' +
+          '<button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideHorizontal">' + uiIcon('guideH') + '</button></span>' +
+          '<span class="status-group status-view" role="group" data-ui-aria-label="editor.tlTitle"><button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui-title="editor.tlToggleTooltip" data-ui-aria-label="editor.tlTitle">' + uiIcon('timeline') + '</button></span></span>' +
         '</footer>' +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';

@@ -233,11 +233,6 @@
 .editor.is-touch.is-phone .editor-slide-list li > .editor-chapter-label ~ :is(.editor-slide-number, .editor-thumb) { grid-row: 2 / span 3; }
 .editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
 .editor.is-touch.is-phone .editor-slide-list .editor-slide-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; color: var(--color-text); }
-/* (and the slide buttons on one row that scrolls sideways, so the list keeps the room of a phone lying down) */
-.editor.is-touch.is-phone .editor-slide-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 6px 8px; }
-.editor.is-touch.is-phone .editor-slide-actions button { flex: none; }
-.editor.is-touch.is-phone .editor-slide-actions.is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
-.editor.is-touch.is-phone .editor-slide-actions.is-cut-left:not(.is-cut-right) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
 /* the selection bar scrolls sideways: an arrow and a fade where more is hidden (js 20f updateCues) */
 .editor.is-compact .editor-quickbar.is-cut-right [data-action="bar-more"]::before { content: "›"; position: absolute; right: 100%; top: 0; bottom: 0; width: 28px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 700;
   color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to right, transparent, var(--color-presenter-background) 65%); pointer-events: none; }

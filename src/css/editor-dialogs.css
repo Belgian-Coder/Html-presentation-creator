@@ -234,7 +234,17 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .capedit button, .editor.is-touch .capedit input, .editor.is-touch .capedit textarea { min-height: 44px; }
 @media (max-width: 640px) { .capedit-time input { width: 6.8em; } .capedit-actions { flex: 1 1 100%; } .capedit-actions button { flex: 1 1 0; } .capedit-list { max-height: none; overflow: visible; } }
 /* ==== Languages of the slides (js 17 editorLanguages, round 25A): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
-.editor-lang-select { width: auto; max-width: 11em; font-size: .88rem; padding: 4px 6px; }
+.editor-lang-select { width: auto; max-width: 11em; font-size: .88rem; padding: 4px 6px; }   /* (the phone's Menu sheet: its own picker) */
+/* the switcher: a chip with the language's short code and its name; the menu lists the languages the same way */
+.editor .editor-lang-button { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 15em; padding: 3px 28px 3px 4px; font-size: .88rem; }
+.lang-chip { display: inline-grid; place-items: center; flex: none; min-width: 28px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; font: 700 .68rem var(--font-mono); font-style: normal; letter-spacing: .04em; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.lang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-lang-button::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
+.editor-lang-button[aria-expanded="true"]::after { rotate: 225deg; translate: 0 -10%; }
+.editor-lang-menu { width: 250px; }
+.editor .editor-lang-menu button { display: flex; align-items: center; gap: 10px; }
+.editor-lang-menu button[aria-current]::after { content: "✓"; margin-left: auto; color: var(--color-accent-text, var(--color-accent)); }
+.editor-lang-menu button[aria-current] .lang-chip { background: var(--color-accent); color: var(--color-background); }
 .editor-lang-note { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .82rem; text-align: center; pointer-events: none; }
 .editor-lang-note[hidden] { display: none; }
 .editor-stage .is-untranslated { opacity: .55 !important; outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent); outline-offset: 2px; }

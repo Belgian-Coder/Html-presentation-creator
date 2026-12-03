@@ -428,6 +428,7 @@
         });
         return true;
       }
+      if (action === 'language-menu') { editorLanguages.openMenu(button); return true; }
       if (action === 'bar-pick') {   // a panel field with pictured choices (font, border, space inside, shadow, speed)
         editorGallery.openField(button);
         return true;

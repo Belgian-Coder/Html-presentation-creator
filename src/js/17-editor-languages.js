@@ -316,26 +316,37 @@
     },
 
     /* ---- The switcher in the top bar ---- */
-    /** The switcher lists the languages; the note over the canvas names the language being edited. */
+    /** The switcher's choices: [value, name] ('' the original; '@translations' and '@add' open the window). */
+    choices() {
+      return [['', ui('editor.langOriginal', { name: this.originalName() })], ...this.list().map(entry => [entry.code, entry.name]),
+        ['@translations', ui('editor.langTranslations')], ['@add', ui('editor.langAdd')]];
+    },
+    /** The short code in the chip beside a language's name ("en", "pt-BR": EN, PT). */
+    chipOf(code) { return (code || this.originalCode()).split('-')[0].toUpperCase().slice(0, 3); },
+    /** A choice of the switcher: a language, or one of the two windows. */
+    choose(value) {
+      if (value === '@translations') this.openWindow();
+      else if (value === '@add') this.openWindow(true);
+      else this.use(value);
+    },
+    /** The switcher's menu under its button: a row a language (its chip, its name, the one shown marked), then the two windows. */
+    openMenu(button) {
+      const row = ([value, name]) => '<button role="menuitem" data-action="pick-language" data-value="' + escapeHtml(value) + '"' + (value === this.code() ? ' aria-current="true"' : '') + '>' +
+        (value.startsWith('@') ? '' : '<i class="lang-chip" aria-hidden="true">' + escapeHtml(this.chipOf(value)) + '</i>') + '<span>' + escapeHtml(name) + '</span></button>';
+      const choices = this.choices(), windows = choices.slice(-2);
+      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -2).map(row).join('') + '<hr>' + windows.map(row).join(''));
+    },
+    /** The switcher button shows the language being edited; the note over the canvas names it too. */
     renderBar() {
-      const bar = editor.element && editor.element.querySelector('.editor-lang-select');
+      const bar = editor.element && editor.element.querySelector('.editor-lang-button');
       if (!bar) return;
       const list = this.list();
       if (this.code() && !list.some(entry => entry.code === this.code())) this.chosen = '';   // (an undo took the language away)
       if (this.target && !list.some(entry => entry.code === this.target)) this.target = '';
-      if (!bar.dataset.ready) {
-        bar.dataset.ready = '1';
-        bar.addEventListener('change', () => {
-          const value = bar.value;
-          bar.value = this.code();
-          if (value === '@translations') this.openWindow();
-          else if (value === '@add') this.openWindow(true);
-          else this.use(value);
-        });
-      }
-      bar.replaceChildren(new Option(ui('editor.langOriginal', { name: this.originalName() }), ''), ...list.map(entry => new Option(entry.name, entry.code)),
-        new Option(ui('editor.langTranslations'), '@translations'), new Option(ui('editor.langAdd'), '@add'));
-      bar.value = this.code();
+      const name = this.code() ? this.nameOf(this.code()) : ui('editor.langOriginal', { name: this.originalName() });
+      bar.querySelector('.lang-chip').textContent = this.chipOf(this.code());
+      bar.querySelector('.lang-name').textContent = name;
+      bar.setAttribute('aria-label', ui('editor.langSwitchLabel') + ': ' + name);
       const canvas = editor.element.querySelector('.editor-canvas');
       let note = canvas.querySelector('.editor-lang-note');
       if (!note) { note = document.createElement('p'); note.className = 'editor-lang-note'; note.setAttribute('role', 'status'); canvas.appendChild(note); }
