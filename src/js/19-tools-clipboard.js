@@ -317,7 +317,8 @@
       const canvasText = !!active && active.isContentEditable && editor.element.querySelector('.editor-canvas').contains(active);   // (typing in a slide text: Tab goes to the next element too, selected)
       if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!editorForm.on && !this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
         const list = this.selectableElements();
-        const index = list.indexOf(element);
+        let index = list.indexOf(element);
+        if (index < 0 && element) index = list.findLastIndex(item => item.contains(element));   // (a part of an element typed in, e.g. a list item's text: from that element on)
         const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[index + (event.shiftKey ? -1 : 1)];
         event.preventDefault();
         if (canvasText) active.blur();

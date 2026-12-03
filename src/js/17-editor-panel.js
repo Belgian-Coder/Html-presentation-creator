@@ -783,7 +783,7 @@
         else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
         return;
       }
-      if (typing) return;
+      if (typing || event.defaultPrevented) return;   // (defaultPrevented: the canvas already used the key, e.g. Tab out of a text)
       if (!this.element.querySelector('.editor-dialog').hidden) return;
       if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey)) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
       const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
