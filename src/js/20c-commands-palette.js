@@ -540,6 +540,8 @@
         }
         const images = files.filter(file => /^image\//.test(file.type)).slice(0, 8);
         if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
+        const holder = event.target.closest && event.target.closest('.image-placeholder');   // ("Your image here": the first picture fills it)
+        if (holder) editorCanvas.fillPlaceholder(holder, images.shift());
         images.forEach(file => editorTools.pasteImage(file));
       });
     },

@@ -119,11 +119,12 @@
     },
     /** A double-click on an empty spot of the slide: a text box there, ready to type in. */
     /** A picture placeholder (the "image and text" layout): a picture chosen for it takes its place (same place in the
-        layout, same way of appearing), one undo step. */
-    fillPlaceholder(placeholder) {
+        layout, same way of appearing), one undo step. `file`: one already given (dropped or pasted on it), no file chooser. */
+    fillPlaceholder(placeholder, file) {
       if (!placeholder) return;
       const replay = { kind: 'placeholder', slide: editor.selected.getAttribute('data-name'), tag: '.image-placeholder', index: Array.from(this.scene.querySelectorAll('.image-placeholder')).indexOf(placeholder) };
-      this.pickFile('image/*', file => this.readFile(file, dataUrl => this.useForPlaceholder(placeholder, file, dataUrl), replay));
+      const use = chosen => this.readFile(chosen, dataUrl => this.useForPlaceholder(placeholder, chosen, dataUrl), replay);
+      if (file) use(file); else this.pickFile('image/*', use);
     },
     /** The chosen picture takes the placeholder's place (one undo step). */
     useForPlaceholder(placeholder, file, dataUrl) {

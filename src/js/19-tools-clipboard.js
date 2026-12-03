@@ -118,6 +118,7 @@
     },
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block. */
     pasteImage(file) {
+      if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) { editorCanvas.fillPlaceholder(editorCanvas.selected, file); return; }   // (the selected "Your image here" takes it)
       if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
       editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
     },
