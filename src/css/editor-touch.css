@@ -32,6 +32,7 @@
 .editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
 .editor.is-touch :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; font-size: 16px; }   /* (16 px: iOS does not zoom the page into a field) */
 .editor.is-touch textarea { font-size: 16px; }
+.editor.is-touch .code-field :is(textarea, .code-gutter) { font-size: 16px; }   /* (iOS zooms in on focus below 16px) */
 .editor.is-touch input[type="range"] { min-height: 36px; }
 .editor.is-touch :is(.editor-check, label:has(> input[type="checkbox"], > input[type="radio"])) { align-items: center; }
 .editor.is-touch .editor-check input { width: 22px; height: 22px; margin: 0; flex: none; }

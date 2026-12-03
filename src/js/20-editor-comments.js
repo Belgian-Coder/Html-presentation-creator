@@ -121,7 +121,7 @@
       return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
         switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
         switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
-        '<div class="editor-buttons"><input class="comment-new" maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
+        '<div class="editor-buttons"><input class="comment-new" data-comment-new maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
         '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
         '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : '<p class="editor-note">' + escapeHtml(empty) + '</p>') + '</div>';
     },
@@ -180,7 +180,6 @@
       const note = (element.getAttribute('data-editor-note') || '').trim();
       editor.nextLabel = ui('editor.commentAddHistory');
       try { editorCanvas.change(() => element.setAttribute('data-editor-note', note ? note + '\n' + text : text)); } finally { editor.nextLabel = null; }
-      editor.renderPanel();
     },
     /** One change to a thread's element (in the model, so any slide), as one undo step with its name. */
     change(item, label, work) {

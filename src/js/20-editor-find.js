@@ -124,16 +124,17 @@
       this.current = this.matches.length ? Math.min(Math.max(this.current, 0), this.matches.length - 1) : -1;
     },
     /** The bar's own typing or option: look again and light the matches (the slide goes to a match only on Enter, Shift+Enter or the arrows). */
-    search(first) { this.scan(first); this.paint(true); },
+    search(first) { this.scan(first); if (first) this.shown = false; this.paint(true); },
     /** The editor drew a slide or a change: look again and light the matches (called from editor.renderPanel). */
     refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
     step(by) {
       if (!this.matches.length) return;
-      this.current = (this.current + by + this.matches.length) % this.matches.length;
+      if (this.shown) this.current = (this.current + by + this.matches.length) % this.matches.length;   // (the first match, from typing, is only shown: no step yet)
       this.show();
     },
     /** The slide of the current match comes up (and with it, its matches lit); the count says where we are. */
     show() {
+      this.shown = true;
       const match = this.matches[this.current];
       if (match && match.spot.scene !== editor.selected) editor.select(match.spot.scene);   // (drawing it lights the matches)
       else this.paint();

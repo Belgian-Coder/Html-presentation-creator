@@ -174,8 +174,8 @@
         Object.assign(card, { model, lang: this.lang });
         if (editorCanvas.scene && editorCanvas.scene.getAttribute('data-name') === card.name) this.fillCard(card, editorCanvas.scene);   // (the canvas shows the slide: while it is being chosen it still shows the one before, and the form is drawn again after)
         this.thumbLater(0);
-      } else if (card.model !== model || card.lang !== this.lang || card.revision !== editor.revision) {   // (changed in the file, by undo, Find or Replace all, or the language shown changed: drawn anew when it is near the screen)
-        Object.assign(card, { model, lang: this.lang, revision: editor.revision });
+      } else if (card.model !== model || card.lang !== this.lang || card.revision !== editor.slideChanged.get(model)) {   // (changed in the file, by undo, Find or Replace all, or the language shown changed: drawn anew when it is near the screen)
+        Object.assign(card, { model, lang: this.lang, revision: editor.slideChanged.get(model) });
         card.drawn = false;
         if (card.visible || !this.watcher) this.drawCard(card); else card.element.querySelector('.editor-form-body').replaceChildren();
       }
@@ -431,7 +431,7 @@
     adoptKeys(body, html) {
       const fresh = document.createElement('div');
       fresh.innerHTML = html;
-      const marked = root => Array.from(root.querySelectorAll('[data-form-key]:not([data-fx-setting], [data-fx-row]), [data-form-list], [data-form-row], [data-form-host], [data-form-fx]'));
+      const marked = root => Array.from(root.querySelectorAll('[data-form-key]:not([data-fx-setting], [data-fx-row], [data-form-key^="F:"]), [data-form-list], [data-form-row], [data-form-host], [data-form-fx]'));
       const now = marked(body);
       marked(fresh).forEach((source, at) => FORM_KEYS.forEach(name => { if (source.hasAttribute(name)) now[at].setAttribute(name, source.getAttribute(name)); }));
     },

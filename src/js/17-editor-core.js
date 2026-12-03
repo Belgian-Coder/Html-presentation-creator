@@ -100,7 +100,9 @@
     history: [],              // snapshots for undo
     future: [],               // snapshots for redo
     htmlCache: new WeakMap(), // node -> its HTML, so a snapshot only serialises what changed
-    changedNodes: new WeakSet(),
+    changedNodes: Object.assign(new WeakSet(), { add(node) { WeakSet.prototype.add.call(this, node); editor.slideChanged.set(node, ++editor.slideStamp); } }),   // (a slide also remembers when it last changed: slideChanged)
+    slideChanged: new WeakMap(),
+    slideStamp: 0,
     draftTimer: null,
     draftWrites: 0,           // draft writes still running (see flushDraft)
     fileHandle: null,         // the file Save writes into (Chrome / Edge)
