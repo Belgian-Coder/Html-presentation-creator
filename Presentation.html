@@ -59544,10 +59544,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
       const form = this.reviewer ?
-        '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' +
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
+        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui('review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? 'review.pinSet' : 'review.pinHint')) + '</p>' +
-        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui('review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' :
+        '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' :   // (the field and Add first: on a short phone screen both stay in view)
         '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
         '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
