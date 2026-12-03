@@ -11771,7 +11771,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newAgendaNote": "Go to this slide",
   "editor.newImageAlt": "Describe the image",
   "editor.newVideoHint": "Your video here",
-  "editor.pictureBig": "This picture is {size} MB. It makes the file bigger.",
+  "editor.pictureBig": "This picture is {size}. It makes the file bigger.",
   "editor.pictureBigShrink": "Make smaller…",
   "editor.largeFile": "This file is {size} MB. It goes into the presentation file, which then becomes that much bigger. Continue?",
   "editor.notWhilePresenting": "The editor does not open while an audience window is open or booth mode runs. Close the audience window first.",
@@ -14479,6 +14479,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.type = 'button';
       button.textContent = action.label;
       button.addEventListener('click', () => { fadeOut(toast); action.run(); });
+      button.addEventListener('keydown', event => {   // Esc closes the message; Space is not taken (it pans a zoomed slide)
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); fadeOut(toast); }
+        else if (event.key === ' ') button.blur();
+      });
       toast.appendChild(button);
       toast.classList.add('has-action');
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
@@ -42143,7 +42147,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const content = this.scene && this.scene.querySelector(':scope > .content');
       if (!content) return false;
       const blocks = Array.from(content.children).filter(child => child.getClientRects().length && !child.matches('.speaker-notes'));
-      return blocks.some(child => child.getBoundingClientRect().bottom > this.scene.getBoundingClientRect().bottom - 2);
+      return blocks.some(child => child.getBoundingClientRect().bottom > this.scene.getBoundingClientRect().bottom + 2);   // (2 px of rounding allowed)
     },
     /** Example text on the canvas (a layout's "Topic", Insert's "Point 3"): a dotted line under it and a tooltip, until
         you type over it (cleanCopy takes both away again: they never reach the file). */
@@ -44157,7 +44161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       probe.decode().catch(() => {}).then(() => {
         if (!media.isConnected) return;
         this.applyReplacement(media, file, dataUrl, captions);
-        if (dataUrl.length > CONFIG.editor.largePictureBytes) showToast(ui('editor.pictureBig', { size: (dataUrl.length / 1048576).toFixed(1) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
+        if (dataUrl.length > CONFIG.editor.largePictureBytes && mediaShrink.mimeOf(dataUrl).match(/png|jpeg|webp/)) showToast(ui('editor.pictureBig', { size: mediaInventory.megabytes(dataUrl.length) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
       });
     },
     applyReplacement(media, file, dataUrl, captions) {
@@ -55358,11 +55362,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const flag = editor.element && editor.element.querySelector('.status-overflow');
       if (!flag) return;
       const scene = editorCanvas.scene;
-      const content = scene && scene.querySelector(':scope > .content');
-      // the lowest block of the slide's content (not its shadows or decorations) below the slide's bottom edge
-      const bottom = scene ? scene.getBoundingClientRect().bottom : 0;
-      const blocks = content ? Array.from(content.children).filter(block => !block.matches('.speaker-notes') && block.getClientRects().length) : [];
-      const over = blocks.some(block => block.getBoundingClientRect().bottom > bottom + 2);
+      const over = editorCanvas.contentOverflows();   // (a block of the slide's content below its bottom edge)
       const name = scene ? scene.dataset.name : '';
       if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') showToast(ui('cmd.overflowNow'));   // (this change made it too full)
       this.overflowSeen = name + (over ? ':over' : ':ok');
@@ -58543,6 +58543,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     scrollToCurrent(instant) {
       const card = this.currentCard();
       if (!card) return;
+      const at = this.cards.indexOf(card);   // (the cards just above draw their fields first: drawn later, they would grow and push this one down)
+      this.cards.slice(Math.max(0, at - 2), at + 1).forEach(one => { if (!one.drawn) this.drawCard(one); });
       const near = Math.abs(card.element.offsetTop - this.element.scrollTop) < this.element.clientHeight * 2;
       card.element.scrollIntoView({ block: 'start', behavior: instant || !near || motion.reduced ? 'auto' : 'smooth' });
     },

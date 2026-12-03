@@ -217,6 +217,8 @@
     scrollToCurrent(instant) {
       const card = this.currentCard();
       if (!card) return;
+      const at = this.cards.indexOf(card);   // (the cards just above draw their fields first: drawn later, they would grow and push this one down)
+      this.cards.slice(Math.max(0, at - 2), at + 1).forEach(one => { if (!one.drawn) this.drawCard(one); });
       const near = Math.abs(card.element.offsetTop - this.element.scrollTop) < this.element.clientHeight * 2;
       card.element.scrollIntoView({ block: 'start', behavior: instant || !near || motion.reduced ? 'auto' : 'smooth' });
     },

@@ -558,11 +558,7 @@
       const flag = editor.element && editor.element.querySelector('.status-overflow');
       if (!flag) return;
       const scene = editorCanvas.scene;
-      const content = scene && scene.querySelector(':scope > .content');
-      // the lowest block of the slide's content (not its shadows or decorations) below the slide's bottom edge
-      const bottom = scene ? scene.getBoundingClientRect().bottom : 0;
-      const blocks = content ? Array.from(content.children).filter(block => !block.matches('.speaker-notes') && block.getClientRects().length) : [];
-      const over = blocks.some(block => block.getBoundingClientRect().bottom > bottom + 2);
+      const over = editorCanvas.contentOverflows();   // (a block of the slide's content below its bottom edge)
       const name = scene ? scene.dataset.name : '';
       if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') showToast(ui('cmd.overflowNow'));   // (this change made it too full)
       this.overflowSeen = name + (over ? ':over' : ':ok');

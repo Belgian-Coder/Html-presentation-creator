@@ -448,6 +448,10 @@
       button.type = 'button';
       button.textContent = action.label;
       button.addEventListener('click', () => { fadeOut(toast); action.run(); });
+      button.addEventListener('keydown', event => {   // Esc closes the message; Space is not taken (it pans a zoomed slide)
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); fadeOut(toast); }
+        else if (event.key === ' ') button.blur();
+      });
       toast.appendChild(button);
       toast.classList.add('has-action');
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
