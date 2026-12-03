@@ -442,8 +442,9 @@
     toast.className = 'toast';
     toast.textContent = message;
     if (icon) toast.insertAdjacentHTML('afterbegin', uiIcon(icon));   // (a small picture before the words: Undo, Redo)
-    if (action) {   // a button in the message (Make smaller…): the toast takes clicks and stays a little longer
-      const button = document.createElement('button');
+    let button = null;
+    if (action) {   // a button in the message (Make smaller…): the toast takes clicks and stays longer
+      button = document.createElement('button');
       button.type = 'button';
       button.textContent = action.label;
       button.addEventListener('click', () => { fadeOut(toast); action.run(); });
@@ -453,7 +454,10 @@
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
-    setTimeout(() => fadeOut(toast), CONFIG.toastMs);
+    // the button takes the keyboard (so Enter works at once) unless the person is typing somewhere
+    const typing = document.activeElement;
+    if (button && (!typing || typing === document.body || typing.matches('.editor-canvas'))) button.focus();
+    setTimeout(() => fadeOut(toast), action ? CONFIG.toastActionMs : CONFIG.toastMs);
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {

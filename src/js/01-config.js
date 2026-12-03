@@ -114,6 +114,7 @@
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     print: { landscapeWidthMm: 277, portraitWidthMm: 190, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
     toastMs: 7000,
+    toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
     leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS
     storageKeys: {                                    // settings saved in this browser (localStorage);

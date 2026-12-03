@@ -314,10 +314,22 @@
       });
       grid.append(note, buttons);
     },
-    /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }. */
+    /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }.
+        A picture is decoded first, so its frame can fit the slide inside the same step; one over largePictureBytes offers Make smaller…. */
     useReplacementMedia(media, file, dataUrl, captions) {
-      const crossfade = media.matches('img') ? this.crossfadeFrom(media) : () => {};
-      const index = this.scene ? Array.from(this.scene.querySelectorAll('img')).indexOf(media) : -1;
+      if (!media.matches('img')) { this.applyReplacement(media, file, dataUrl, captions); return; }
+      const probe = new Image();
+      probe.src = dataUrl;
+      probe.decode().catch(() => {}).then(() => {
+        if (!media.isConnected) return;
+        this.applyReplacement(media, file, dataUrl, captions);
+        if (dataUrl.length > CONFIG.editor.largePictureBytes) showToast(ui('editor.pictureBig', { size: (dataUrl.length / 1048576).toFixed(1) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
+      });
+    },
+    applyReplacement(media, file, dataUrl, captions) {
+      const isPicture = media.matches('img');
+      const crossfade = isPicture ? this.crossfadeFrom(media) : () => {};
+      const fitted = !this.contentOverflows();   // (a slide that was too full already keeps the picture's width)
       this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
@@ -328,28 +340,10 @@
         media.removeAttribute('poster');
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
+        const frame = isPicture && media.closest('.image-frame');
+        if (fitted && frame && !this.isFree(frame) && frame.parentElement.matches('.content')) this.fitNewPicture(frame);
       }, { rerender: true });
       crossfade();
-      if (media.matches('img')) this.refitPicture(index, file.size);
-      const image = media.matches('img') && this.selected && (this.selected.matches('img') ? this.selected : this.selected.querySelector('img'));
-      if (image && !image.complete) image.addEventListener('load', () => this.drawSelection(), { once: true });   // (the outline was drawn around the picture before it had its size)
-    },
-    /** A chosen picture (the index-th on the slide) once it is decoded: its frame fits the slide again (no new undo step: it belongs
-        to the choosing), and one over largePictureBytes offers Make smaller…. */
-    refitPicture(index, bytes) {
-      const image = this.scene && this.scene.querySelectorAll('img')[index];
-      const offer = () => { if (bytes > CONFIG.editor.largePictureBytes) showToast(ui('editor.pictureBig', { size: (bytes / 1048576).toFixed(1) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } }); };
-      if (!image) { offer(); return; }
-      image.decode().then(() => {
-        const frame = image.closest('.image-frame');
-        if (!frame || !image.isConnected || this.isFree(frame) || !frame.parentElement.matches('.content')) return;
-        const before = frame.style.width;
-        this.fitNewPicture(frame);
-        if (frame.style.width === before) return;
-        this.writeBack();
-        this.drawSelection(); editor.renderSlideList(); editor.renderPanel();
-        editorCommands.checkOverflow();
-      }).catch(() => {}).then(offer);
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
