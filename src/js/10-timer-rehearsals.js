@@ -398,6 +398,19 @@
     statusOf(diffMs, marginMs) { return diffMs > marginMs ? 'behind' : diffMs < -marginMs ? 'ahead' : 'ontime'; },
     /** "+0:12" or "−0:08". */
     deltaText(ms) { return (ms < 0 ? '\u2212' : '+') + formatMinutesSeconds(Math.abs(ms) / 1000); },
+    /** No runs yet: a small picture, a title, one line and (with a presenter view) the Start rehearsal button. */
+    renderEmpty(box) {
+      const empty = addNode(box, 'div', 'rehearsal-empty');
+      empty.innerHTML = uiIcon('timer') + '<b>' + escapeHtml(ui('rehearse.noneTitle')) + '</b><p>' + escapeHtml(ui('rehearse.none')) + '</p>';
+      if (!hasPresenterView()) return;
+      const start = addNode(empty, 'button', 'is-primary', ui('rehearse.startNow'));
+      start.addEventListener('click', () => {
+        if (editorIsOpen()) editor.close();
+        settingsPanel.close(true);
+        openPresenterView();
+        if (!rehearsals.rehearsing) rehearsals.toggle();
+      });
+    },
     /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs to pick, the picked run as a timeline
         against the plan (and against a second run), then per slide the plan and each run as a bar, the last run's time per click and the
         clicks pressed before the slide had finished. */
@@ -426,7 +439,7 @@
         add(voiceLabel, 'span', '', ui('rehearse.voice'));
         add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
       };
-      if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); options(); return; }
+      if (!runs.length) { this.renderEmpty(box); options(); return; }
       this.drawPicked(add(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));

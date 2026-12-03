@@ -1,0 +1,102 @@
+//@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks.
+//@ uses: editor, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, playAgain, clamp, escapeHtml, motion, runSafely (from 17-editor-core, 20c-editor-commands, 09-controls-modal, 03-helpers, 05-sync)
+//@ where: editor-only
+  /* ===========================================================================
+     20e. WELCOME (editorWelcome; css/13 "Welcome")
+     The first time the editor opens in this browser (the flag TOUR_KEY, set at once so it never repeats): a start screen with
+     three tiles (start from a template, open a file, keep working on this one), then up to three small coach marks, one after
+     another: where to add a slide, where to change an element, where to present. Help › Welcome brings the start screen back.
+     =========================================================================== */
+  /** The start tiles: [id, picture, interface text key of the title]; the hint comes from "welcome.<id>Hint". */
+  const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['open', 'upload', 'welcome.openTitle'], ['continue', 'edit', 'welcome.continueTitle']];
+  /** The coach marks: [what to point at (the first of these that is on screen), interface text]. */
+  const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
+    ['.editor [data-action="play"]', 'welcome.coachPlay']];
+
+  const editorWelcome = {
+    layer: null,   // the start screen on screen, or null
+    coach: null,   // the coach mark on screen: { ring, bubble, onResize }, or null
+
+    /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself). */
+    onOpen() {
+      let seen = true;
+      try { seen = !!localStorage.getItem(TOUR_KEY); if (!seen) localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* no storage */ }
+      if (!seen) this.open();
+    },
+    /** The start screen (also Help › Welcome). */
+    open() {
+      this.end();
+      const layer = this.layer = document.createElement('div');
+      layer.className = 'editor-tour editor-welcome';
+      const draft = editor.dirty, title = editor.model && editor.model.title || '';
+      layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
+        '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
+        WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' && draft ? 'welcome.draftTitle' : key)) + '</b><small>' +
+          escapeHtml(id === 'continue' ? ui(draft ? 'welcome.draftHint' : 'welcome.continueHint', { title }) : ui('welcome.' + id + 'Hint')) + '</small></button>').join('') + '</div>' +
+        '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button><button type="button" class="welcome-start editor-tour-next">' + escapeHtml(ui('welcome.start')) + '</button></div></section>';
+      const choose = name => {
+        this.end();
+        if (name === 'template') editor.openNewDialog();
+        else if (name === 'open') editor.importSlides();
+        else if (name === 'tour') editorTour.start();
+        else this.showCoach(0);
+      };
+      layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour, .welcome-start'); if (button) choose(button.dataset.welcome || (button.classList.contains('welcome-tour') ? 'tour' : 'start')); });
+      layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
+      modalWindow.wire(layer.querySelector('.editor-tour-card'), () => choose('start'));
+      editor.element.appendChild(layer);
+      layer.querySelector('.welcome-tile[data-welcome="continue"]').focus({ preventScroll: true });
+    },
+    /** Takes the start screen away. */
+    end() {
+      if (this.layer) fadeOut(this.layer);
+      this.layer = null;
+    },
+
+    /** Coach mark `index`: a ring on the part and a small bubble beside it; a part that is not on screen is skipped. */
+    showCoach(index) {
+      this.endCoach();
+      if (index >= COACH_MARKS.length || !editor.isOpen()) return;
+      const target = editorTour.firstVisible(COACH_MARKS[index][0]);
+      if (!target) { this.showCoach(index + 1); return; }
+      const ring = document.createElement('div'), bubble = document.createElement('div');
+      ring.className = 'editor-coach-ring';
+      bubble.className = 'editor-coach';
+      bubble.setAttribute('role', 'dialog');
+      bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
+      const last = index === COACH_MARKS.length - 1;
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1])) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
+        (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui('welcome.coachNext')) + '</button></div>';
+      bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
+      bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
+      editor.element.append(ring, bubble);
+      const onResize = () => this.placeCoach(target, ring, bubble);
+      window.addEventListener('resize', onResize);
+      this.coach = { ring, bubble, onResize };
+      onResize();
+      bubble.querySelector('.coach-next').focus({ preventScroll: true });
+    },
+    /** The ring on the part, the bubble beside it (below a part in the top half, else above), inside the window. */
+    placeCoach(target, ring, bubble) {
+      const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
+      Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      const below = box.top + box.height / 2 < area.top + area.height / 2;   // (a part in the top half: the bubble goes under it)
+      bubble.style.left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
+      bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';
+      bubble.classList.toggle('is-above', !below);
+    },
+    /** Takes the coach mark away. */
+    endCoach() {
+      if (!this.coach) return;
+      window.removeEventListener('resize', this.coach.onResize);
+      this.coach.ring.remove();
+      this.coach.bubble.remove();
+      this.coach = null;
+    },
+    /** The editor closes: nothing of the first minute stays. */
+    onClose() {
+      if (this.layer) this.layer.remove();
+      this.layer = null;
+      this.endCoach();
+    },
+  };

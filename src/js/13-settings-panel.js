@@ -34,6 +34,7 @@
     /** Creates the pickers, the time fields and the button actions once. */
     build() {
       this.buildNav();
+      this.buildHeads();
       const card = this.element.querySelector('.settings-card');   // (a phone: Settings is a sheet from the bottom; the handle and the title pull it down, so does a tap beside it)
       [card.querySelector('.sheet-handle'), card.querySelector('.settings-header')].forEach(handle => pullSheet(handle, card, (dy, far) => { if (far && dy > 0) this.close(); }, () => phoneWidth.matches));
       this.buildThemePane();
@@ -166,6 +167,16 @@
       });
     },
 
+    /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key). */
+    buildHeads() {
+      this.element.querySelectorAll('#settingsSections > section > h3').forEach(heading => {
+        const head = document.createElement('div');
+        head.className = 'settings-head';
+        heading.before(head);
+        head.insertAdjacentHTML('beforeend', uiIcon(SETTINGS_ICONS[heading.dataset.ui] || 'settings'));
+        head.append(heading);
+      });
+    },
     /** The section list on the left: one button per group of cards (SETTINGS_GROUPS); it scrolls to the group and follows the scrolling. */
     buildNav() {
       const nav = byId('settingsNav'), list = byId('settingsSections');
@@ -393,6 +404,9 @@
       byId('spotlightDim').value = settings.dimPercent;
       byId('spotlightDimValue').textContent = settings.dimPercent + ' %';
       byId('spotlightFollow').checked = settings.followEnabled;
+      const preview = byId('spotPreview').style;   // the little slide shows the circle for real
+      preview.setProperty('--spot-size', settings.sizePercent);
+      preview.setProperty('--spot-dim', settings.dimPercent / 100);
     },
   };
 

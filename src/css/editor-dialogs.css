@@ -91,7 +91,6 @@
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
-.editor-template-grid .rehearsal-always input { width: auto; margin: 0; accent-color: var(--color-accent); }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { position: relative; padding: 6px 12px; border-radius: 999px; }

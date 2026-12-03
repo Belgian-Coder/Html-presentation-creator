@@ -169,12 +169,13 @@
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
       this.renderAll();
-      runSafely('tour', () => editorTour.start());   // the first time in this browser: a short guided tour (section 20c)
+      runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
       editorHelp.onOpen();   // What's new, once after an update (section 20e)
     },
     close() {
       if (!this.element) return;
-      editorTour.end(false);   // (a tour left half-way starts again next time)
+      editorTour.end(false);
+      editorWelcome.onClose();
       this.escapeAt = 0;
       this.closeDialog();
       if (editorCommands.spell) editorCommands.stopSpelling();

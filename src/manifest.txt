@@ -127,6 +127,7 @@ js/20c-commands-palette.js
 js/20d-editor-timeline.js
 js/20e-editor-code.js
 js/20e-editor-help.js
+js/20e-editor-welcome.js
 js/20e-editor-share.js
 js/20f-editor-touch.js
 js/20g-editor-form.js

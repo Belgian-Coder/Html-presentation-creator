@@ -325,6 +325,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-card.is-welcome { padding-top: 26px; text-align: center; }
 .editor-tour-card.is-welcome .editor-tour-art { display: block; }
 .editor-tour-card.is-welcome h3 { font-size: 1.5rem; }
+/* the start screen (20e editorWelcome): the tour's glass card, centred, with a bigger floating picture and three tiles; then the coach marks (a ring and a small bubble) */
+.editor-welcome-card { left: 50%; top: 50%; translate: -50% -50%; width: min(660px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 28px 28px 18px; }
+.editor-welcome-card h2 { margin: 0 0 4px; font-size: 1.7rem; color: var(--color-accent-text, var(--color-accent)); }
+.editor-welcome-card > p { margin: 0 0 18px; color: var(--color-text-muted); }
+.editor-welcome-card .editor-tour-art { width: 150px; height: 112px; }
+.editor-welcome-card .editor-tour-art rect { animation: tour-fan .6s var(--ease-out) backwards, welcome-float 4.2s ease-in-out .7s infinite alternate; }
+.editor-welcome-card .editor-tour-art rect:nth-child(2) { animation-delay: .08s, 1.1s; }
+.editor-welcome-card .editor-tour-art rect:nth-child(3) { animation-delay: .16s, 1.5s; }
+.editor-welcome-card .editor-tour-art .spark { transform-box: fill-box; transform-origin: center; animation: welcome-twinkle 2.4s ease-in-out infinite; }
+@keyframes welcome-float { to { transform: translate(-2px, -4px); } }
+@keyframes welcome-twinkle { 50% { transform: scale(1.5) rotate(20deg); opacity: .6; } }
+.welcome-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; text-align: left; }
+.editor .welcome-tile { display: grid; align-content: start; gap: 4px; padding: 14px; height: auto; border-radius: 14px; text-align: left; background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(.25s + var(--n) * 70ms); }
+.editor .welcome-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: 0 10px 24px rgb(0 0 0 / .3); }
+.welcome-tile > .ic { width: 20px; height: 20px; padding: 8px; margin-bottom: 6px; border-radius: 12px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.welcome-tile > b { font-size: 1rem; }
+.welcome-tile > small { color: var(--color-text-muted); font-size: .82rem; line-height: 1.35; white-space: normal; }
+.editor-welcome .editor-tour-foot { justify-content: space-between; }
+.editor-welcome .welcome-tour { background: transparent; border-color: transparent; color: var(--color-text-muted); }
+@media (max-width: 560px) { .welcome-tiles { grid-template-columns: minmax(0, 1fr); } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; } .editor-welcome-card .editor-tour-art { width: 90px; height: 68px; } .editor-welcome-card h2 { font-size: 1.4rem; } }
+.editor-coach-ring { position: absolute; z-index: 91; pointer-events: none; border-radius: 12px; box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px 2px color-mix(in srgb, var(--color-accent) 45%, transparent); animation: tour-fade var(--motion-slow) var(--ease-out), tour-ring 2.2s var(--ease-out) infinite; }
+.editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: 0 14px 36px rgb(0 0 0 / .4); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
+.editor-coach.is-above { --ui-shift: -8px; }
+.editor-coach p { margin: 0 0 10px; line-height: 1.45; }
+.editor-coach > div { display: flex; align-items: center; gap: 8px; }
+.editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: .8rem; }
+.editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
+.editor-coach .coach-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-welcome-card .editor-tour-art :is(rect, .spark), .welcome-tile, .editor-coach, .editor-coach-ring) { transition: none; animation: none; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
