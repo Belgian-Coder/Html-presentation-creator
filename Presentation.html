@@ -5517,6 +5517,7 @@ audio.capedit-player { background: none; max-height: none; }
 /* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
 .block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: border-color var(--state-transition), box-shadow var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
 .block-row:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+.block-row { content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* (a card off screen is not laid out: opening or closing one HTML stays quick with many blocks) */
 .block-row .insert-preview { width: 168px; }
 .block-info { display: grid; gap: 6px; min-width: 0; }
 .block-info input { font-weight: 600; font-size: 1rem; min-width: 0; }
@@ -10629,7 +10630,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "block.masterNote": "The master's HTML. Applying it rewrites every instance (each keeps its position).",
   "block.applyMaster": "Apply to all uses",
   "block.masterOne": "The master must be exactly one element.",
-  "block.confirmDelete": "Delete the block \"{name}\"? Its {count} use(s) stay on the slides as ordinary elements.",
+  "block.confirmDelete": "Delete the block \"{name}\"?{uses}",
+  "block.deleteUses": " Its {uses} stay on the slides as ordinary elements.",
   "block.historyMake": "Made \"{name}\" reusable",
   "block.historyUpdate": "Updated all uses of \"{name}\"",
   "block.historyDetach": "Detached from \"{name}\"",
@@ -10638,7 +10640,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "block.historyRename": "Renamed block \"{name}\" to \"{to}\"",
   "block.historyMaster": "Edited the master of \"{name}\"",
   "block.made": "\"{name}\" is a reusable block now. Insert it again from Insert › Reusable block…",
-  "block.updated": "Updated {count} use(s) of \"{name}\".",
+  "block.updated": "Updated \"{name}\": {uses}.",
   "block.newName": "Block",
   "block.alreadyOne": "This is already a reusable block. Use Update all to share your changes, or Detach.",
   "block.groupFirst": "Group the elements first (Arrange › Group), then make the group reusable.",
@@ -46139,7 +46141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const target = entry || list[list.length - 1];
       let count = 0;
       this.edit('block.historyUpdate', { name }, () => { this.rewriteMasters(target, list); this.save(list); count = this.rewrite(target); });
-      showToast(ui('block.updated', { name, count }));
+      showToast(ui('block.updated', { name, uses: this.usesText(count) }));
     },
     /** Detach: the selected instance is an ordinary element again. */
     detach() {
@@ -46214,38 +46216,65 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const entry = this.list().find(other => other.name === name), probe = entry && this.instantiate(entry, null);
       return probe ? probe.outerHTML : '';
     },
-    /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown. */
-    render() {
+    /** The master's HTML for editing (when it is shown), or ''. */
+    masterFormHtml(entry) {
+      if (this.opened !== entry.name) return '';
+      return '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
+        '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>';
+    },
+    /** The card of one block. */
+    rowHtml(entry) {
+      const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name), excerpt = this.excerptOf(entry), open = this.opened === entry.name;
+      return '<li class="block-row" data-block-name="' + nameAttribute + '">' + this.previewHtml(entry.name) + '<div class="block-info"><input data-bl-name maxlength="40" value="' + nameAttribute + '" aria-label="' + escapeHtml(ui('block.name')) + '">' +
+      '<small><b>' + escapeHtml(this.usesText(uses)) + '</b>' + (excerpt ? ' · ' + escapeHtml(excerpt) : '') + '</small>' +
+      '<span class="editor-buttons"><button type="button" class="is-primary" data-bl-act="insert">' + uiIcon('plus') + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master" aria-expanded="' + open + '" title="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(ui('block.html')) + '</button>' +
+      '<button type="button" data-bl-act="delete">' + uiIcon('trash') + escapeHtml(ui('block.delete')) + '</button></span></div>' +
+      this.masterFormHtml(entry) + '</li>';
+    },
+    /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown.
+        The drawn pictures stay (all but `redraw`'s), and the keyboard stays on the same control of the same block (or the first control). */
+    render(redraw) {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
-      const list = this.list();
-      const row = entry => {
-        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name), excerpt = this.excerptOf(entry), open = this.opened === entry.name;
-        return '<li class="block-row" data-block-name="' + nameAttribute + '">' + this.previewHtml(entry.name) + '<div class="block-info"><input data-bl-name maxlength="40" value="' + nameAttribute + '" aria-label="' + escapeHtml(ui('block.name')) + '">' +
-          '<small><b>' + escapeHtml(this.usesText(uses)) + '</b>' + (excerpt ? ' · ' + escapeHtml(excerpt) : '') + '</small>' +
-          '<span class="editor-buttons"><button type="button" class="is-primary" data-bl-act="insert">' + uiIcon('plus') + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master" aria-expanded="' + open + '" title="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(ui('block.html')) + '</button>' +
-          '<button type="button" data-bl-act="delete">' + uiIcon('trash') + escapeHtml(ui('block.delete')) + '</button></span></div>' +
-          (open ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
-            '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>' : '') + '</li>';
-      };
+      const list = this.list(), old = grid.querySelector('.block-box'), was = document.activeElement;
+      const pictures = new Map(Array.from(old ? old.querySelectorAll('.insert-preview.is-drawn') : []).map(picture => [picture.dataset.blockName, picture]));
+      const focus = old && old.contains(was) && was.closest('.block-row') ? { name: was.closest('.block-row').dataset.blockName, control: was.matches('[data-bl-name]') ? '[data-bl-name]' : '[data-bl-act="' + was.dataset.blAct + '"]' } : null;
       const box = document.createElement('div');
       box.className = 'block-box';
-      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : emptyState('blocks', 'block.emptyTitle', 'block.empty'));
+      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(entry => this.rowHtml(entry)).join('') + '</ul>' : emptyState('blocks', 'block.emptyTitle', 'block.empty'));
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
+      box.querySelectorAll('.block-row > .insert-preview').forEach(picture => {
+        const drawn = pictures.get(picture.dataset.blockName);
+        if (drawn && picture.dataset.blockName !== redraw) picture.replaceWith(drawn);
+      });
       grid.replaceChildren(box);
       editorInsert.mountPreviews(box);
+      const card = this.rowOf(focus && focus.name), target = card ? card.querySelector(focus.control) || card.querySelector('[data-bl-act="master"]') : focus && box.querySelector('input, button');
+      if (target) target.focus();
+    },
+    /** The card of the block `name` in the window. */
+    rowOf(name) { return Array.from(document.querySelectorAll('.block-row')).find(item => item.dataset.blockName === name); },
+    /** Only the master's HTML of the card `name` is drawn again (opened or closed): the picture stays and the keyboard stays on the HTML button. */
+    refreshRow(name) {
+      const card = this.rowOf(name), button = card.querySelector('[data-bl-act="master"]');
+      card.querySelectorAll('.block-master').forEach(form => form.remove());
+      card.insertAdjacentHTML('beforeend', this.masterFormHtml(this.list().find(entry => entry.name === name)));
+      button.setAttribute('aria-expanded', String(this.opened === name));
+      button.focus();
     },
     onClick(event) {
       const act = event.target.closest('[data-bl-act]');
       if (!act) return;
       const name = act.closest('[data-block-name]').getAttribute('data-block-name'), kind = act.dataset.blAct;
       if (kind === 'insert') this.insert(name);
-      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.render(); }
-      else if (kind === 'cancel') { this.opened = ''; this.render(); }
+      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.refreshRow(name); }
+      else if (kind === 'cancel') { this.opened = ''; this.refreshRow(name); }
       else if (kind === 'apply') this.applyMaster(name, act.closest('.block-row').querySelector('[data-bl-html]').value);
       else if (kind === 'delete') {
         const uses = this.usesOf(name).length;
-        if (!askToConfirm(ui('block.confirmDelete', { name, count: uses }))) return;
+        if (!askToConfirm(ui('block.confirmDelete', { name, uses: uses ? ui('block.deleteUses', { uses: this.usesText(uses) }) : '' }))) return;
+        const row = act.closest('.block-row'), next = row.nextElementSibling || row.previousElementSibling;
+        if (next) next.querySelector('[data-bl-act="insert"]').focus();   // (the keyboard moves to the next card: the edit redraws the window)
         this.edit('block.historyDelete', { name }, () => {
           this.usesOf(name).forEach(element => { element.removeAttribute('data-block'); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
           this.save(this.list().filter(entry => entry.name !== name).map(entry => Object.assign(entry, { html: this.markupEdit(entry.html, content => {   // (a block inside another master is an ordinary element now)
@@ -46254,7 +46283,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             return inside.length > 0;
           }) })));
         });
-        this.render();
       }
     },
     onChange(event) {
@@ -46278,7 +46306,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.usesOf(name).forEach(element => { element.setAttribute('data-block', wanted); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
         this.save(all);
       });
-      this.render();
+      this.rowOf(wanted).querySelector('[data-bl-name]').focus();   // (the edit redrew the window: the keyboard goes back to the card; Tab moves on from there)
     },
     /** The master's HTML from the window: one element; every instance is written again from it (one undo step). */
     applyMaster(name, html) {
@@ -46303,8 +46331,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         count = this.rewrite(entry);
       });
       this.opened = '';
-      this.render();
-      showToast(ui('block.updated', { name, count }));
+      this.render(name);
+      showToast(ui('block.updated', { name, uses: this.usesText(count) }));
     },
   };
 
@@ -51925,7 +51953,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The "Your blocks" group: a live tile per reusable block (editorBlocks), or an empty state saying how to make one. */
     ownBlocksHtml() {
       const names = editorBlocks.list().map(entry => entry.name);
-      const tiles = names.map(name => editorGallery.tile({ attrs: 'data-action="insert-block" data-name="' + escapeHtml(name) + '"', name, current: null, demo: editorBlocks.previewHtml(name) })).join('');
+      const tiles = names.map(name => editorGallery.tile({ attrs: 'data-action="insert-block" data-name="' + escapeHtml(name) + '"', name, current: null, preview: 'k:block', demo: editorBlocks.previewHtml(name) })).join('');
       return { found: names.length > 0, html: editorGallery.group(ui('editor.insertYourBlocks'), names.length ? tiles : emptyState('blocks', 'block.emptyTitle', 'block.empty'), 4) };
     },
     /** The tab's panes: every group of kinds as a headed set of tiles. */
@@ -51950,7 +51978,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
       editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
         '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui('editor.insertDragTip')) + '</p>',
-        tile => this.showGhost(tile.dataset.preview.slice(2)));
+        tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
       if (!list) return;
       const pane = list.querySelector('.insert-pane:not([hidden])');
@@ -51969,19 +51997,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mountPreviews(list.querySelector('[data-insert-pane="' + name + '"]'));
     },
 
-    /** The real blocks drawn on the tiles of a pane (once): a small slide holding the block, zoomed so the block fills the tile. */
+    /** The real blocks drawn on the tiles of a pane: each tile is drawn once, when it comes on screen (a small slide holding the block, zoomed so the block fills the tile). */
     mountPreviews(pane) {
       const assets = Object.assign({}, editor.modelAssets(), { 'img/placeholder.svg': PLACEHOLDER_IMAGE });
-      pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => {
-        box.classList.add('is-drawn');
-        const html = box.dataset.blockName ? editorBlocks.masterHtml(box.dataset.blockName) : editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
-        if (!html) return;
-        const template = document.createElement('template');
-        template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
-        stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
-        box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind));
-        this.fitPreview(box, stage);
-      });
+      const seen = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        seen.unobserve(entry.target);
+        this.drawPreview(entry.target, assets);
+      }));
+      pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => seen.observe(box));
+    },
+    /** One tile's picture. */
+    drawPreview(box, assets) {
+      if (box.classList.contains('is-drawn')) return;
+      box.classList.add('is-drawn');
+      const html = box.dataset.blockName ? editorBlocks.masterHtml(box.dataset.blockName) : editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
+      if (!html) return;
+      const template = document.createElement('template');
+      template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
+      stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
+      const root = stage.querySelector('.content > *, .scene > .is-free');
+      box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind) || !!(root && root.matches('h1, h2, h3, h4, p, ul, ol, blockquote')));
+      this.fitPreview(box, stage);
     },
     /** The stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
     fitPreview(box, stage) {
@@ -52009,13 +52046,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { left: box.left, top: Math.min(last ? box.top + box.height + 10 : box.top, CONFIG.stage.height - height - 10), width: box.width, height };
     },
     /** A dashed ghost (the canvas' drop box) where the block will land; gives the function that takes it away. */
-    showGhost(kind, at, anchor) {
+    showGhost(kind, at, anchor, label) {
       const overlay = editorCanvas.stageElement && editorCanvas.stageElement.querySelector('.editor-overlay'), box = overlay && overlay.querySelector('.editor-drop-box');
       if (!box || !editorCanvas.scene) return null;
       const place = this.placeOf(kind, at, anchor);
       box.hidden = false;
       Object.assign(box.style, { left: place.left + 'px', top: place.top + 'px', width: place.width + 'px', height: place.height + 'px' });
-      box.dataset.label = this.shortName(kind);
+      box.dataset.label = label || this.shortName(kind);
       return () => { box.hidden = true; };
     },
 
@@ -52023,9 +52060,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A mouse press on a tile and a move: the gallery makes room and a chip follows the pointer; over the slide the ghost shows where
         it lands; let go there and it is inserted (a block in the layout goes after the block under the pointer). Esc cancels. */
     startDrag(down) {
-      const tile = down.target.closest('[data-action="insert-kind"]');
+      const tile = down.target.closest('[data-action="insert-kind"], [data-action="insert-block"]');
       if (!tile || tile.dataset.kind === 'icon-art' || down.pointerType !== 'mouse' || down.button !== 0) return;
-      const kind = tile.dataset.kind, label = tile.querySelector('.gallery-name').textContent, free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind);
+      const own = tile.dataset.action === 'insert-block', kind = own ? 'block' : tile.dataset.kind, label = tile.querySelector('.gallery-name').textContent, free = !own && (FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind));
       let chip = null, stopGhost = null, target = null;
       const underPointer = event => { const under = document.elementFromPoint(event.clientX, event.clientY); return under && editorCanvas.scene && editorCanvas.scene.contains(under) ? under : null; };
       const move = event => {
@@ -52042,7 +52079,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (stopGhost) stopGhost();
         const under = underPointer(event), block = under && !free ? editorCanvas.blockOf(under) : null;
         target = under ? { at: editorCanvas.stagePoint(event), block } : null;
-        stopGhost = under ? this.showGhost(kind, target.at, free ? undefined : block ? editorCanvas.insertAnchor(block) : null) : null;
+        stopGhost = under ? this.showGhost(kind, target.at, free ? undefined : block ? editorCanvas.insertAnchor(block) : null, label) : null;
       };
       const end = () => {
         window.removeEventListener('pointermove', move);
@@ -52059,7 +52096,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         end();
         if (!chip || !drop) return;
         if (drop.block) editorCanvas.selectElement(drop.block);
-        editorCanvas.insertBlock(kind, drop.at);
+        if (own) editorBlocks.insert(tile.dataset.name);
+        else editorCanvas.insertBlock(kind, drop.at);
       };
       const key = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); } };
       window.addEventListener('pointermove', move);
