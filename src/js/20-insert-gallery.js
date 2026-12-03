@@ -64,7 +64,7 @@
       if (!list) return;
       this.tab = name;
       list.querySelectorAll('[data-insert-pane]').forEach(pane => { pane.hidden = pane.dataset.insertPane !== name; });
-      list.querySelectorAll('[data-action="insert-tab"]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === name)));
+      list.querySelectorAll('[data-action="insert-tab"]').forEach(button => { button.setAttribute('aria-selected', String(button.dataset.tab === name)); if (button.dataset.tab === name) button.focus(); });   // (the keyboard stays on the tab)
       this.mountPreviews(list.querySelector('[data-insert-pane="' + name + '"]'));
     },
 
