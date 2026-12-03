@@ -1,5 +1,5 @@
 //@ Section 19c: editorBlocks (reusable blocks).
-//@ uses: editor, editorCanvas, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 02-state, 19-tools-animations, 15-images)
+//@ uses: editor, editorCanvas, editorInsert, uiIcon, emptyState, escapeHtml, showToast, editorLayers, root, scenes, editorTools, assetRefsOf (from 17-editor-core, 18-editor-canvas, 03-helpers, 20-editor-extras, 02-state, 19-tools-animations, 15-images)
 //@ where: editor-only
   const editorBlocks = {
     OWN_STYLE: ['--x', '--y', '--order'],   // what an instance keeps for itself (its place and its order of appearing) …
@@ -208,6 +208,14 @@
     },
 
     /* ---- The commands ---- */
+    /** `text` cut at a word end to at most `max` characters, with `tail` after a cut (a single long word is cut hard). */
+    cutAtWord(text, max, tail) {
+      if (text.length <= max) return text;
+      const cut = text.slice(0, max - tail.length).replace(/\s+\S*$/, '');
+      return (cut || text.slice(0, max - tail.length)) + tail;
+    },
+    /** "1 use" or "3 uses". */
+    usesText(count) { return ui(count === 1 ? 'block.useOne' : 'block.useMany', { count }); },
     /** Make reusable: the selected element becomes the master of a new block and its first instance. */
     make() {
       const element = editorCanvas.selected;
@@ -217,7 +225,7 @@
       editorCanvas.finishTyping();
       const list = this.list();
       const own = editorLayers.cleanName(element.getAttribute('data-editor-name')) || editorTools.labelOf(element).replace(/[“”]/g, '');
-      const name = editorTables.freshName(own.length > 24 ? own.slice(0, 24) : own || ui('block.newName'), list.map(entry => entry.name));
+      const name = editorTables.freshName(own.length > 24 ? this.cutAtWord(own, 24, '') : own || ui('block.newName'), list.map(entry => entry.name));
       const master = this.masterOf(element, name);
       if (!master) return;
       editor.nextLabel = ui('block.historyMake', { name });
@@ -290,7 +298,7 @@
       const button = (action, label, tip) => '<button data-action="' + action + '" data-ui="' + label + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + '></button>';
       if (!instance) return '<h4 data-ui="block.section"></h4><div class="editor-buttons">' + button('block-make', 'block.make', 'block.makeTip') + '</div>';
       const name = instance.getAttribute('data-block'), known = this.list().some(entry => entry.name === name);
-      return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, count: this.usesOf(name).length })) + '</p>' +
+      return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, uses: this.usesText(this.usesOf(name).length) })) + '</p>' +
         (instance !== element ? '<p class="editor-note is-tip">' + escapeHtml(ui('block.partOf')) + '</p>' : '') +
         '<div class="editor-buttons">' + button('block-update', 'block.update', 'block.updateTip') + button('block-detach', 'block.detach', 'block.detachTip') + button('block-window', 'block.manage') + '</div>';
     },
@@ -303,25 +311,34 @@
       editor.openDialog(ui('block.title'), { done: true, icon: 'blocks' });
       this.render();
     },
-    /** The words of a master, for its line in the window. */
+    /** The words of a master, for its line in the window (the text of each part joined with a space). */
     excerptOf(entry) {
       const holder = document.createElement('template');
       holder.innerHTML = entry.html;
       holder.content.querySelectorAll('style').forEach(rules => rules.remove());   // (carried rules are no words)
-      const text = (holder.content.textContent || '').replace(/\s+/g, ' ').trim();
-      return text.length > 70 ? text.slice(0, 69) + '…' : text;
+      const words = [];
+      const walk = node => node.childNodes.forEach(child => { if (child.nodeType === 3) words.push(child.nodeValue); else walk(child); });
+      walk(holder.content);
+      return this.cutAtWord(words.join(' ').replace(/\s+/g, ' ').trim(), 70, '…');
     },
-    /** Draws the window: a line per block (uses, Insert here, Edit master, Rename, Delete), and the master's HTML when it is being edited. */
+    /** The live picture of a master: the Insert gallery's thumbnail (editorInsert.mountPreviews draws it when it is on screen). */
+    previewHtml(name) { return '<span class="editor-thumb insert-preview" data-block-name="' + escapeHtml(name) + '" aria-hidden="true"><span class="editor-thumb-stage"></span></span>'; },
+    /** The block `name` as a new instance's markup (what the picture draws), or ''. */
+    masterHtml(name) {
+      const entry = this.list().find(other => other.name === name), probe = entry && this.instantiate(entry, null);
+      return probe ? probe.outerHTML : '';
+    },
+    /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown. */
     render() {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
       const list = this.list();
       const row = entry => {
-        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name);
-        return '<li class="block-row" data-block-name="' + nameAttribute + '"><label class="editor-field"><span>' + escapeHtml(ui('block.name')) + '</span><input data-bl-name maxlength="40" value="' + nameAttribute + '"></label>' +
-          '<small>' + escapeHtml(ui(uses === 1 ? 'block.useOne' : 'block.useMany', { count: uses })) + (this.excerptOf(entry) ? ' · ' + escapeHtml(this.excerptOf(entry)) : '') + '</small>' +
-          '<span class="editor-buttons"><button type="button" data-bl-act="insert">' + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master">' + escapeHtml(ui('block.editMaster')) + '</button>' +
-          '<button type="button" data-bl-act="delete">' + escapeHtml(ui('block.delete')) + '</button></span>' +
-          (this.opened === entry.name ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
+        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name), excerpt = this.excerptOf(entry), open = this.opened === entry.name;
+        return '<li class="block-row" data-block-name="' + nameAttribute + '">' + this.previewHtml(entry.name) + '<div class="block-info"><input data-bl-name maxlength="40" value="' + nameAttribute + '" aria-label="' + escapeHtml(ui('block.name')) + '">' +
+          '<small><b>' + escapeHtml(this.usesText(uses)) + '</b>' + (excerpt ? ' · ' + escapeHtml(excerpt) : '') + '</small>' +
+          '<span class="editor-buttons"><button type="button" class="is-primary" data-bl-act="insert">' + uiIcon('plus') + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master" aria-expanded="' + open + '" title="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(ui('block.html')) + '</button>' +
+          '<button type="button" data-bl-act="delete">' + uiIcon('trash') + escapeHtml(ui('block.delete')) + '</button></span></div>' +
+          (open ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
             '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>' : '') + '</li>';
       };
       const box = document.createElement('div');
@@ -330,6 +347,7 @@
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
       grid.replaceChildren(box);
+      editorInsert.mountPreviews(box);
     },
     onClick(event) {
       const act = event.target.closest('[data-bl-act]');

@@ -178,6 +178,7 @@
         'select-first': () => { const first = this.listedLayers()[0]; if (first) editorCanvas.selectElement(first); else editorInsert.open(button); },   // (the Element tab with nothing selected)
         'insert-tab': () => editorInsert.showTab(button.dataset.tab),
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
+        'insert-block': () => { this.closeHistory(); editorBlocks.insert(button.dataset.name); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
         'history-go': () => {
           const steps = Number(button.dataset.steps) || 0;

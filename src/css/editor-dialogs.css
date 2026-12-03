@@ -489,3 +489,18 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-dialog-icon .ic { width: 19px; height: 19px; }
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
+/* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
+.block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: border-color var(--state-transition), box-shadow var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
+.block-row:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+.block-row .insert-preview { width: 168px; }
+.block-info { display: grid; gap: 6px; min-width: 0; }
+.block-info input { font-weight: 600; font-size: 1rem; min-width: 0; }
+.block-info small { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.block-info small b { color: var(--color-text); font-weight: 600; }
+.block-info .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
+.block-info .editor-buttons button .ic { width: 1.1em; height: 1.1em; }
+.block-info button[aria-expanded="true"] { border-color: var(--color-accent); }
+.block-master { grid-column: 1 / -1; }
+.gallery-group > .editor-empty { grid-column: 1 / -1; }
+@media (max-width: 560px) { .block-row { grid-template-columns: 1fr; } .block-row .insert-preview { width: 100%; max-width: 240px; } }
+@media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
