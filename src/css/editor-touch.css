@@ -223,9 +223,9 @@
 .editor.right-unpinned.has-keyboard.is-field-focus .editor-panel :is(.editor-dock-head, .editor-tabs) { display: none; }
 /* the + Slide search with the keyboard up on a short screen: only the search box stays on top, so the results have room (js 20f onViewport) */
 .editor.has-keyboard.is-search-focus .layout-finder .editor-template-tabs { display: none; }
-/* a small element selected with a finger: only the bottom-right corner (outside it) and the move grip, so a drag on it moves it */
+/* a small element selected with a finger: only the bottom-right corner (always outside it, also near an edge) and the move grip, so a drag on it moves it */
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
-.editor.is-touch .editor-selection.is-small:not(.is-near-right):not(.is-near-bottom) .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
+.editor.is-touch .editor-selection.is-small .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
 /* the slide list on a phone: a small picture with its title beside it */
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }

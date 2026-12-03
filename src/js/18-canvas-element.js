@@ -150,7 +150,7 @@
         ['.icon-art', 'editor.iconArtName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.cards', 'editor.partCards'],
         ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'],
         ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
-        ['.qr-code', 'editor.sectionQr'], ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
+        ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
       const kind = kinds.find(([selector]) => node.matches(selector));
       return ui(kind ? kind[1] : 'editor.partBox');
     },

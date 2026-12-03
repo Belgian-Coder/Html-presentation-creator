@@ -4780,9 +4780,9 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-selection.is-near-top .editor-rotate::before { display: none; }
 .editor-selection.is-near-bottom .editor-move { top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .6); }
 .editor-selection.is-near-left .editor-handle[data-dir$="w"] { margin-left: var(--off-left, 0px); }
-.editor-selection.is-near-right .editor-handle[data-dir$="e"] { margin-left: calc(var(--handle) * -1 - var(--off-right, 0px)); }
+.editor-selection.is-near-right:not(.is-small) .editor-handle[data-dir$="e"] { margin-left: calc(var(--handle) * -1 - var(--off-right, 0px)); }
 .editor-selection.is-near-top .editor-handle[data-dir^="n"] { margin-top: var(--off-top, 0px); }
-.editor-selection.is-near-bottom .editor-handle[data-dir^="s"] { margin-top: calc(var(--handle) * -1 - var(--off-bottom, 0px)); }
+.editor-selection.is-near-bottom:not(.is-small) .editor-handle[data-dir^="s"] { margin-top: calc(var(--handle) * -1 - var(--off-bottom, 0px)); }
 /* while dragging: x, y or width × height near the pointer; the line where a block goes; the box where it lands placed freely */
 .editor-readout { position: absolute; padding: calc(3px / var(--editor-scale, .5)) calc(9px / var(--editor-scale, .5)); border-radius: 999px; border: calc(1px / var(--editor-scale, .5)) solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(6px); box-shadow: 0 calc(4px / var(--editor-scale, .5)) calc(12px / var(--editor-scale, .5)) rgb(0 0 0 / .35); color: var(--color-accent-text, var(--color-accent)); font: 600 calc(12px / var(--editor-scale, .5)) var(--font-mono); white-space: nowrap; pointer-events: none; }
 .editor-insert-line { position: absolute; background: var(--color-teal); border-radius: 2px; pointer-events: none; }
@@ -5497,6 +5497,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-dialog-icon .ic { width: 19px; height: 19px; }
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
+.trans-original a { pointer-events: none; }   /* (the original is for reading: its links do not open) */
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -6669,9 +6670,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.right-unpinned.has-keyboard.is-field-focus .editor-panel :is(.editor-dock-head, .editor-tabs) { display: none; }
 /* the + Slide search with the keyboard up on a short screen: only the search box stays on top, so the results have room (js 20f onViewport) */
 .editor.has-keyboard.is-search-focus .layout-finder .editor-template-tabs { display: none; }
-/* a small element selected with a finger: only the bottom-right corner (outside it) and the move grip, so a drag on it moves it */
+/* a small element selected with a finger: only the bottom-right corner (always outside it, also near an edge) and the move grip, so a drag on it moves it */
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
-.editor.is-touch .editor-selection.is-small:not(.is-near-right):not(.is-near-bottom) .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
+.editor.is-touch .editor-selection.is-small .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
 /* the slide list on a phone: a small picture with its title beside it */
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
@@ -12858,6 +12859,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.standOutOn": "It stands out now: edge, tint and glow (one click again takes them off).",
   "editor.standOutOff": "Back to how it looked.",
   "editor.historyTheme": "Theme {name}",
+  "editor.historyThemeColours": "Theme and colours",
   "editor.historyDelete": "Deleted {what}",
   "editor.zoomGroup": "Zoom",
   "editor.viewGroup": "Slide view",
@@ -30372,6 +30374,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     isOpen() { return !this.element.hidden; },
     open() {
       if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
+      if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       this.element.hidden = false;
       byId('settingsSections').scrollTop = 0;
@@ -30384,6 +30387,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.element.hidden) return;
       this.element.hidden = true;
       this.stopThemePreview();
+      if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus;
       this.returnFocus = null;
@@ -37304,6 +37308,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
     },
+    /** Settings opens: one undo step "Theme and colours" for everything changed there (closeThemeStep drops it when nothing changed). */
+    openThemeStep() {
+      this.nextLabel = ui('editor.historyThemeColours');
+      this.nextThemeChange = true;
+      this.record();
+      this.nextLabel = null;
+      this.nextThemeChange = false;
+      this.themeStep = this.history[this.history.length - 1];
+    },
+    closeThemeStep() {
+      const step = this.themeStep;
+      this.themeStep = null;
+      if (step && this.history[this.history.length - 1] === step && step.themeState === this.snapshot().themeState) this.history.pop();
+    },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     pickTheme(name) {
       if (!themeLibrary.colorsOf(name)) return;
@@ -43207,7 +43225,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ['.icon-art', 'editor.iconArtName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.cards', 'editor.partCards'],
         ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'],
         ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
-        ['.qr-code', 'editor.sectionQr'], ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
+        ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
       const kind = kinds.find(([selector]) => node.matches(selector));
       return ui(kind ? kind[1] : 'editor.partBox');
     },
