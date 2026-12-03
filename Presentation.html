@@ -24354,8 +24354,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
     lastTap: 0,
     maxZoom: 4,
-    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript',   // (things a finger drags or scrolls: they keep it)
-    press: 'a, button, summary, label, video, audio, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
+    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"]',   // (things a finger drags or scrolls: they keep it)
+    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
@@ -36299,9 +36299,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const list = content(made).querySelector('ul, ol');
         const extra = texts.slice(places.length);
         if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(true), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; wrap.innerHTML = text; editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-           editorLanguages.carry(sources[places.length + at], point); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
+           editorLanguages.carry(sources[places.length + at], wrap); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
         else unplaced.push(...sources.slice(places.length));
-        if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
+        if (list && texts.length && texts.length < places.length) places.slice(texts.length).map(place => place.closest('li')).filter(item => item && list.contains(item) && !places.slice(0, texts.length).some(used => item.contains(used))).forEach(item => item.remove());   // (a point none of whose words got a text)
         // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
         const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
         const spots = Array.from(content(made).querySelectorAll('.image-placeholder'));
@@ -59075,6 +59075,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.pointChange(ui('editor.formHistoryAdd'), () => {
         const places = this.placesOf(list), last = places[places.length - 1];
         const copy = after.cloneNode(true);
+        [copy, ...copy.querySelectorAll('*')].forEach(node => Array.from(node.attributes).filter(attribute => /^data-tr-/.test(attribute.name)).forEach(attribute => node.removeAttribute(attribute.name)));   // (a new point has no translation yet)
         const gap = this.gapBefore(after);
         after.after(copy);
         if (gap) copy.before(document.createTextNode(gap.nodeValue));
@@ -59084,7 +59085,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const step = parseInt(last.step, 10), order = parseFloat(last.order);
         places.push({ step: Number.isFinite(step) ? String(step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '' });
         this.givePlaces(list, places);
-        this.focusKey = first ? 't:' + this.pathText(first) : null;
+        this.focusKey = first ? 't:' + this.pathText(first, editorCanvas.scene) : null;
       });
     },
     /** ↑ ↓ × of a point: moved one place (the places keep when they appear), or removed (never the last one). */

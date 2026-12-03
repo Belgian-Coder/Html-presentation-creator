@@ -326,8 +326,8 @@
     gesture: null,         // what the fingers do now: { kind: 'tap' | 'swipe' | 'pan' | 'pinch', ... }
     lastTap: 0,
     maxZoom: 4,
-    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript',   // (things a finger drags or scrolls: they keep it)
-    press: 'a, button, summary, label, video, audio, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
+    own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"]',   // (things a finger drags or scrolls: they keep it)
+    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },

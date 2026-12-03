@@ -77,9 +77,9 @@
         const list = content(made).querySelector('ul, ol');
         const extra = texts.slice(places.length);
         if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(true), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; wrap.innerHTML = text; editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-           editorLanguages.carry(sources[places.length + at], point); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
+           editorLanguages.carry(sources[places.length + at], wrap); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
         else unplaced.push(...sources.slice(places.length));
-        if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
+        if (list && texts.length && texts.length < places.length) places.slice(texts.length).map(place => place.closest('li')).filter(item => item && list.contains(item) && !places.slice(0, texts.length).some(used => item.contains(used))).forEach(item => item.remove());   // (a point none of whose words got a text)
         // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
         const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
         const spots = Array.from(content(made).querySelectorAll('.image-placeholder'));

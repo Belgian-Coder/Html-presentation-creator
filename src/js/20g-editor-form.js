@@ -673,6 +673,7 @@
       this.pointChange(ui('editor.formHistoryAdd'), () => {
         const places = this.placesOf(list), last = places[places.length - 1];
         const copy = after.cloneNode(true);
+        [copy, ...copy.querySelectorAll('*')].forEach(node => Array.from(node.attributes).filter(attribute => /^data-tr-/.test(attribute.name)).forEach(attribute => node.removeAttribute(attribute.name)));   // (a new point has no translation yet)
         const gap = this.gapBefore(after);
         after.after(copy);
         if (gap) copy.before(document.createTextNode(gap.nodeValue));
@@ -682,7 +683,7 @@
         const step = parseInt(last.step, 10), order = parseFloat(last.order);
         places.push({ step: Number.isFinite(step) ? String(step + 1) : null, order: Number.isFinite(order) ? String(order + 1) : '' });
         this.givePlaces(list, places);
-        this.focusKey = first ? 't:' + this.pathText(first) : null;
+        this.focusKey = first ? 't:' + this.pathText(first, editorCanvas.scene) : null;
       });
     },
     /** ↑ ↓ × of a point: moved one place (the places keep when they appear), or removed (never the last one). */
