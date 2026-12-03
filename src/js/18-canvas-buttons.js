@@ -664,7 +664,7 @@
       if ((hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => {
         const box = this.selected.getBoundingClientRect(), content = this.scene.querySelector(':scope > .content');
         return !!content && Array.from(content.children).some(block => { const r = block.getBoundingClientRect(); return block.getClientRects().length && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
-      }, false)) showToast(ui(hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
+      }, false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
       this.lastInsert = kind;

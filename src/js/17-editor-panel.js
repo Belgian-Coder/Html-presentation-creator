@@ -522,19 +522,20 @@
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
     },
-    /** Settings opens: one undo step "Theme and colours" for everything changed there (closeThemeStep drops it when nothing changed). */
+    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
     openThemeStep() {
-      this.nextLabel = ui('editor.historyThemeColours');
-      this.nextThemeChange = true;
-      this.record();
-      this.nextLabel = null;
-      this.nextThemeChange = false;
-      this.themeStep = this.history[this.history.length - 1];
+      this.themeStep = this.snapshot();
     },
+    /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step and the file counts as changed. */
     closeThemeStep() {
       const step = this.themeStep;
       this.themeStep = null;
-      if (step && this.history[this.history.length - 1] === step && step.themeState === this.snapshot().themeState) this.history.pop();
+      if (!step || step.themeState === this.snapshot().themeState) return;
+      Object.assign(step, { label: ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
+      this.history.push(step);
+      if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
+      this.future = [];
+      this.changed();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     pickTheme(name) {

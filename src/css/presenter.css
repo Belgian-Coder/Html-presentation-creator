@@ -29,6 +29,7 @@
 .presenter-top::before { right: 0; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .presenter-top::after { width: calc(var(--time-progress, 0) * 100%); background: var(--pace-color, var(--color-teal)); box-shadow: 0 0 12px var(--pace-color, var(--color-teal)); transition: width 1s linear, background-color var(--duration-medium) ease; }
 .presenter-timer { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--pace-color, var(--color-accent-text, var(--color-accent))); cursor: pointer; transition: color var(--duration-medium) ease; }
+.deck.is-presenter .toast { top: auto; bottom: 24px; }   /* (a message does not cover the timer at the top) */
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-clock { margin-left: auto; font-size: 1.3rem; color: var(--color-text-muted); }   /* (a narrow side column: it goes to a second line, at the right) */
 .presenter-countdown { font-size: 1.5rem; color: var(--color-text); white-space: nowrap; }

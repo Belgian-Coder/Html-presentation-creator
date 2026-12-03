@@ -283,7 +283,7 @@
       const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
       outline.classList.toggle('is-near-top', box.top < handle * 3.2);
       outline.classList.toggle('is-near-left', box.left < handle / 2);
-      outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle / 2);
+      outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
       outline.classList.toggle('is-near-bottom', CONFIG.stage.height - (box.top + box.height) < handle * 2.2);
       outline.style.setProperty('--off-left', Math.max(0, -box.left) + 'px');   // how far the outline sticks out of the slide (e.g. turned)
       outline.style.setProperty('--off-top', Math.max(0, -box.top) + 'px');

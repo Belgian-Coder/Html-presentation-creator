@@ -485,4 +485,3 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-dialog-icon .ic { width: 19px; height: 19px; }
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
-.trans-original a { pointer-events: none; }   /* (the original is for reading: its links do not open) */

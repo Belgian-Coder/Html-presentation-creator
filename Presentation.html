@@ -3456,6 +3456,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-top::before { right: 0; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .presenter-top::after { width: calc(var(--time-progress, 0) * 100%); background: var(--pace-color, var(--color-teal)); box-shadow: 0 0 12px var(--pace-color, var(--color-teal)); transition: width 1s linear, background-color var(--duration-medium) ease; }
 .presenter-timer { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--pace-color, var(--color-accent-text, var(--color-accent))); cursor: pointer; transition: color var(--duration-medium) ease; }
+.deck.is-presenter .toast { top: auto; bottom: 24px; }   /* (a message does not cover the timer at the top) */
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-clock { margin-left: auto; font-size: 1.3rem; color: var(--color-text-muted); }   /* (a narrow side column: it goes to a second line, at the right) */
 .presenter-countdown { font-size: 1.5rem; color: var(--color-text); white-space: nowrap; }
@@ -5497,7 +5498,6 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-dialog-icon .ic { width: 19px; height: 19px; }
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
-.trans-original a { pointer-events: none; }   /* (the original is for reading: its links do not open) */
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -6673,6 +6673,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a small element selected with a finger: only the bottom-right corner (always outside it, also near an edge) and the move grip, so a drag on it moves it */
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
 .editor.is-touch .editor-selection.is-small .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
+.editor.is-touch .editor-selection.is-small.is-near-right .editor-handle[data-dir="se"] { margin-left: calc(var(--handle) * -1 - 4px); }   /* (no room right of it: the corner handle sits below the element, inside the screen) */
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
 /* the slide list on a phone: a small picture with its title beside it */
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
@@ -13357,6 +13358,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "chart.kindPie": "Ring (parts of a whole)",
   "editor.freeLeavesLayout": "Placed freely: it stays where it was, but no longer takes room in the layout, so the blocks around it close up. Drag it where you want it (Ctrl+Z undoes).",
   "editor.freeCoversText": "It lies over the slide's text: drag it to a free place, or Arrange › To the back.",
+  "editor.coversTextForm": "It lies over the slide's text. Switch to the slide view to move it or send it to the back.",
   "editor.shapeCoversText": "The shape lies over the slide's text: drag it to a free place, or Arrange › To the back.",
   "editor.quickSpinForever": "Spin, keeps going (a loader)",
   "editor.quickReplaced": "(It replaces {old}: an element has one animation; Ctrl+Z brings it back.)",
@@ -24738,7 +24740,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.stop();   // (a run recorded on its own so far is kept as it is)
         this.start('rehearsal');
         this.rehearsing = !!this.run;
-        if (this.rehearsing) showToast(ui('rehearse.started'));
+        if (this.rehearsing) {
+          showToast(ui('rehearse.started'));
+          if (presenter.panel) presenter.panel.querySelectorAll('.rehearse-ask').forEach(ask => ask.remove());   // (every run of a rehearsal is recorded: the question is moot)
+        }
       }
       this.renderButton();
     },
@@ -35469,6 +35474,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
       snapshot.time = Date.now();
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // its step numbers would be old now (other lists stay)
+      editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)
       this.history.push(snapshot);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
       this.future = [];
@@ -37307,19 +37313,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
     },
-    /** Settings opens: one undo step "Theme and colours" for everything changed there (closeThemeStep drops it when nothing changed). */
+    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
     openThemeStep() {
-      this.nextLabel = ui('editor.historyThemeColours');
-      this.nextThemeChange = true;
-      this.record();
-      this.nextLabel = null;
-      this.nextThemeChange = false;
-      this.themeStep = this.history[this.history.length - 1];
+      this.themeStep = this.snapshot();
     },
+    /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step and the file counts as changed. */
     closeThemeStep() {
       const step = this.themeStep;
       this.themeStep = null;
-      if (step && this.history[this.history.length - 1] === step && step.themeState === this.snapshot().themeState) this.history.pop();
+      if (!step || step.themeState === this.snapshot().themeState) return;
+      Object.assign(step, { label: ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
+      this.history.push(step);
+      if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
+      this.future = [];
+      this.changed();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     pickTheme(name) {
@@ -40243,6 +40250,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const original = this.toText(row.kind, deckLanguages.readUnit(row.element)), shown = line.querySelector('.trans-original');
       if (row.kind === 'text' && this.INLINE_TAG_TEST.test(original)) shown.innerHTML = this.cleanHtml(original);   // (the formatted parts show marked, not as tags)
       else shown.textContent = original;
+      shown.querySelectorAll('a').forEach(link => link.removeAttribute('href'));   // (the original is for reading: its links do not open)
       const field = line.querySelector('textarea'), translation = deckLanguages.translationOf(row.element, this.target);
       const text = translation === null ? '' : this.toText(row.kind, translation);
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
@@ -42568,7 +42576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const handle = CONFIG.editor.handlePx / this.scale;   // a handle's size in slide pixels (the same size on screen at any zoom)
       outline.classList.toggle('is-near-top', box.top < handle * 3.2);
       outline.classList.toggle('is-near-left', box.left < handle / 2);
-      outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle / 2);
+      outline.classList.toggle('is-near-right', CONFIG.stage.width - (box.left + box.width) < handle * 1.5);
       outline.classList.toggle('is-near-bottom', CONFIG.stage.height - (box.top + box.height) < handle * 2.2);
       outline.style.setProperty('--off-left', Math.max(0, -box.left) + 'px');   // how far the outline sticks out of the slide (e.g. turned)
       outline.style.setProperty('--off-top', Math.max(0, -box.top) + 'px');
@@ -44430,7 +44438,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if ((hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => {
         const box = this.selected.getBoundingClientRect(), content = this.scene.querySelector(':scope > .content');
         return !!content && Array.from(content.children).some(block => { const r = block.getBoundingClientRect(); return block.getClientRects().length && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
-      }, false)) showToast(ui(hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
+      }, false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
       this.lastInsert = kind;
