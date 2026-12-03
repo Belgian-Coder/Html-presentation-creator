@@ -5514,6 +5514,21 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-dialog-icon .ic { width: 19px; height: 19px; }
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
+/* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
+.block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: border-color var(--state-transition), box-shadow var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
+.block-row:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+.block-row .insert-preview { width: 168px; }
+.block-info { display: grid; gap: 6px; min-width: 0; }
+.block-info input { font-weight: 600; font-size: 1rem; min-width: 0; }
+.block-info small { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.block-info small b { color: var(--color-text); font-weight: 600; }
+.block-info .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
+.block-info .editor-buttons button .ic { width: 1.1em; height: 1.1em; }
+.block-info button[aria-expanded="true"] { border-color: var(--color-accent); }
+.block-master { grid-column: 1 / -1; }
+.gallery-group > .editor-empty { grid-column: 1 / -1; }
+@media (max-width: 560px) { .block-row { grid-template-columns: 1fr; } .block-row .insert-preview { width: 100%; max-width: 240px; } }
+@media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -10608,7 +10623,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "block.useOne": "1 use",
   "block.useMany": "{count} uses",
   "block.insertHere": "Insert on this slide",
-  "block.editMaster": "Edit master…",
+  "block.editMaster": "Edit the master's HTML",
+  "block.html": "HTML",
   "block.delete": "Delete block",
   "block.masterNote": "The master's HTML. Applying it rewrites every instance (each keeps its position).",
   "block.applyMaster": "Apply to all uses",
@@ -10630,8 +10646,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "block.section": "Reusable block",
   "block.make": "Make reusable",
   "block.makeTip": "Keep this element as a named block you can insert again; changes can then be shared",
-  "block.reusable": "Reusable: {name} ({count} uses)",
-  "block.unknown": "Reusable: {name} ({count} uses), but the block is not in this presentation. Detach it, or Update all to make it again.",
+  "block.reusable": "Reusable: {name} ({uses})",
+  "block.unknown": "Reusable: {name} ({uses}), but the block is not in this presentation. Detach it, or Update all to make it again.",
   "block.partOf": "This is a part of that block: the buttons act on the whole block.",
   "block.update": "Update all",
   "block.updateTip": "Write this one over the other uses of the block (each keeps its position)",
@@ -12683,6 +12699,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.insertTabShapes": "Shapes",
   "editor.insertTabIcons": "Icons",
   "editor.insertGroupIcons": "Icons",
+  "editor.insertYourBlocks": "Your blocks",
   "editor.insertDragTip": "Point at a tile to see where it lands. Drag it onto the slide to place it there.",
   "editor.insertRecentIcons": "Recently used",
   "editor.shapeGroupBasic": "Basic shapes",
@@ -46077,6 +46094,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- The commands ---- */
+    /** `text` cut at a word end to at most `max` characters, with `tail` after a cut (a single long word is cut hard). */
+    cutAtWord(text, max, tail) {
+      if (text.length <= max) return text;
+      const cut = text.slice(0, max - tail.length).replace(/\s+\S*$/, '');
+      return (cut || text.slice(0, max - tail.length)) + tail;
+    },
+    /** "1 use" or "3 uses". */
+    usesText(count) { return ui(count === 1 ? 'block.useOne' : 'block.useMany', { count }); },
     /** Make reusable: the selected element becomes the master of a new block and its first instance. */
     make() {
       const element = editorCanvas.selected;
@@ -46086,7 +46111,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const list = this.list();
       const own = editorLayers.cleanName(element.getAttribute('data-editor-name')) || editorTools.labelOf(element).replace(/[“”]/g, '');
-      const name = editorTables.freshName(own.length > 24 ? own.slice(0, 24) : own || ui('block.newName'), list.map(entry => entry.name));
+      const name = editorTables.freshName(own.length > 24 ? this.cutAtWord(own, 24, '') : own || ui('block.newName'), list.map(entry => entry.name));
       const master = this.masterOf(element, name);
       if (!master) return;
       editor.nextLabel = ui('block.historyMake', { name });
@@ -46159,7 +46184,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const button = (action, label, tip) => '<button data-action="' + action + '" data-ui="' + label + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + '></button>';
       if (!instance) return '<h4 data-ui="block.section"></h4><div class="editor-buttons">' + button('block-make', 'block.make', 'block.makeTip') + '</div>';
       const name = instance.getAttribute('data-block'), known = this.list().some(entry => entry.name === name);
-      return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, count: this.usesOf(name).length })) + '</p>' +
+      return '<h4 data-ui="block.section"></h4><p class="editor-note">' + escapeHtml(ui(known ? 'block.reusable' : 'block.unknown', { name, uses: this.usesText(this.usesOf(name).length) })) + '</p>' +
         (instance !== element ? '<p class="editor-note is-tip">' + escapeHtml(ui('block.partOf')) + '</p>' : '') +
         '<div class="editor-buttons">' + button('block-update', 'block.update', 'block.updateTip') + button('block-detach', 'block.detach', 'block.detachTip') + button('block-window', 'block.manage') + '</div>';
     },
@@ -46172,25 +46197,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.openDialog(ui('block.title'), { done: true, icon: 'blocks' });
       this.render();
     },
-    /** The words of a master, for its line in the window. */
+    /** The words of a master, for its line in the window (the text of each part joined with a space). */
     excerptOf(entry) {
       const holder = document.createElement('template');
       holder.innerHTML = entry.html;
       holder.content.querySelectorAll('style').forEach(rules => rules.remove());   // (carried rules are no words)
-      const text = (holder.content.textContent || '').replace(/\s+/g, ' ').trim();
-      return text.length > 70 ? text.slice(0, 69) + '…' : text;
+      const words = [];
+      const walk = node => node.childNodes.forEach(child => { if (child.nodeType === 3) words.push(child.nodeValue); else walk(child); });
+      walk(holder.content);
+      return this.cutAtWord(words.join(' ').replace(/\s+/g, ' ').trim(), 70, '…');
     },
-    /** Draws the window: a line per block (uses, Insert here, Edit master, Rename, Delete), and the master's HTML when it is being edited. */
+    /** The live picture of a master: the Insert gallery's thumbnail (editorInsert.mountPreviews draws it when it is on screen). */
+    previewHtml(name) { return '<span class="editor-thumb insert-preview" data-block-name="' + escapeHtml(name) + '" aria-hidden="true"><span class="editor-thumb-stage"></span></span>'; },
+    /** The block `name` as a new instance's markup (what the picture draws), or ''. */
+    masterHtml(name) {
+      const entry = this.list().find(other => other.name === name), probe = entry && this.instantiate(entry, null);
+      return probe ? probe.outerHTML : '';
+    },
+    /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown. */
     render() {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
       const list = this.list();
       const row = entry => {
-        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name);
-        return '<li class="block-row" data-block-name="' + nameAttribute + '"><label class="editor-field"><span>' + escapeHtml(ui('block.name')) + '</span><input data-bl-name maxlength="40" value="' + nameAttribute + '"></label>' +
-          '<small>' + escapeHtml(ui(uses === 1 ? 'block.useOne' : 'block.useMany', { count: uses })) + (this.excerptOf(entry) ? ' · ' + escapeHtml(this.excerptOf(entry)) : '') + '</small>' +
-          '<span class="editor-buttons"><button type="button" data-bl-act="insert">' + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master">' + escapeHtml(ui('block.editMaster')) + '</button>' +
-          '<button type="button" data-bl-act="delete">' + escapeHtml(ui('block.delete')) + '</button></span>' +
-          (this.opened === entry.name ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
+        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name), excerpt = this.excerptOf(entry), open = this.opened === entry.name;
+        return '<li class="block-row" data-block-name="' + nameAttribute + '">' + this.previewHtml(entry.name) + '<div class="block-info"><input data-bl-name maxlength="40" value="' + nameAttribute + '" aria-label="' + escapeHtml(ui('block.name')) + '">' +
+          '<small><b>' + escapeHtml(this.usesText(uses)) + '</b>' + (excerpt ? ' · ' + escapeHtml(excerpt) : '') + '</small>' +
+          '<span class="editor-buttons"><button type="button" class="is-primary" data-bl-act="insert">' + uiIcon('plus') + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master" aria-expanded="' + open + '" title="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(ui('block.html')) + '</button>' +
+          '<button type="button" data-bl-act="delete">' + uiIcon('trash') + escapeHtml(ui('block.delete')) + '</button></span></div>' +
+          (open ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
             '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>' : '') + '</li>';
       };
       const box = document.createElement('div');
@@ -46199,6 +46233,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
       grid.replaceChildren(box);
+      editorInsert.mountPreviews(box);
     },
     onClick(event) {
       const act = event.target.closest('[data-bl-act]');
@@ -50572,6 +50607,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'select-first': () => { const first = this.listedLayers()[0]; if (first) editorCanvas.selectElement(first); else editorInsert.open(button); },   // (the Element tab with nothing selected)
         'insert-tab': () => editorInsert.showTab(button.dataset.tab),
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
+        'insert-block': () => { this.closeHistory(); editorBlocks.insert(button.dataset.name); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
         'history-go': () => {
           const steps = Number(button.dataset.steps) || 0;
@@ -51886,10 +51922,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     iconTile(name) {
       return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name, current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
     },
+    /** The "Your blocks" group: a live tile per reusable block (editorBlocks), or an empty state saying how to make one. */
+    ownBlocksHtml() {
+      const names = editorBlocks.list().map(entry => entry.name);
+      const tiles = names.map(name => editorGallery.tile({ attrs: 'data-action="insert-block" data-name="' + escapeHtml(name) + '"', name, current: null, demo: editorBlocks.previewHtml(name) })).join('');
+      return { found: names.length > 0, html: editorGallery.group(ui('editor.insertYourBlocks'), names.length ? tiles : emptyState('blocks', 'block.emptyTitle', 'block.empty'), 4) };
+    },
     /** The tab's panes: every group of kinds as a headed set of tiles. */
     paneHtml(name) {
       const group = (label, tiles, columns) => editorGallery.group(ui(label), tiles, columns);
-      if (name === 'blocks') return INSERT_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.tile(kind)).join(''), 4)).join('');
+      if (name === 'blocks') {
+        const kinds = INSERT_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.tile(kind)).join(''), 4)).join(''), own = this.ownBlocksHtml();
+        return own.found ? own.html + kinds : kinds + own.html;   // (your blocks first when there are some)
+      }
       if (name === 'shapes') return SHAPE_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.shapeTile(kind)).join(''), 5)).join('');
       const library = editorIcons.load(), known = names => names.filter(item => library[item]);
       const all = this.tile('icon-art', '<span class="gallery-demo insert-icon-pick is-all" aria-hidden="true">' + known(this.POPULAR_ICONS.slice(0, 4)).map(item => editorIcons.lucideSvg(item)).join('') + '</span>');
@@ -51929,7 +51974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const assets = Object.assign({}, editor.modelAssets(), { 'img/placeholder.svg': PLACEHOLDER_IMAGE });
       pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => {
         box.classList.add('is-drawn');
-        const html = editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
+        const html = box.dataset.blockName ? editorBlocks.masterHtml(box.dataset.blockName) : editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
         if (!html) return;
         const template = document.createElement('template');
         template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';

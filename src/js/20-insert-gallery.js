@@ -1,5 +1,5 @@
 //@ Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide.
-//@ uses: editorGallery, editorLayers, editorCanvas, editorTools, editorIcons, editorTouch, editor, galleryTileHtml, uiIcon, escapeHtml, ui, CONFIG, INSERT_GROUPS, SHAPE_GROUPS, SHAPES, PLACEHOLDER_IMAGE (from 20-editor-gallery, 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 19b-icon-library, 20f-editor-touch, 03-helpers, 04-texts, 01-config)
+//@ uses: editorBlocks, emptyState, editorGallery, editorLayers, editorCanvas, editorTools, editorIcons, editorTouch, editor, galleryTileHtml, uiIcon, escapeHtml, ui, CONFIG, INSERT_GROUPS, SHAPE_GROUPS, SHAPES, PLACEHOLDER_IMAGE (from 20-editor-gallery, 20-extras-canvas-slides, 18-editor-canvas, 19-tools-animations, 19b-icon-library, 20f-editor-touch, 03-helpers, 04-texts, 01-config)
 //@ where: editor-only
   /* ===========================================================================
      + INSERT GALLERY: opened by + Insert (the bar) as the gallery pane (editorGallery.open). Three tabs:
@@ -30,10 +30,19 @@
     iconTile(name) {
       return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name, current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
     },
+    /** The "Your blocks" group: a live tile per reusable block (editorBlocks), or an empty state saying how to make one. */
+    ownBlocksHtml() {
+      const names = editorBlocks.list().map(entry => entry.name);
+      const tiles = names.map(name => editorGallery.tile({ attrs: 'data-action="insert-block" data-name="' + escapeHtml(name) + '"', name, current: null, demo: editorBlocks.previewHtml(name) })).join('');
+      return { found: names.length > 0, html: editorGallery.group(ui('editor.insertYourBlocks'), names.length ? tiles : emptyState('blocks', 'block.emptyTitle', 'block.empty'), 4) };
+    },
     /** The tab's panes: every group of kinds as a headed set of tiles. */
     paneHtml(name) {
       const group = (label, tiles, columns) => editorGallery.group(ui(label), tiles, columns);
-      if (name === 'blocks') return INSERT_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.tile(kind)).join(''), 4)).join('');
+      if (name === 'blocks') {
+        const kinds = INSERT_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.tile(kind)).join(''), 4)).join(''), own = this.ownBlocksHtml();
+        return own.found ? own.html + kinds : kinds + own.html;   // (your blocks first when there are some)
+      }
       if (name === 'shapes') return SHAPE_GROUPS.map(([label, kinds]) => group(label, kinds.map(kind => this.shapeTile(kind)).join(''), 5)).join('');
       const library = editorIcons.load(), known = names => names.filter(item => library[item]);
       const all = this.tile('icon-art', '<span class="gallery-demo insert-icon-pick is-all" aria-hidden="true">' + known(this.POPULAR_ICONS.slice(0, 4)).map(item => editorIcons.lucideSvg(item)).join('') + '</span>');
@@ -73,7 +82,7 @@
       const assets = Object.assign({}, editor.modelAssets(), { 'img/placeholder.svg': PLACEHOLDER_IMAGE });
       pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => {
         box.classList.add('is-drawn');
-        const html = editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
+        const html = box.dataset.blockName ? editorBlocks.masterHtml(box.dataset.blockName) : editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
         if (!html) return;
         const template = document.createElement('template');
         template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
