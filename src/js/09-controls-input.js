@@ -371,7 +371,7 @@
         this.glide(() => this.paint(0, 0, 1));
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
-      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !(typeof reviewMode === 'object' && reviewMode.isOpen()) && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
+      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when it went to another slide or step. */

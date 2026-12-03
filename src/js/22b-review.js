@@ -93,7 +93,7 @@
       const box = deck.getBoundingClientRect();
       let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '';
       const below = Math.round(stage.getBoundingClientRect().bottom - box.top + 8);   // (an upright phone: the room under the slide, so the slide stays free to click)
-      if (window.innerWidth < 600 && box.height - 76 - below >= 170) { top = below; max = (box.height - 76 - below) + 'px'; }
+      if (window.innerWidth < 600 && box.height - 8 - below >= 170) { top = below; max = (box.height - 8 - below) + 'px'; }   // (a phone: under the slide, over the controls bar while it is open)
       this.panel.style.setProperty('--review-panel-top', top + 'px');
       if (max) this.panel.style.setProperty('--review-panel-max', max); else this.panel.style.removeProperty('--review-panel-max');
     },
@@ -170,7 +170,10 @@
       if (x < 0 || x > 100 || y < 0 || y > 100) return;
       this.placing = { x, y, target: this.describe(scene, event.target) };
       event.stopPropagation();   // (pinning on a link, agenda item or quiz answer must not also press it)
-      stage.addEventListener('click', click => { click.stopPropagation(); click.preventDefault(); }, { capture: true, once: true });
+      stage.addEventListener('click', click => {   // (only the click of this press: a later one, after a swipe that had none, goes through)
+        if (click.timeStamp - event.timeStamp > 1000) return;
+        click.stopPropagation(); click.preventDefault();
+      }, { capture: true, once: true });
       this.refresh();
     },
     onPanelKey(event) {
