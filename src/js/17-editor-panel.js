@@ -286,6 +286,7 @@
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
+      dialog.querySelector('.editor-template-grid').whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
       dialog.querySelector('#editorDialogTitle').textContent = title;
       const badge = dialog.querySelector('.editor-dialog-icon');   // (a picture before the title: the window's kind)
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
@@ -317,6 +318,9 @@
       const grid = dialog.querySelector('.editor-template-grid');
       if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
       modalWindow.hide(dialog);
+      const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes)
+      grid.whenClosed = null;
+      if (closed) closed();
       this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
       dialog.querySelector('.editor-template-grid').classList.remove('is-overview');
     },

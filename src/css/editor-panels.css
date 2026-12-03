@@ -382,7 +382,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-ruler > span { white-space: nowrap; }
 .anim-ruler > span.is-end { translate: -100% 0; }   /* the last second ends at the right edge */
 .anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-mono); white-space: nowrap; }
-.anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
+.editor .anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
 .anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--kind) 40%, transparent); }
 .anim-segment.is-hold { background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--color-text) 35%, transparent) 4px 6px); }
 .keyframe-ease { padding: 2px 6px; font-size: .72rem; white-space: nowrap; }

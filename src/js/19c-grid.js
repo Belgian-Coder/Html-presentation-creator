@@ -103,22 +103,23 @@
       if (row.flag && spec.flag) line = spec.flag + line;
       return cells.some(Boolean) ? line : '';
     },
-    /** Opens the window for a list field (its textarea): the lines as a grid; Apply writes the lines back through the field's own change. */
+    /** Opens the window for a list field (its textarea): the lines as a grid; closing it (Done, Esc, Ctrl+Enter) writes the lines back through the field's own change. */
     open(button) {
       const field = button.closest('.editor-field').querySelector('textarea'), spec = JSON.parse(button.dataset.grid);
       const rows = field.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => this.split(line, spec));
       const columns = this.columnsOf(spec, rows.map(row => row.cells.length));
       const name = field.closest('.editor-field').querySelector('span').textContent;
       rows.forEach(row => { while (row.cells.length < columns) row.cells.push(''); row.cells.length = columns; });
-      const dialog = editor.openDialog(ui('grid.title', { name }), { icon: 'grid' });
+      const before = rows.map(row => this.join(row, spec)).filter(Boolean).join('\n');
+      const dialog = editor.openDialog(ui('grid.title', { name }), { icon: 'grid', done: true });
       const box = document.createElement('div');
       box.className = 'data-box';
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
-      const state = { spec, rows, columns, field, box, heads: Array.from({ length: columns }, (x, at) => spec.heads && spec.heads[at] ? ui(spec.heads[at]) : (spec.mode === 'pipes' ? String.fromCharCode(65 + at) : ui(['grid.label', 'grid.value', 'grid.note'][at]))) };
+      const state = { spec, rows, columns, field, box, before, heads: Array.from({ length: columns }, (x, at) => spec.heads && spec.heads[at] ? ui(spec.heads[at]) : (spec.mode === 'pipes' ? String.fromCharCode(65 + at) : ui(['grid.label', 'grid.value', 'grid.note'][at]))) };
       box.addEventListener('input', event => { const input = event.target; if (input.matches('[data-c]')) state.rows[input.dataset.r].cells[input.dataset.c] = input.value; });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) state.rows[event.target.dataset.flag].flag = event.target.checked; });
       box.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.apply(state); return; }
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); editor.closeDialog(); return; }
         this.onKey(event, () => { this.addRow(state, true); });
       });
       box.addEventListener('paste', event => {
@@ -134,10 +135,10 @@
       box.addEventListener('click', event => {
         const act = event.target.closest('[data-grid-act]');
         if (!act) return;
-        if (act.dataset.gridAct === 'apply') this.apply(state);
-        else if (act.dataset.gridAct === 'add') this.addRow(state, true);
+        if (act.dataset.gridAct === 'add') this.addRow(state, true);
         else { state.rows.splice(Number(act.dataset.r), 1); this.render(state, { row: Math.min(Number(act.dataset.r), state.rows.length - 1), column: 0 }); }
       });
+      dialog.querySelector('.editor-template-grid').whenClosed = () => this.apply(state);   // (as the Data tables window: the changes stay, Undo takes them back)
       this.render(state, editorTouch.on ? null : { row: 0, column: 0 });   // (a tablet: no keyboard coming up by itself)
     },
     /** A new empty row at the end (when the field allows one more), its first cell ready to type in. */
@@ -156,15 +157,14 @@
           state.heads.map((head, c) => cell(r, c)).join('') +
           (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
-        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button><button type="button" class="is-primary" data-grid-act="apply"' + (tooFew ? ' disabled' : '') + '>' + escapeHtml(ui('grid.apply')) + '</button></div>';
+        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button></div>';
       const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) this.goTo(target);
     },
-    /** Writes the rows back as the lines of the field and lets the field's own change take it (one undo step); the window closes. */
+    /** The window closed: writes the rows back as the lines of the field and lets the field's own change take it (one undo step); nothing when nothing changed or too few rows are left. */
     apply(state) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean);
-      if (lines.length < (state.spec.min || 1)) return;
-      editor.closeDialog();
+      if (lines.length < (state.spec.min || 1) || lines.join('\n') === state.before) return;
       state.field.value = lines.join('\n');
       state.field.dispatchEvent(new Event('change', { bubbles: true }));
     },

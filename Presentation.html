@@ -5069,8 +5069,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .data-grid th, .data-grid td { padding: 0; border: 1px solid var(--color-line); }
 .data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; padding: 6px 8px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: left; color: var(--color-text-muted); }
 .data-grid thead th:has(input) { padding: 0; text-transform: none; letter-spacing: 0; }
-.data-grid input { box-sizing: border-box; width: 9.5em; min-width: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; }
-.data-grid thead input { font-weight: 600; width: 8em; }
+.data-grid input { box-sizing: border-box; width: 100%; min-width: 9.5em; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; }
+.data-grid thead input { font-weight: 600; min-width: 8em; }
 .data-grid input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .data-colhead { display: flex; align-items: center; }
 .data-colhead input { flex: 1 1 auto; }
@@ -5080,8 +5080,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .data-grid tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--color-text) 3.5%, transparent); }   /* (a spreadsheet's banding) */
 .data-grid tbody tr:hover td { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
 .data-grid th.data-flag, .data-grid td.data-flag { width: 5.5em; text-align: center; }
-@media (max-width: 600px) { .data-grid input { width: 7em; } .data-grid th.data-flag, .data-grid td.data-flag { width: 4.5em; } }
-.data-grid td.data-flag input { width: auto; accent-color: var(--color-accent); }
+@media (max-width: 600px) { .data-grid input { min-width: 7em; } .data-grid th.data-flag, .data-grid td.data-flag { width: 4.5em; } }
+.data-grid td.data-flag input { width: auto; min-width: 0; accent-color: var(--color-accent); }
 .editor .editor-field > .editor-grid-open { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin-top: 6px; }   /* under a list field: Edit as a grid… */
 .editor-grid-open .ic { width: 1.1em; height: 1.1em; }
 .data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -5891,7 +5891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-ruler > span { white-space: nowrap; }
 .anim-ruler > span.is-end { translate: -100% 0; }   /* the last second ends at the right edge */
 .anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-mono); white-space: nowrap; }
-.anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
+.editor .anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
 .anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--kind) 40%, transparent); }
 .anim-segment.is-hold { background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--color-text) 35%, transparent) 4px 6px); }
 .keyframe-ease { padding: 2px 6px; font-size: .72rem; white-space: nowrap; }
@@ -10517,8 +10517,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "data.keepColumn": "A table keeps at least one column of numbers.",
   "grid.open": "Edit as a grid…",
   "grid.title": "Edit as a grid: {name}",
-  "grid.hint": "Arrows, Enter and Tab move between cells. Paste cells from Excel to fill the grid from the selected cell. Ctrl+Enter applies.",
-  "grid.apply": "Apply",
+  "grid.hint": "Arrows, Enter and Tab move between cells. Paste cells from Excel to fill the grid from the selected cell. Changes are kept when the window closes; Ctrl+Z takes them back.",
   "grid.highlight": "Highlight",
   "grid.label": "Label",
   "grid.value": "Value",
@@ -37169,6 +37168,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
+      dialog.querySelector('.editor-template-grid').whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
       dialog.querySelector('#editorDialogTitle').textContent = title;
       const badge = dialog.querySelector('.editor-dialog-icon');   // (a picture before the title: the window's kind)
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
@@ -37200,6 +37200,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       if (grid.stopPaging) grid.stopPaging();   // (a starter paging through its slides stops with the window)
       modalWindow.hide(dialog);
+      const closed = grid.whenClosed;   // (Edit as a grid: closing keeps the changes)
+      grid.whenClosed = null;
+      if (closed) closed();
       this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
       dialog.querySelector('.editor-template-grid').classList.remove('is-overview');
     },
@@ -45789,22 +45792,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (row.flag && spec.flag) line = spec.flag + line;
       return cells.some(Boolean) ? line : '';
     },
-    /** Opens the window for a list field (its textarea): the lines as a grid; Apply writes the lines back through the field's own change. */
+    /** Opens the window for a list field (its textarea): the lines as a grid; closing it (Done, Esc, Ctrl+Enter) writes the lines back through the field's own change. */
     open(button) {
       const field = button.closest('.editor-field').querySelector('textarea'), spec = JSON.parse(button.dataset.grid);
       const rows = field.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => this.split(line, spec));
       const columns = this.columnsOf(spec, rows.map(row => row.cells.length));
       const name = field.closest('.editor-field').querySelector('span').textContent;
       rows.forEach(row => { while (row.cells.length < columns) row.cells.push(''); row.cells.length = columns; });
-      const dialog = editor.openDialog(ui('grid.title', { name }), { icon: 'grid' });
+      const before = rows.map(row => this.join(row, spec)).filter(Boolean).join('\n');
+      const dialog = editor.openDialog(ui('grid.title', { name }), { icon: 'grid', done: true });
       const box = document.createElement('div');
       box.className = 'data-box';
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
-      const state = { spec, rows, columns, field, box, heads: Array.from({ length: columns }, (x, at) => spec.heads && spec.heads[at] ? ui(spec.heads[at]) : (spec.mode === 'pipes' ? String.fromCharCode(65 + at) : ui(['grid.label', 'grid.value', 'grid.note'][at]))) };
+      const state = { spec, rows, columns, field, box, before, heads: Array.from({ length: columns }, (x, at) => spec.heads && spec.heads[at] ? ui(spec.heads[at]) : (spec.mode === 'pipes' ? String.fromCharCode(65 + at) : ui(['grid.label', 'grid.value', 'grid.note'][at]))) };
       box.addEventListener('input', event => { const input = event.target; if (input.matches('[data-c]')) state.rows[input.dataset.r].cells[input.dataset.c] = input.value; });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) state.rows[event.target.dataset.flag].flag = event.target.checked; });
       box.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.apply(state); return; }
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); editor.closeDialog(); return; }
         this.onKey(event, () => { this.addRow(state, true); });
       });
       box.addEventListener('paste', event => {
@@ -45820,10 +45824,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('click', event => {
         const act = event.target.closest('[data-grid-act]');
         if (!act) return;
-        if (act.dataset.gridAct === 'apply') this.apply(state);
-        else if (act.dataset.gridAct === 'add') this.addRow(state, true);
+        if (act.dataset.gridAct === 'add') this.addRow(state, true);
         else { state.rows.splice(Number(act.dataset.r), 1); this.render(state, { row: Math.min(Number(act.dataset.r), state.rows.length - 1), column: 0 }); }
       });
+      dialog.querySelector('.editor-template-grid').whenClosed = () => this.apply(state);   // (as the Data tables window: the changes stay, Undo takes them back)
       this.render(state, editorTouch.on ? null : { row: 0, column: 0 });   // (a tablet: no keyboard coming up by itself)
     },
     /** A new empty row at the end (when the field allows one more), its first cell ready to type in. */
@@ -45842,15 +45846,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           state.heads.map((head, c) => cell(r, c)).join('') +
           (spec.flag ? '<td class="data-flag"><input type="checkbox" data-flag="' + r + '"' + (row.flag ? ' checked' : '') + ' aria-label="' + escapeHtml(ui('grid.highlight') + ', ' + (r + 1)) + '"></td>' : '') + '</tr>').join('') + '</tbody></table></div>' +
         (tooFew ? '<p class="editor-note is-warning">' + escapeHtml(ui('fx.set.tooFew', { min: spec.min })) + '</p>' : '') +
-        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button><button type="button" class="is-primary" data-grid-act="apply"' + (tooFew ? ' disabled' : '') + '>' + escapeHtml(ui('grid.apply')) + '</button></div>';
+        '<div class="editor-buttons"><button type="button" data-grid-act="add"' + (full ? ' disabled' : '') + '>' + escapeHtml(ui('data.addRow')) + '</button></div>';
       const target = at && state.box.querySelector('[data-r="' + at.row + '"][data-c="' + at.column + '"]');
       if (target) this.goTo(target);
     },
-    /** Writes the rows back as the lines of the field and lets the field's own change take it (one undo step); the window closes. */
+    /** The window closed: writes the rows back as the lines of the field and lets the field's own change take it (one undo step); nothing when nothing changed or too few rows are left. */
     apply(state) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean);
-      if (lines.length < (state.spec.min || 1)) return;
-      editor.closeDialog();
+      if (lines.length < (state.spec.min || 1) || lines.join('\n') === state.before) return;
       state.field.value = lines.join('\n');
       state.field.dispatchEvent(new Event('change', { bubbles: true }));
     },
