@@ -7,7 +7,6 @@
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       const from = this.selectedIndex();
-      if (this.selected && scene !== this.selected && editorTools.closeClickGaps(this.selected)) this.changed(this.selected);   // (leaving a slide: a click number typed there that left a gap closes now; no undo step of its own)
       this.selected = scene || null;
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)

@@ -171,7 +171,9 @@
         void field.offsetWidth;   // (restarts the glow when it is found again)
         field.classList.add('is-found');
         const stand = now.hidden ? now.nextElementSibling : null;   // (a select shown as icons, swatches or a gallery button: the keyboard goes to what replaces it)
-        (stand && (stand.matches('button') ? stand : stand.querySelector('button')) || now).focus({ preventScroll: true });
+        const focused = stand && (stand.matches('button') ? stand : stand.querySelector('button')) || now;
+        focused.focus({ preventScroll: true });
+        if (focused.matches('textarea, input[type="text"]')) focused.setSelectionRange(focused.value.length, focused.value.length);   // (the caret after the words: typing adds to them)
         setTimeout(() => field.classList.remove('is-found'), 2200);
       });
     },

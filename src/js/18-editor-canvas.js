@@ -530,6 +530,7 @@
       }
     },
     finishTyping() {
+      if (editor.selected && editorTools.closeClickGaps(editor.selected)) editor.changed(editor.selected);   // (a click number typed on the slide that left a gap closes now; no undo step of its own)
       if (this.typingRecorded) {
         this.writeBack();
         const typedIn = this.typingIn && this.typingIn.isConnected ? this.typingIn : this.selected;

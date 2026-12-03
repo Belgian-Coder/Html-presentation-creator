@@ -313,12 +313,14 @@
         if (editor.panelTab === 'layers') { event.preventDefault(); editorLayers.stepRow(element, event.key === 'ArrowUp' ? -1 : 1); return true; }
         if (event.key === 'ArrowUp') { event.preventDefault(); editorCanvas.runAction('parent'); return true; }
       }
-      if (event.key === 'Tab' && !withModifier && !event.altKey && !this.keyboardIsElsewhere()) {
+      const active = document.activeElement;
+      const onCanvas = !active || active === document.body || active === editor.element || editor.element.querySelector('.editor-canvas').contains(active);   // (a slide in the list keeps Tab for the list)
+      if (event.key === 'Tab' && !withModifier && !event.altKey && onCanvas && !this.keyboardIsElsewhere()) {
         const list = this.selectableElements();
-        if (!list.length) return false;
-        event.preventDefault();
         const index = list.indexOf(element);
-        const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[(index + (event.shiftKey ? -1 : 1) + list.length) % list.length];
+        const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[index + (event.shiftKey ? -1 : 1)];
+        if (!next) return false;   // (past the last element: Tab moves on to the next part of the screen)
+        event.preventDefault();
         editorCanvas.selectElement(next);
         return true;
       }

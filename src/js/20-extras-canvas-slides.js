@@ -118,12 +118,7 @@
     /** Copies in front of the dragged elements (so these stay on top); returned to remove them again when nothing moved. */
     leaveCopies(list) {
       return list.map(item => {
-        const copy = item.cloneNode(true);
-        copy.classList.remove('is-editor-selected');
-        copy.removeAttribute('id');
-        copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-        editorReview.stripIds(copy);
-        this.unmark(copy);
+        const copy = editorCanvas.freshCopy(item);
         const space = item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.textContent.trim() ? item.previousSibling.cloneNode() : document.createTextNode('\n');
         item.before(copy, space);   // on a line of its own in the file
         return [copy, space];

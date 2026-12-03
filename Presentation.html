@@ -36158,7 +36158,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       const from = this.selectedIndex();
-      if (this.selected && scene !== this.selected && editorTools.closeClickGaps(this.selected)) this.changed(this.selected);   // (leaving a slide: a click number typed there that left a gap closes now; no undo step of its own)
       this.selected = scene || null;
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
@@ -42264,6 +42263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     finishTyping() {
+      if (editor.selected && editorTools.closeClickGaps(editor.selected)) editor.changed(editor.selected);   // (a click number typed on the slide that left a gap closes now; no undo step of its own)
       if (this.typingRecorded) {
         this.writeBack();
         const typedIn = this.typingIn && this.typingIn.isConnected ? this.typingIn : this.selected;
@@ -48914,7 +48914,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return '--x:' + x + 'px; --y:' + y + 'px; --w:' + width + 'px' + (height ? '; --h:' + height + 'px' : '');
       };
       const centred = (width, height) => at ? place(width, height, at.x - width / 2, at.y - height / 2) : place(width, height, CONFIG.stage.width / 2 - width / 2, CONFIG.stage.height / 2 - height / 2);
-      if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
+      // (no point given: the spot nearest the middle that touches no visible content block, tried on a grid; none: the middle)
+      const freeSpot = (width, height) => {
+        const scene = editorCanvas.scene, box = scene && scene.getBoundingClientRect();
+        if (!box || !box.width) return null;
+        const scale = box.width / CONFIG.stage.width;
+        const blocks = Array.from(scene.querySelectorAll(':scope > .content > *, :scope > .is-free')).map(block => block.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0);
+        const middle = { x: CONFIG.stage.width / 2 - width / 2, y: CONFIG.stage.height / 2 - height / 2 };
+        const spots = [];
+        for (let y = 40; y <= CONFIG.stage.height - height - 40; y += 40) for (let x = 40; x <= CONFIG.stage.width - width - 40; x += 40) spots.push({ x, y });
+        spots.sort((a, b) => Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y));
+        return spots.find(spot => !blocks.some(rect => spot.x * scale < rect.left - box.left + rect.width && spot.x * scale + width * scale > rect.left - box.left && spot.y * scale < rect.top - box.top + rect.height && spot.y * scale + height * scale > rect.top - box.top)) || null;
+      };
+      const spot = kind === 'textbox' && !at ? freeSpot(560, 160) : null;
+      if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : spot ? place(560, 160, spot.x, spot.y) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
       if (kind === 'icon-art') return editorIcons.blockHtml(centred(editorIcons.size, editorIcons.size));   // an icon of the library (section 19b)
       if (kind === 'icon') return '<div class="icon-badge is-free" style="' + centred(140, 140) + '">' + ICONS[0] + '</div>';   // a symbol in a round badge (css/05)
       if (kind === 'note') return '<p class="text-box note-box is-free" style="' + centred(320, 230) + '; rotate: -2deg">' + escapeHtml(ui('editor.newNote')) + '</p>';   // a sticky note: a tilted square in the accent colour (css/05)
@@ -49236,12 +49249,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (editor.panelTab === 'layers') { event.preventDefault(); editorLayers.stepRow(element, event.key === 'ArrowUp' ? -1 : 1); return true; }
         if (event.key === 'ArrowUp') { event.preventDefault(); editorCanvas.runAction('parent'); return true; }
       }
-      if (event.key === 'Tab' && !withModifier && !event.altKey && !this.keyboardIsElsewhere()) {
+      const active = document.activeElement;
+      const onCanvas = !active || active === document.body || active === editor.element || editor.element.querySelector('.editor-canvas').contains(active);   // (a slide in the list keeps Tab for the list)
+      if (event.key === 'Tab' && !withModifier && !event.altKey && onCanvas && !this.keyboardIsElsewhere()) {
         const list = this.selectableElements();
-        if (!list.length) return false;
-        event.preventDefault();
         const index = list.indexOf(element);
-        const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[(index + (event.shiftKey ? -1 : 1) + list.length) % list.length];
+        const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[index + (event.shiftKey ? -1 : 1)];
+        if (!next) return false;   // (past the last element: Tab moves on to the next part of the screen)
+        event.preventDefault();
         editorCanvas.selectElement(next);
         return true;
       }
@@ -51123,12 +51138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Copies in front of the dragged elements (so these stay on top); returned to remove them again when nothing moved. */
     leaveCopies(list) {
       return list.map(item => {
-        const copy = item.cloneNode(true);
-        copy.classList.remove('is-editor-selected');
-        copy.removeAttribute('id');
-        copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-        editorReview.stripIds(copy);
-        this.unmark(copy);
+        const copy = editorCanvas.freshCopy(item);
         const space = item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.textContent.trim() ? item.previousSibling.cloneNode() : document.createTextNode('\n');
         item.before(copy, space);   // on a line of its own in the file
         return [copy, space];
@@ -54878,7 +54888,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         void field.offsetWidth;   // (restarts the glow when it is found again)
         field.classList.add('is-found');
         const stand = now.hidden ? now.nextElementSibling : null;   // (a select shown as icons, swatches or a gallery button: the keyboard goes to what replaces it)
-        (stand && (stand.matches('button') ? stand : stand.querySelector('button')) || now).focus({ preventScroll: true });
+        const focused = stand && (stand.matches('button') ? stand : stand.querySelector('button')) || now;
+        focused.focus({ preventScroll: true });
+        if (focused.matches('textarea, input[type="text"]')) focused.setSelectionRange(focused.value.length, focused.value.length);   // (the caret after the words: typing adds to them)
         setTimeout(() => field.classList.remove('is-found'), 2200);
       });
     },
