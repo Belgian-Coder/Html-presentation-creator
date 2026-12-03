@@ -525,11 +525,11 @@
         tables.map(other => '<button type="button" role="tab" data-dt-pick="' + escapeHtml(other.name) + '" aria-selected="' + (other === table) + '"><b>' + escapeHtml(other.name) + '</b><small>' +
           escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length - 1 })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
       if (table) {
-        const cellInput = (row, column, value) => '<input data-dt-cell data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(value) + '" aria-label="' + escapeHtml(table.columns[column] + ' ' + (row + 1)) + '">';
+        const cellInput = (row, column, value) => '<input size="1" data-dt-cell data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(value) + '" aria-label="' + escapeHtml(table.columns[column] + ' ' + (row + 1)) + '">';
         html += '<div class="data-head"><label class="editor-field"><span>' + escapeHtml(ui('data.name')) + '</span><input data-dt-name maxlength="40" value="' + escapeHtml(table.name) + '"></label>' +
           '<span class="editor-buttons">' + button('add-row', 'data.addRow') + button('add-column', 'data.addColumn') + button('delete', 'data.deleteTable') + '</span></div>' +
           '<div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
-          table.columns.map((column, at) => '<th><div class="data-colhead"><input data-dt-col="' + at + '" data-r="-1" data-c="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
+          table.columns.map((column, at) => '<th><div class="data-colhead"><input size="1" data-dt-col="' + at + '" data-r="-1" data-c="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
             (at > 0 ? '<button type="button" data-dt-act="delete-column" data-c="' + at + '" title="' + escapeHtml(ui('data.deleteColumn')) + '" aria-label="' + escapeHtml(ui('data.deleteColumn') + ': ' + column) + '">×</button>' : '') + '</div></th>').join('') + '</tr></thead><tbody>' +
           table.rows.map((row, at) => '<tr><th class="data-rownum"><button type="button" data-dt-act="delete-row" data-r="' + at + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row[0] || at + 1)) + '">×</button></th>' +
             row.map((value, column) => '<td>' + cellInput(at, column, value) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +

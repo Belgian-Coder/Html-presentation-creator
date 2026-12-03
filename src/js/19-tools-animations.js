@@ -238,7 +238,7 @@
       });
       const orderOf = element => {
         const animation = definitions[element.getAttribute('data-animation')];
-        return animation ? (Number(animation.delay) || 0) / 130 : parseFloat(element.style.getPropertyValue('--order')) || 0;
+        return animation ? ((Number(animation.delay) || 0) - 300) / 130 : parseFloat(element.style.getPropertyValue('--order')) || 0;   // (a rise-in starts at 300 + order × 130 ms)
       };
       slide.sort((a, b) => orderOf(a) - orderOf(b));
       return { slide, clicks: new Map(Array.from(clicks.entries()).sort((a, b) => a[0] - b[0])) };

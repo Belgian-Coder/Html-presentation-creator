@@ -119,6 +119,7 @@
       box.addEventListener('input', event => { const input = event.target; if (input.matches('[data-c]')) state.rows[input.dataset.r].cells[input.dataset.c] = input.value; });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) state.rows[event.target.dataset.flag].flag = event.target.checked; });
       box.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) { event.stopPropagation(); return; }   // (Ctrl+Z here is the cell's own typing; the slide's undo waits until the window closes)
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); editor.closeDialog(); return; }
         this.onKey(event, () => { this.addRow(state, true); });
       });
@@ -150,7 +151,7 @@
     /** Draws the grid and the buttons; `at`: the cell to put the typing in. */
     render(state, at) {
       const { spec, rows, columns } = state, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
-      const cell = (row, column) => '<td><input data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
+      const cell = (row, column) => '<td><input size="1" data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p><div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
         state.heads.map(head => '<th>' + escapeHtml(head) + '</th>').join('') + (spec.flag ? '<th class="data-flag">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
         rows.map((row, r) => '<tr><th class="data-rownum"><button type="button" data-grid-act="delete" data-r="' + r + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row.cells[0] || r + 1)) + '">×</button></th>' +
@@ -164,7 +165,8 @@
     /** The window closed: writes the rows back as the lines of the field and lets the field's own change take it (one undo step); nothing when nothing changed or too few rows are left. */
     apply(state) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean);
-      if (lines.length < (state.spec.min || 1) || lines.join('\n') === state.before) return;
+      if (lines.join('\n') === state.before) return;
+      if (lines.length < (state.spec.min || 1)) { showToast(ui('fx.set.tooFew', { min: state.spec.min || 1 })); return; }   // (the field keeps its lines)
       state.field.value = lines.join('\n');
       state.field.dispatchEvent(new Event('change', { bubbles: true }));
     },

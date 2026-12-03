@@ -5040,7 +5040,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-route-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
 .editor-route-head .editor-field { min-width: 160px; }
 .editor-route-total { font-family: var(--font-mono); padding-bottom: 8px; }
-.editor-route-slides { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.editor-route-slides { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .editor-route-slide { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
 .editor-route-slide label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .editor-route-slide label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -10517,7 +10517,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "data.keepColumn": "A table keeps at least one column of numbers.",
   "grid.open": "Edit as a grid…",
   "grid.title": "Edit as a grid: {name}",
-  "grid.hint": "Arrows, Enter and Tab move between cells. Paste cells from Excel to fill the grid from the selected cell. Changes are kept when the window closes; Ctrl+Z takes them back.",
+  "grid.hint": "Arrows, Enter and Tab move between cells. Paste cells from Excel to fill the grid from the selected cell. Changes are kept when the window closes; Ctrl+Z afterwards takes them back.",
   "grid.highlight": "Highlight",
   "grid.label": "Label",
   "grid.value": "Value",
@@ -10640,7 +10640,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.updateReusable": "Update all uses of this block",
   "cmd.detachReusable": "Detach from reusable block",
   "fx.set.section": "Effect",
-  "fx.set.tooFew": "Keep at least {min} lines here.",
+  "fx.set.tooFew": "Keep at least {min} line(s) here.",
   "fx.group.content": "Content",
   "fx.group.options": "Options",
   "fx.previewLabel": "Preview",
@@ -45520,11 +45520,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tables.map(other => '<button type="button" role="tab" data-dt-pick="' + escapeHtml(other.name) + '" aria-selected="' + (other === table) + '"><b>' + escapeHtml(other.name) + '</b><small>' +
           escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length - 1 })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
       if (table) {
-        const cellInput = (row, column, value) => '<input data-dt-cell data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(value) + '" aria-label="' + escapeHtml(table.columns[column] + ' ' + (row + 1)) + '">';
+        const cellInput = (row, column, value) => '<input size="1" data-dt-cell data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(value) + '" aria-label="' + escapeHtml(table.columns[column] + ' ' + (row + 1)) + '">';
         html += '<div class="data-head"><label class="editor-field"><span>' + escapeHtml(ui('data.name')) + '</span><input data-dt-name maxlength="40" value="' + escapeHtml(table.name) + '"></label>' +
           '<span class="editor-buttons">' + button('add-row', 'data.addRow') + button('add-column', 'data.addColumn') + button('delete', 'data.deleteTable') + '</span></div>' +
           '<div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
-          table.columns.map((column, at) => '<th><div class="data-colhead"><input data-dt-col="' + at + '" data-r="-1" data-c="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
+          table.columns.map((column, at) => '<th><div class="data-colhead"><input size="1" data-dt-col="' + at + '" data-r="-1" data-c="' + at + '" value="' + escapeHtml(column) + '" aria-label="' + escapeHtml(ui('data.columnLabel', { number: at + 1 })) + '">' +
             (at > 0 ? '<button type="button" data-dt-act="delete-column" data-c="' + at + '" title="' + escapeHtml(ui('data.deleteColumn')) + '" aria-label="' + escapeHtml(ui('data.deleteColumn') + ': ' + column) + '">×</button>' : '') + '</div></th>').join('') + '</tr></thead><tbody>' +
           table.rows.map((row, at) => '<tr><th class="data-rownum"><button type="button" data-dt-act="delete-row" data-r="' + at + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row[0] || at + 1)) + '">×</button></th>' +
             row.map((value, column) => '<td>' + cellInput(at, column, value) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
@@ -45808,6 +45808,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('input', event => { const input = event.target; if (input.matches('[data-c]')) state.rows[input.dataset.r].cells[input.dataset.c] = input.value; });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) state.rows[event.target.dataset.flag].flag = event.target.checked; });
       box.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) { event.stopPropagation(); return; }   // (Ctrl+Z here is the cell's own typing; the slide's undo waits until the window closes)
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); editor.closeDialog(); return; }
         this.onKey(event, () => { this.addRow(state, true); });
       });
@@ -45839,7 +45840,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Draws the grid and the buttons; `at`: the cell to put the typing in. */
     render(state, at) {
       const { spec, rows, columns } = state, full = rows.length >= (spec.max || 99), tooFew = rows.length < (spec.min || 1);
-      const cell = (row, column) => '<td><input data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
+      const cell = (row, column) => '<td><input size="1" data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(rows[row].cells[column]) + '" aria-label="' + escapeHtml(state.heads[column] + ', ' + (row + 1)) + '"></td>';
       state.box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('grid.hint')) + '</p><div class="data-grid-wrap"><table class="data-grid"><thead><tr><th class="data-corner" aria-hidden="true"></th>' +
         state.heads.map(head => '<th>' + escapeHtml(head) + '</th>').join('') + (spec.flag ? '<th class="data-flag">' + escapeHtml(ui('grid.highlight')) + '</th>' : '') + '</tr></thead><tbody>' +
         rows.map((row, r) => '<tr><th class="data-rownum"><button type="button" data-grid-act="delete" data-r="' + r + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row.cells[0] || r + 1)) + '">×</button></th>' +
@@ -45853,7 +45854,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The window closed: writes the rows back as the lines of the field and lets the field's own change take it (one undo step); nothing when nothing changed or too few rows are left. */
     apply(state) {
       const lines = state.rows.map(row => this.join(row, state.spec)).filter(Boolean);
-      if (lines.length < (state.spec.min || 1) || lines.join('\n') === state.before) return;
+      if (lines.join('\n') === state.before) return;
+      if (lines.length < (state.spec.min || 1)) { showToast(ui('fx.set.tooFew', { min: state.spec.min || 1 })); return; }   // (the field keeps its lines)
       state.field.value = lines.join('\n');
       state.field.dispatchEvent(new Event('change', { bubbles: true }));
     },
@@ -46881,7 +46883,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       const orderOf = element => {
         const animation = definitions[element.getAttribute('data-animation')];
-        return animation ? (Number(animation.delay) || 0) / 130 : parseFloat(element.style.getPropertyValue('--order')) || 0;
+        return animation ? ((Number(animation.delay) || 0) - 300) / 130 : parseFloat(element.style.getPropertyValue('--order')) || 0;   // (a rise-in starts at 300 + order × 130 ms)
       };
       slide.sort((a, b) => orderOf(a) - orderOf(b));
       return { slide, clicks: new Map(Array.from(clicks.entries()).sort((a, b) => a[0] - b[0])) };
