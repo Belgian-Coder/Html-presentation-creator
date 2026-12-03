@@ -22,6 +22,8 @@
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
     cx: null,   // the context of the slide being read
+    /** A <small> that is only a sign such as % or ° stays on its number ("95%"); any other <small> part is a word apart. */
+    isSign(node) { return /^\s*[^\p{L}\p{N}\s]/u.test(node.textContent); },
 
     /** A context: headingTag (in-slide headings), hidden(element) (live slide: a part not on screen), effect(element) (html of an effect, null when it is none), imageUrl(image) and backgroundUrl(name) (the picture's address, '' when there is none), linkAttrs (on web links), altCaption (a picture's description shown as its caption), anchors (slide name to #id), gaps (what the page cannot show), title (the slide's heading element). */
     context(own) {
@@ -87,7 +89,7 @@
         else if (node.nodeType === Node.ELEMENT_NODE) {
           if (this.cx && this.skipped(node)) return;   // (a part the cue keeps back, or the reading skips)
           const before = node.previousSibling;
-          if (node.localName === 'br' || (node.localName === 'small' && !/^\s*[^\p{L}\p{N}\s]/u.test(node.textContent)) || (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node)))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
+          if (node.localName === 'br' || (node.localName === 'small' ? !this.isSign(node) : (before && before.nodeType === Node.ELEMENT_NODE && !(this.FORMATS.has(before.tagName) && this.FORMATS.has(node.tagName)) && !(single(before) && single(node))))) parts.push(' ');   // (as inlineHtml: bold next to italic stays one word)
           node.childNodes.forEach(walk);
         }
       };
@@ -162,7 +164,7 @@
         if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
         const inner = this.inlineHtml(node);
         if (!inner) return;
-        if ((node.tagName === 'SMALL' && !/^\s*[^\p{L}\p{N}\s]/u.test(node.textContent)) || (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName)))) html += ' ';   // (an explanation in <small> is a word apart, also right after text: "$9 per month")
+        if (node.tagName === 'SMALL' ? !this.isSign(node) : (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName)))) html += ' ';   // (an explanation in <small> is a word apart, also right after text: "$9 per month")
         const tag = node.tagName.toLowerCase();
         if (this.FORMATS.has(node.tagName)) html += '<' + tag + '>' + inner + '</' + tag + '>';
         else if (tag === 'a' && node.getAttribute('href')) html += this.linkHtml(node.getAttribute('href'), inner);
