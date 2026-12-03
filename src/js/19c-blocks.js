@@ -253,7 +253,7 @@
       const target = entry || list[list.length - 1];
       let count = 0;
       this.edit('block.historyUpdate', { name }, () => { this.rewriteMasters(target, list); this.save(list); count = this.rewrite(target); });
-      showToast(ui('block.updated', { name, count }));
+      showToast(ui('block.updated', { name, uses: this.usesText(count) }));
     },
     /** Detach: the selected instance is an ordinary element again. */
     detach() {
@@ -328,38 +328,65 @@
       const entry = this.list().find(other => other.name === name), probe = entry && this.instantiate(entry, null);
       return probe ? probe.outerHTML : '';
     },
-    /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown. */
-    render() {
+    /** The master's HTML for editing (when it is shown), or ''. */
+    masterFormHtml(entry) {
+      if (this.opened !== entry.name) return '';
+      return '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
+        '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>';
+    },
+    /** The card of one block. */
+    rowHtml(entry) {
+      const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name), excerpt = this.excerptOf(entry), open = this.opened === entry.name;
+      return '<li class="block-row" data-block-name="' + nameAttribute + '">' + this.previewHtml(entry.name) + '<div class="block-info"><input data-bl-name maxlength="40" value="' + nameAttribute + '" aria-label="' + escapeHtml(ui('block.name')) + '">' +
+      '<small><b>' + escapeHtml(this.usesText(uses)) + '</b>' + (excerpt ? ' · ' + escapeHtml(excerpt) : '') + '</small>' +
+      '<span class="editor-buttons"><button type="button" class="is-primary" data-bl-act="insert">' + uiIcon('plus') + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master" aria-expanded="' + open + '" title="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(ui('block.html')) + '</button>' +
+      '<button type="button" data-bl-act="delete">' + uiIcon('trash') + escapeHtml(ui('block.delete')) + '</button></span></div>' +
+      this.masterFormHtml(entry) + '</li>';
+    },
+    /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown.
+        The drawn pictures stay (all but `redraw`'s), and the keyboard stays on the same control of the same block (or the first control). */
+    render(redraw) {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
-      const list = this.list();
-      const row = entry => {
-        const uses = this.usesOf(entry.name).length, nameAttribute = escapeHtml(entry.name), excerpt = this.excerptOf(entry), open = this.opened === entry.name;
-        return '<li class="block-row" data-block-name="' + nameAttribute + '">' + this.previewHtml(entry.name) + '<div class="block-info"><input data-bl-name maxlength="40" value="' + nameAttribute + '" aria-label="' + escapeHtml(ui('block.name')) + '">' +
-          '<small><b>' + escapeHtml(this.usesText(uses)) + '</b>' + (excerpt ? ' · ' + escapeHtml(excerpt) : '') + '</small>' +
-          '<span class="editor-buttons"><button type="button" class="is-primary" data-bl-act="insert">' + uiIcon('plus') + escapeHtml(ui('block.insertHere')) + '</button><button type="button" data-bl-act="master" aria-expanded="' + open + '" title="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(ui('block.html')) + '</button>' +
-          '<button type="button" data-bl-act="delete">' + uiIcon('trash') + escapeHtml(ui('block.delete')) + '</button></span></div>' +
-          (open ? '<div class="block-master"><p class="editor-note">' + escapeHtml(ui('block.masterNote')) + '</p><textarea rows="8" spellcheck="false" data-bl-html aria-label="' + escapeHtml(ui('block.editMaster')) + '">' + escapeHtml(entry.html) + '</textarea>' +
-            '<div class="editor-buttons"><button type="button" data-bl-act="apply" class="is-primary">' + escapeHtml(ui('block.applyMaster')) + '</button><button type="button" data-bl-act="cancel">' + escapeHtml(ui('editor.cancel')) + '</button></div></div>' : '') + '</li>';
-      };
+      const list = this.list(), old = grid.querySelector('.block-box'), was = document.activeElement;
+      const pictures = new Map(Array.from(old ? old.querySelectorAll('.insert-preview.is-drawn') : []).map(picture => [picture.dataset.blockName, picture]));
+      const focus = old && old.contains(was) && was.closest('.block-row') ? { name: was.closest('.block-row').dataset.blockName, control: was.matches('[data-bl-name]') ? '[data-bl-name]' : '[data-bl-act="' + was.dataset.blAct + '"]' } : null;
       const box = document.createElement('div');
       box.className = 'block-box';
-      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : emptyState('blocks', 'block.emptyTitle', 'block.empty'));
+      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(entry => this.rowHtml(entry)).join('') + '</ul>' : emptyState('blocks', 'block.emptyTitle', 'block.empty'));
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
+      box.querySelectorAll('.block-row > .insert-preview').forEach(picture => {
+        const drawn = pictures.get(picture.dataset.blockName);
+        if (drawn && picture.dataset.blockName !== redraw) picture.replaceWith(drawn);
+      });
       grid.replaceChildren(box);
       editorInsert.mountPreviews(box);
+      const card = this.rowOf(focus && focus.name), target = card ? card.querySelector(focus.control) || card.querySelector('[data-bl-act="master"]') : focus && box.querySelector('input, button');
+      if (target) target.focus();
+    },
+    /** The card of the block `name` in the window. */
+    rowOf(name) { return Array.from(document.querySelectorAll('.block-row')).find(item => item.dataset.blockName === name); },
+    /** Only the master's HTML of the card `name` is drawn again (opened or closed): the picture stays and the keyboard stays on the HTML button. */
+    refreshRow(name) {
+      const card = this.rowOf(name), button = card.querySelector('[data-bl-act="master"]');
+      card.querySelectorAll('.block-master').forEach(form => form.remove());
+      card.insertAdjacentHTML('beforeend', this.masterFormHtml(this.list().find(entry => entry.name === name)));
+      button.setAttribute('aria-expanded', String(this.opened === name));
+      button.focus();
     },
     onClick(event) {
       const act = event.target.closest('[data-bl-act]');
       if (!act) return;
       const name = act.closest('[data-block-name]').getAttribute('data-block-name'), kind = act.dataset.blAct;
       if (kind === 'insert') this.insert(name);
-      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.render(); }
-      else if (kind === 'cancel') { this.opened = ''; this.render(); }
+      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.refreshRow(name); }
+      else if (kind === 'cancel') { this.opened = ''; this.refreshRow(name); }
       else if (kind === 'apply') this.applyMaster(name, act.closest('.block-row').querySelector('[data-bl-html]').value);
       else if (kind === 'delete') {
         const uses = this.usesOf(name).length;
-        if (!askToConfirm(ui('block.confirmDelete', { name, count: uses }))) return;
+        if (!askToConfirm(ui('block.confirmDelete', { name, uses: uses ? ui('block.deleteUses', { uses: this.usesText(uses) }) : '' }))) return;
+        const row = act.closest('.block-row'), next = row.nextElementSibling || row.previousElementSibling;
+        if (next) next.querySelector('[data-bl-act="insert"]').focus();   // (the keyboard moves to the next card: the edit redraws the window)
         this.edit('block.historyDelete', { name }, () => {
           this.usesOf(name).forEach(element => { element.removeAttribute('data-block'); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
           this.save(this.list().filter(entry => entry.name !== name).map(entry => Object.assign(entry, { html: this.markupEdit(entry.html, content => {   // (a block inside another master is an ordinary element now)
@@ -368,7 +395,6 @@
             return inside.length > 0;
           }) })));
         });
-        this.render();
       }
     },
     onChange(event) {
@@ -392,7 +418,7 @@
         this.usesOf(name).forEach(element => { element.setAttribute('data-block', wanted); const scene = element.closest('section.scene'); if (scene) editor.changedNodes.add(scene); });
         this.save(all);
       });
-      this.render();
+      this.rowOf(wanted).querySelector('[data-bl-name]').focus();   // (the edit redrew the window: the keyboard goes back to the card; Tab moves on from there)
     },
     /** The master's HTML from the window: one element; every instance is written again from it (one undo step). */
     applyMaster(name, html) {
@@ -417,8 +443,8 @@
         count = this.rewrite(entry);
       });
       this.opened = '';
-      this.render();
-      showToast(ui('block.updated', { name, count }));
+      this.render(name);
+      showToast(ui('block.updated', { name, uses: this.usesText(count) }));
     },
   };
 

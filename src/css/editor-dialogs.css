@@ -492,6 +492,7 @@ audio.capedit-player { background: none; max-height: none; }
 /* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
 .block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: border-color var(--state-transition), box-shadow var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
 .block-row:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+.block-row { content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* (a card off screen is not laid out: opening or closing one HTML stays quick with many blocks) */
 .block-row .insert-preview { width: 168px; }
 .block-info { display: grid; gap: 6px; min-width: 0; }
 .block-info input { font-weight: 600; font-size: 1rem; min-width: 0; }
