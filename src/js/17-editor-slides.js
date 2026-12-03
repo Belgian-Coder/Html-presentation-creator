@@ -71,15 +71,24 @@
         if (oldLabel && newLabel) { newLabel.textContent = oldLabel.textContent.trim(); editorLanguages.carry(oldLabel, newLabel); editorTools.unmarkSample(newLabel); }
         else if (newLabel) newLabel.remove();   // (the old slide had none: no "Topic" placeholder)
         else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
-        const sources = pieces(old), texts = sources.map(node => node.innerHTML.trim());
-        const places = pieces(made);
-        places.forEach((place, index) => { if (index < texts.length) { place.innerHTML = texts[index]; editorLanguages.carry(sources[index], place); editorTools.unmarkSample(place); } });
+        // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
+        // fewer: the rest keep their example), so one point's words never become the next point's line
+        const groups = list => list.reduce((all, node) => { const key = node.closest('li') || node; const last = all[all.length - 1]; if (last && last.key === key && key !== node) last.parts.push(node); else all.push({ key, parts: [node] }); return all; }, []);
+        const from = groups(pieces(old)), to = groups(pieces(made)), used = new Set();
+        from.slice(0, to.length).forEach((group, at) => {
+          const spots = to[at].parts;
+          group.parts.forEach((source, k) => {
+            const place = spots[Math.min(k, spots.length - 1)];
+            if (k < spots.length) { place.innerHTML = source.innerHTML.trim(); editorLanguages.carry(source, place); editorTools.unmarkSample(place); used.add(place); }
+            else place.innerHTML += ' ' + source.innerHTML.trim();
+          });
+        });
         const list = content(made).querySelector('ul, ol');
-        const extra = texts.slice(places.length);
-        if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(true), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; wrap.innerHTML = text; editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
-           editorLanguages.carry(sources[places.length + at], wrap); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
-        else unplaced.push(...sources.slice(places.length));
-        if (list && texts.length && texts.length < places.length) places.slice(texts.length).map(place => place.closest('li')).filter(item => item && list.contains(item) && !places.slice(0, texts.length).some(used => item.contains(used))).forEach(item => item.remove());   // (a point none of whose words got a text)
+        const extra = from.slice(to.length);
+        if (extra.length && list && list.lastElementChild) extra.forEach(group => { const text = group.parts.map(node => node.innerHTML.trim()).join(' '); const point = list.lastElementChild.cloneNode(true), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; wrap.innerHTML = text; editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
+          editorLanguages.carry(group.parts[0], wrap); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
+        else extra.forEach(group => unplaced.push(...group.parts));
+        if (list && from.length) to.map(group => group.key).filter(item => item.matches('li') && list.contains(item) && !to.find(group => group.key === item).parts.some(place => used.has(place))).forEach(item => item.remove());   // (a point none of whose words got a text)
         // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
         const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
         const spots = Array.from(content(made).querySelectorAll('.image-placeholder'));
