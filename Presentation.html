@@ -36338,6 +36338,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
           editorLanguages.addToNotes(notes, unplaced);
         }
+        // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
+        const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
+        const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
+        const target = heading(made) || content(made);
+        if (lost.length) editorLanguages.joinNotes(target, [target, ...lost]);
         this.detachSlide(old);   // (the old slide goes, with its banner comment)
         made.setAttribute('data-name', name);
         editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
@@ -39894,7 +39899,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Change layout…: the translations of a text go with its words to the element that now holds them. */
     carry(from, to) {
       if (!from || !to) return;
-      const moved = /^data-tr-(?!orig$)|^data-editor-note|^data-review-ids$/;   // (its translations, comments and review ids)
+      const moved = /^data-tr-(?!orig$)|^data-editor-note|^data-review-ids$|^data-rid$/;   // (its translations, comments and review ids)
       Array.from(to.attributes).filter(attribute => moved.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
       Array.from(from.attributes).forEach(attribute => { if (moved.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
     },
@@ -39922,10 +39927,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const paragraph = (words) => '<p>' + words.trim() + '</p>';
       const codes = new Set();
       [notes, ...sources].forEach(node => Array.from(node.attributes).forEach(attribute => { const found = /^data-tr-(?!orig$)(.+)$/.exec(attribute.name); if (found && attribute.value) codes.add(found[1]); }));
-      const before = notes.innerHTML;
-      codes.forEach(code => notes.setAttribute('data-tr-' + code, (notes.getAttribute('data-tr-' + code) || before) + sources.map(source => paragraph(source.getAttribute('data-tr-' + code) || source.innerHTML)).join('')));
+      codes.forEach(code => { if ([notes, ...sources].every(node => node.getAttribute('data-tr-' + code))) notes.setAttribute('data-tr-' + code, notes.getAttribute('data-tr-' + code) + sources.map(source => paragraph(source.getAttribute('data-tr-' + code))).join('')); else notes.removeAttribute('data-tr-' + code); });   // (a language only when every part is in it)
       notes.insertAdjacentHTML('beforeend', sources.map(source => paragraph(source.innerHTML)).join(''));
-      this.joinNotes(notes, [notes, ...sources]);   // (the comments of the words that went there)
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */
     hasTranslations(element) { return Array.from(element.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value); },
@@ -41082,9 +41085,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (touched) { editor.changed(); editor.renderAll(); }   // (the ids belong to the file, not to an edit: no undo step, so Undo never takes them from the comments that use them; the canvas is drawn again so that what is typed on it keeps them)
       return touched;
     },
-    /** Takes the review ids (data-rid) off a copy and everything inside it: a duplicate, a paste or a block use gets new ones from ensureIds. */
+    /** What belongs to one element and its place in the file, not to a copy of it: review ids and comments (one list). */
+    OWN_MARKS: ['data-rid', 'data-review-ids', 'data-editor-note', 'data-editor-note-done'],
+    /** Takes the review ids and comments off a copy and everything inside it: a duplicate, a paste, a copy to other slides or a block
+        master or use starts without them (new ids come from ensureIds). */
     stripIds(copy) {
-      [copy].concat(Array.from(copy.querySelectorAll('[data-rid]'))).forEach(node => node.removeAttribute('data-rid'));
+      [copy].concat(Array.from(copy.querySelectorAll(this.OWN_MARKS.map(name => '[' + name + ']').join(',')))).forEach(node => this.OWN_MARKS.forEach(name => node.removeAttribute(name)));
     },
     /** A short code of a text (for a comment that came without an id). */
     codeOf(text) {
@@ -44408,7 +44414,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         node.removeAttribute('id');
         if (node.hasAttribute('data-morph') && this.scene.querySelector('[data-morph="' + CSS.escape(node.getAttribute('data-morph')) + '"]')) node.removeAttribute('data-morph');
       });
-      [copy, ...copy.querySelectorAll('[data-editor-note], [data-editor-note-done], [data-review-ids]')].forEach(node => ['data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => node.removeAttribute(name)));
       editorReview.stripIds(copy);
       editorLayers.unmark(copy);
       return copy;
@@ -45902,7 +45907,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stripOwn(copy) {
       [copy].concat(Array.from(copy.querySelectorAll('[id]'))).forEach(node => node.removeAttribute('id'));
       [copy].concat(Array.from(copy.querySelectorAll('[data-morph]'))).forEach(node => node.removeAttribute('data-morph'));
-      editorReview.stripIds(copy);   // (a master carries no review ids)
+      editorReview.stripIds(copy);   // (a master carries no review ids and no comments)
       this.OWN_STYLE.forEach(property => copy.style.removeProperty(property));
       this.OWN_ATTRIBUTES.forEach(attribute => copy.removeAttribute(attribute));
     },
@@ -45921,7 +45926,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = holder.content.firstElementChild;
       if (!element) return null;
       element.setAttribute('data-block', entry.name);
-      editorReview.stripIds(element);   // (a use written from the master gets new review ids)
+      editorReview.stripIds(element);   // (a use written from the master gets new review ids, and the comments only its own use has: keepReviewIds)
       if (old) {
         this.OWN_STYLE.forEach(property => { if (old.style.getPropertyValue(property)) element.style.setProperty(property, old.style.getPropertyValue(property)); else element.style.removeProperty(property); });
         this.OWN_ATTRIBUTES.forEach(attribute => { if (old.hasAttribute(attribute)) element.setAttribute(attribute, old.getAttribute(attribute)); else element.removeAttribute(attribute); });
@@ -45958,10 +45963,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (was.length !== now.length || was.some((node, at) => node.tagName !== now[at].tagName)) return;
       was.forEach((node, at) => ['id', 'data-morph'].forEach(attribute => { if (node.hasAttribute(attribute)) now[at].setAttribute(attribute, node.getAttribute(attribute)); }));
     },
-    /** The review ids (data-rid) of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
+    /** The review ids (data-rid) and comments of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
         parts are the same tags, else the same tag with the same words, in order (a part the master added or dropped does not shift the others). */
     keepReviewIds(old, fresh, was, now) {
-      if (old.hasAttribute('data-rid')) fresh.setAttribute('data-rid', old.getAttribute('data-rid'));
+      const keep = (from, to) => editorReview.OWN_MARKS.forEach(name => { if (from.hasAttribute(name)) to.setAttribute(name, from.getAttribute(name)); });
+      keep(old, fresh);
       const words = node => (node.textContent || '').replace(/\s+/g, ' ').trim() + '|' + (node.getAttribute('data-asset') || node.getAttribute('src') || '');
       const same = was.length === now.length && was.every((node, at) => node.tagName === now[at].tagName);
       let from = 0;
@@ -45971,7 +45977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else for (let index = from; index < was.length; index++) if (was[index].tagName === node.tagName && words(was[index]) === words(node)) { found = index; break; }
         if (found < 0) return;
         from = found + 1;
-        if (was[found].hasAttribute('data-rid')) node.setAttribute('data-rid', was[found].getAttribute('data-rid'));
+        keep(was[found], node);
       });
     },
     /** The rules a master carries (<style data-carried-css>) become the slide's own rules block under the same name (the uses of a block
@@ -47370,6 +47376,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         template.innerHTML = html;
         Array.from(template.content.children).forEach(block => {
           editorLayers.unmark(block);   // a copy starts unlocked and visible
+          editorReview.stripIds(block);   // and without the comments and review ids of the original
           const copy = editor.model.importNode(block, true);
           const notes = scene.querySelector(':scope > .speaker-notes');
           const before = notes && notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE ? notes.previousSibling : notes;

@@ -69,7 +69,7 @@
     /** Change layout…: the translations of a text go with its words to the element that now holds them. */
     carry(from, to) {
       if (!from || !to) return;
-      const moved = /^data-tr-(?!orig$)|^data-editor-note|^data-review-ids$/;   // (its translations, comments and review ids)
+      const moved = /^data-tr-(?!orig$)|^data-editor-note|^data-review-ids$|^data-rid$/;   // (its translations, comments and review ids)
       Array.from(to.attributes).filter(attribute => moved.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
       Array.from(from.attributes).forEach(attribute => { if (moved.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
     },
@@ -97,10 +97,8 @@
       const paragraph = (words) => '<p>' + words.trim() + '</p>';
       const codes = new Set();
       [notes, ...sources].forEach(node => Array.from(node.attributes).forEach(attribute => { const found = /^data-tr-(?!orig$)(.+)$/.exec(attribute.name); if (found && attribute.value) codes.add(found[1]); }));
-      const before = notes.innerHTML;
-      codes.forEach(code => notes.setAttribute('data-tr-' + code, (notes.getAttribute('data-tr-' + code) || before) + sources.map(source => paragraph(source.getAttribute('data-tr-' + code) || source.innerHTML)).join('')));
+      codes.forEach(code => { if ([notes, ...sources].every(node => node.getAttribute('data-tr-' + code))) notes.setAttribute('data-tr-' + code, notes.getAttribute('data-tr-' + code) + sources.map(source => paragraph(source.getAttribute('data-tr-' + code))).join('')); else notes.removeAttribute('data-tr-' + code); });   // (a language only when every part is in it)
       notes.insertAdjacentHTML('beforeend', sources.map(source => paragraph(source.innerHTML)).join(''));
-      this.joinNotes(notes, [notes, ...sources]);   // (the comments of the words that went there)
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */
     hasTranslations(element) { return Array.from(element.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value); },

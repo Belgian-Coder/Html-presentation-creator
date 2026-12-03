@@ -162,6 +162,7 @@
         template.innerHTML = html;
         Array.from(template.content.children).forEach(block => {
           editorLayers.unmark(block);   // a copy starts unlocked and visible
+          editorReview.stripIds(block);   // and without the comments and review ids of the original
           const copy = editor.model.importNode(block, true);
           const notes = scene.querySelector(':scope > .speaker-notes');
           const before = notes && notes.previousSibling && notes.previousSibling.nodeType === Node.TEXT_NODE ? notes.previousSibling : notes;

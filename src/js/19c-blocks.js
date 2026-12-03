@@ -53,7 +53,7 @@
     stripOwn(copy) {
       [copy].concat(Array.from(copy.querySelectorAll('[id]'))).forEach(node => node.removeAttribute('id'));
       [copy].concat(Array.from(copy.querySelectorAll('[data-morph]'))).forEach(node => node.removeAttribute('data-morph'));
-      editorReview.stripIds(copy);   // (a master carries no review ids)
+      editorReview.stripIds(copy);   // (a master carries no review ids and no comments)
       this.OWN_STYLE.forEach(property => copy.style.removeProperty(property));
       this.OWN_ATTRIBUTES.forEach(attribute => copy.removeAttribute(attribute));
     },
@@ -72,7 +72,7 @@
       const element = holder.content.firstElementChild;
       if (!element) return null;
       element.setAttribute('data-block', entry.name);
-      editorReview.stripIds(element);   // (a use written from the master gets new review ids)
+      editorReview.stripIds(element);   // (a use written from the master gets new review ids, and the comments only its own use has: keepReviewIds)
       if (old) {
         this.OWN_STYLE.forEach(property => { if (old.style.getPropertyValue(property)) element.style.setProperty(property, old.style.getPropertyValue(property)); else element.style.removeProperty(property); });
         this.OWN_ATTRIBUTES.forEach(attribute => { if (old.hasAttribute(attribute)) element.setAttribute(attribute, old.getAttribute(attribute)); else element.removeAttribute(attribute); });
@@ -109,10 +109,11 @@
       if (was.length !== now.length || was.some((node, at) => node.tagName !== now[at].tagName)) return;
       was.forEach((node, at) => ['id', 'data-morph'].forEach(attribute => { if (node.hasAttribute(attribute)) now[at].setAttribute(attribute, node.getAttribute(attribute)); }));
     },
-    /** The review ids (data-rid) of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
+    /** The review ids (data-rid) and comments of a use stay with it (round 31B): the element itself, and each part that is still there: the same place when the
         parts are the same tags, else the same tag with the same words, in order (a part the master added or dropped does not shift the others). */
     keepReviewIds(old, fresh, was, now) {
-      if (old.hasAttribute('data-rid')) fresh.setAttribute('data-rid', old.getAttribute('data-rid'));
+      const keep = (from, to) => editorReview.OWN_MARKS.forEach(name => { if (from.hasAttribute(name)) to.setAttribute(name, from.getAttribute(name)); });
+      keep(old, fresh);
       const words = node => (node.textContent || '').replace(/\s+/g, ' ').trim() + '|' + (node.getAttribute('data-asset') || node.getAttribute('src') || '');
       const same = was.length === now.length && was.every((node, at) => node.tagName === now[at].tagName);
       let from = 0;
@@ -122,7 +123,7 @@
         else for (let index = from; index < was.length; index++) if (was[index].tagName === node.tagName && words(was[index]) === words(node)) { found = index; break; }
         if (found < 0) return;
         from = found + 1;
-        if (was[found].hasAttribute('data-rid')) node.setAttribute('data-rid', was[found].getAttribute('data-rid'));
+        keep(was[found], node);
       });
     },
     /** The rules a master carries (<style data-carried-css>) become the slide's own rules block under the same name (the uses of a block

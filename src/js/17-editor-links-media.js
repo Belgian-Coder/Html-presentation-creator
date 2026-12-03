@@ -498,9 +498,12 @@
       if (touched) { editor.changed(); editor.renderAll(); }   // (the ids belong to the file, not to an edit: no undo step, so Undo never takes them from the comments that use them; the canvas is drawn again so that what is typed on it keeps them)
       return touched;
     },
-    /** Takes the review ids (data-rid) off a copy and everything inside it: a duplicate, a paste or a block use gets new ones from ensureIds. */
+    /** What belongs to one element and its place in the file, not to a copy of it: review ids and comments (one list). */
+    OWN_MARKS: ['data-rid', 'data-review-ids', 'data-editor-note', 'data-editor-note-done'],
+    /** Takes the review ids and comments off a copy and everything inside it: a duplicate, a paste, a copy to other slides or a block
+        master or use starts without them (new ids come from ensureIds). */
     stripIds(copy) {
-      [copy].concat(Array.from(copy.querySelectorAll('[data-rid]'))).forEach(node => node.removeAttribute('data-rid'));
+      [copy].concat(Array.from(copy.querySelectorAll(this.OWN_MARKS.map(name => '[' + name + ']').join(',')))).forEach(node => this.OWN_MARKS.forEach(name => node.removeAttribute(name)));
     },
     /** A short code of a text (for a comment that came without an id). */
     codeOf(text) {

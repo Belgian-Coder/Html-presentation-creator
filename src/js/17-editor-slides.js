@@ -116,6 +116,11 @@
           if (!notes) { notes = this.model.createElement('aside'); notes.className = 'speaker-notes'; made.appendChild(notes); }
           editorLanguages.addToNotes(notes, unplaced);
         }
+        // comments that found no new place (on a card or list that is gone, on words that went to the notes) join the new title
+        const homed = Array.from(made.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes')).map(node => node.getAttribute('data-editor-note')).join('\n');
+        const lost = Array.from(old.querySelectorAll('[data-editor-note]')).filter(node => !node.closest('.speaker-notes') && !homed.includes(node.getAttribute('data-editor-note')));
+        const target = heading(made) || content(made);
+        if (lost.length) editorLanguages.joinNotes(target, [target, ...lost]);
         this.detachSlide(old);   // (the old slide goes, with its banner comment)
         made.setAttribute('data-name', name);
         editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)

@@ -488,7 +488,6 @@
         node.removeAttribute('id');
         if (node.hasAttribute('data-morph') && this.scene.querySelector('[data-morph="' + CSS.escape(node.getAttribute('data-morph')) + '"]')) node.removeAttribute('data-morph');
       });
-      [copy, ...copy.querySelectorAll('[data-editor-note], [data-editor-note-done], [data-review-ids]')].forEach(node => ['data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => node.removeAttribute(name)));
       editorReview.stripIds(copy);
       editorLayers.unmark(copy);
       return copy;
