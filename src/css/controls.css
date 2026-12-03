@@ -260,4 +260,6 @@
 .narrated-transcript .transcript-line[aria-current="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .narrated-transcript .transcript-line time { flex: 0 0 3em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); padding-top: .15em; }
 .narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+/* a phone: no progress track, buttons on one line, the pause note below the bar */
+@media (max-width: 479px) { .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }

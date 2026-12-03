@@ -488,7 +488,7 @@
       page.classList.toggle('is-new-slide', changed);
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
       this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
-      if (changed) page.scrollTop = 0;
+      if (changed) page.scrollTop = this.box.scrollTop = 0;   // (on a phone the whole view scrolls)
       this.refreshMarks();
     },
     /** The slide's picture beside its words (a still copy, scaled into its box; the words stay the page's own). */

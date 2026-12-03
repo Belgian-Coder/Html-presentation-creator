@@ -363,7 +363,7 @@
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), hold: heldForResume(), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -380,7 +380,8 @@
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold } : null;
+      const c = place.clock, clock = presenter && c && Number.isFinite(c.ms) ? { ms: Math.max(0, c.ms), paused: c.paused === true, waiting: c.waiting === true, goneMs: gone * 1000 } : null;
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold, clock } : null;
     },
   };
 

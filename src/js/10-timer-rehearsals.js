@@ -33,6 +33,15 @@
       this.initialized = true;
       paceTracker.reset(state.currentIndex);
     },
+    /** The clock as a reload keeps it: elapsed time, paused, waiting for the first Next. */
+    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance }; },
+    /** Puts a kept clock back (the presenter view is open): a running clock went on while the page reloaded. */
+    restoreClock(clock, goneMs) {
+      this.accumulatedMs = clock.ms + (clock.paused ? 0 : goneMs);
+      this.startedAt = Date.now();
+      this.paused = clock.paused;
+      this.waitingForFirstAdvance = clock.waiting;
+    },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
     togglePause() {
       this.waitingForFirstAdvance = false;   // a manual start or pause wins over the wait for slide 2

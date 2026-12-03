@@ -86,3 +86,5 @@
 .notebook-items li { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .notebook-item-title { font-weight: 600; overflow-wrap: anywhere; }
 .notebook-item-note { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* a phone: the button bar scrolls away with the text (it took a third of the screen) */
+@media (max-width: 599px) { .reading-view { overflow-y: auto; } .rv-page { flex: 1 0 auto; overflow: visible; } }

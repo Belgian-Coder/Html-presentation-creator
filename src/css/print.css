@@ -51,7 +51,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: slides, handout and cue sheet) */
 /* only while the print buttons print (class "is-printing" on <html>); Ctrl+P prints the page as it is */
 @media print {
-  html.is-printing, html.is-printing body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html.is-printing, html.is-printing body { color-scheme: light; height: auto !important; overflow: visible !important; background: #fff !important; }
   html.is-printing body > :not(.print-pages) { display: none !important; }
   html.is-printing .print-pages { display: block; }
   .print-pages, .print-pages * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

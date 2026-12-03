@@ -19,6 +19,7 @@
     on: false,
     timer: null,
     startedAt: 0,
+    kiosk: false,   // opened with ?booth=
 
     settings() {
       const saved = storage.read(CONFIG.storageKeys.booth) || {};
@@ -62,12 +63,17 @@
     },
     /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). */
     setUp() {
-      const stopOnInput = () => { if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(true); };
+      let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
+      const stopOnInput = () => {
+        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(true);
+        if (this.kiosk && !this.on) { clearTimeout(restart); restart = setTimeout(() => this.start(), CONFIG.booth.idleRestartSeconds * 1000); }
+      };
       ['keydown', 'pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
       const fromAddress = new URLSearchParams(location.search).get('booth');
       if (fromAddress !== null && !sync.isAudience) {
         const seconds = parseInt(fromAddress, 10);
         if (Number.isFinite(seconds) && seconds > 0) this.saveSeconds(clamp(seconds, CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds));
+        this.kiosk = true;
         this.start();
       }
     },

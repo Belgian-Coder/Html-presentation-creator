@@ -47,7 +47,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   border: .18em solid var(--color-accent); border-radius: .28em; background: none; color: var(--color-background); display: grid; place-items: center; line-height: 1; transform: translateY(-.1em); }
 @keyframes tick-pop { 0% { scale: .6; } 60% { scale: 1.2; } 100% { scale: 1; } }
 .scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
-.big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 12px; }
+.big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

@@ -30,7 +30,6 @@
 .presenter-top::after { width: calc(var(--time-progress, 0) * 100%); background: var(--pace-color, var(--color-teal)); box-shadow: 0 0 12px var(--pace-color, var(--color-teal)); transition: width 1s linear, background-color var(--duration-medium) ease; }
 .presenter-timer { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--pace-color, var(--color-accent-text, var(--color-accent))); cursor: pointer; transition: color var(--duration-medium) ease; }
 .deck.is-presenter .toast { top: auto; bottom: 24px; }   /* (a message does not cover the timer at the top) */
-@media (max-width: 600px) { .deck.is-presenter .toast { bottom: 96px; } }   /* (a phone: above the big Back and Next buttons) */
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-clock { margin-left: auto; font-size: 1.3rem; color: var(--color-text-muted); }   /* (a narrow side column: it goes to a second line, at the right) */
 .presenter-countdown { font-size: 1.5rem; color: var(--color-text); white-space: nowrap; }
@@ -246,6 +245,7 @@
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); overflow-x: hidden; }
   .deck.is-presenter .controls { display: none; }
+  .deck.is-presenter .toast { bottom: 96px; }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (round 32A: the toggle next to A- A+) */
   .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
   .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }

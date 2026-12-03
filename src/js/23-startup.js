@@ -61,7 +61,7 @@
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
     if (keptPlace && keptPlace.hold) restoreAudienceHold(keptPlace.hold);   // (before the view: its message field starts with the words)
-    if (keptPlace && keptPlace.presenter) presenterView.restore();   // (the presenter view that was open; its audience window finds it again by itself)
+    if (keptPlace && keptPlace.presenter) { presenterView.restore(); if (keptPlace.clock) presenterTimer.restoreClock(keptPlace.clock, keptPlace.clock.goneMs); }   // (the presenter view that was open; its audience window finds it again by itself)
     if (keptPlace && keptPlace.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
     boothMode.setUp();             // ?booth=20 starts it at once
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)

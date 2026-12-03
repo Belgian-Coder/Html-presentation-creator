@@ -339,7 +339,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   border: .18em solid var(--color-accent); border-radius: .28em; background: none; color: var(--color-background); display: grid; place-items: center; line-height: 1; transform: translateY(-.1em); }
 @keyframes tick-pop { 0% { scale: .6; } 60% { scale: 1.2; } 100% { scale: 1; } }
 .scene .big-list > li[data-reveal-step][data-reveal-effect="tick"].is-revealed::before { content: "✓"; background: var(--color-accent); animation: tick-pop .4s var(--ease-out); }
-.big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 12px; }
+.big-list li small { font-family: var(--font-body); font-weight: 500; font-size: 1.9rem; color: var(--color-text); opacity: .75; margin-left: 1px; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -3427,6 +3427,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .narrated-transcript .transcript-line[aria-current="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .narrated-transcript .transcript-line time { flex: 0 0 3em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); padding-top: .15em; }
 .narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+/* a phone: no progress track, buttons on one line, the pause note below the bar */
+@media (max-width: 479px) { .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
@@ -3457,7 +3459,6 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-top::after { width: calc(var(--time-progress, 0) * 100%); background: var(--pace-color, var(--color-teal)); box-shadow: 0 0 12px var(--pace-color, var(--color-teal)); transition: width 1s linear, background-color var(--duration-medium) ease; }
 .presenter-timer { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--pace-color, var(--color-accent-text, var(--color-accent))); cursor: pointer; transition: color var(--duration-medium) ease; }
 .deck.is-presenter .toast { top: auto; bottom: 24px; }   /* (a message does not cover the timer at the top) */
-@media (max-width: 600px) { .deck.is-presenter .toast { bottom: 96px; } }   /* (a phone: above the big Back and Next buttons) */
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-clock { margin-left: auto; font-size: 1.3rem; color: var(--color-text-muted); }   /* (a narrow side column: it goes to a second line, at the right) */
 .presenter-countdown { font-size: 1.5rem; color: var(--color-text); white-space: nowrap; }
@@ -3673,6 +3674,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); overflow-x: hidden; }
   .deck.is-presenter .controls { display: none; }
+  .deck.is-presenter .toast { bottom: 96px; }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (round 32A: the toggle next to A- A+) */
   .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
   .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
@@ -4175,6 +4177,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .notebook-items li { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .notebook-item-title { font-weight: 600; overflow-wrap: anywhere; }
 .notebook-item-note { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* a phone: the button bar scrolls away with the text (it took a third of the screen) */
+@media (max-width: 599px) { .reading-view { overflow-y: auto; } .rv-page { flex: 1 0 auto; overflow: visible; } }
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
    A still copy of a slide in its end state: the presenter's next-slide
@@ -4560,7 +4564,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: slides, handout and cue sheet) */
 /* only while the print buttons print (class "is-printing" on <html>); Ctrl+P prints the page as it is */
 @media print {
-  html.is-printing, html.is-printing body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html.is-printing, html.is-printing body { color-scheme: light; height: auto !important; overflow: visible !important; background: #fff !important; }
   html.is-printing body > :not(.print-pages) { display: none !important; }
   html.is-printing .print-pages { display: block; }
   .print-pages, .print-pages * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -6964,9 +6968,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0">Topic</div>
       <h2 class="reveal" style="--order:1">Three points, <span class="highlight">one per click</span></h2>
       <ul class="big-list">
-        <li data-reveal-step="1"><span>First point<small>a short explanation</small></span></li>
-        <li data-reveal-step="2"><span>Second point<small>a short explanation</small></span></li>
-        <li data-reveal-step="3"><span>Third point<small>a short explanation</small></span></li>
+        <li data-reveal-step="1"><span>First point <small>a short explanation</small></span></li>
+        <li data-reveal-step="2"><span>Second point <small>a short explanation</small></span></li>
+        <li data-reveal-step="3"><span>Third point <small>a short explanation</small></span></li>
       </ul>
     </div>
     <aside class="speaker-notes"><p>Each click shows the next point.</p></aside>
@@ -7203,9 +7207,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="two-columns">
         <div class="image-placeholder reveal" style="--order:2">A screenshot of your product</div>
         <ul class="big-list">
-          <li data-reveal-step="1" data-focus><span>First thing<small>where to look</small></span></li>
-          <li data-reveal-step="2" data-focus><span>Second thing<small>where to look</small></span></li>
-          <li data-reveal-step="3" data-focus><span>Third thing<small>where to look</small></span></li>
+          <li data-reveal-step="1" data-focus><span>First thing <small>where to look</small></span></li>
+          <li data-reveal-step="2" data-focus><span>Second thing <small>where to look</small></span></li>
+          <li data-reveal-step="3" data-focus><span>Third thing <small>where to look</small></span></li>
         </ul>
       </div>
     </div>
@@ -7273,9 +7277,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <h2 class="reveal" style="--order:1">What people <span class="highlight">think</span></h2>
       <ul class="big-list">
         <li data-reveal-step="1" data-reveal-effect="strike"><span>A common belief</span></li>
-        <li data-reveal-step="2" data-reveal-effect="pop"><span>What is really true<small>the evidence, in one line</small></span></li>
+        <li data-reveal-step="2" data-reveal-effect="pop"><span>What is really true <small>the evidence, in one line</small></span></li>
         <li data-reveal-step="3" data-reveal-effect="strike"><span>Another common belief</span></li>
-        <li data-reveal-step="4" data-reveal-effect="pop"><span>What is really true<small>the evidence, in one line</small></span></li>
+        <li data-reveal-step="4" data-reveal-effect="pop"><span>What is really true <small>the evidence, in one line</small></span></li>
       </ul>
     </div>
     <aside class="speaker-notes"><p>Read the belief, click to cross it out, click again for the fact.</p></aside>
@@ -7450,7 +7454,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Three points, <span class="highlight">one per click</span></h2>
         <ul class="big-list">
-          <li data-reveal-step="1"><span>First point<small>optional small note</small></span></li>
+          <li data-reveal-step="1"><span>First point <small>optional small note</small></span></li>
           <li data-reveal-step="2"><span>Second point</span></li>
           <li data-reveal-step="3"><span>Third point</span></li>
         </ul>
@@ -13811,6 +13815,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     textEditor: { saveAfterMs: 250 },                 // Texts drawer (T): a change is applied and saved this long after the last key
     booth: {                                          // booth mode (Settings, or ?booth=20): the deck plays by itself
       slideSeconds: 20,                               // time per slide (Settings can change it)
+      idleRestartSeconds: 60,                         // a booth opened with ?booth=20 starts again after this long without a key or touch
       stepSeconds: 4,                                 // time per click inside a slide
       minSeconds: 5, maxSeconds: 300,
       ignoreInputMs: 800,                             // input this soon after the start does not stop it
@@ -15154,7 +15159,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       if (sync.isAudience || !scene || editorIsOpen()) return;
       try {
-        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), hold: heldForResume(), savedAt: Date.now() }));
+        sessionStorage.setItem(this.key(), JSON.stringify({ slide: scene.dataset.name, step: state.step, media: slideComponents.mediaPlaces(scene), breaks: breakTimers.endTimes(), presenter: deck.classList.contains('is-presenter'), blank: isBlank(), hold: heldForResume(), clock: presenterTimer.initialized ? presenterTimer.snapshot() : null, savedAt: Date.now() }));
       } catch (e) { /* no session storage */ }
     },
     /** At start-up: the kept place when it fits the slide the address names and says something (a click, a video, a break,
@@ -15171,7 +15176,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
       const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold } : null;
+      const c = place.clock, clock = presenter && c && Number.isFinite(c.ms) ? { ms: Math.max(0, c.ms), paused: c.paused === true, waiting: c.waiting === true, goneMs: gone * 1000 } : null;
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold, clock } : null;
     },
   };
 
@@ -24461,6 +24467,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.initialized = true;
       paceTracker.reset(state.currentIndex);
     },
+    /** The clock as a reload keeps it: elapsed time, paused, waiting for the first Next. */
+    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance }; },
+    /** Puts a kept clock back (the presenter view is open): a running clock went on while the page reloaded. */
+    restoreClock(clock, goneMs) {
+      this.accumulatedMs = clock.ms + (clock.paused ? 0 : goneMs);
+      this.startedAt = Date.now();
+      this.paused = clock.paused;
+      this.waitingForFirstAdvance = clock.waiting;
+    },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
     togglePause() {
       this.waitingForFirstAdvance = false;   // a manual start or pause wins over the wait for slide 2
@@ -31833,6 +31848,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     on: false,
     timer: null,
     startedAt: 0,
+    kiosk: false,   // opened with ?booth=
 
     settings() {
       const saved = storage.read(CONFIG.storageKeys.booth) || {};
@@ -31876,12 +31892,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). */
     setUp() {
-      const stopOnInput = () => { if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(true); };
+      let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
+      const stopOnInput = () => {
+        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(true);
+        if (this.kiosk && !this.on) { clearTimeout(restart); restart = setTimeout(() => this.start(), CONFIG.booth.idleRestartSeconds * 1000); }
+      };
       ['keydown', 'pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
       const fromAddress = new URLSearchParams(location.search).get('booth');
       if (fromAddress !== null && !sync.isAudience) {
         const seconds = parseInt(fromAddress, 10);
         if (Number.isFinite(seconds) && seconds > 0) this.saveSeconds(clamp(seconds, CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds));
+        this.kiosk = true;
         this.start();
       }
     },
@@ -33639,7 +33660,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       page.classList.toggle('is-new-slide', changed);
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
       this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
-      if (changed) page.scrollTop = 0;
+      if (changed) page.scrollTop = this.box.scrollTop = 0;   // (on a phone the whole view scrolls)
       this.refreshMarks();
     },
     /** The slide's picture beside its words (a still copy, scaled into its box; the words stay the page's own). */
@@ -59520,7 +59541,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
     if (keptPlace && keptPlace.hold) restoreAudienceHold(keptPlace.hold);   // (before the view: its message field starts with the words)
-    if (keptPlace && keptPlace.presenter) presenterView.restore();   // (the presenter view that was open; its audience window finds it again by itself)
+    if (keptPlace && keptPlace.presenter) { presenterView.restore(); if (keptPlace.clock) presenterTimer.restoreClock(keptPlace.clock, keptPlace.clock.goneMs); }   // (the presenter view that was open; its audience window finds it again by itself)
     if (keptPlace && keptPlace.blank) deck.classList.add('is-blank');   // (the black screen; the audience window hears of it in the snapshot)
     boothMode.setUp();             // ?booth=20 starts it at once
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript (round 28B)

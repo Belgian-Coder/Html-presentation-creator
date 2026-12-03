@@ -35,6 +35,7 @@
     textEditor: { saveAfterMs: 250 },                 // Texts drawer (T): a change is applied and saved this long after the last key
     booth: {                                          // booth mode (Settings, or ?booth=20): the deck plays by itself
       slideSeconds: 20,                               // time per slide (Settings can change it)
+      idleRestartSeconds: 60,                         // a booth opened with ?booth=20 starts again after this long without a key or touch
       stepSeconds: 4,                                 // time per click inside a slide
       minSeconds: 5, maxSeconds: 300,
       ignoreInputMs: 800,                             // input this soon after the start does not stop it
