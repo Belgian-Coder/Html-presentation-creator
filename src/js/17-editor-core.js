@@ -174,7 +174,7 @@
     },
     close() {
       if (!this.element) return;
-      editorTour.end(false);
+      editorTour.end();
       editorWelcome.onClose();
       this.escapeAt = 0;
       this.closeDialog();

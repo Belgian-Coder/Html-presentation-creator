@@ -122,7 +122,7 @@
         switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
         '<div class="editor-buttons"><input class="comment-new" data-comment-new maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
         '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
-        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : emptyState('comment', 'editor.commentsEmptyTitle', !all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone')) + '</div>';
+        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : emptyState('comment', !all.length ? 'editor.commentsEmptyTitle' : '', !all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone')) + '</div>';
     },
     /** After the tab is drawn: the reply fields send on Enter; the open thread of the selection scrolls into view. */
     afterRender(body) {

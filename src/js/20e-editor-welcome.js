@@ -1,5 +1,5 @@
 //@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks.
-//@ uses: editor, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, playAgain, clamp, escapeHtml, motion, runSafely (from 17-editor-core, 20c-editor-commands, 09-controls-modal, 03-helpers, 05-sync)
+//@ uses: editor, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core, 20c-editor-commands, 09-controls-modal, 03-helpers, 05-sync)
 //@ where: editor-only
   /* ===========================================================================
      20e. WELCOME (editorWelcome; css/13 "Welcome")
@@ -8,7 +8,7 @@
      another: where to add a slide, where to change an element, where to present. Help › Welcome brings the start screen back.
      =========================================================================== */
   /** The start tiles: [id, picture, interface text key of the title]; the hint comes from "welcome.<id>Hint". */
-  const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['open', 'upload', 'welcome.openTitle'], ['continue', 'edit', 'welcome.continueTitle']];
+  const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['import', 'upload', 'welcome.importTitle'], ['continue', 'edit', 'welcome.continueTitle']];
   /** The coach marks: [what to point at (the first of these that is on screen), interface text]. */
   const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
     ['.editor [data-action="play"]', 'welcome.coachPlay']];
@@ -25,7 +25,7 @@
     },
     /** The start screen (also Help › Welcome). */
     open() {
-      this.end();
+      this.onClose();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';
       const draft = editor.dirty, title = editor.model && editor.model.title || '';
@@ -37,13 +37,13 @@
       const choose = name => {
         this.end();
         if (name === 'template') editor.openNewDialog();
-        else if (name === 'open') editor.importSlides();
+        else if (name === 'import') editor.importSlides();
         else if (name === 'tour') editorTour.start();
         else this.showCoach(0);
       };
       layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour, .welcome-start'); if (button) choose(button.dataset.welcome || (button.classList.contains('welcome-tour') ? 'tour' : 'start')); });
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
-      modalWindow.wire(layer.querySelector('.editor-tour-card'), () => choose('start'));
+      modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
       layer.querySelector('.welcome-tile[data-welcome="continue"]').focus({ preventScroll: true });
     },

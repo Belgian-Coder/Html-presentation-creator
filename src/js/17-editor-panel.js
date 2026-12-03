@@ -281,6 +281,7 @@
     /** The editor's window (layouts, keys, the overview of section 20): its title and button, scrolled to the top;
         the rest of the editor takes no clicks or Tab meanwhile. */
     openDialog(title, options) {
+      editorWelcome.endCoach();   // (a coach mark sits above every window)
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');

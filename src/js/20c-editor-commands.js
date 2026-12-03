@@ -372,7 +372,8 @@
     /** Starts the tour (Help, or a tile of the start screen). */
     start() {
       if (!editor.element) return;
-      this.end(false);
+      editorWelcome.endCoach();   // (a coach mark sits above every window)
+      this.end();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
       layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" aria-labelledby="editorTourTitle">' +
@@ -382,7 +383,7 @@
         '<button type="button" class="editor-tour-next"></button></div></section>';
       layer.querySelector('.editor-tour-skip').textContent = ui('cmd.tourSkip');
       layer.querySelector('.editor-tour-back').textContent = ui('cmd.tourBack');
-      layer.querySelector('.editor-tour-skip').addEventListener('click', () => this.end(true));
+      layer.querySelector('.editor-tour-skip').addEventListener('click', () => this.end());
       layer.querySelector('.editor-tour-back').addEventListener('click', () => this.show(this.index - 1));
       layer.querySelector('.editor-tour-next').addEventListener('click', () => this.show(this.index + 1));
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });   // (the editor behind takes no clicks)
@@ -397,7 +398,7 @@
     show(index) {
       if (!this.layer) return;
       this.steps = this.stepsNow();   // (the view may have changed meanwhile)
-      if (index >= this.steps.length) { this.end(true); return; }
+      if (index >= this.steps.length) { this.end(); return; }
       this.index = Math.max(0, index);
       const [, title, body] = this.steps[this.index];
       const card = this.layer.querySelector('.editor-tour-card');
@@ -458,13 +459,12 @@
     /** Arrow keys and Enter move on, Esc skips; no key reaches the editor meanwhile. */
     onKey(event) {
       event.stopPropagation();
-      if (event.key === 'Escape') { event.preventDefault(); this.end(true); }
+      if (event.key === 'Escape') { event.preventDefault(); this.end(); }
       else if (event.key === 'ArrowRight') { event.preventDefault(); this.show(this.index + 1); }
       else if (event.key === 'ArrowLeft') { event.preventDefault(); this.show(this.index - 1); }
     },
-    /** Ends the tour; `remember`: it does not start by itself again in this browser. */
-    end(remember) {
-      if (remember) { try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* it may start again next time */ } }
+    /** Ends the tour. */
+    end() {
       if (this.onResize) window.removeEventListener('resize', this.onResize);
       this.onResize = null;
       if (this.layer) this.layer.remove();

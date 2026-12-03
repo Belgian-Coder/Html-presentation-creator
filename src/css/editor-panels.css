@@ -308,7 +308,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 22%, transparent); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .editor-tour-dots i.is-done { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }
 .editor-tour-dots i.is-on { width: 18px; background: var(--color-accent); }
-.editor-tour-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 40%, transparent); }
+.editor .editor-tour-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 40%, transparent); }
 .editor-tour-skip { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-tour-card button[hidden] { display: none; }
 .editor-tour-art { display: none; width: 104px; height: 78px; margin: 0 auto 10px; fill: none; stroke-width: 1.6; stroke-linecap: round; }
@@ -325,7 +325,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-card.is-welcome .editor-tour-art { display: block; }
 .editor-tour-card.is-welcome h3 { font-size: 1.5rem; }
 /* the start screen (20e editorWelcome): the tour's glass card, centred, with a bigger floating picture and three tiles; then the coach marks (a ring and a small bubble) */
-.editor-welcome-card { left: 50%; top: 50%; translate: -50% -50%; width: min(660px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 28px 28px 18px; }
+.editor-welcome-card { inset: 0; margin: auto; height: fit-content; width: min(660px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 28px 28px 18px; }
 .editor-welcome-card h2 { margin: 0 0 4px; font-size: 1.7rem; color: var(--color-accent-text, var(--color-accent)); }
 .editor-welcome-card > p { margin: 0 0 18px; color: var(--color-text-muted); }
 .editor-welcome-card .editor-tour-art { width: 150px; height: 112px; }
@@ -352,7 +352,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: .8rem; }
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-coach .coach-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-welcome-card .editor-tour-art :is(rect, .spark), .welcome-tile, .editor-coach, .editor-coach-ring) { transition: none; animation: none; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
@@ -449,10 +448,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
-.editor-panel-body.is-cards .editor-check input { --sw-w: 34px; --sw-h: 20px; appearance: none; -webkit-appearance: none; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin: 0; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 24%, transparent); cursor: pointer; transition: var(--state-transition); }
-.editor-panel-body.is-cards .editor-check input::before { content: ""; position: absolute; left: 2px; top: 2px; width: calc(var(--sw-h) - 4px); height: calc(var(--sw-h) - 4px); border-radius: 50%; background: var(--color-text); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
-.editor-panel-body.is-cards .editor-check input:checked { background: var(--color-accent); }
-.editor-panel-body.is-cards .editor-check input:checked::before { translate: calc(var(--sw-w) - var(--sw-h)) 0; background: var(--color-background); }
 /* a number or time field with − and + (the field's name on the left, the stepper on the right) */
 .editor-field:has(> .editor-stepper) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
 .editor-field:has(> .editor-stepper) > small { grid-column: 1 / -1; }

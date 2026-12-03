@@ -407,7 +407,8 @@
       start.addEventListener('click', () => {
         if (editorIsOpen()) editor.close();
         settingsPanel.close(true);
-        openPresenterView();
+        if (!presenter.panel) openPresenterView();
+        goToSlide(0);
         if (!rehearsals.rehearsing) rehearsals.toggle();
       });
     },
@@ -422,7 +423,7 @@
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn, round 33B)
       const add = addNode;
-      add(box, 'p', noteClass, ui('rehearse.note'));
+      if (runs.length) add(box, 'p', noteClass, ui('rehearse.note'));
       this.renderSpeakers(box, slides, runs, add);   // (round 27B: the time per speaker)
       const options = () => {   // the two switches: a record of each run, and the voice
         const always = add(box, 'label', 'rehearsal-always');
