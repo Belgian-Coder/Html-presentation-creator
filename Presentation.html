@@ -52304,20 +52304,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes'))
         && !(editorLanguages.code() && parent.closest('.editor-canvas') && !parent.closest('[data-tr-orig]'));   // (a translation shown: only its translated parts are lit, as the count finds them)
     },
+    /** The text blocks under `root`: the looked-in text nodes grouped by their nearest non-inline element, so a phrase may cross a styled word. Each: { nodes, text }. */
+    blocksOf(walker) {
+      const blocks = new Map();
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!this.isLookedIn(node)) continue;
+        let block = node.parentElement;
+        while (block.parentElement && /^(SPAN|B|I|U|S|EM|STRONG|A|MARK|SUB|SUP|CODE|SMALL|ABBR)$/.test(block.tagName)) block = block.parentElement;
+        if (!blocks.has(block)) blocks.set(block, []);
+        blocks.get(block).push(node);
+      }
+      return Array.from(blocks.values(), nodes => ({ nodes, text: nodes.map(node => node.nodeValue).join('') }));
+    },
+    /** A spot over a block's text nodes: `get` is the joined text; `replace` changes the matches (the first node a match touches gets the new words, the rest of its letters leave the next nodes). */
+    blockSpot(scene, nodes, done) {
+      const get = () => nodes.map(node => node.nodeValue).join('');
+      const replace = (pattern, change) => {
+        const found = Array.from(get().matchAll(pattern)), words = found.map(match => change(match[0]));
+        for (let at = found.length - 1; at >= 0; at--) {   // (from the end: the places before stay right)
+          const start = found[at].index, end = start + found[at][0].length;
+          let position = 0, first = true;
+          nodes.forEach(node => {
+            const value = node.nodeValue, from = Math.max(start - position, 0), to = Math.min(end - position, value.length);
+            position += value.length;
+            if (to <= from) return;
+            node.nodeValue = value.slice(0, from) + (first ? words[at] : '') + value.slice(to);
+            first = false;
+          });
+        }
+        if (done) done();
+      };
+      return { scene, get, replace };
+    },
     /** The texts of one slide in the file: its words, its chapter title, its picture descriptions. Each: { scene, get, set }. */
     spotsOf(scene) {
       const code = editorLanguages.code();
       if (code) return this.translatedSpotsOf(scene, code);
-      const spots = [], walker = editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
-        const node = walker.currentNode;
-        if (this.isLookedIn(node)) spots.push({ scene, get: () => node.nodeValue, set: value => { node.nodeValue = value; } });
-      }
+      const spots = this.blocksOf(editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT)).map(block => this.blockSpot(scene, block.nodes));
       const describes = element => element.getAttribute('role') === 'img';   // a picture's description
       [scene].concat(Array.from(scene.querySelectorAll('[alt], [role="img"][aria-label]'))).forEach(element => ['data-title', 'alt', 'aria-label'].forEach(name => {
         const text = element.getAttribute(name);
         if (!text || (name === 'data-title' && element !== scene) || (name === 'aria-label' && !describes(element))) return;
-        spots.push({ scene, get: () => element.getAttribute(name), set: value => element.setAttribute(name, value) });
+        spots.push({ scene, get: () => element.getAttribute(name), replace: (pattern, change) => element.setAttribute(name, element.getAttribute(name).replace(pattern, change)) });
       }));
       return spots;
     },
@@ -52327,14 +52356,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorLanguages.unitsOf(scene).forEach(({ element, kind }) => {
         const value = deckLanguages.translationOf(element, code);
         if (value === null || (kind === 'notes' && !this.notes)) return;
-        if (kind === 'title' || kind === 'alt') { attributes.push({ scene, get: () => element.getAttribute('data-tr-' + code), set: text => { editorLanguages.store(element, code, text); } }); return; }
+        if (kind === 'title' || kind === 'alt') { attributes.push({ scene, get: () => element.getAttribute('data-tr-' + code), replace: (pattern, change) => editorLanguages.store(element, code, element.getAttribute('data-tr-' + code).replace(pattern, change)) }); return; }
         const box = editor.model.createElement('div');   // (the translation as markup: its words are looked in, its tags never)
         box.innerHTML = value;
-        const walker = editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-          const node = walker.currentNode;
-          if (this.isLookedIn(node)) texts.push({ scene, get: () => node.nodeValue, set: text => { node.nodeValue = text; editorLanguages.store(element, code, box.innerHTML); } });
-        }
+        this.blocksOf(editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT)).forEach(block => texts.push(this.blockSpot(scene, block.nodes, () => editorLanguages.store(element, code, box.innerHTML))));
       });
       return texts.concat(attributes);   // (texts first, as on the canvas: the lit words line up with the matches)
     },
@@ -52384,18 +52409,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const ranges = [], here = this.matches.filter(match => match.spot.scene === editor.selected), match = this.matches[this.current];
       let own = null;
       (form ? Array.from(editorForm.element.querySelectorAll('.editor-form-input:not(textarea)')) : editorCanvas.scene ? [editorCanvas.scene] : []).forEach(root => {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-          const node = walker.currentNode;
-          if (!this.isLookedIn(node)) continue;
+        this.blocksOf(document.createTreeWalker(root, NodeFilter.SHOW_TEXT)).forEach(({ nodes, text }) => {
           let nth = 0;
-          for (const found of node.nodeValue.matchAll(pattern)) {
-            const range = new Range(); range.setStart(node, found.index); range.setEnd(node, found.index + found[0].length); ranges.push(range);
+          for (const found of text.matchAll(pattern)) {
+            const range = new Range(), end = found.index + found[0].length;
+            let position = 0;
+            nodes.forEach(node => {   // (a match may start in one text node and end in another)
+              const length = node.nodeValue.length;
+              if (found.index >= position && found.index < position + length) range.setStart(node, found.index - position);
+              if (end > position && end <= position + length) range.setEnd(node, end - position);
+              position += length;
+            });
+            ranges.push(range);
             // the current match: on the canvas the texts come first, in the slide's order; in a field the same words in the same text
-            if (match && form && node.parentElement.closest('.is-current') && node.nodeValue === match.spot.get() && nth === match.index) own = own || range;
+            if (match && form && nodes[0].parentElement.closest('.is-current') && text === match.spot.get() && nth === match.index) own = own || range;
             nth++;
           }
-        }
+        });
       });
       if (!ranges.length) return;
       CSS.highlights.set('editor-find', new Highlight(...ranges));
@@ -52416,7 +52446,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       editor.nextLabel = ui('editor.findHistory');
       try {
-        editor.edit(() => { match.spot.set(match.spot.get().replace(pattern, found => (++seen === match.index ? this.replaceText : found))); editor.changedNodes.add(match.spot.scene); });
+        editor.edit(() => { match.spot.replace(pattern, found => (++seen === match.index ? this.replaceText : found)); editor.changedNodes.add(match.spot.scene); });
       } finally { editor.nextLabel = null; }
       this.scan(false);
       this.current = Math.min(keep, this.matches.length - 1);
@@ -52431,7 +52461,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         editor.edit(() => {
           const spots = new Set(this.matches.map(match => match.spot));
-          spots.forEach(spot => spot.set(spot.get().replace(pattern, () => this.replaceText)));
+          spots.forEach(spot => spot.replace(pattern, () => this.replaceText));
           scenes.forEach(scene => {
             // a title made of separate letters ("IDEA") is read out by its aria-label: it follows the letters, as in cleanCopy
             scene.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
@@ -52443,6 +52473,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } finally { editor.nextLabel = null; }
       showToast(ui('editor.replacedCount' + (found.slides === 1 ? 'One' : ''), found));
       this.search(true);
+      this.element.querySelector('[data-find-field="find"]').focus();   // (the Replace all button is off now: the keyboard stays in the bar)
     },
   };
   /* ===========================================================================
