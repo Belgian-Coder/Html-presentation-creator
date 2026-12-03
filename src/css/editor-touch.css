@@ -358,4 +358,17 @@
   .editor-form-where { flex-direction: column; align-items: flex-start; gap: 8px; }
   .editor-form-body { padding-top: 16px; }
 }
+/* ==== Phone and tablet polish (round 54A): the find bar in two lines, big palette rows, a calmer status bar, a bigger sheet grip ==== */
+.editor.is-narrow .editor-find-row { flex-wrap: wrap; }
+.editor.is-narrow .editor-find-input { flex: 1 1 100%; order: -1; }   /* (the field gets a line of its own; the count and the buttons follow) */
+.editor.is-narrow .editor-find-count { flex: 1; text-align: left; padding-left: 8px; }
+.editor.is-narrow .editor-find .is-replace button { flex: 1; }
+.editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; }
+.editor.is-touch .palette-foot { display: none; }   /* (the key hints mean nothing to a finger) */
+.editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */
+.editor.is-narrow .editor-statusbar .editor-status.is-unsaved { display: none; }   /* (the Save button shows the dot) */
+.editor.is-narrow .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor.is-touch .editor-menu > .sheet-handle { height: 36px; }
+.editor.is-touch .editor-menu > .sheet-handle::before { top: 13px; }
 /* EDITOR-ONLY-END */
