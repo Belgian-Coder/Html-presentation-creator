@@ -57,7 +57,7 @@
       const heading = scene => content(scene).querySelector('h1, h2');
       // the texts of the content in order: the translation list's own discovery (points, paragraphs, card fields such as b and span, buttons)
       const pieces = scene => editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
-        .filter(node => content(scene).contains(node) && node !== heading(scene) && !node.closest('.eyebrow, table, figure.chart') && node.textContent.trim());
+        .filter(node => content(scene).contains(node) && node !== heading(scene) && !node.closest('.eyebrow, table, figure.chart, .image-placeholder, .video-frame, .sound-badge') && node.textContent.trim());   // ("Your image here" and a media label are no texts)
       let made = null;
       let pictured = 0;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
@@ -76,7 +76,7 @@
         places.forEach((place, index) => { if (index < texts.length) { place.innerHTML = texts[index]; editorLanguages.carry(sources[index], place); editorTools.unmarkSample(place); } });
         const list = content(made).querySelector('ul, ol');
         const extra = texts.slice(places.length);
-        if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); point.removeAttribute('data-reveal-step'); list.appendChild(point); });
+        if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
         else unplaced.push(...sources.slice(places.length));
         if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
         // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
@@ -92,8 +92,8 @@
           if (spot.getAttribute('style') && !frame.getAttribute('style')) frame.setAttribute('style', spot.getAttribute('style'));
           spot.replaceWith(frame);
         });
-        // what no layout has a place for stays whole: freely placed boxes go on the slide, tables and charts into its content
-        Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart'))
+        // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
+        Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
           .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
         // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes
         const name = old.getAttribute('data-name');
@@ -110,6 +110,7 @@
         }
         this.detachSlide(old);   // (the old slide goes, with its banner comment)
         made.setAttribute('data-name', name);
+        editorTools.closeClickGaps(made);   // (a click whose part had no place: no empty click left)
       }, { render: false });
       this.select(made);
       this.closeDialog();

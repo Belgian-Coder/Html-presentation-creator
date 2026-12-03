@@ -95,7 +95,8 @@
     /** Whether a text node of a slide (the file's copy or the canvas's) is looked in. */
     isLookedIn(node) {
       const parent = node.parentElement;
-      return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes'));
+      return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes'))
+        && !(editorLanguages.code() && parent.closest('.editor-canvas') && !parent.closest('[data-tr-orig]'));   // (a translation shown: only its translated parts are lit, as the count finds them)
     },
     /** The texts of one slide in the file: its words, its chapter title, its picture descriptions. Each: { scene, get, set }. */
     spotsOf(scene) {
