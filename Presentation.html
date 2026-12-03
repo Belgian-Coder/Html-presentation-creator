@@ -6697,7 +6697,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-narrow .editor-find-count { flex: 1; text-align: left; padding-left: 8px; }
 .editor.is-narrow .editor-find .is-replace button { flex: 1; }
 .editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; }
-.editor.is-touch .palette-foot { display: none; }   /* (the key hints mean nothing to a finger) */
+.editor.is-touch :is(.palette-foot, .palette-keys) { display: none; }   /* (the key hints mean nothing to a finger) */
 .editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */
 .editor.is-narrow .editor-statusbar .editor-status.is-unsaved { display: none; }   /* (the Save button shows the dot) */
