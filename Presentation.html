@@ -3281,6 +3281,9 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* pop-up messages */
 .toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-rose) 70%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
 .toast:has(> .ic) { display: flex; align-items: center; gap: 10px; }   /* (Undo, Redo: a small picture before the words) */
+.toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+.toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
+.toast.has-action button:hover { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
 .toast > .ic { color: var(--color-accent-text, var(--color-accent)); }
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
@@ -3292,7 +3295,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .fullscreen-hint.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; }
 /* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */
 .fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: .85rem; --ui-shift: 8px; }
-@media (max-width: 520px) { .fullscreen-hint.is-keys { max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
+@media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
 .viewer-keys h2 { margin: 0 0 6px; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
@@ -11768,6 +11771,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newAgendaNote": "Go to this slide",
   "editor.newImageAlt": "Describe the image",
   "editor.newVideoHint": "Your video here",
+  "editor.pictureBig": "This picture is {size} MB. It makes the file bigger.",
+  "editor.pictureBigShrink": "Make smaller…",
   "editor.largeFile": "This file is {size} MB. It goes into the presentation file, which then becomes that much bigger. Continue?",
   "editor.notWhilePresenting": "The editor does not open while an audience window is open or booth mode runs. Close the audience window first.",
   "editor.savedOtherFile": "Saved in the file you chose. This page is an older copy, so your work is kept here as a draft too.",
@@ -13868,6 +13873,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       connectGapPx: 16, connectMinPx: 40, connectHeadPx: 20,             // Connect with an arrow: room between the arrow and the two elements; shorter than this: not drawn
       usedColoursShown: 8,                            // Style: how many of the presentation's own colours are offered
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
+      largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
     },
     captions: {                                       // optional live captions (Settings)
@@ -14460,13 +14466,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
-  function showToast(message, icon) {
+  function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => old.remove());
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
     if (icon) toast.insertAdjacentHTML('afterbegin', uiIcon(icon));   // (a small picture before the words: Undo, Redo)
-    toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
+    if (action) {   // a button in the message (Make smaller…): the toast takes clicks and stays a little longer
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action.label;
+      button.addEventListener('click', () => { fadeOut(toast); action.run(); });
+      toast.appendChild(button);
+      toast.classList.add('has-action');
+    } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
@@ -42113,14 +42126,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCommands.applySetting('element', 'data-anim-field', 'delay', String(Math.round(end / 50) * 50));
       showToast(ui('editor.animAfterPreviousDone', { seconds: (Math.round(end / 50) * 50 / 1000).toFixed(2).replace(/0$/, '') }));
     },
-    /** A new picture in the layout: half the width, or smaller until the slide's content fits again (a big picture pushed
-        the texts below it off the slide). Never under a fifth. */
+    /** A new or newly chosen picture in the layout: its width, or smaller until the slide's content fits again (a big picture pushed
+        the texts below it off the slide). Never under a tenth. */
     fitNewPicture(frame) {
       const content = this.scene && this.scene.querySelector(':scope > .content');
       if (!content || !frame.isConnected) return;
       const bottom = () => Math.max(...Array.from(content.children).filter(child => child.getClientRects().length && !child.matches('.speaker-notes')).map(child => child.getBoundingClientRect().bottom));
       const limit = this.scene.getBoundingClientRect().bottom - 2;
-      for (let width = 50; width > 20 && bottom() > limit; width -= 5) frame.style.width = (width - 5) + '%';
+      for (let width = parseFloat(frame.style.width) || 50; width > 10 && bottom() > limit; width -= 5) frame.style.width = (width - 5) + '%';
     },
     /** Example text on the canvas (a layout's "Topic", Insert's "Point 3"): a dotted line under it and a tooltip, until
         you type over it (cleanCopy takes both away again: they never reach the file). */
@@ -44128,6 +44141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }. */
     useReplacementMedia(media, file, dataUrl, captions) {
       const crossfade = media.matches('img') ? this.crossfadeFrom(media) : () => {};
+      const index = this.scene ? Array.from(this.scene.querySelectorAll('img')).indexOf(media) : -1;
       this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
@@ -44140,8 +44154,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
       }, { rerender: true });
       crossfade();
+      if (media.matches('img')) this.refitPicture(index, file.size);
       const image = media.matches('img') && this.selected && (this.selected.matches('img') ? this.selected : this.selected.querySelector('img'));
       if (image && !image.complete) image.addEventListener('load', () => this.drawSelection(), { once: true });   // (the outline was drawn around the picture before it had its size)
+    },
+    /** A chosen picture (the index-th on the slide) once it is decoded: its frame fits the slide again (no new undo step: it belongs
+        to the choosing), and one over largePictureBytes offers Make smaller…. */
+    refitPicture(index, bytes) {
+      const image = this.scene && this.scene.querySelectorAll('img')[index];
+      const offer = () => { if (bytes > CONFIG.editor.largePictureBytes) showToast(ui('editor.pictureBig', { size: (bytes / 1048576).toFixed(1) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } }); };
+      if (!image) { offer(); return; }
+      image.decode().then(() => {
+        const frame = image.closest('.image-frame');
+        if (!frame || !image.isConnected || this.isFree(frame) || !frame.parentElement.matches('.content')) return;
+        const before = frame.style.width;
+        this.fitNewPicture(frame);
+        if (frame.style.width === before) return;
+        this.writeBack();
+        this.drawSelection(); editor.renderSlideList(); editor.renderPanel();
+        editorCommands.checkOverflow();
+      }).catch(() => {}).then(offer);
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
@@ -44210,7 +44242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
           String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
-        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
+        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" style="aspect-ratio: auto 1600 / 1000" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
         sound: '<div class="sound-badge reveal" style="--order:' + order + '"><span class="sound-icon" aria-hidden="true">🔊</span><span class="sound-name">' + escapeHtml(ui('editor.blockSound').replace(/…$/, '')) + '</span><audio class="slide-audio" data-asset="" preload="auto"></audio></div>',

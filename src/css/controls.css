@@ -114,6 +114,9 @@
 /* pop-up messages */
 .toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-rose) 70%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
 .toast:has(> .ic) { display: flex; align-items: center; gap: 10px; }   /* (Undo, Redo: a small picture before the words) */
+.toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+.toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
+.toast.has-action button:hover { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
 .toast > .ic { color: var(--color-accent-text, var(--color-accent)); }
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
@@ -125,7 +128,7 @@
 .fullscreen-hint.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; }
 /* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */
 .fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: .85rem; --ui-shift: 8px; }
-@media (max-width: 520px) { .fullscreen-hint.is-keys { max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
+@media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
 .viewer-keys h2 { margin: 0 0 6px; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }

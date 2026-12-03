@@ -338,14 +338,14 @@
       editorCommands.applySetting('element', 'data-anim-field', 'delay', String(Math.round(end / 50) * 50));
       showToast(ui('editor.animAfterPreviousDone', { seconds: (Math.round(end / 50) * 50 / 1000).toFixed(2).replace(/0$/, '') }));
     },
-    /** A new picture in the layout: half the width, or smaller until the slide's content fits again (a big picture pushed
-        the texts below it off the slide). Never under a fifth. */
+    /** A new or newly chosen picture in the layout: its width, or smaller until the slide's content fits again (a big picture pushed
+        the texts below it off the slide). Never under a tenth. */
     fitNewPicture(frame) {
       const content = this.scene && this.scene.querySelector(':scope > .content');
       if (!content || !frame.isConnected) return;
       const bottom = () => Math.max(...Array.from(content.children).filter(child => child.getClientRects().length && !child.matches('.speaker-notes')).map(child => child.getBoundingClientRect().bottom));
       const limit = this.scene.getBoundingClientRect().bottom - 2;
-      for (let width = 50; width > 20 && bottom() > limit; width -= 5) frame.style.width = (width - 5) + '%';
+      for (let width = parseFloat(frame.style.width) || 50; width > 10 && bottom() > limit; width -= 5) frame.style.width = (width - 5) + '%';
     },
     /** Example text on the canvas (a layout's "Topic", Insert's "Point 3"): a dotted line under it and a tooltip, until
         you type over it (cleanCopy takes both away again: they never reach the file). */

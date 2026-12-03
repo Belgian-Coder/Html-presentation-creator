@@ -436,13 +436,20 @@
     if (code.split('-')[0].toLowerCase() !== page.split('-')[0].toLowerCase() || (code.includes('-') && code.toLowerCase() !== page.toLowerCase() && page.includes('-'))) element.setAttribute('lang', code);
     return element;
   }
-  function showToast(message, icon) {
+  function showToast(message, icon, action) {
     deck.querySelectorAll('.toast').forEach(old => old.remove());
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
     if (icon) toast.insertAdjacentHTML('afterbegin', uiIcon(icon));   // (a small picture before the words: Undo, Redo)
-    toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
+    if (action) {   // a button in the message (Make smaller…): the toast takes clicks and stays a little longer
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action.label;
+      button.addEventListener('click', () => { fadeOut(toast); action.run(); });
+      toast.appendChild(button);
+      toast.classList.add('has-action');
+    } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
