@@ -13906,6 +13906,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     print: { landscapeWidthMm: 277, portraitWidthMm: 190, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
     toastMs: 7000,
+    toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
     leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS
     storageKeys: {                                    // settings saved in this browser (localStorage);
@@ -14472,8 +14473,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     toast.className = 'toast';
     toast.textContent = message;
     if (icon) toast.insertAdjacentHTML('afterbegin', uiIcon(icon));   // (a small picture before the words: Undo, Redo)
-    if (action) {   // a button in the message (Make smaller…): the toast takes clicks and stays a little longer
-      const button = document.createElement('button');
+    let button = null;
+    if (action) {   // a button in the message (Make smaller…): the toast takes clicks and stays longer
+      button = document.createElement('button');
       button.type = 'button';
       button.textContent = action.label;
       button.addEventListener('click', () => { fadeOut(toast); action.run(); });
@@ -14483,7 +14485,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     markInterface(toast);
     deck.appendChild(toast);
     announce(message, true);
-    setTimeout(() => fadeOut(toast), CONFIG.toastMs);
+    // the button takes the keyboard (so Enter works at once) unless the person is typing somewhere
+    const typing = document.activeElement;
+    if (button && (!typing || typing === document.body || typing.matches('.editor-canvas'))) button.focus();
+    setTimeout(() => fadeOut(toast), action ? CONFIG.toastActionMs : CONFIG.toastMs);
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {
@@ -42129,11 +42134,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A new or newly chosen picture in the layout: its width, or smaller until the slide's content fits again (a big picture pushed
         the texts below it off the slide). Never under a tenth. */
     fitNewPicture(frame) {
+      if (!this.scene || !frame.isConnected) return;
+      for (let width = parseFloat(frame.style.width) || 50; width > 10 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
+    },
+    /** True when the slide's content runs off its bottom edge. */
+    contentOverflows() {
       const content = this.scene && this.scene.querySelector(':scope > .content');
-      if (!content || !frame.isConnected) return;
-      const bottom = () => Math.max(...Array.from(content.children).filter(child => child.getClientRects().length && !child.matches('.speaker-notes')).map(child => child.getBoundingClientRect().bottom));
-      const limit = this.scene.getBoundingClientRect().bottom - 2;
-      for (let width = parseFloat(frame.style.width) || 50; width > 10 && bottom() > limit; width -= 5) frame.style.width = (width - 5) + '%';
+      if (!content) return false;
+      const blocks = Array.from(content.children).filter(child => child.getClientRects().length && !child.matches('.speaker-notes'));
+      return blocks.some(child => child.getBoundingClientRect().bottom > this.scene.getBoundingClientRect().bottom - 2);
     },
     /** Example text on the canvas (a layout's "Topic", Insert's "Point 3"): a dotted line under it and a tooltip, until
         you type over it (cleanCopy takes both away again: they never reach the file). */
@@ -44138,10 +44147,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       grid.append(note, buttons);
     },
-    /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }. */
+    /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }.
+        A picture is decoded first, so its frame can fit the slide inside the same step; one over largePictureBytes offers Make smaller…. */
     useReplacementMedia(media, file, dataUrl, captions) {
-      const crossfade = media.matches('img') ? this.crossfadeFrom(media) : () => {};
-      const index = this.scene ? Array.from(this.scene.querySelectorAll('img')).indexOf(media) : -1;
+      if (!media.matches('img')) { this.applyReplacement(media, file, dataUrl, captions); return; }
+      const probe = new Image();
+      probe.src = dataUrl;
+      probe.decode().catch(() => {}).then(() => {
+        if (!media.isConnected) return;
+        this.applyReplacement(media, file, dataUrl, captions);
+        if (dataUrl.length > CONFIG.editor.largePictureBytes) showToast(ui('editor.pictureBig', { size: (dataUrl.length / 1048576).toFixed(1) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
+      });
+    },
+    applyReplacement(media, file, dataUrl, captions) {
+      const isPicture = media.matches('img');
+      const crossfade = isPicture ? this.crossfadeFrom(media) : () => {};
+      const fitted = !this.contentOverflows();   // (a slide that was too full already keeps the picture's width)
       this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
@@ -44152,28 +44173,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         media.removeAttribute('poster');
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
+        const frame = isPicture && media.closest('.image-frame');
+        if (fitted && frame && !this.isFree(frame) && frame.parentElement.matches('.content')) this.fitNewPicture(frame);
       }, { rerender: true });
       crossfade();
-      if (media.matches('img')) this.refitPicture(index, file.size);
-      const image = media.matches('img') && this.selected && (this.selected.matches('img') ? this.selected : this.selected.querySelector('img'));
-      if (image && !image.complete) image.addEventListener('load', () => this.drawSelection(), { once: true });   // (the outline was drawn around the picture before it had its size)
-    },
-    /** A chosen picture (the index-th on the slide) once it is decoded: its frame fits the slide again (no new undo step: it belongs
-        to the choosing), and one over largePictureBytes offers Make smaller…. */
-    refitPicture(index, bytes) {
-      const image = this.scene && this.scene.querySelectorAll('img')[index];
-      const offer = () => { if (bytes > CONFIG.editor.largePictureBytes) showToast(ui('editor.pictureBig', { size: (bytes / 1048576).toFixed(1) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } }); };
-      if (!image) { offer(); return; }
-      image.decode().then(() => {
-        const frame = image.closest('.image-frame');
-        if (!frame || !image.isConnected || this.isFree(frame) || !frame.parentElement.matches('.content')) return;
-        const before = frame.style.width;
-        this.fitNewPicture(frame);
-        if (frame.style.width === before) return;
-        this.writeBack();
-        this.drawSelection(); editor.renderSlideList(); editor.renderPanel();
-        editorCommands.checkOverflow();
-      }).catch(() => {}).then(offer);
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
