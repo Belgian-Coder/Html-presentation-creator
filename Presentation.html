@@ -4663,7 +4663,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-icon-strip > button { flex: 1 1 0; min-width: 0; min-height: 32px; }
 .editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
 .editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
-.editor .editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.editor button.editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
 .editor .editor-add-slide:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 26%, var(--color-surface)); }
 .editor-add-slide .ic { width: 16px; height: 16px; transition: rotate var(--motion-base) var(--ease-out); }
 .editor-add-slide:hover .ic { rotate: 90deg; }
@@ -4712,7 +4712,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-mono); color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
 .editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-family: var(--font-mono); font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
-.editor-slide-list li.is-selected .editor-slide-number { font-weight: 700; background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.editor-slide-list li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-badge { grid-column: 2; justify-self: start; font-size: .7rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
@@ -6675,7 +6675,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
 .editor.is-touch .editor-selection.is-small .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
 .editor.is-touch .editor-selection.is-small.is-near-right .editor-handle[data-dir="se"] { margin-left: calc(var(--handle) * -1 - 4px); }   /* (no room right of it: the corner handle sits below the element, inside the screen) */
-.editor.is-touch .editor-selection.is-small.is-near-bottom .editor-handle[data-dir="se"] { top: calc(var(--handle) * -1.2 - 4px); }   /* (no room below: above it, inside the slide) */
+.editor.is-touch .editor-selection.is-small.is-near-bottom .editor-handle[data-dir="se"] { margin: 0; top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .725); left: calc(50% + var(--handle) * 2 + 10px); }   /* (no room below: the grip sits inside the element's foot, the corner handle right of it, or left of it near the right edge) */
+.editor.is-touch .editor-selection.is-small.is-near-bottom.is-near-right .editor-handle[data-dir="se"] { left: calc(50% - var(--handle) * 3 - 10px); }
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
 /* the slide list on a phone: a small picture with its title beside it */
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
@@ -41939,6 +41940,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       canvas.addEventListener('keydown', event => {   // Enter finishes the text; Shift+Enter makes a new line
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
+        if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.target.blur(); return; }
         const key = event.key.toLowerCase();
         if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
@@ -49265,7 +49267,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const active = document.activeElement;
       const canvasText = !!active && active.isContentEditable && editor.element.querySelector('.editor-canvas').contains(active);   // (typing in a slide text: Tab goes to the next element too, selected)
-      if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
+      if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!editorForm.on && !this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
         const list = this.selectableElements();
         const index = list.indexOf(element);
         const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[index + (event.shiftKey ? -1 : 1)];

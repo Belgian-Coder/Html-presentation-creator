@@ -95,7 +95,7 @@
 .editor-icon-strip > button { flex: 1 1 0; min-width: 0; min-height: 32px; }
 .editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
 .editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
-.editor .editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.editor button.editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text); }
 .editor .editor-add-slide:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 26%, var(--color-surface)); }
 .editor-add-slide .ic { width: 16px; height: 16px; transition: rotate var(--motion-base) var(--ease-out); }
 .editor-add-slide:hover .ic { rotate: 90deg; }
@@ -144,7 +144,7 @@
 .editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-mono); color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
 .editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-family: var(--font-mono); font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
-.editor-slide-list li.is-selected .editor-slide-number { font-weight: 700; background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.editor-slide-list li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-badge { grid-column: 2; justify-self: start; font-size: .7rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
