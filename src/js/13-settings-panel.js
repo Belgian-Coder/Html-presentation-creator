@@ -13,6 +13,7 @@
     isOpen() { return !this.element.hidden; },
     open() {
       if (this.element.hidden) this.returnFocus = focusReturn.take(this.element);   // (where the keyboard goes back to)
+      if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       this.element.hidden = false;
       byId('settingsSections').scrollTop = 0;
@@ -25,6 +26,7 @@
       if (this.element.hidden) return;
       this.element.hidden = true;
       this.stopThemePreview();
+      if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus;
       this.returnFocus = null;

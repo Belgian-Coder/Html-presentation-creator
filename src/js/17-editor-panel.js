@@ -522,6 +522,20 @@
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join(''));
     },
+    /** Settings opens: one undo step "Theme and colours" for everything changed there (closeThemeStep drops it when nothing changed). */
+    openThemeStep() {
+      this.nextLabel = ui('editor.historyThemeColours');
+      this.nextThemeChange = true;
+      this.record();
+      this.nextLabel = null;
+      this.nextThemeChange = false;
+      this.themeStep = this.history[this.history.length - 1];
+    },
+    closeThemeStep() {
+      const step = this.themeStep;
+      this.themeStep = null;
+      if (step && this.history[this.history.length - 1] === step && step.themeState === this.snapshot().themeState) this.history.pop();
+    },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
     pickTheme(name) {
       if (!themeLibrary.colorsOf(name)) return;
