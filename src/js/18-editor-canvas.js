@@ -339,17 +339,24 @@
       showToast(ui('editor.animAfterPreviousDone', { seconds: (Math.round(end / 50) * 50 / 1000).toFixed(2).replace(/0$/, '') }));
     },
     /** A new or newly chosen picture in the layout: its width, or smaller until the slide's content fits again (a big picture pushed
-        the texts below it off the slide). Never under a tenth. */
+        the texts below it off the slide). Never under a fifth: a slide with no room even then gets the picture placed freely, a third
+        wide, lifted onto the slide (it can be dragged where it should go). */
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
-      for (let width = parseFloat(frame.style.width) || 50; width > 10 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
+      for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
+      if (!this.contentOverflows()) return;
+      frame.style.width = '30%';
+      this.setFree(frame, true);
+      const box = this.boxInStage(frame), slide = this.boxInStage(this.scene);
+      const over = box.top + box.height - (slide.top + slide.height) + 40;
+      if (over > 0) frame.style.setProperty('--y', Math.round(this.freeValue(frame, '--y') - over) + 'px');
     },
-    /** True when the slide's content runs off its bottom edge. */
+    /** The first block of the slide's content that runs off its bottom edge (null: it fits). */
     contentOverflows() {
       const content = this.scene && this.scene.querySelector(':scope > .content');
       if (!content) return false;
       const blocks = Array.from(content.children).filter(child => child.getClientRects().length && !child.matches('.speaker-notes'));
-      return blocks.some(child => child.getBoundingClientRect().bottom > this.scene.getBoundingClientRect().bottom + 2);   // (2 px of rounding allowed)
+      return blocks.find(child => child.getBoundingClientRect().bottom > this.scene.getBoundingClientRect().bottom + 2) || null;   // (2 px of rounding allowed)
     },
     /** Example text on the canvas (a layout's "Topic", Insert's "Point 3"): a dotted line under it and a tooltip, until
         you type over it (cleanCopy takes both away again: they never reach the file). */

@@ -545,10 +545,7 @@
     },
     /** Selects the first block of the slide's content that reaches below its bottom edge, and says what to do with it. */
     selectOverflowing() {
-      const scene = editorCanvas.scene, content = scene && scene.querySelector(':scope > .content');
-      if (!content) return;
-      const bottom = scene.getBoundingClientRect().bottom;
-      const block = Array.from(content.children).find(child => !child.matches('.speaker-notes') && child.getClientRects().length && child.getBoundingClientRect().bottom > bottom + 2);
+      const block = editorCanvas.contentOverflows();
       if (!block) return;
       editorCanvas.selectElement(block);
       showToast(ui('cmd.overflowPicked'));
