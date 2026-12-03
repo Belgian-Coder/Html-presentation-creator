@@ -242,6 +242,7 @@
     replaceOne() {
       const match = this.matches[this.current];
       if (!match) return;
+      if (!this.shown) { this.show(); return; }   // (a match not seen yet: the first press shows it; the next one replaces it)
       const pattern = this.pattern(), keep = this.current;
       let seen = -1;
       editorCanvas.finishTyping();

@@ -264,7 +264,7 @@
       if (!tabs) return;
       const head = document.createElement('div');
       head.className = 'layout-finder';
-      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><div class="layout-find-none" hidden><p></p><span class="layout-find-words"></span></div>';
+      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><div class="layout-find-none" role="status" hidden><p></p><span class="layout-find-words"></span></div>';
       const input = head.querySelector('input');
       input.placeholder = ui('editor.layoutSearch');
       input.setAttribute('aria-label', ui('editor.layoutSearchLabel'));
@@ -272,7 +272,7 @@
       none.querySelector('p').textContent = ui('editor.layoutNoneFound');
       // the task words as buttons: one click searches for it
       none.querySelector('.layout-find-words').innerHTML = ui('editor.layoutTaskWords').split(/,\s*/).map(word => '<button type="button" data-find-word="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>').join('');
-      none.addEventListener('click', event => { const word = event.target.closest('[data-find-word]'); if (word) { input.value = word.dataset.findWord; this.search(grid, input.value); input.focus(); } });
+      none.addEventListener('click', event => { const word = event.target.closest('[data-find-word]'); if (word) { input.value = word.dataset.findWord; this.search(grid, input.value); if (!event.detail) input.focus(); } });   // (a keyboard: back in the box; a tap: no phone keyboard over the results)
       tabs.before(head);
       head.appendChild(tabs);
       if (tabs.pick) head.appendChild(tabs.pick);
@@ -432,7 +432,7 @@
     /** In the box: ↓ to the layouts, Enter adds the first one, Esc empties the box first. */
     onSearchKey(event, grid, input) {
       if (event.key === 'ArrowDown') {
-        const first = this.shownTiles(grid)[0];
+        const first = this.shownTiles(grid)[0] || grid.querySelector('.layout-find-none:not([hidden]) button');   // (nothing found: the task words)
         if (first) { event.preventDefault(); first.focus(); }
       } else if (event.key === 'Enter' && !event.isComposing) {
         const first = this.shownTiles(grid)[0];
