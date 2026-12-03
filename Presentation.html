@@ -11752,7 +11752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newCardText": "One short line",
   "editor.newNumberLabel": "what the number means",
   "editor.newQuote": "One sentence the audience should remember.",
-  "editor.newAgendaNote": "Slide {number}",
+  "editor.newAgendaNote": "Go to this slide",
   "editor.newImageAlt": "Describe the image",
   "editor.newVideoHint": "Your video here",
   "editor.largeFile": "This file is {size} MB. It goes into the presentation file, which then becomes that much bigger. Continue?",
@@ -13572,7 +13572,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_frontBack": "Ctrl+] / Ctrl+[  ·  with Shift",
   "editor.key_frontBackText": "A freely placed element one layer forward / back; with Shift: to the front / to the back (the two keys right of P on a US keyboard; the same keys on others)",
   "editor.key_overview": "O",
-  "editor.key_overviewText": "Overview of all slides (click to open, drag to move)",
+  "editor.key_overviewText": "Overview of all slides (click to open, drag or Alt+←/→ to move)",
   "editor.done": "Done",
   "editor.layerNone": "No element has these letters.",
   "editor.previewAppear": "▶ Preview",
@@ -36154,6 +36154,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       const from = this.selectedIndex();
+      if (this.selected && scene !== this.selected && editorTools.closeClickGaps(this.selected)) this.changed(this.selected);   // (leaving a slide: a click number typed there that left a gap closes now; no undo step of its own)
       this.selected = scene || null;
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
@@ -43771,13 +43772,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         up: () => { const before = this.previousBlock(element); if (before) this.change(() => before.before(element)); },
         down: () => { const after = this.nextBlock(element); if (after) this.change(() => after.after(element)); },
         duplicate: () => (element && editorTools.group.length < 2 && element.matches('table.data-table :is(tr, td, th, thead, tbody)') ? showToast(ui('editor.tableUseButtons')) : editorTools.group.length > 1 ? editorTools.duplicateGroup() : editorLayers.refusesInto(element) ? null : this.change(() => {
-          const copy = element.cloneNode(true);
-          copy.classList.remove('is-editor-selected');
-          copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          copy.removeAttribute('id');
-          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
-          editorLayers.unmark(copy);
-          [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide: the copy does not glide)
+          const copy = editorCanvas.freshCopy(element);
           this.placeBlock(copy, element);
           // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
           const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
@@ -44151,7 +44146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         qr: fromTemplate('template-qr', '.qr-block'),
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
-          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote', { number: allSlides.indexOf(scene) + 1 })) + '</small></button>').join('') + '</div>',
+          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
         image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
@@ -44217,6 +44212,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         this.selected = next || table;
       }, { rerender: true });
+    },
+    /** A copy of an element that is a new one: no selection mark, ids, layer marks, comments or review ids, and no glide
+        name the slide already has (one per slide). Used by Duplicate, Repeat, group Duplicate and Paste. */
+    freshCopy(element) {
+      const copy = element.cloneNode(true);
+      copy.classList.remove('is-editor-selected');
+      [copy, ...copy.querySelectorAll('[id], [data-morph]')].forEach(node => {
+        node.removeAttribute('id');
+        if (node.hasAttribute('data-morph') && this.scene.querySelector('[data-morph="' + CSS.escape(node.getAttribute('data-morph')) + '"]')) node.removeAttribute('data-morph');
+      });
+      [copy, ...copy.querySelectorAll('[data-editor-note], [data-editor-note-done], [data-review-ids]')].forEach(node => ['data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => node.removeAttribute(name)));
+      editorReview.stripIds(copy);
+      editorLayers.unmark(copy);
+      return copy;
     },
     /** Puts a new block after `anchor`, or at the end of the slide's content (a free block: of the slide itself,
         before the speaker notes), on a line of its own with the right indentation, so the file stays readable. */
@@ -48992,10 +49001,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const inLayout = element => element && !editorCanvas.isFree(element) && element.parentElement !== editorCanvas.scene;
         let anchor = this.group.length > 1 ? (this.inDocumentOrder(this.group).filter(inLayout).pop() || null)   // after the whole group
           : (editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.layoutAnchorOf(editorCanvas.selected) : null);   // (never inside a table)
-        const blocks = Array.from(template.content.children);
+        const blocks = Array.from(template.content.children).map(block => editorCanvas.freshCopy(block));   // (a new element: unlocked, visible, no comment)
         blocks.forEach(block => {
-          editorLayers.unmark(block);   // a copy starts unlocked and visible
-          editorReview.stripIds(block);   // (a pasted element is a new one for a reviewer's comment)
           const free = block.classList.contains('is-free');
           editorCanvas.placeBlock(block, free ? null : anchor);
           if (!free && anchor) anchor = block;
@@ -49057,7 +49064,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = document.activeElement;
       if (!active || active === document.body || active === editor.element) return false;
       if (active.isContentEditable || active.matches('input, textarea, select')) return true;
-      return !(editor.element.querySelector('.editor-canvas').contains(active) || active.closest('.editor-slides'));
+      return !(editor.element.querySelector('.editor-canvas').contains(active) || active.matches('.editor-slides li[data-index]'));
     },
     /** Copy, cut and paste of elements go through the browser's own clipboard events, so an image or text
         copied elsewhere (a screenshot, a sentence) can be pasted too: an image block or a text box. */
@@ -49451,13 +49458,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const copies = [];
         let after = element;
         for (let index = 1; index < count; index++) {
-          const copy = element.cloneNode(true);
-          copy.classList.remove('is-editor-selected');
-          copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          copy.removeAttribute('id');
-          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
-          editorLayers.unmark(copy);
-          [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide)
+          const copy = editorCanvas.freshCopy(element);
           editorCanvas.placeBlock(copy, after);
           if (across) this.shift(copy, index * (box.width + gap), 0); else this.shift(copy, 0, index * (box.height + gap));
           copies.push(copy);
@@ -49638,13 +49639,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const members = this.inDocumentOrder(this.group);
       editorCanvas.change(() => {
         const copies = members.map(member => {
-          const copy = member.cloneNode(true);
-          copy.classList.remove('is-editor-selected');
-          copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          copy.removeAttribute('id');
-          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
-          editorLayers.unmark(copy);
-          [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide)
+          const copy = editorCanvas.freshCopy(member);
           editorCanvas.placeBlock(copy, member);
           return copy;
         });
@@ -49844,12 +49839,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Renumbers the clicks of a slide 1, 2, 3, ... without empty clicks in between (not on a slide whose script
         counts its own steps, data-steps); speaker-note lines keep pointing at the same moment. */
     closeClickGaps(scene) {
-      if (ownStepsOf(scene)) return;
+      if (ownStepsOf(scene)) return false;
       const items = Array.from(scene.querySelectorAll('[data-reveal-step], [data-play-step]')).filter(node => !node.closest('.speaker-notes'));
       const attributeOf = node => (node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step');
       const used = Array.from(new Set(items.map(node => parseInt(node.getAttribute(attributeOf(node)), 10) || 0).filter(step => step > 0))).sort((a, b) => a - b);
       const rank = step => used.filter(value => value <= step).length;   // 1, 2, 3, ... for the clicks in use
-      if (used.every((step, index) => step === index + 1)) return;
+      if (used.every((step, index) => step === index + 1)) return false;
       items.forEach(node => { const step = parseInt(node.getAttribute(attributeOf(node)), 10) || 0; if (step > 0) node.setAttribute(attributeOf(node), rank(step)); });
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const step = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (step > 0) line.setAttribute('data-note-step', Math.max(1, rank(step))); });
       // narration times: one per click (the first is click 1); only the clicks still in use keep theirs, in the new order
@@ -49859,6 +49854,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       // production cues "at click N" follow their click
       if (scene.hasAttribute('data-cues')) scene.setAttribute('data-cues', scene.getAttribute('data-cues').replace(/(\|\s*at\s+click\s+)(\d{1,3})/gi, (all, head, step) => head + Math.max(1, rank(Number(step)))));
+      return true;
     },
 
     /* ---- Zoom ---- */
@@ -51204,6 +51200,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let dragged = null;
       grid.addEventListener('keydown', event => {   // arrows, Home and End move between the slides (as in + Slide)
         const tile = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');
+        if (tile && event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {   // Alt+←/→ moves the slide, the focus follows it
+          event.preventDefault();
+          const scene = this.sceneNamed(tile.dataset.name), all = editor.modelScenes(), at = all.indexOf(scene), to = at + (event.key === 'ArrowLeft' ? -1 : 1);
+          if (to < 0 || to >= all.length) return;
+          runSafely('editor: overview move', () => {
+            editor.moveSlide(scene, event.key === 'ArrowLeft' ? all[to] : all[to + 1] || null);
+            const moved = grid.querySelector('button[data-name="' + CSS.escape(tile.dataset.name) + '"]');
+            if (moved) moved.focus();
+          });
+          return;
+        }
         if (!tile || event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
         const tiles = Array.from(grid.querySelectorAll('button[data-name]')), next = gridNeighbour(tiles, tiles.indexOf(tile), event.key);
         event.preventDefault();

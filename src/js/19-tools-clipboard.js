@@ -96,10 +96,8 @@
         const inLayout = element => element && !editorCanvas.isFree(element) && element.parentElement !== editorCanvas.scene;
         let anchor = this.group.length > 1 ? (this.inDocumentOrder(this.group).filter(inLayout).pop() || null)   // after the whole group
           : (editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.layoutAnchorOf(editorCanvas.selected) : null);   // (never inside a table)
-        const blocks = Array.from(template.content.children);
+        const blocks = Array.from(template.content.children).map(block => editorCanvas.freshCopy(block));   // (a new element: unlocked, visible, no comment)
         blocks.forEach(block => {
-          editorLayers.unmark(block);   // a copy starts unlocked and visible
-          editorReview.stripIds(block);   // (a pasted element is a new one for a reviewer's comment)
           const free = block.classList.contains('is-free');
           editorCanvas.placeBlock(block, free ? null : anchor);
           if (!free && anchor) anchor = block;
@@ -161,7 +159,7 @@
       const active = document.activeElement;
       if (!active || active === document.body || active === editor.element) return false;
       if (active.isContentEditable || active.matches('input, textarea, select')) return true;
-      return !(editor.element.querySelector('.editor-canvas').contains(active) || active.closest('.editor-slides'));
+      return !(editor.element.querySelector('.editor-canvas').contains(active) || active.matches('.editor-slides li[data-index]'));
     },
     /** Copy, cut and paste of elements go through the browser's own clipboard events, so an image or text
         copied elsewhere (a screenshot, a sentence) can be pasted too: an image block or a text box. */
@@ -555,13 +553,7 @@
         const copies = [];
         let after = element;
         for (let index = 1; index < count; index++) {
-          const copy = element.cloneNode(true);
-          copy.classList.remove('is-editor-selected');
-          copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          copy.removeAttribute('id');
-          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
-          editorLayers.unmark(copy);
-          [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide)
+          const copy = editorCanvas.freshCopy(element);
           editorCanvas.placeBlock(copy, after);
           if (across) this.shift(copy, index * (box.width + gap), 0); else this.shift(copy, 0, index * (box.height + gap));
           copies.push(copy);
@@ -742,13 +734,7 @@
       const members = this.inDocumentOrder(this.group);
       editorCanvas.change(() => {
         const copies = members.map(member => {
-          const copy = member.cloneNode(true);
-          copy.classList.remove('is-editor-selected');
-          copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          copy.removeAttribute('id');
-          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
-          editorLayers.unmark(copy);
-          [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide)
+          const copy = editorCanvas.freshCopy(member);
           editorCanvas.placeBlock(copy, member);
           return copy;
         });

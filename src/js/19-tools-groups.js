@@ -193,12 +193,12 @@
     /** Renumbers the clicks of a slide 1, 2, 3, ... without empty clicks in between (not on a slide whose script
         counts its own steps, data-steps); speaker-note lines keep pointing at the same moment. */
     closeClickGaps(scene) {
-      if (ownStepsOf(scene)) return;
+      if (ownStepsOf(scene)) return false;
       const items = Array.from(scene.querySelectorAll('[data-reveal-step], [data-play-step]')).filter(node => !node.closest('.speaker-notes'));
       const attributeOf = node => (node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step');
       const used = Array.from(new Set(items.map(node => parseInt(node.getAttribute(attributeOf(node)), 10) || 0).filter(step => step > 0))).sort((a, b) => a - b);
       const rank = step => used.filter(value => value <= step).length;   // 1, 2, 3, ... for the clicks in use
-      if (used.every((step, index) => step === index + 1)) return;
+      if (used.every((step, index) => step === index + 1)) return false;
       items.forEach(node => { const step = parseInt(node.getAttribute(attributeOf(node)), 10) || 0; if (step > 0) node.setAttribute(attributeOf(node), rank(step)); });
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const step = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (step > 0) line.setAttribute('data-note-step', Math.max(1, rank(step))); });
       // narration times: one per click (the first is click 1); only the clicks still in use keep theirs, in the new order
@@ -208,6 +208,7 @@
       }
       // production cues "at click N" follow their click
       if (scene.hasAttribute('data-cues')) scene.setAttribute('data-cues', scene.getAttribute('data-cues').replace(/(\|\s*at\s+click\s+)(\d{1,3})/gi, (all, head, step) => head + Math.max(1, rank(Number(step)))));
+      return true;
     },
 
     /* ---- Zoom ---- */

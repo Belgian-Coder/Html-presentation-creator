@@ -213,6 +213,17 @@
       let dragged = null;
       grid.addEventListener('keydown', event => {   // arrows, Home and End move between the slides (as in + Slide)
         const tile = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');
+        if (tile && event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {   // Alt+←/→ moves the slide, the focus follows it
+          event.preventDefault();
+          const scene = this.sceneNamed(tile.dataset.name), all = editor.modelScenes(), at = all.indexOf(scene), to = at + (event.key === 'ArrowLeft' ? -1 : 1);
+          if (to < 0 || to >= all.length) return;
+          runSafely('editor: overview move', () => {
+            editor.moveSlide(scene, event.key === 'ArrowLeft' ? all[to] : all[to + 1] || null);
+            const moved = grid.querySelector('button[data-name="' + CSS.escape(tile.dataset.name) + '"]');
+            if (moved) moved.focus();
+          });
+          return;
+        }
         if (!tile || event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
         const tiles = Array.from(grid.querySelectorAll('button[data-name]')), next = gridNeighbour(tiles, tiles.indexOf(tile), event.key);
         event.preventDefault();

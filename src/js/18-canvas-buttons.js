@@ -24,13 +24,7 @@
         up: () => { const before = this.previousBlock(element); if (before) this.change(() => before.before(element)); },
         down: () => { const after = this.nextBlock(element); if (after) this.change(() => after.after(element)); },
         duplicate: () => (element && editorTools.group.length < 2 && element.matches('table.data-table :is(tr, td, th, thead, tbody)') ? showToast(ui('editor.tableUseButtons')) : editorTools.group.length > 1 ? editorTools.duplicateGroup() : editorLayers.refusesInto(element) ? null : this.change(() => {
-          const copy = element.cloneNode(true);
-          copy.classList.remove('is-editor-selected');
-          copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-          copy.removeAttribute('id');
-          editorReview.stripIds(copy);   // (the copy is a new element for a reviewer's comment)
-          editorLayers.unmark(copy);
-          [copy, ...copy.querySelectorAll('[data-morph]')].forEach(node => node.removeAttribute('data-morph'));   // (one glide name per slide: the copy does not glide)
+          const copy = editorCanvas.freshCopy(element);
           this.placeBlock(copy, element);
           // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
           const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
@@ -404,7 +398,7 @@
         qr: fromTemplate('template-qr', '.qr-block'),
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
-          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote', { number: allSlides.indexOf(scene) + 1 })) + '</small></button>').join('') + '</div>',
+          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
         image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
@@ -470,6 +464,20 @@
         }
         this.selected = next || table;
       }, { rerender: true });
+    },
+    /** A copy of an element that is a new one: no selection mark, ids, layer marks, comments or review ids, and no glide
+        name the slide already has (one per slide). Used by Duplicate, Repeat, group Duplicate and Paste. */
+    freshCopy(element) {
+      const copy = element.cloneNode(true);
+      copy.classList.remove('is-editor-selected');
+      [copy, ...copy.querySelectorAll('[id], [data-morph]')].forEach(node => {
+        node.removeAttribute('id');
+        if (node.hasAttribute('data-morph') && this.scene.querySelector('[data-morph="' + CSS.escape(node.getAttribute('data-morph')) + '"]')) node.removeAttribute('data-morph');
+      });
+      [copy, ...copy.querySelectorAll('[data-editor-note], [data-editor-note-done], [data-review-ids]')].forEach(node => ['data-editor-note', 'data-editor-note-done', 'data-review-ids'].forEach(name => node.removeAttribute(name)));
+      editorReview.stripIds(copy);
+      editorLayers.unmark(copy);
+      return copy;
     },
     /** Puts a new block after `anchor`, or at the end of the slide's content (a free block: of the slide itself,
         before the speaker notes), on a line of its own with the right indentation, so the file stays readable. */
