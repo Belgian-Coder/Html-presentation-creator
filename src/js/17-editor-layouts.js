@@ -272,7 +272,7 @@
       none.querySelector('p').textContent = ui('editor.layoutNoneFound');
       // the task words as buttons: one click searches for it
       none.querySelector('.layout-find-words').innerHTML = ui('editor.layoutTaskWords').split(/,\s*/).map(word => '<button type="button" data-find-word="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>').join('');
-      none.addEventListener('click', event => { const word = event.target.closest('[data-find-word]'); if (word) { input.value = word.dataset.findWord; this.search(grid, input.value); if (!event.detail) input.focus(); } });   // (a keyboard: back in the box; a tap: no phone keyboard over the results)
+      none.addEventListener('click', event => { const word = event.target.closest('[data-find-word]'); if (word) { input.value = word.dataset.findWord; this.search(grid, input.value); if (event.pointerType !== 'touch') input.focus(); } });   // (back in the box, but a tap brings no phone keyboard over the results)
       tabs.before(head);
       head.appendChild(tabs);
       if (tabs.pick) head.appendChild(tabs.pick);
