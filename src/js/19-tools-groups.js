@@ -201,6 +201,13 @@
       if (used.every((step, index) => step === index + 1)) return;
       items.forEach(node => { const step = parseInt(node.getAttribute(attributeOf(node)), 10) || 0; if (step > 0) node.setAttribute(attributeOf(node), rank(step)); });
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const step = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (step > 0) line.setAttribute('data-note-step', Math.max(1, rank(step))); });
+      // narration times: one per click (the first is click 1); only the clicks still in use keep theirs, in the new order
+      if (scene.hasAttribute('data-narration-steps')) {
+        const kept = scene.getAttribute('data-narration-steps').split(',').map(text => text.trim()).filter((time, index) => used.includes(index + 1));
+        if (kept.length) scene.setAttribute('data-narration-steps', kept.join(',')); else scene.removeAttribute('data-narration-steps');
+      }
+      // production cues "at click N" follow their click
+      if (scene.hasAttribute('data-cues')) scene.setAttribute('data-cues', scene.getAttribute('data-cues').replace(/(\|\s*at\s+click\s+)(\d{1,3})/gi, (all, head, step) => head + Math.max(1, rank(Number(step)))));
     },
 
     /* ---- Zoom ---- */

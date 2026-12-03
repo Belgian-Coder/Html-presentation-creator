@@ -12228,6 +12228,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.blockProgress": "Progress bar",
   "editor.newProgressLabel": "Done",
   "editor.sectionProgress": "Progress bar",
+  "editor.sectionRing": "Progress ring",
   "editor.progressValue": "Filled (%)",
   "editor.progressNote": "The bar fills to this when the slide comes on (or on its click); the number next to it follows. Type in the label on the slide.",
   "cmd.insertProgress": "Insert a progress bar",
@@ -42143,7 +42144,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.record();
       this.duplicateFrom = null;
       changeFunction();
-      if (this.scene) editorTools.closeClickGaps(this.scene);   // (a click that lost its last item goes; the later ones move up)
+      if (this.scene && !(options && options.keepClicks)) editorTools.closeClickGaps(this.scene);   // (a click that lost its last item goes; the later ones move up)
       this.writeBack();
       this.selectedPath = this.selected && this.scene && this.scene.contains(this.selected) ? this.pathOf(this.selected) : null;   // (an element no longer on the slide: none)
       // a duplicate remembers where its original was (smart duplicate); any other change on another element forgets it
@@ -43179,7 +43180,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (own) return own;
       const kinds = [['h1', 'editor.partTitle'], ['h2, h3, h4, h5', 'editor.partHeading'], ['img, .image-frame, .image-placeholder', 'editor.blockImage'], ['.sound-badge', 'editor.sectionSound'], ['video, .video-frame', 'editor.sectionVideo'],
         ['.icon-art', 'editor.iconArtName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.cards', 'editor.partCards'],
-        ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
+        ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'],
+        ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
         ['.qr-code', 'editor.sectionQr'], ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
       const kind = kinds.find(([selector]) => node.matches(selector));
       return ui(kind ? kind[1] : 'editor.partBox');
@@ -43246,7 +43248,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-separator') || '')).join('') + '</select>') +
           field('editor.countStyle', '<select data-element-field="countStyle">' + [['', 'editor.countStyleCount'], ['roll', 'editor.countStyleRoll']].map(([value, label]) => option(value, ui(label), number.getAttribute('data-count-style') || '')).join('') + '</select>');
       } else if (kind === 'progress') {   // how far the bar fills (--value) and the number next to it
-        html += '<h4 data-ui="editor.sectionProgress"></h4>' + field('editor.progressValue', '<input type="number" min="0" max="100" step="1" data-element-field="progress" value="' + (parseFloat(element.style.getPropertyValue('--value')) || 0) + '">', ui('editor.progressNote'));
+        html += '<h4 data-ui="' + (element.matches('.progress-ring') ? 'editor.sectionRing' : 'editor.sectionProgress') + '"></h4>' + field('editor.progressValue', '<input type="number" min="0" max="100" step="1" data-element-field="progress" value="' + (parseFloat(element.style.getPropertyValue('--value')) || 0) + '">', ui('editor.progressNote'));
       } else if (kind === 'chart') {
         const rows = chartRowsOf(element).map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n');
         html += '<h4 data-ui="editor.sectionChart"></h4>' +
@@ -43573,7 +43575,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         };
       }
       if (changes[field] && ['--w', '--h'].includes(field)) { const set = changes[field]; changes[field] = () => { set(); editorTools.refit(element); }; }   // Keep fitting: the text fills its new size
-      if (changes[field]) this.change(changes[field], { rerender: ['chartRows', 'chartType', 'chartUnit', 'qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
+      if (changes[field]) this.change(changes[field], { keepClicks: field === 'step', rerender: ['chartRows', 'chartType', 'chartUnit', 'qr', 'appear', 'free', 'animation', 'animTrigger', 'captionPlace'].includes(field) });
       if (['appear', 'effect', 'speed', 'ease'].includes(field)) editorLayers.previewAppear(this.selected);   // you see the change at once (section 20)
     },
     setAppear(element, mode) {
@@ -48495,7 +48497,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (field === 'order') element.style.setProperty('--order', number);
           else if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number);
           else element.setAttribute('data-reveal-step', number);
-        }, { rerender: true });
+        }, { rerender: true, keepClicks: field === 'step' });   // (a typed click number: its gap stays until the next other edit)
         return true;
       }
       if (field === 'backgroundDrift') {   // the gradient moves slowly while the slide is shown (css/05)
@@ -49825,6 +49827,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (used.every((step, index) => step === index + 1)) return;
       items.forEach(node => { const step = parseInt(node.getAttribute(attributeOf(node)), 10) || 0; if (step > 0) node.setAttribute(attributeOf(node), rank(step)); });
       scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const step = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (step > 0) line.setAttribute('data-note-step', Math.max(1, rank(step))); });
+      // narration times: one per click (the first is click 1); only the clicks still in use keep theirs, in the new order
+      if (scene.hasAttribute('data-narration-steps')) {
+        const kept = scene.getAttribute('data-narration-steps').split(',').map(text => text.trim()).filter((time, index) => used.includes(index + 1));
+        if (kept.length) scene.setAttribute('data-narration-steps', kept.join(',')); else scene.removeAttribute('data-narration-steps');
+      }
+      // production cues "at click N" follow their click
+      if (scene.hasAttribute('data-cues')) scene.setAttribute('data-cues', scene.getAttribute('data-cues').replace(/(\|\s*at\s+click\s+)(\d{1,3})/gi, (all, head, step) => head + Math.max(1, rank(Number(step)))));
     },
 
     /* ---- Zoom ---- */
@@ -53317,7 +53326,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const base = animationName(prefix + '-' + (editorTools.labelOf(element) || 'element')) || prefix;
       let unique = base;
       for (let n = 2; hasOwn(definitions, unique); n++) unique = base + '-' + n;
-      definitions[unique] = definition ? JSON.parse(JSON.stringify(definition)) : { trigger: 'slide', duration: CONFIG.editor.pathMs, delay: 0, repeat: 1, alternate: false };
+      definitions[unique] = definition ? JSON.parse(JSON.stringify(definition)) : { trigger: element.hasAttribute('data-reveal-step') ? 'click' : 'slide', duration: CONFIG.editor.pathMs, delay: 0, repeat: 1, alternate: false };
       name = unique;
       element.setAttribute('data-animation', name);
       editorLayers.setSpeed(element, '');
@@ -55777,8 +55786,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = this.elementAt(field.dataset.path);
       if (!element) return;
       const number = clamp(parseInt(field.value, 10) || 1, 1, 40);
-      editorCanvas.change(() => { if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number); else element.setAttribute('data-reveal-step', number); }, { rerender: true });
-      this.section = number;   // follow it to its click
+      editorCanvas.change(() => { if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number); else element.setAttribute('data-reveal-step', number); }, { rerender: true, keepClicks: true });
+      this.section = revealStepOf(element) || number;   // follow it to its click
       this.render();
     },
     onWheel(event) {

@@ -530,8 +530,8 @@
       const element = this.elementAt(field.dataset.path);
       if (!element) return;
       const number = clamp(parseInt(field.value, 10) || 1, 1, 40);
-      editorCanvas.change(() => { if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number); else element.setAttribute('data-reveal-step', number); }, { rerender: true });
-      this.section = number;   // follow it to its click
+      editorCanvas.change(() => { if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number); else element.setAttribute('data-reveal-step', number); }, { rerender: true, keepClicks: true });
+      this.section = revealStepOf(element) || number;   // follow it to its click
       this.render();
     },
     onWheel(event) {
