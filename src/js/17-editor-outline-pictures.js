@@ -389,7 +389,7 @@
     /** The window: which slides, the size, finished or at the start, one zip or separate files. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('pictures.title'), { icon: 'image' });
+      const dialog = editor.openDialog(ui('pictures.title'), { icon: 'images' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
         '<div class="picture-options">' +

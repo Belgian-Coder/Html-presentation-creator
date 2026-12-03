@@ -289,7 +289,7 @@
     },
     /** A clip with captions is replaced: Keep, Choose new captions or Remove. `done` gets { mode: 'keep' | 'replace' | 'clear', fileName, cues }; closing the window cancels. */
     askCaptionsOfReplaced(media, done) {
-      const dialog = editor.openDialog(ui('editor.captionsOldTitle'));
+      const dialog = editor.openDialog(ui('editor.captionsOldTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
@@ -312,6 +312,7 @@
       [['keep', 'editor.captionsOldKeep'], ['replace', 'editor.captionsOldNew'], ['clear', 'editor.captionsOldClear']].forEach(([mode, key]) => {
         const button = document.createElement('button');
         button.dataset.captionsChoice = mode;
+        button.classList.toggle('is-primary', mode === 'keep');   // (the safe choice)
         button.textContent = ui(key);
         // (the new captions file is asked for straight from this click)
         button.addEventListener('click', () => { if (mode === 'replace') this.pickFile('.vtt,.srt,text/vtt,application/x-subrip,text/plain', file => choose(mode, file)); else choose(mode); });

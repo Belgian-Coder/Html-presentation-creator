@@ -117,13 +117,12 @@
             '<button data-action="comment-done" data-index="' + index + '" title="' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '">' + uiIcon(item.done ? 'reopen' : 'check') + '<span>' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '</span></button>' +
             '<button data-action="comment-delete" data-index="' + index + '" title="' + escapeHtml(ui('editor.commentDelete')) + '" aria-label="' + escapeHtml(ui('editor.commentDelete')) + '">' + uiIcon('trash') + '</button></div></article>';
       };
-      const empty = ui(!all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone');
       return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
         switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
         switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
         '<div class="editor-buttons"><input class="comment-new" data-comment-new maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
         '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
-        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : '<p class="editor-note">' + escapeHtml(empty) + '</p>') + '</div>';
+        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : emptyState('comment', 'editor.commentsEmptyTitle', !all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone')) + '</div>';
     },
     /** After the tab is drawn: the reply fields send on Enter; the open thread of the selection scrolls into view. */
     afterRender(body) {

@@ -196,7 +196,7 @@
         const list = this.playedOf(route), time = this.timeText(list.reduce((sum, scene) => sum + this.secondsOf(scene), 0), route.minutes);
         return '<li' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(route.name) + '</b> · ' + escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length })) + ' · ' + escapeHtml(time.text) + '</li>';
       }).join('');
-      return '<h4 data-ui="route.title"></h4>' + (lines ? '<ul class="editor-route-summary">' + lines + '</ul>' : '<p class="editor-note">' + escapeHtml(ui('route.deckNone')) + '</p>') +
+      return '<h4 data-ui="route.title"></h4>' + (lines ? '<ul class="editor-route-summary">' + lines + '</ul>' : emptyState('routes', 'route.deckNoneTitle', 'route.deckNone')) +
         '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
     },
 
@@ -464,7 +464,7 @@
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
     open() {
-      editor.openDialog(ui('route.title'), { done: true });
+      editor.openDialog(ui('route.title'), { done: true, icon: 'route' });
       this.render();
     },
     /** Draws the window: a tab per version (the full talk first), then the chosen version's name, length and slides. */

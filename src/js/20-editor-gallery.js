@@ -163,6 +163,10 @@
     blocks: '<rect x="18" y="34" width="40" height="28" rx="5"/><rect x="62" y="34" width="40" height="28" rx="5" stroke-dasharray="4 3"/><path d="M26 44h24M26 52h14" opacity=".4"/><rect class="accent float" x="38" y="10" width="44" height="20" rx="5"/>',
     globe: '<circle cx="60" cy="38" r="26"/><path d="M34 38h52M60 12c-12 14-12 38 0 52M60 12c12 14 12 38 0 52" opacity=".45"/><circle class="accent float" cx="84" cy="20" r="10"/><path class="plus" d="M79 20h10M84 15v10"/>',
     pointer: '<rect x="14" y="10" width="92" height="52" rx="6"/><rect x="26" y="20" width="44" height="10" rx="3" stroke-dasharray="4 3"/><path d="M26 40h56M26 48h34" opacity=".4"/><g class="float"><path class="accent" d="M72 30l0 24 6-6 5 11 5-2-5-11 8 0z"/></g>',
+    comment: '<path d="M22 12h58a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H48l-14 12V50h-12a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z"/><path d="M32 25h40M32 36h26" opacity=".4"/><circle class="accent float" cx="92" cy="46" r="11"/><path class="plus" d="M86 46h12M92 40v12"/>',
+    link: '<rect x="12" y="14" width="34" height="24" rx="5"/><rect x="74" y="38" width="34" height="24" rx="5"/><path d="M46 26h10a8 8 0 0 1 8 8v12a8 8 0 0 0 8 8h2" stroke-dasharray="4 3"/><circle class="accent float" cx="60" cy="38" r="6"/>',
+    media: '<rect x="18" y="12" width="84" height="52" rx="6"/><circle cx="38" cy="28" r="6" opacity=".6"/><path d="M18 54l22-18 18 14 12-9 32 18" opacity=".45"/><circle class="accent float" cx="86" cy="26" r="10"/><path class="play" d="M83 21l9 5-9 5z"/>',
+    routes: '<circle cx="24" cy="54" r="6"/><circle class="accent float" cx="96" cy="20" r="8"/><path d="M30 54h40a10 10 0 0 0 0-20H44a10 10 0 0 1 0-20h44" stroke-dasharray="4 3"/>',
     slide: '<rect x="14" y="10" width="92" height="52" rx="6" stroke-dasharray="5 4"/><path d="M28 28h40M28 38h56M28 47h30" opacity=".4"/><circle class="accent" cx="90" cy="50" r="11"/><path class="plus" d="M84 50h12M90 44v12"/>',
   };
   /** An empty list: its picture, a title (optional), one line for the next step and optionally a button (html). */

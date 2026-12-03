@@ -5516,7 +5516,6 @@ audio.capedit-player { background: none; max-height: none; }
 .tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-mono); color: var(--color-rose); }
 .tl-zoom { display: inline-flex; gap: 2px; margin-left: auto; }   /* (a second line: still at the right) */
 .timeline-body { overflow: auto; position: relative; }
-.timeline-empty { padding: 12px 16px; }
 /* the ruler (labels and ticks) and the rows (a faint line at each label) */
 .tl-grid { position: relative; min-width: 100%; }
 .tl-ruler-row, .tl-row { display: grid; grid-template-columns: var(--tl-label) max-content; }
@@ -11331,6 +11330,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "route.manage": "Talk versions…",
   "route.make": "Make a shorter version…",
   "route.deckNone": "No talk versions yet: a 10-minute version or a workshop from the same slides, each with its own order and time.",
+  "route.deckNoneTitle": "One talk, many versions",
   "route.windowNote": "A talk version is a route through your slides, such as a 10-minute version or a workshop. Tick its slides, drag them into an order of their own, and compare its time with its length. Present it with Settings › Talk version, in the presenter view, or with ?route=name after the file's address.",
   "route.fullNote": "The full talk: every slide except the ones marked Skip, in the slide order. It is presented when no version is chosen.",
   "route.newVersion": "+ New version",
@@ -12824,6 +12824,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "linkmap.panelNote": "Every link that jumps to a slide: {count}, {broken} broken.",
   "linkmap.intro": "Every link that jumps to a slide: agenda items, buttons and texts, and where a chapter ends. A click on a row goes to the link. A link whose slide is gone is red; Fix picks another slide.",
   "linkmap.none": "No links between slides yet. An agenda, or a text with Insert › Link, makes them.",
+  "linkmap.noneTitle": "No links yet",
   "linkmap.version": "Talk version",
   "linkmap.allSlides": "All slides (the full talk)",
   "linkmap.summary": "{count} links",
@@ -13011,6 +13012,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "media.parts": "Pictures, videos and sounds: {size} in {count} files · Fonts: {fonts} (used by the themes)",
   "media.intro": "Biggest first. Click a slide to go to it with the file selected.",
   "media.none": "This presentation has no pictures, videos or sounds of its own yet.",
+  "media.noneTitle": "No media yet",
   "media.kind_image": "Picture",
   "media.kind_video": "Video",
   "media.kind_audio": "Sound",
@@ -13471,6 +13473,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.commentsOpen": "Open ({count})",
   "editor.commentsResolved": "Resolved ({count})",
   "editor.commentsEmpty": "No comments here yet. Select something on the slide and add one, or import a reviewer's file.",
+  "editor.commentsEmptyTitle": "No comments yet",
   "editor.commentsAllDone": "All comments are resolved.",
   "editor.commentsNoneResolved": "Nothing is resolved yet.",
   "editor.commentsAdd": "Comment on the selected element",
@@ -14241,6 +14244,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     comment: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>',
     reopen: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     pointer: '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
+    // warnings, and the window icons of round 55B
+    alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    blocks: '<rect width="7" height="7" x="14" y="3" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/>',
+    images: '<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>',
+    clipboardList: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+    route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    filePlus: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
     move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
   };
   /** An icon of UI_ICONS as inline SVG (drawn in the text colour; the button or text next to it carries the name). */
@@ -34548,7 +34558,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const list = this.playedOf(route), time = this.timeText(list.reduce((sum, scene) => sum + this.secondsOf(scene), 0), route.minutes);
         return '<li' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(route.name) + '</b> · ' + escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length })) + ' · ' + escapeHtml(time.text) + '</li>';
       }).join('');
-      return '<h4 data-ui="route.title"></h4>' + (lines ? '<ul class="editor-route-summary">' + lines + '</ul>' : '<p class="editor-note">' + escapeHtml(ui('route.deckNone')) + '</p>') +
+      return '<h4 data-ui="route.title"></h4>' + (lines ? '<ul class="editor-route-summary">' + lines + '</ul>' : emptyState('routes', 'route.deckNoneTitle', 'route.deckNone')) +
         '<div class="editor-buttons"><button data-action="talk-versions">' + escapeHtml(ui(routes.length ? 'route.manage' : 'route.make')) + '</button></div>';
     },
 
@@ -34816,7 +34826,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The window ---- */
     isOpen() { return !!editor.element && !editor.element.querySelector('.editor-dialog').hidden && !!editor.element.querySelector('.editor-dialog .editor-routes'); },
     open() {
-      editor.openDialog(ui('route.title'), { done: true });
+      editor.openDialog(ui('route.title'), { done: true, icon: 'route' });
       this.render();
     },
     /** Draws the window: a tab per version (the full talk first), then the chosen version's name, length and slides. */
@@ -35598,7 +35608,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */
     askSaveConflict() {
-      const dialog = this.openDialog(ui('editor.saveBusyTitle'));
+      const dialog = this.openDialog(ui('editor.saveBusyTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
@@ -35611,6 +35621,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       [['copy', 'editor.saveBusyCopy', () => this.saveAs()], ['retry', 'editor.saveBusyRetry', () => this.save()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.saveBusyChoice = choice;
+        button.classList.toggle('is-primary', choice === 'copy');   // (the safe choice)
         button.textContent = ui(key);
         button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });   // (the click itself opens the save window)
         buttons.appendChild(button);
@@ -35663,7 +35674,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
     askWhereToSave(handle, unconfirmed) {
-      const dialog = this.openDialog(ui(unconfirmed ? 'editor.fileUnconfirmedTitle' : 'editor.fileChangedTitle'));
+      const dialog = this.openDialog(ui(unconfirmed ? 'editor.fileUnconfirmedTitle' : 'editor.fileChangedTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
@@ -35677,6 +35688,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ['save-as', 'editor.fileChangedSaveAs', () => this.saveAs()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.fileChoice = choice;
+        button.classList.toggle('is-primary', choice === 'pick');   // (the safe choice: nothing is replaced)
         button.textContent = ui(key);
         // (the click itself opens the save window: the browser allows that only straight from a click)
         button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });
@@ -35761,7 +35773,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
     openNewDialog() {
-      const dialog = this.openDialog(ui('editor.chooseStarter'));
+      const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
       grid.innerHTML = '';
@@ -35927,7 +35939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     printCueSheet() {
       editorCanvas.finishTyping();
       if (!hasPresenterView()) { showToast(ui('cuesheet.noPresenterView')); return; }
-      const dialog = this.openDialog(ui('cuesheet.title'), { icon: 'list' });
+      const dialog = this.openDialog(ui('cuesheet.title'), { icon: 'clipboardList' });
       const grid = dialog.querySelector('.editor-template-grid');
       const saved = presenterView.cueOptions();
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
@@ -36632,7 +36644,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
       const { scenes, assets, animations } = this.foreignSlidesOf(other);
       if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
-      const dialog = this.openDialog(ui('editor.importTitle', { file: fileName }));
+      const dialog = this.openDialog(ui('editor.importTitle', { file: fileName }), { icon: 'download' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const bar = document.createElement('div');
@@ -38239,7 +38251,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The window: which slides, the size, finished or at the start, one zip or separate files. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('pictures.title'), { icon: 'image' });
+      const dialog = editor.openDialog(ui('pictures.title'), { icon: 'images' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
         '<div class="picture-options">' +
@@ -38613,7 +38625,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'deck' });
+      const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'copy' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save');
@@ -40316,7 +40328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const summary = [ui('linkmap.summary', { count: this.links.length }), broken ? ui('linkmap.summaryBroken', { count: broken }) : '', leaves ? ui('linkmap.summaryLeaves', { count: leaves }) : '', pairs ? ui('linkmap.summaryPair', { count: pairs }) : ''].filter(Boolean).join(' · ');
       this.grid.innerHTML = '<div class="linkmap-box">' + (this.links.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('linkmap.intro')) + '</p>' + (routes.length ? versions : '') +
         '<p class="linkmap-summary' + (broken ? ' has-broken' : '') + '">' + escapeHtml(summary) + '</p><ul class="linkmap-list">' + this.links.map(rowHtml).join('') + '</ul>' :
-        '<p class="editor-note">' + escapeHtml(ui('linkmap.none')) + '</p>') + '</div>';
+        emptyState('link', 'linkmap.noneTitle', 'linkmap.none')) + '</div>';
       const box = this.grid.querySelector('.linkmap-box');
       box.addEventListener('click', event => this.onClick(event));
       const select = box.querySelector('.linkmap-version');
@@ -40500,7 +40512,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (unused.length ? '<button type="button" class="media-remove" title="' + escapeHtml(ui('media.removeTooltip')) + '">' + escapeHtml(ui('media.remove', { count: unused.length })) + '</button>' : '') +
         (shrinkable ? '<button type="button" class="media-shrink" title="' + escapeHtml(ui('media.shrinkTooltip')) + '">' + escapeHtml(ui('media.shrink', { count: shrinkable })) + '</button>' : '') + '</div>' +
         (missing.length ? '<p class="editor-note is-warning">' + escapeHtml(ui('media.missingNote', { count: missing.length })) + '</p>' : '') +
-        (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : '<p class="editor-note">' + escapeHtml(ui('media.none')) + '</p>') +
+        (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
         '<ul class="media-list">' + list + '</ul></div>';
       const box = this.grid.querySelector('.media-box');
       box.addEventListener('click', event => this.onClick(event));
@@ -43800,7 +43812,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A clip with captions is replaced: Keep, Choose new captions or Remove. `done` gets { mode: 'keep' | 'replace' | 'clear', fileName, cues }; closing the window cancels. */
     askCaptionsOfReplaced(media, done) {
-      const dialog = editor.openDialog(ui('editor.captionsOldTitle'));
+      const dialog = editor.openDialog(ui('editor.captionsOldTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
@@ -43823,6 +43835,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       [['keep', 'editor.captionsOldKeep'], ['replace', 'editor.captionsOldNew'], ['clear', 'editor.captionsOldClear']].forEach(([mode, key]) => {
         const button = document.createElement('button');
         button.dataset.captionsChoice = mode;
+        button.classList.toggle('is-primary', mode === 'keep');   // (the safe choice)
         button.textContent = ui(key);
         // (the new captions file is asked for straight from this click)
         button.addEventListener('click', () => { if (mode === 'replace') this.pickFile('.vtt,.srt,text/vtt,application/x-subrip,text/plain', file => choose(mode, file)); else choose(mode); });
@@ -45361,7 +45374,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const columns = this.columnsOf(spec, rows.map(row => row.cells.length));
       const name = field.closest('.editor-field').querySelector('span').textContent;
       rows.forEach(row => { while (row.cells.length < columns) row.cells.push(''); row.cells.length = columns; });
-      const dialog = editor.openDialog(ui('grid.title', { name }));
+      const dialog = editor.openDialog(ui('grid.title', { name }), { icon: 'grid' });
       const box = document.createElement('div');
       box.className = 'data-box';
       dialog.querySelector('.editor-template-grid').replaceChildren(box);
@@ -45714,7 +45727,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     open() {
       editorCanvas.finishTyping();
       this.opened = '';
-      editor.openDialog(ui('block.title'), { done: true, icon: 'package' });
+      editor.openDialog(ui('block.title'), { done: true, icon: 'blocks' });
       this.render();
     },
     /** The words of a master, for its line in the window. */
@@ -45964,7 +45977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scroller.scrollTop = 0;
         first = last = -1;
         count.textContent = ui('editor.iconCount', { count: list.length });
-        spacer.innerHTML = list.length ? '' : '<p class="editor-note">' + escapeHtml(ui('editor.iconNone')) + '</p>';
+        spacer.innerHTML = list.length ? '' : emptyState('search', 'cmd.nothingTitle', 'editor.iconNone');
         if (!list.length) spacer.style.height = 'auto';
         draw();
       };
@@ -51369,6 +51382,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     blocks: '<rect x="18" y="34" width="40" height="28" rx="5"/><rect x="62" y="34" width="40" height="28" rx="5" stroke-dasharray="4 3"/><path d="M26 44h24M26 52h14" opacity=".4"/><rect class="accent float" x="38" y="10" width="44" height="20" rx="5"/>',
     globe: '<circle cx="60" cy="38" r="26"/><path d="M34 38h52M60 12c-12 14-12 38 0 52M60 12c12 14 12 38 0 52" opacity=".45"/><circle class="accent float" cx="84" cy="20" r="10"/><path class="plus" d="M79 20h10M84 15v10"/>',
     pointer: '<rect x="14" y="10" width="92" height="52" rx="6"/><rect x="26" y="20" width="44" height="10" rx="3" stroke-dasharray="4 3"/><path d="M26 40h56M26 48h34" opacity=".4"/><g class="float"><path class="accent" d="M72 30l0 24 6-6 5 11 5-2-5-11 8 0z"/></g>',
+    comment: '<path d="M22 12h58a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H48l-14 12V50h-12a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z"/><path d="M32 25h40M32 36h26" opacity=".4"/><circle class="accent float" cx="92" cy="46" r="11"/><path class="plus" d="M86 46h12M92 40v12"/>',
+    link: '<rect x="12" y="14" width="34" height="24" rx="5"/><rect x="74" y="38" width="34" height="24" rx="5"/><path d="M46 26h10a8 8 0 0 1 8 8v12a8 8 0 0 0 8 8h2" stroke-dasharray="4 3"/><circle class="accent float" cx="60" cy="38" r="6"/>',
+    media: '<rect x="18" y="12" width="84" height="52" rx="6"/><circle cx="38" cy="28" r="6" opacity=".6"/><path d="M18 54l22-18 18 14 12-9 32 18" opacity=".45"/><circle class="accent float" cx="86" cy="26" r="10"/><path class="play" d="M83 21l9 5-9 5z"/>',
+    routes: '<circle cx="24" cy="54" r="6"/><circle class="accent float" cx="96" cy="20" r="8"/><path d="M30 54h40a10 10 0 0 0 0-20H44a10 10 0 0 1 0-20h44" stroke-dasharray="4 3"/>',
     slide: '<rect x="14" y="10" width="92" height="52" rx="6" stroke-dasharray="5 4"/><path d="M28 28h40M28 38h56M28 47h30" opacity=".4"/><circle class="accent" cx="90" cy="50" r="11"/><path class="plus" d="M84 50h12M90 44v12"/>',
   };
   /** An empty list: its picture, a title (optional), one line for the next step and optionally a button (html). */
@@ -51658,13 +51675,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button data-action="comment-done" data-index="' + index + '" title="' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '">' + uiIcon(item.done ? 'reopen' : 'check') + '<span>' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '</span></button>' +
             '<button data-action="comment-delete" data-index="' + index + '" title="' + escapeHtml(ui('editor.commentDelete')) + '" aria-label="' + escapeHtml(ui('editor.commentDelete')) + '">' + uiIcon('trash') + '</button></div></article>';
       };
-      const empty = ui(!all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone');
       return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
         switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
         switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
         '<div class="editor-buttons"><input class="comment-new" data-comment-new maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
         '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
-        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : '<p class="editor-note">' + escapeHtml(empty) + '</p>') + '</div>';
+        '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : emptyState('comment', 'editor.commentsEmptyTitle', !all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone')) + '</div>';
     },
     /** After the tab is drawn: the reply fields send on Enter; the open thread of the selection scrolls into view. */
     afterRender(body) {
@@ -55153,7 +55169,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { steps, kind, rows } = this.rows();
       sections.innerHTML = [0].concat(steps).map(step => '<button data-tl="section" data-section="' + step + '"' + (step === this.section ? ' class="is-current"' : '') + '>' +
         escapeHtml(step ? ui('editor.onClick', { number: step }) : ui('editor.withSlide')) + '</button>').join('');
-      if (!rows.length) { body.innerHTML = '<p class="editor-note timeline-empty">' + escapeHtml(ui('editor.tlEmpty')) + '</p>'; this.scale = null; return; }
+      if (!rows.length) { body.innerHTML = emptyState('animations', 'editor.emptyAnimTitle', 'editor.tlEmpty'); this.scale = null; return; }
       const end = row => row.timing.start + (row.timing.length === Infinity ? 1500 : row.timing.length);
       const total = Math.max(1000, ...rows.map(end)) * 1.15 + 200;
       const label = CONFIG.editor.timelineLabelPx;

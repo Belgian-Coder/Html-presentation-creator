@@ -72,7 +72,7 @@
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'deck' });
+      const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'copy' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save');

@@ -295,7 +295,7 @@
     open() {
       editorCanvas.finishTyping();
       this.opened = '';
-      editor.openDialog(ui('block.title'), { done: true, icon: 'package' });
+      editor.openDialog(ui('block.title'), { done: true, icon: 'blocks' });
       this.render();
     },
     /** The words of a master, for its line in the window. */

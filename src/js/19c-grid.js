@@ -110,7 +110,7 @@
       const columns = this.columnsOf(spec, rows.map(row => row.cells.length));
       const name = field.closest('.editor-field').querySelector('span').textContent;
       rows.forEach(row => { while (row.cells.length < columns) row.cells.push(''); row.cells.length = columns; });
-      const dialog = editor.openDialog(ui('grid.title', { name }));
+      const dialog = editor.openDialog(ui('grid.title', { name }), { icon: 'grid' });
       const box = document.createElement('div');
       box.className = 'data-box';
       dialog.querySelector('.editor-template-grid').replaceChildren(box);

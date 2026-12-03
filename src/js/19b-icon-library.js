@@ -147,7 +147,7 @@
         scroller.scrollTop = 0;
         first = last = -1;
         count.textContent = ui('editor.iconCount', { count: list.length });
-        spacer.innerHTML = list.length ? '' : '<p class="editor-note">' + escapeHtml(ui('editor.iconNone')) + '</p>';
+        spacer.innerHTML = list.length ? '' : emptyState('search', 'cmd.nothingTitle', 'editor.iconNone');
         if (!list.length) spacer.style.height = 'auto';
         draw();
       };
