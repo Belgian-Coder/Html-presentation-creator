@@ -182,6 +182,7 @@
     liveBefore: null,   // the page's own CUSTOM CSS when the editor opened (shown again when it closes)
     htmlOpen: { element: false, slide: false },   // ▸ HTML / JavaScript opened (kept while the editor is open)
     htmlBase: { element: '', slide: '' },
+    cardNumber: 0,    // the next card's title id: its field is named by it (fieldHtml is built just before its card)
     running: false,   // ▶ runs the scripts on the canvas
 
     setUp() {
@@ -202,7 +203,7 @@
         const field = event.target.closest && event.target.closest('textarea[data-html]');
         if (!field || field.value !== this.htmlBase[field.dataset.html]) return;
         const now = this.currentHtml(field.dataset.html);
-        if (now !== null && now !== field.value) { field.value = now; this.htmlBase[field.dataset.html] = now; }
+        if (now !== null && now !== field.value) { field.value = now; this.htmlBase[field.dataset.html] = now; this.syncGutter(field); }
       });
       body.addEventListener('mousedown', event => { if (event.target.matches('textarea')) codeHints.close(); });   // a click moves the caret
       body.addEventListener('focusout', event => { if (event.target.matches('textarea')) setTimeout(() => { if (!codeHints.field || document.activeElement !== codeHints.field) codeHints.close(); }, 0); });
@@ -255,7 +256,7 @@
       // one titled card per code area: its picture, name and language, the field with its line numbers, the count and snippets
       // (fold: the HTML and JavaScript cards open and close, the key remembers it while the editor is open; filled: a script starts open)
       const card = (icon, lang, title, body, fold, filled) => {
-        const head = uiIcon(icon) + '<h4>' + title + '</h4><span class="code-lang">' + lang + '</span>';
+        const head = uiIcon(icon) + '<h4 id="code-card-' + this.cardNumber++ + '">' + title + '</h4><span class="code-lang">' + lang + '</span>';
         if (!fold) return '<section class="code-card"><header>' + head + '</header>' + body + '</section>';
         const open = this.htmlOpen[fold] === undefined ? !!filled : this.htmlOpen[fold];
         return '<details class="code-card" data-html-open="' + fold + '"' + (open ? ' open' : '') + '><summary>' + head + '</summary>' + body + '</details>';
@@ -294,7 +295,7 @@
     /** A code field: line numbers on its left (one per line; they follow its scrolling) and the text. */
     fieldHtml(attribute, text, rows) {
       return '<div class="code-field"><div class="code-gutter" aria-hidden="true">' + this.lineNumbers(text) + '</div>' +
-        '<textarea class="editor-code" ' + attribute + ' rows="' + rows + '" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="' + escapeHtml(ui('editor.codeFieldLabel')) + '">' + escapeHtml(text) + '</textarea></div>';
+        '<textarea class="editor-code" ' + attribute + ' rows="' + rows + '" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="code-card-' + this.cardNumber + '">' + escapeHtml(text) + '</textarea></div>';
     },
     lineNumbers(text) { return Array.from({ length: String(text).split('\n').length }, (_, i) => i + 1).join('\n'); },
     /** The numbers beside a field again, after typing or scrolling in it. */

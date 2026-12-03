@@ -303,7 +303,7 @@
       element.addEventListener('keydown', () => { this.byKeyboard = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
       element.querySelector('.editor-tabs').addEventListener('keydown', event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
-        const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]')).filter(tab => !tab.disabled);
+        const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]'));
         const index = tabs.indexOf(document.activeElement);
         if (index < 0) return;
         event.preventDefault();

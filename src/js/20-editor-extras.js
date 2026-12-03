@@ -174,7 +174,7 @@
         overview: () => this.openOverview(),
         history: () => this.openHistory(button),
         'insert-menu': () => editorInsert.open(button),
-        'select-first': () => { const first = this.layerElements().find(element => element.children.length || !element.matches('.content')); if (first) editorCanvas.selectElement(first); else editorInsert.open(button); },   // (the Element tab with nothing selected)
+        'select-first': () => { const first = this.listedLayers()[0]; if (first) editorCanvas.selectElement(first); else editorInsert.open(button); },   // (the Element tab with nothing selected)
         'insert-tab': () => editorInsert.showTab(button.dataset.tab),
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
@@ -288,6 +288,8 @@
       return button && button.dataset.path ? editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number)) : null;
     },
     /** The elements listed: those Tab goes through, and also the ones hidden while editing. */
+    /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
+    listedLayers() { return this.layerElements().filter(element => element.children.length || !element.matches('.content')); },
     layerElements() {
       const scene = editorCanvas.scene;
       if (!scene) return [];
@@ -306,7 +308,7 @@
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';
-      const list = this.layerElements().filter(element => element.children.length || !element.matches('.content'));   // (an empty slide's bare content box is no layer: the list says so)
+      const list = this.listedLayers();
       const listed = new Set(list);
       const rows = list.map(element => {
         let depth = 0;
