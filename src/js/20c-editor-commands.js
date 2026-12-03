@@ -113,7 +113,7 @@
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],   // File › Import review comments… (round 23B)
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
-    ['welcome', 'cmd.welcome', '', () => editorTour.start(true)],
+    ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
     ['whats-new', 'cmd.whatsNew', '', () => editorHelp.whatsNew(true)],   // Help › What's new (section 20e)
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
@@ -354,7 +354,10 @@
     ['.editor [data-action="play"]', 'cmd.tourPlayTitle', 'cmd.tourPlay'],
     ['.editor [data-action="save"]', 'cmd.tourSaveTitle', 'cmd.tourSave'],
   ];
-  const TOUR_KEY = 'presentation-editor.toured';
+  const TOUR_KEY = 'presentation-editor.toured';   // (set once the start screen was shown: editorWelcome, section 20e)
+  /** The three slides and the spark of the welcome picture (the tour's first step and the start screen). */
+  const TOUR_ART = '<svg class="editor-tour-art" viewBox="0 0 104 78" aria-hidden="true"><rect class="t" x="30" y="4" width="68" height="44" rx="8"/><rect class="v" x="18" y="14" width="68" height="44" rx="8"/><rect class="a" x="6" y="24" width="68" height="46" rx="8"/>' +
+    '<path d="M18 40h28M18 50h42M18 59h20"/><path class="spark" d="M90 8l2.4 6 6 2.4-6 2.4L90 25l-2.4-6.2-6-2.4 6-2.4z"/></svg>';
 
   const editorTour = {
     layer: null,   // the tour on screen (.editor-tour), or null
@@ -366,18 +369,14 @@
       const form = editorForm.on;   // (section 20g)
       return TOUR_STEPS.map(step => (form && step[1] === 'cmd.tourCanvasTitle' ? ['.editor-form-body, .editor-form', 'cmd.tourFormTitle', 'cmd.tourForm'] : step));
     },
-    /** Starts the tour: always when asked for (Help), else only the first time in this browser. */
-    start(force) {
+    /** Starts the tour (Help, or a tile of the start screen). */
+    start() {
       if (!editor.element) return;
-      let seen = true;
-      try { seen = !!localStorage.getItem(TOUR_KEY); } catch (e) { /* no storage: never by itself */ }
-      if (seen && !force) return;
       this.end(false);
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
       layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" aria-labelledby="editorTourTitle">' +
-        '<svg class="editor-tour-art" viewBox="0 0 104 78" aria-hidden="true"><rect class="t" x="30" y="4" width="68" height="44" rx="8"/><rect class="v" x="18" y="14" width="68" height="44" rx="8"/><rect class="a" x="6" y="24" width="68" height="46" rx="8"/>' +
-        '<path d="M18 40h28M18 50h42M18 59h20"/><path class="spark" d="M90 8l2.4 6 6 2.4-6 2.4L90 25l-2.4-6.2-6-2.4 6-2.4z"/></svg>' +
+        TOUR_ART +
         '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-dots" role="img"></span>' +
         '<button type="button" class="editor-tour-skip"></button><button type="button" class="editor-tour-back"></button>' +
         '<button type="button" class="editor-tour-next"></button></div></section>';
@@ -416,9 +415,9 @@
       card.querySelector('.editor-tour-next').focus({ preventScroll: true });
     },
     /** The first part of the step's selectors that is on screen, or null (then the card stands in the middle). */
-    target() {
-      const selectors = this.steps[this.index][0];
-      if (!selectors) return null;
+    target() { return this.steps[this.index][0] ? this.firstVisible(this.steps[this.index][0]) : null; },
+    /** The first of the comma-separated `selectors` that is on screen, or null. */
+    firstVisible(selectors) {
       for (const selector of selectors.split(',')) {
         const element = editor.element.querySelector(selector.trim());
         const box = element && element.getBoundingClientRect();

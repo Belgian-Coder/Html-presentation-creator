@@ -79,11 +79,14 @@
       <section data-group="present">
         <h3 data-ui="settings.spotlightHeading"></h3>
         <p class="settings-note" data-ui="settings.spotlightNote"></p>
-        <div class="settings-actions">
-          <label class="range-field"><span data-ui="settings.spotlightSize"></span> <input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
-          <label class="range-field"><span data-ui="settings.spotlightDim"></span> <input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
+        <div class="spot-row">
+          <div class="spot-fields">
+            <label class="range-field"><span><b data-ui="settings.spotlightSize"></b><small data-ui="settings.spotlightSizeHint"></small></span><input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
+            <label class="range-field"><span><b data-ui="settings.spotlightDim"></b><small data-ui="settings.spotlightDimHint"></small></span><input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
+          </div>
+          <div class="spot-preview" id="spotPreview" aria-hidden="true"><b></b><i></i><i></i></div>
         </div>
-        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span data-ui="settings.spotlightFollow"></span></label>
+        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
         <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
       </section>
       <section data-group="present">
@@ -127,13 +130,16 @@
       <section data-group="access">
         <h3 data-ui="settings.calmHeading"></h3>
         <p class="settings-note" data-ui="settings.calmNote"></p>
-        <label class="check-field"><input type="checkbox" id="calmMotion"><span data-ui="settings.calmOn"></span></label>
+        <div class="calm-row">
+          <label class="check-field"><input type="checkbox" id="calmMotion"><span><b data-ui="settings.calmOn"></b><small data-ui="settings.calmHint"></small></span></label>
+          <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
       </section>
       <section data-group="access">
         <h3 data-ui="settings.captionsHeading"></h3>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <div class="settings-actions">
-          <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span data-ui="settings.captionsOn"></span></label>
+          <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
@@ -182,7 +188,7 @@
         <div class="settings-actions cue-settings">
           <button id="btnPrintCues" data-ui="settings.printCues"></button>
           <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
-          <label class="check-field"><input type="checkbox" id="cueThumbs"><span data-ui="settings.cueThumbs"></span></label>
+          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         </div>
         <!-- PRESENTER-ONLY-END -->
       </section>

@@ -4250,12 +4250,41 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
 .swatch > span { font-size: .9rem; line-height: 1.2; }
 .swatch output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
-/* spotlight settings: two sliders with their value, and a checkbox */
-.range-field { display: flex; align-items: center; gap: 10px; }
+/* a section's heading with a small picture tile (js settingsPanel.buildHeads) */
+.settings-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.settings-head > .ic { flex: none; width: 20px; height: 20px; padding: 7px; border-radius: 11px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.settings-head > h3 { margin: 0; }
+/* a setting: its name with a one-line hint under it */
+.settings-card :is(.check-field, .range-field) b { display: block; font-weight: 600; font-size: .95rem; }
+.settings-card :is(.check-field, .range-field) small { display: block; color: var(--color-text-muted); font-size: .82rem; line-height: 1.35; }
+/* spotlight settings: two sliders with their value, and a live picture of the circle */
+.range-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.range-field > span { flex: 1; min-width: 0; }
 .range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
 .range-field output { min-width: 3.5em; font-family: var(--font-mono); }
-.check-field { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; cursor: pointer; }
-.check-field input { margin-top: 3px; accent-color: var(--color-accent); }
+.spot-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.spot-fields { flex: 1 1 320px; display: grid; gap: 12px; }
+.spot-preview { --spot-h: 99px; position: relative; flex: none; width: 176px; height: var(--spot-h); border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 16%, var(--color-background)); padding: 14px 18px; box-sizing: border-box; display: grid; align-content: start; gap: 8px; }
+.spot-preview > b { width: 55%; height: 10px; border-radius: 3px; background: var(--color-accent); }
+.spot-preview > i { height: 7px; border-radius: 3px; background: var(--color-text); opacity: .75; }
+.spot-preview > i + i { width: 70%; }
+.spot-preview::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle calc(var(--spot-size, 20) / 100 * var(--spot-h)) at 36% 42%, transparent 96%, rgb(0 0 0 / var(--spot-dim, .7)) 100%); transition: background var(--motion-quick) var(--ease-out); }
+/* a switch: the name and its hint on the left, the switch on the right (settings and the rehearsal options) */
+.check-field, .rehearsal-always { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; cursor: pointer; }
+.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 38px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 24%, transparent); cursor: pointer; transition: var(--state-transition); }
+.check-field > input[type="checkbox"]::before, .rehearsal-always > input[type="checkbox"]::before { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-text); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
+.check-field > input[type="checkbox"]:checked, .rehearsal-always > input[type="checkbox"]:checked { background: var(--color-accent); }
+.check-field > input[type="checkbox"]:checked::before, .rehearsal-always > input[type="checkbox"]:checked::before { translate: 16px 0; background: var(--color-background); }
+.check-field > input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
+/* calm motion: three dots drift up and down, and stand still when the switch is on (the page has the class calm-motion) */
+.calm-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.calm-row > .check-field { flex: 1 1 280px; }
+.calm-preview { flex: none; display: flex; gap: 10px; align-items: center; justify-content: center; width: 120px; height: 54px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-background); }
+.calm-preview > i { width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent); animation: calm-demo 2.2s ease-in-out infinite; }
+.calm-preview > i:nth-child(2) { animation-delay: -.7s; background: var(--color-teal, var(--color-accent)); }
+.calm-preview > i:nth-child(3) { animation-delay: -1.4s; background: var(--color-rose, var(--color-accent)); }
+.calm-motion .calm-preview > i { animation: none; }
+@keyframes calm-demo { 50% { translate: 0 -12px; } }
 .estimate-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); }
 .estimate-table { width: 100%; min-width: 340px; border-collapse: collapse; }
 .estimate-table th { position: sticky; top: 0; z-index: 1; padding: 7px 12px; text-align: left; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
@@ -4301,8 +4330,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-view .is-ontime { --status: var(--ontime); }
 .rehearsal-view .is-behind { --status: var(--behind); }
 .rehearsal-view p { margin: 0; }
-.rehearsal-always { display: flex; align-items: center; gap: 8px; }
-.rehearsal-always input { width: auto; margin: 0; }
+/* no runs yet: a small empty state (the editor's own is editor-only; this one also lives in the viewer) */
+.rehearsal-empty { display: grid; justify-items: center; gap: 6px; padding: 22px 14px; margin: 8px 0; text-align: center; border: 1px dashed var(--color-line); border-radius: 12px; animation: ui-in var(--motion-slow) var(--ease-out); }
+.rehearsal-empty > .ic { width: 34px; height: 34px; padding: 10px; box-sizing: content-box; border-radius: 14px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.rehearsal-empty > b { font-size: 1rem; }
+.rehearsal-empty > p { margin: 0; max-width: 40ch; font-size: .88rem; line-height: 1.4; color: var(--color-text-muted); }
+.rehearsal-empty > button { margin-top: 6px; }
+.rehearsal-empty > button.is-primary { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
 .rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
 .rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
@@ -5054,7 +5088,6 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
-.editor-template-grid .rehearsal-always input { width: auto; margin: 0; accent-color: var(--color-accent); }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs button { position: relative; padding: 6px 12px; border-radius: 999px; }
@@ -5759,6 +5792,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-card.is-welcome { padding-top: 26px; text-align: center; }
 .editor-tour-card.is-welcome .editor-tour-art { display: block; }
 .editor-tour-card.is-welcome h3 { font-size: 1.5rem; }
+/* the start screen (20e editorWelcome): the tour's glass card, centred, with a bigger floating picture and three tiles; then the coach marks (a ring and a small bubble) */
+.editor-welcome-card { left: 50%; top: 50%; translate: -50% -50%; width: min(660px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 28px 28px 18px; }
+.editor-welcome-card h2 { margin: 0 0 4px; font-size: 1.7rem; color: var(--color-accent-text, var(--color-accent)); }
+.editor-welcome-card > p { margin: 0 0 18px; color: var(--color-text-muted); }
+.editor-welcome-card .editor-tour-art { width: 150px; height: 112px; }
+.editor-welcome-card .editor-tour-art rect { animation: tour-fan .6s var(--ease-out) backwards, welcome-float 4.2s ease-in-out .7s infinite alternate; }
+.editor-welcome-card .editor-tour-art rect:nth-child(2) { animation-delay: .08s, 1.1s; }
+.editor-welcome-card .editor-tour-art rect:nth-child(3) { animation-delay: .16s, 1.5s; }
+.editor-welcome-card .editor-tour-art .spark { transform-box: fill-box; transform-origin: center; animation: welcome-twinkle 2.4s ease-in-out infinite; }
+@keyframes welcome-float { to { transform: translate(-2px, -4px); } }
+@keyframes welcome-twinkle { 50% { transform: scale(1.5) rotate(20deg); opacity: .6; } }
+.welcome-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; text-align: left; }
+.editor .welcome-tile { display: grid; align-content: start; gap: 4px; padding: 14px; height: auto; border-radius: 14px; text-align: left; background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(.25s + var(--n) * 70ms); }
+.editor .welcome-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: 0 10px 24px rgb(0 0 0 / .3); }
+.welcome-tile > .ic { width: 20px; height: 20px; padding: 8px; margin-bottom: 6px; border-radius: 12px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.welcome-tile > b { font-size: 1rem; }
+.welcome-tile > small { color: var(--color-text-muted); font-size: .82rem; line-height: 1.35; white-space: normal; }
+.editor-welcome .editor-tour-foot { justify-content: space-between; }
+.editor-welcome .welcome-tour { background: transparent; border-color: transparent; color: var(--color-text-muted); }
+@media (max-width: 560px) { .welcome-tiles { grid-template-columns: minmax(0, 1fr); } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; } .editor-welcome-card .editor-tour-art { width: 90px; height: 68px; } .editor-welcome-card h2 { font-size: 1.4rem; } }
+.editor-coach-ring { position: absolute; z-index: 91; pointer-events: none; border-radius: 12px; box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px 2px color-mix(in srgb, var(--color-accent) 45%, transparent); animation: tour-fade var(--motion-slow) var(--ease-out), tour-ring 2.2s var(--ease-out) infinite; }
+.editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: 0 14px 36px rgb(0 0 0 / .4); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
+.editor-coach.is-above { --ui-shift: -8px; }
+.editor-coach p { margin: 0 0 10px; line-height: 1.45; }
+.editor-coach > div { display: flex; align-items: center; gap: 8px; }
+.editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: .8rem; }
+.editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
+.editor-coach .coach-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-welcome-card .editor-tour-art :is(rect, .spark), .welcome-tile, .editor-coach, .editor-coach-ring) { transition: none; animation: none; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
@@ -9069,11 +9131,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section data-group="present">
         <h3 data-ui="settings.spotlightHeading"></h3>
         <p class="settings-note" data-ui="settings.spotlightNote"></p>
-        <div class="settings-actions">
-          <label class="range-field"><span data-ui="settings.spotlightSize"></span> <input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
-          <label class="range-field"><span data-ui="settings.spotlightDim"></span> <input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
+        <div class="spot-row">
+          <div class="spot-fields">
+            <label class="range-field"><span><b data-ui="settings.spotlightSize"></b><small data-ui="settings.spotlightSizeHint"></small></span><input type="range" id="spotlightSize" min="8" max="50" step="1"><output id="spotlightSizeValue"></output></label>
+            <label class="range-field"><span><b data-ui="settings.spotlightDim"></b><small data-ui="settings.spotlightDimHint"></small></span><input type="range" id="spotlightDim" min="0" max="95" step="1"><output id="spotlightDimValue"></output></label>
+          </div>
+          <div class="spot-preview" id="spotPreview" aria-hidden="true"><b></b><i></i><i></i></div>
         </div>
-        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span data-ui="settings.spotlightFollow"></span></label>
+        <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
         <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
       </section>
       <section data-group="present">
@@ -9117,13 +9182,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section data-group="access">
         <h3 data-ui="settings.calmHeading"></h3>
         <p class="settings-note" data-ui="settings.calmNote"></p>
-        <label class="check-field"><input type="checkbox" id="calmMotion"><span data-ui="settings.calmOn"></span></label>
+        <div class="calm-row">
+          <label class="check-field"><input type="checkbox" id="calmMotion"><span><b data-ui="settings.calmOn"></b><small data-ui="settings.calmHint"></small></span></label>
+          <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
       </section>
       <section data-group="access">
         <h3 data-ui="settings.captionsHeading"></h3>
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <div class="settings-actions">
-          <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span data-ui="settings.captionsOn"></span></label>
+          <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
@@ -9172,7 +9240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions cue-settings">
           <button id="btnPrintCues" data-ui="settings.printCues"></button>
           <label class="theme-choice"><span data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></label>
-          <label class="check-field"><input type="checkbox" id="cueThumbs"><span data-ui="settings.cueThumbs"></span></label>
+          <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         </div>
         <!-- PRESENTER-ONLY-END -->
       </section>
@@ -9667,8 +9735,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.spotlightHeading": "Spotlight",
   "settings.spotlightNote": "L turns the spotlight on and off. While it shows, the mouse wheel or the + and − keys make the circle bigger or smaller; the size below is where it starts. Saved in this browser.",
   "settings.spotlightSize": "Circle size",
+  "settings.spotlightSizeHint": "How big the circle is when it first appears.",
+  "settings.spotlightDimHint": "How dark the rest of the slide gets.",
+  "settings.spotlightFollowHint": "Shows the circle while the mouse moves, hides it when it stops. Handy with a remote that moves the mouse.",
   "settings.spotlightDim": "Darkness outside the circle",
-  "settings.spotlightFollow": "Show the spotlight by itself while the mouse moves over the slide, and hide it when the mouse stops. Handy with a remote that moves the mouse, such as a Logitech Spotlight without its software.",
+  "settings.spotlightFollow": "Follow the mouse",
   "settings.resetSpotlight": "Reset spotlight",
   "settings.printHeading": "Print, handout and PDF",
   "settings.printNote": "Every slide in its final state, in the current theme. In the print window, choose \"Save as PDF\" as the printer to get a PDF. Tip: the Light theme uses much less ink.",
@@ -9711,6 +9782,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.captionsHeading": "Live captions (optional)",
   "settings.captionsNote": "What you say appears as subtitles at the bottom of the slides, also on the projector. It uses the browser's speech recognition: Chrome and Edge send the sound of your microphone to Google or Microsoft for this, so it needs internet. Off until you switch it on; it stops when you close the window.",
   "settings.captionsOn": "Show live captions",
+  "settings.captionsHint": "Your words appear as subtitles at the bottom of the slides.",
   "settings.captionsLanguage": "Language you speak",
   "settings.captionsUnsupported": "This browser has no speech recognition. Use Chrome or Edge.",
   "components.qrEmpty": "Put a link in data-qr (or in the Texts drawer: QR code link).",
@@ -10068,7 +10140,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.moreTooltip": "Setup and checks: Reset, Rehearse, Log, Chapters, Projector, Settings, Exit",
   "settings.calmHeading": "Calm motion",
   "settings.calmNote": "Stops the decorative movement that never ends (floating, drifting, glowing, flowing colours). Things still appear one after the other.",
-  "settings.calmOn": "Calm motion (for the whole presentation, in this browser)",
+  "settings.calmOn": "Calm motion",
+  "settings.calmHint": "For the whole presentation, in this browser.",
   "editor.narrationTitle": "Narration of this slide",
   "editor.narrationIntro": "Record your voice for this slide. While you speak, press Next click (or the Right arrow key) when a click step should appear.",
   "editor.narrationNone": "No recording yet. Press the red button and speak.",
@@ -11394,7 +11467,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.title": "Rehearsals",
   "rehearse.note": "Your last 5 runs, slide by slide, against your plan. Press Rehearse in the presenter view to add one.",
   "rehearse.always": "Record every run in the presenter view",
-  "rehearse.none": "No runs yet. Press P for the presenter view, then Rehearse.",
+  "rehearse.none": "Run the talk once in the presenter view and it shows up here, slide by slide.",
+  "rehearse.noneTitle": "No rehearsals yet",
+  "rehearse.startNow": "Start rehearsal",
   "rehearse.today": "Today {time}",
   "rehearse.runLine": "{when} · {kind} · {slides} slides · {time}",
   "rehearse.kindRehearsal": "rehearsal",
@@ -12552,7 +12627,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.iconSizeSmall": "Small",
   "editor.iconSizeMedium": "Medium",
   "editor.iconSizeLarge": "Large",
-  "cmd.welcome": "Take the tour of the editor",
+  "cmd.welcome": "Welcome screen and tour",
+  "welcome.title": "Make something people remember",
+  "welcome.intro": "Pick how to begin. You can change everything later.",
+  "welcome.templateTitle": "Start from a template",
+  "welcome.templateHint": "A ready-made talk to fill in",
+  "welcome.openTitle": "Open a file",
+  "welcome.openHint": "Bring in slides from another presentation",
+  "welcome.continueTitle": "Keep working on this",
+  "welcome.continueHint": "Carry on with \u201c{title}\u201d",
+  "welcome.draftTitle": "Continue your draft",
+  "welcome.draftHint": "Your unsaved changes are back",
+  "welcome.tour": "Take the 1-minute tour",
+  "welcome.start": "Start editing",
+  "welcome.coachLabel": "A tip",
+  "welcome.coachAdd": "Add a slide here. Over 70 layouts are waiting.",
+  "welcome.coachChange": "Click anything on the slide, then change it here.",
+  "welcome.coachPlay": "Press play to see it the way your audience will.",
+  "welcome.coachCount": "{step} of {total}",
+  "welcome.coachHide": "Hide these tips",
+  "welcome.coachNext": "Got it",
   "cmd.tourSkip": "Skip the tour",
   "cmd.tourBack": "Back",
   "cmd.tourNext": "Next",
@@ -12851,6 +12945,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.printCues": "Print a cue sheet…",
   "settings.cueStart": "Start time",
   "settings.cueThumbs": "With small pictures",
+  "settings.cueThumbsHint": "Adds a small picture of each slide to the printed cue sheet.",
   "cuesheet.title": "Print a cue sheet",
   "cuesheet.intro": "One line per slide: what each click does, the notes, the planned time and when it should be done. Print it, or choose Save as PDF.",
   "cuesheet.version": "Talk version",
@@ -24677,6 +24772,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     statusOf(diffMs, marginMs) { return diffMs > marginMs ? 'behind' : diffMs < -marginMs ? 'ahead' : 'ontime'; },
     /** "+0:12" or "−0:08". */
     deltaText(ms) { return (ms < 0 ? '\u2212' : '+') + formatMinutesSeconds(Math.abs(ms) / 1000); },
+    /** No runs yet: a small picture, a title, one line and (with a presenter view) the Start rehearsal button. */
+    renderEmpty(box) {
+      const empty = addNode(box, 'div', 'rehearsal-empty');
+      empty.innerHTML = uiIcon('timer') + '<b>' + escapeHtml(ui('rehearse.noneTitle')) + '</b><p>' + escapeHtml(ui('rehearse.none')) + '</p>';
+      if (!hasPresenterView()) return;
+      const start = addNode(empty, 'button', 'is-primary', ui('rehearse.startNow'));
+      start.addEventListener('click', () => {
+        if (editorIsOpen()) editor.close();
+        settingsPanel.close(true);
+        openPresenterView();
+        if (!rehearsals.rehearsing) rehearsals.toggle();
+      });
+    },
     /** The Rehearsals view in `box` (Settings, or the editor's window when inEditor): the runs to pick, the picked run as a timeline
         against the plan (and against a second run), then per slide the plan and each run as a bar, the last run's time per click and the
         clicks pressed before the slide had finished. */
@@ -24705,7 +24813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         add(voiceLabel, 'span', '', ui('rehearse.voice'));
         add(box, 'p', 'rehearsal-voice-note', ui('rehearse.voiceNote'));
       };
-      if (!runs.length) { add(box, 'p', noteClass, ui('rehearse.none')); options(); return; }
+      if (!runs.length) { this.renderEmpty(box); options(); return; }
       this.drawPicked(add(box, 'div', 'rehearsal-picked'), runs, slides, box);
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
@@ -30198,6 +30306,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The groups of cards of the panel, in order: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left. */
   const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['present', 'present', 'settings.navPresent'],
     ['access', 'eye', 'settings.navAccess'], ['checks', 'check', 'settings.navChecks'], ['files', 'file', 'settings.navFiles']];
+  /** The picture of each card's heading, by the heading's interface text key. */
+  const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
+    'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
+    'settings.captionsHeading': 'text', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file' };
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -30232,6 +30344,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Creates the pickers, the time fields and the button actions once. */
     build() {
       this.buildNav();
+      this.buildHeads();
       const card = this.element.querySelector('.settings-card');   // (a phone: Settings is a sheet from the bottom; the handle and the title pull it down, so does a tap beside it)
       [card.querySelector('.sheet-handle'), card.querySelector('.settings-header')].forEach(handle => pullSheet(handle, card, (dy, far) => { if (far && dy > 0) this.close(); }, () => phoneWidth.matches));
       this.buildThemePane();
@@ -30364,6 +30477,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
+    /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key). */
+    buildHeads() {
+      this.element.querySelectorAll('#settingsSections > section > h3').forEach(heading => {
+        const head = document.createElement('div');
+        head.className = 'settings-head';
+        heading.before(head);
+        head.insertAdjacentHTML('beforeend', uiIcon(SETTINGS_ICONS[heading.dataset.ui] || 'settings'));
+        head.append(heading);
+      });
+    },
     /** The section list on the left: one button per group of cards (SETTINGS_GROUPS); it scrolls to the group and follows the scrolling. */
     buildNav() {
       const nav = byId('settingsNav'), list = byId('settingsSections');
@@ -30591,6 +30714,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('spotlightDim').value = settings.dimPercent;
       byId('spotlightDimValue').textContent = settings.dimPercent + ' %';
       byId('spotlightFollow').checked = settings.followEnabled;
+      const preview = byId('spotPreview').style;   // the little slide shows the circle for real
+      preview.setProperty('--spot-size', settings.sizePercent);
+      preview.setProperty('--spot-dim', settings.dimPercent / 100);
     },
   };
 
@@ -35159,12 +35285,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
       this.renderAll();
-      runSafely('tour', () => editorTour.start());   // the first time in this browser: a short guided tour (section 20c)
+      runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
       editorHelp.onOpen();   // What's new, once after an update (section 20e)
     },
     close() {
       if (!this.element) return;
-      editorTour.end(false);   // (a tour left half-way starts again next time)
+      editorTour.end(false);
+      editorWelcome.onClose();
       this.escapeAt = 0;
       this.closeDialog();
       if (editorCommands.spell) editorCommands.stopSpelling();
@@ -53438,7 +53565,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],   // File › Import review comments… (round 23B)
     ['versions', 'cmd.versions', '', () => editorVersions.open()],
     ['rehearsals', 'cmd.rehearsals', '', () => openRehearsalsInEditor()],
-    ['welcome', 'cmd.welcome', '', () => editorTour.start(true)],
+    ['welcome', 'cmd.welcome', '', () => editorWelcome.open()],
     ['whats-new', 'cmd.whatsNew', '', () => editorHelp.whatsNew(true)],   // Help › What's new (section 20e)
     ['tips-again', 'cmd.tipsAgain', '', () => editorCommands.resetTips()],
     ['insert-date', 'cmd.insertDate', '', { action: 'insert-date' }],
@@ -53679,7 +53806,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['.editor [data-action="play"]', 'cmd.tourPlayTitle', 'cmd.tourPlay'],
     ['.editor [data-action="save"]', 'cmd.tourSaveTitle', 'cmd.tourSave'],
   ];
-  const TOUR_KEY = 'presentation-editor.toured';
+  const TOUR_KEY = 'presentation-editor.toured';   // (set once the start screen was shown: editorWelcome, section 20e)
+  /** The three slides and the spark of the welcome picture (the tour's first step and the start screen). */
+  const TOUR_ART = '<svg class="editor-tour-art" viewBox="0 0 104 78" aria-hidden="true"><rect class="t" x="30" y="4" width="68" height="44" rx="8"/><rect class="v" x="18" y="14" width="68" height="44" rx="8"/><rect class="a" x="6" y="24" width="68" height="46" rx="8"/>' +
+    '<path d="M18 40h28M18 50h42M18 59h20"/><path class="spark" d="M90 8l2.4 6 6 2.4-6 2.4L90 25l-2.4-6.2-6-2.4 6-2.4z"/></svg>';
 
   const editorTour = {
     layer: null,   // the tour on screen (.editor-tour), or null
@@ -53691,18 +53821,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const form = editorForm.on;   // (section 20g)
       return TOUR_STEPS.map(step => (form && step[1] === 'cmd.tourCanvasTitle' ? ['.editor-form-body, .editor-form', 'cmd.tourFormTitle', 'cmd.tourForm'] : step));
     },
-    /** Starts the tour: always when asked for (Help), else only the first time in this browser. */
-    start(force) {
+    /** Starts the tour (Help, or a tile of the start screen). */
+    start() {
       if (!editor.element) return;
-      let seen = true;
-      try { seen = !!localStorage.getItem(TOUR_KEY); } catch (e) { /* no storage: never by itself */ }
-      if (seen && !force) return;
       this.end(false);
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
       layer.innerHTML = '<div class="editor-tour-hole"></div><section class="editor-tour-card" aria-labelledby="editorTourTitle">' +
-        '<svg class="editor-tour-art" viewBox="0 0 104 78" aria-hidden="true"><rect class="t" x="30" y="4" width="68" height="44" rx="8"/><rect class="v" x="18" y="14" width="68" height="44" rx="8"/><rect class="a" x="6" y="24" width="68" height="46" rx="8"/>' +
-        '<path d="M18 40h28M18 50h42M18 59h20"/><path class="spark" d="M90 8l2.4 6 6 2.4-6 2.4L90 25l-2.4-6.2-6-2.4 6-2.4z"/></svg>' +
+        TOUR_ART +
         '<h3 id="editorTourTitle"></h3><p></p><div class="editor-tour-foot"><span class="editor-tour-dots" role="img"></span>' +
         '<button type="button" class="editor-tour-skip"></button><button type="button" class="editor-tour-back"></button>' +
         '<button type="button" class="editor-tour-next"></button></div></section>';
@@ -53741,9 +53867,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       card.querySelector('.editor-tour-next').focus({ preventScroll: true });
     },
     /** The first part of the step's selectors that is on screen, or null (then the card stands in the middle). */
-    target() {
-      const selectors = this.steps[this.index][0];
-      if (!selectors) return null;
+    target() { return this.steps[this.index][0] ? this.firstVisible(this.steps[this.index][0]) : null; },
+    /** The first of the comma-separated `selectors` that is on screen, or null. */
+    firstVisible(selectors) {
       for (const selector of selectors.split(',')) {
         const element = editor.element.querySelector(selector.trim());
         const box = element && element.getBoundingClientRect();
@@ -56764,18 +56890,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         WHATS_NEW.map(([icon, name]) => '<li>' + uiIcon(icon) + '<span><b>' + escapeHtml(ui('editor.new' + name)) + '</b> ' + escapeHtml(keyWords(ui('editor.new' + name + 'Text'))) + '</span></li>').join('') + '</ul>' +
         '<div class="help-new-foot"><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
       card.querySelector('.help-new-ok').addEventListener('click', () => fadeOut(card));
-      card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(true); });
+      card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
       card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); fadeOut(card); } });
       editor.element.appendChild(card);
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
       try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }
     },
-    /** The editor has opened: the tour is on for a new user (they need no news); else the card shows once per update. */
+    /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update. */
     onOpen() {
       let seen = true;
       try { seen = localStorage.getItem(WHATS_NEW_KEY) === WHATS_NEW_VERSION; } catch (e) { /* no storage: never by itself */ }
-      if (editorTour.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
-      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer) runSafely('whats new', () => this.whatsNew()); }, 1400);
+      if (editorWelcome.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
+      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer && !editorWelcome.coach) runSafely('whats new', () => this.whatsNew()); }, 1400);
     },
 
     /* ======== WHAT IS THIS ======== */
@@ -56830,6 +56956,105 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.pop) this.pop.hidden = true;
       if (this.popTarget) this.popTarget.removeAttribute('aria-describedby');
       this.popTarget = null;
+    },
+  };
+  /* ===========================================================================
+     20e. WELCOME (editorWelcome; css/13 "Welcome")
+     The first time the editor opens in this browser (the flag TOUR_KEY, set at once so it never repeats): a start screen with
+     three tiles (start from a template, open a file, keep working on this one), then up to three small coach marks, one after
+     another: where to add a slide, where to change an element, where to present. Help › Welcome brings the start screen back.
+     =========================================================================== */
+  /** The start tiles: [id, picture, interface text key of the title]; the hint comes from "welcome.<id>Hint". */
+  const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['open', 'upload', 'welcome.openTitle'], ['continue', 'edit', 'welcome.continueTitle']];
+  /** The coach marks: [what to point at (the first of these that is on screen), interface text]. */
+  const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
+    ['.editor [data-action="play"]', 'welcome.coachPlay']];
+
+  const editorWelcome = {
+    layer: null,   // the start screen on screen, or null
+    coach: null,   // the coach mark on screen: { ring, bubble, onResize }, or null
+
+    /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself). */
+    onOpen() {
+      let seen = true;
+      try { seen = !!localStorage.getItem(TOUR_KEY); if (!seen) localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* no storage */ }
+      if (!seen) this.open();
+    },
+    /** The start screen (also Help › Welcome). */
+    open() {
+      this.end();
+      const layer = this.layer = document.createElement('div');
+      layer.className = 'editor-tour editor-welcome';
+      const draft = editor.dirty, title = editor.model && editor.model.title || '';
+      layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
+        '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
+        WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' && draft ? 'welcome.draftTitle' : key)) + '</b><small>' +
+          escapeHtml(id === 'continue' ? ui(draft ? 'welcome.draftHint' : 'welcome.continueHint', { title }) : ui('welcome.' + id + 'Hint')) + '</small></button>').join('') + '</div>' +
+        '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button><button type="button" class="welcome-start editor-tour-next">' + escapeHtml(ui('welcome.start')) + '</button></div></section>';
+      const choose = name => {
+        this.end();
+        if (name === 'template') editor.openNewDialog();
+        else if (name === 'open') editor.importSlides();
+        else if (name === 'tour') editorTour.start();
+        else this.showCoach(0);
+      };
+      layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour, .welcome-start'); if (button) choose(button.dataset.welcome || (button.classList.contains('welcome-tour') ? 'tour' : 'start')); });
+      layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
+      modalWindow.wire(layer.querySelector('.editor-tour-card'), () => choose('start'));
+      editor.element.appendChild(layer);
+      layer.querySelector('.welcome-tile[data-welcome="continue"]').focus({ preventScroll: true });
+    },
+    /** Takes the start screen away. */
+    end() {
+      if (this.layer) fadeOut(this.layer);
+      this.layer = null;
+    },
+
+    /** Coach mark `index`: a ring on the part and a small bubble beside it; a part that is not on screen is skipped. */
+    showCoach(index) {
+      this.endCoach();
+      if (index >= COACH_MARKS.length || !editor.isOpen()) return;
+      const target = editorTour.firstVisible(COACH_MARKS[index][0]);
+      if (!target) { this.showCoach(index + 1); return; }
+      const ring = document.createElement('div'), bubble = document.createElement('div');
+      ring.className = 'editor-coach-ring';
+      bubble.className = 'editor-coach';
+      bubble.setAttribute('role', 'dialog');
+      bubble.setAttribute('aria-label', ui('welcome.coachLabel'));
+      const last = index === COACH_MARKS.length - 1;
+      bubble.innerHTML = '<p>' + escapeHtml(ui(COACH_MARKS[index][1])) + '</p><div><span>' + escapeHtml(ui('welcome.coachCount', { step: index + 1, total: COACH_MARKS.length })) + '</span>' +
+        (last ? '' : '<button type="button" class="coach-hide">' + escapeHtml(ui('welcome.coachHide')) + '</button>') + '<button type="button" class="coach-next">' + escapeHtml(ui('welcome.coachNext')) + '</button></div>';
+      bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
+      bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
+      editor.element.append(ring, bubble);
+      const onResize = () => this.placeCoach(target, ring, bubble);
+      window.addEventListener('resize', onResize);
+      this.coach = { ring, bubble, onResize };
+      onResize();
+      bubble.querySelector('.coach-next').focus({ preventScroll: true });
+    },
+    /** The ring on the part, the bubble beside it (below a part in the top half, else above), inside the window. */
+    placeCoach(target, ring, bubble) {
+      const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
+      Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      const below = box.top + box.height / 2 < area.top + area.height / 2;   // (a part in the top half: the bubble goes under it)
+      bubble.style.left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
+      bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';
+      bubble.classList.toggle('is-above', !below);
+    },
+    /** Takes the coach mark away. */
+    endCoach() {
+      if (!this.coach) return;
+      window.removeEventListener('resize', this.coach.onResize);
+      this.coach.ring.remove();
+      this.coach.bubble.remove();
+      this.coach = null;
+    },
+    /** The editor closes: nothing of the first minute stays. */
+    onClose() {
+      if (this.layer) this.layer.remove();
+      this.layer = null;
+      this.endCoach();
     },
   };
   /* ---- File › Share and export… (round 52A) ----

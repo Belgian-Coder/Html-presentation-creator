@@ -79,12 +79,41 @@
 .swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
 .swatch > span { font-size: .9rem; line-height: 1.2; }
 .swatch output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
-/* spotlight settings: two sliders with their value, and a checkbox */
-.range-field { display: flex; align-items: center; gap: 10px; }
+/* a section's heading with a small picture tile (js settingsPanel.buildHeads) */
+.settings-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.settings-head > .ic { flex: none; width: 20px; height: 20px; padding: 7px; border-radius: 11px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.settings-head > h3 { margin: 0; }
+/* a setting: its name with a one-line hint under it */
+.settings-card :is(.check-field, .range-field) b { display: block; font-weight: 600; font-size: .95rem; }
+.settings-card :is(.check-field, .range-field) small { display: block; color: var(--color-text-muted); font-size: .82rem; line-height: 1.35; }
+/* spotlight settings: two sliders with their value, and a live picture of the circle */
+.range-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.range-field > span { flex: 1; min-width: 0; }
 .range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
 .range-field output { min-width: 3.5em; font-family: var(--font-mono); }
-.check-field { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; cursor: pointer; }
-.check-field input { margin-top: 3px; accent-color: var(--color-accent); }
+.spot-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.spot-fields { flex: 1 1 320px; display: grid; gap: 12px; }
+.spot-preview { --spot-h: 99px; position: relative; flex: none; width: 176px; height: var(--spot-h); border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 16%, var(--color-background)); padding: 14px 18px; box-sizing: border-box; display: grid; align-content: start; gap: 8px; }
+.spot-preview > b { width: 55%; height: 10px; border-radius: 3px; background: var(--color-accent); }
+.spot-preview > i { height: 7px; border-radius: 3px; background: var(--color-text); opacity: .75; }
+.spot-preview > i + i { width: 70%; }
+.spot-preview::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle calc(var(--spot-size, 20) / 100 * var(--spot-h)) at 36% 42%, transparent 96%, rgb(0 0 0 / var(--spot-dim, .7)) 100%); transition: background var(--motion-quick) var(--ease-out); }
+/* a switch: the name and its hint on the left, the switch on the right (settings and the rehearsal options) */
+.check-field, .rehearsal-always { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; cursor: pointer; }
+.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 38px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 24%, transparent); cursor: pointer; transition: var(--state-transition); }
+.check-field > input[type="checkbox"]::before, .rehearsal-always > input[type="checkbox"]::before { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-text); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
+.check-field > input[type="checkbox"]:checked, .rehearsal-always > input[type="checkbox"]:checked { background: var(--color-accent); }
+.check-field > input[type="checkbox"]:checked::before, .rehearsal-always > input[type="checkbox"]:checked::before { translate: 16px 0; background: var(--color-background); }
+.check-field > input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
+/* calm motion: three dots drift up and down, and stand still when the switch is on (the page has the class calm-motion) */
+.calm-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.calm-row > .check-field { flex: 1 1 280px; }
+.calm-preview { flex: none; display: flex; gap: 10px; align-items: center; justify-content: center; width: 120px; height: 54px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-background); }
+.calm-preview > i { width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent); animation: calm-demo 2.2s ease-in-out infinite; }
+.calm-preview > i:nth-child(2) { animation-delay: -.7s; background: var(--color-teal, var(--color-accent)); }
+.calm-preview > i:nth-child(3) { animation-delay: -1.4s; background: var(--color-rose, var(--color-accent)); }
+.calm-motion .calm-preview > i { animation: none; }
+@keyframes calm-demo { 50% { translate: 0 -12px; } }
 .estimate-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); }
 .estimate-table { width: 100%; min-width: 340px; border-collapse: collapse; }
 .estimate-table th { position: sticky; top: 0; z-index: 1; padding: 7px 12px; text-align: left; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
@@ -130,8 +159,13 @@
 .rehearsal-view .is-ontime { --status: var(--ontime); }
 .rehearsal-view .is-behind { --status: var(--behind); }
 .rehearsal-view p { margin: 0; }
-.rehearsal-always { display: flex; align-items: center; gap: 8px; }
-.rehearsal-always input { width: auto; margin: 0; }
+/* no runs yet: a small empty state (the editor's own is editor-only; this one also lives in the viewer) */
+.rehearsal-empty { display: grid; justify-items: center; gap: 6px; padding: 22px 14px; margin: 8px 0; text-align: center; border: 1px dashed var(--color-line); border-radius: 12px; animation: ui-in var(--motion-slow) var(--ease-out); }
+.rehearsal-empty > .ic { width: 34px; height: 34px; padding: 10px; box-sizing: content-box; border-radius: 14px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.rehearsal-empty > b { font-size: 1rem; }
+.rehearsal-empty > p { margin: 0; max-width: 40ch; font-size: .88rem; line-height: 1.4; color: var(--color-text-muted); }
+.rehearsal-empty > button { margin-top: 6px; }
+.rehearsal-empty > button.is-primary { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
 .rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
 .rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
