@@ -526,17 +526,17 @@
 .tech-check-note { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.tech-check-list li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
-.tech-check-list li { grid-template-columns: 18px auto 1fr; }
+.tech-check-list li { display: grid; grid-template-columns: 18px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
 .tech-check-list li i { width: 18px; height: 18px; align-self: center; display: grid; place-items: center; color: var(--color-text-muted); }
 .tech-check-list li[data-status="wait"] i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; }
 .tech-check-list li i .ic { width: 18px; height: 18px; }
 .tech-check-list li small { grid-column: 2 / -1; font-size: .85rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tech-check-state { justify-self: end; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
-.tech-check-list li[data-status="pass"] i { color: var(--color-teal); filter: drop-shadow(0 0 6px var(--color-teal)); animation: ui-in var(--motion-base) var(--ease-out); }
+.tech-check-list li[data-status="pass"] i { color: var(--color-teal); filter: drop-shadow(0 0 6px var(--color-teal)); }
+.tech-check-list li[data-fresh]:is([data-status="pass"], [data-status="fail"]) i { animation: ui-in var(--motion-base) var(--ease-out); }
 .tech-check-list li[data-status="pass"] .tech-check-state { color: var(--color-teal); }
 .tech-check-list li[data-status="fail"] { border-color: var(--color-rose); }
-.tech-check-list li[data-status="fail"] i { color: var(--color-rose); animation: ui-in var(--motion-base) var(--ease-out); }
+.tech-check-list li[data-status="fail"] i { color: var(--color-rose); }
 .tech-check-list li[data-status="fail"] .tech-check-state, .tech-check-list li[data-status="fail"] small { color: var(--color-rose); }
 .tech-check-list li[data-status="run"] { border-color: var(--color-accent); }
 .tech-check-list li[data-status="run"] i { color: var(--color-accent); }

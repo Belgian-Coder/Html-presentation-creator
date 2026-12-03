@@ -3952,17 +3952,17 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-check-note { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.tech-check-list li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
-.tech-check-list li { grid-template-columns: 18px auto 1fr; }
+.tech-check-list li { display: grid; grid-template-columns: 18px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
 .tech-check-list li i { width: 18px; height: 18px; align-self: center; display: grid; place-items: center; color: var(--color-text-muted); }
 .tech-check-list li[data-status="wait"] i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; }
 .tech-check-list li i .ic { width: 18px; height: 18px; }
 .tech-check-list li small { grid-column: 2 / -1; font-size: .85rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tech-check-state { justify-self: end; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
-.tech-check-list li[data-status="pass"] i { color: var(--color-teal); filter: drop-shadow(0 0 6px var(--color-teal)); animation: ui-in var(--motion-base) var(--ease-out); }
+.tech-check-list li[data-status="pass"] i { color: var(--color-teal); filter: drop-shadow(0 0 6px var(--color-teal)); }
+.tech-check-list li[data-fresh]:is([data-status="pass"], [data-status="fail"]) i { animation: ui-in var(--motion-base) var(--ease-out); }
 .tech-check-list li[data-status="pass"] .tech-check-state { color: var(--color-teal); }
 .tech-check-list li[data-status="fail"] { border-color: var(--color-rose); }
-.tech-check-list li[data-status="fail"] i { color: var(--color-rose); animation: ui-in var(--motion-base) var(--ease-out); }
+.tech-check-list li[data-status="fail"] i { color: var(--color-rose); }
 .tech-check-list li[data-status="fail"] .tech-check-state, .tech-check-list li[data-status="fail"] small { color: var(--color-rose); }
 .tech-check-list li[data-status="run"] { border-color: var(--color-accent); }
 .tech-check-list li[data-status="run"] i { color: var(--color-accent); }
@@ -6426,7 +6426,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
 .editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-compact .editor-statusbar .status-slide { flex: 1; }
-.editor.is-narrow .editor-statusbar .editor-status:not(.is-unsaved) { display: none; }   /* (a phone: only "not saved yet" is worth the room) */
+.editor.is-narrow .editor-statusbar .editor-status { display: none; }   /* (a phone: no room; the Save button shows the "not saved" dot) */
 .editor.is-compact .editor-timeline { display: none !important; }   /* (the timeline needs a wide screen: Animations tab instead) */
 /* the drawers: the slide list from the left, the properties from the right (lying) or the bottom (upright) */
 .editor.is-compact .editor-edge-tab { display: none !important; }
@@ -6720,7 +6720,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch :is(.palette-foot, .palette-keys) { display: none; }   /* (the key hints mean nothing to a finger) */
 .editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */
-.editor.is-narrow .editor-statusbar .editor-status.is-unsaved { display: none; }   /* (the Save button shows the dot) */
 .editor.is-narrow .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-touch .editor-menu > .sheet-handle { height: 36px; }
 .editor.is-touch .editor-menu > .sheet-handle::before { top: 13px; }
@@ -27677,13 +27676,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onKey(event) {
       if (event.key === 'Escape') { event.preventDefault(); this.close(); }
     },
-    setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.draw(); },
+    setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.fresh = step; this.draw(); },   // (fresh: only that row's mark plays its entrance)
     /** The list of steps with their marks, and the summary once all are done. */
     draw() {
       const list = this.element.querySelector('.tech-check-list');
       list.innerHTML = this.STEPS.map(step => {
         const result = this.results[step];
-        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
+        return '<li data-step="' + step + '" data-status="' + result.status + '"' + (step === this.fresh ? ' data-fresh' : '') + '><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
           '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
       }).join('');
       const decided = this.STEPS.filter(step => ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;
@@ -50215,8 +50214,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return button && button.dataset.path ? editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number)) : null;
     },
     /** The elements listed: those Tab goes through, and also the ones hidden while editing. */
-    /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
-    listedLayers() { return this.layerElements().filter(element => element.children.length || !element.matches('.content')); },
     layerElements() {
       const scene = editorCanvas.scene;
       if (!scene) return [];
@@ -50232,6 +50229,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
+    /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
+    listedLayers() { return this.layerElements().filter(element => element.children.length || !element.matches('.content')); },
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';
@@ -51860,7 +51859,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.current = this.matches.length ? Math.min(Math.max(this.current, 0), this.matches.length - 1) : -1;
     },
     /** The bar's own typing or option: look again and light the matches (the slide goes to a match only on Enter, Shift+Enter or the arrows). */
-    search(first) { this.scan(first); if (first) this.shown = false; this.paint(true); },
+    search(first) { this.scan(first); if (first) { const match = this.matches[this.current]; this.shown = !!match && match.spot.scene === editor.selected; } this.paint(true); },   // (already on the slide shown: Enter goes on to the next one)
     /** The editor drew a slide or a change: look again and light the matches (called from editor.renderPanel). */
     refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
     step(by) {
@@ -53857,7 +53856,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.addEventListener('pointerdown', event => {
         if (event.pointerType !== 'touch') return;
         clearTimeout(this.fadeTimer); this.finger = false; this.hide();
-        this.holdTimer = setTimeout(() => { this.finger = true; this.start(event, 0); }, 500);
+        this.holdTimer = setTimeout(() => { this.finger = true; this.start(event, 0); if (!this.target) this.finger = false; }, 500);   // (not on a labelled button: the slow tap stays a tap)
       });
       ['pointerup', 'pointercancel'].forEach(type => element.addEventListener(type, event => {
         if (event.pointerType !== 'touch') return;

@@ -288,8 +288,6 @@
       return button && button.dataset.path ? editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number)) : null;
     },
     /** The elements listed: those Tab goes through, and also the ones hidden while editing. */
-    /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
-    listedLayers() { return this.layerElements().filter(element => element.children.length || !element.matches('.content')); },
     layerElements() {
       const scene = editorCanvas.scene;
       if (!scene) return [];
@@ -305,6 +303,8 @@
         !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
+    /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
+    listedLayers() { return this.layerElements().filter(element => element.children.length || !element.matches('.content')); },
     panelHtml() {
       const scene = editorCanvas.scene;
       if (!scene) return '';

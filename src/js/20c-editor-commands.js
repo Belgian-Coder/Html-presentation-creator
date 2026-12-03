@@ -547,7 +547,7 @@
       element.addEventListener('pointerdown', event => {
         if (event.pointerType !== 'touch') return;
         clearTimeout(this.fadeTimer); this.finger = false; this.hide();
-        this.holdTimer = setTimeout(() => { this.finger = true; this.start(event, 0); }, 500);
+        this.holdTimer = setTimeout(() => { this.finger = true; this.start(event, 0); if (!this.target) this.finger = false; }, 500);   // (not on a labelled button: the slow tap stays a tap)
       });
       ['pointerup', 'pointercancel'].forEach(type => element.addEventListener(type, event => {
         if (event.pointerType !== 'touch') return;

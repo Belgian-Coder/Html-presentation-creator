@@ -124,7 +124,7 @@
       this.current = this.matches.length ? Math.min(Math.max(this.current, 0), this.matches.length - 1) : -1;
     },
     /** The bar's own typing or option: look again and light the matches (the slide goes to a match only on Enter, Shift+Enter or the arrows). */
-    search(first) { this.scan(first); if (first) this.shown = false; this.paint(true); },
+    search(first) { this.scan(first); if (first) { const match = this.matches[this.current]; this.shown = !!match && match.spot.scene === editor.selected; } this.paint(true); },   // (already on the slide shown: Enter goes on to the next one)
     /** The editor drew a slide or a change: look again and light the matches (called from editor.renderPanel). */
     refresh() { if (!this.isOpen()) return; this.scan(false); this.paint(); },
     step(by) {

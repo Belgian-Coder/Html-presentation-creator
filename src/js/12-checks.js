@@ -260,13 +260,13 @@
     onKey(event) {
       if (event.key === 'Escape') { event.preventDefault(); this.close(); }
     },
-    setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.draw(); },
+    setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.fresh = step; this.draw(); },   // (fresh: only that row's mark plays its entrance)
     /** The list of steps with their marks, and the summary once all are done. */
     draw() {
       const list = this.element.querySelector('.tech-check-list');
       list.innerHTML = this.STEPS.map(step => {
         const result = this.results[step];
-        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
+        return '<li data-step="' + step + '" data-status="' + result.status + '"' + (step === this.fresh ? ' data-fresh' : '') + '><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
           '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
       }).join('');
       const decided = this.STEPS.filter(step => ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;
