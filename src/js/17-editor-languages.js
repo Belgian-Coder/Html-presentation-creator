@@ -70,7 +70,16 @@
     carry(from, to) {
       if (!from || !to) return;
       Array.from(to.attributes).filter(attribute => /^data-tr-(?!orig$)/.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
-      Array.from(from.attributes).forEach(attribute => { if (/^data-tr-(?!orig$)/.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
+      Array.from(from.attributes).forEach(attribute => { if (/^data-tr-(?!orig$)|^data-editor-note/.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });   // (its comments too)
+    },
+    /** Change layout…: several texts become one (their words joined by a space), in every language they are written in, with their comments. */
+    join(to, sources) {
+      if (!to || !sources.length) return;
+      this.carry(sources[0], to);
+      const codes = new Set();
+      sources.forEach(node => Array.from(node.attributes).forEach(attribute => { const found = /^data-tr-(?!orig$)(.+)$/.exec(attribute.name); if (found && attribute.value) codes.add(found[1]); }));
+      codes.forEach(code => to.setAttribute('data-tr-' + code, sources.map(node => (node.getAttribute('data-tr-' + code) || node.innerHTML).trim()).join(' ')));
+      to.innerHTML = sources.map(node => node.innerHTML.trim()).join(' ');
     },
     /** Change layout…: words with no place in the new layout join the speaker notes, each as a paragraph, in every language they are written in. */
     addToNotes(notes, sources) {
