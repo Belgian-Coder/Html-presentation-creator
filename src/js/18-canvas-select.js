@@ -123,14 +123,17 @@
     fillPlaceholder(placeholder, file) {
       if (!placeholder) return;
       const replay = { kind: 'placeholder', slide: editor.selected.getAttribute('data-name'), tag: '.image-placeholder', index: Array.from(this.scene.querySelectorAll('.image-placeholder')).indexOf(placeholder) };
-      const use = chosen => this.readFile(chosen, dataUrl => this.useForPlaceholder(placeholder, chosen, dataUrl), replay);
+      const use = chosen => this.readFile(chosen, dataUrl => this.useForPlaceholder(placeholder, chosen, dataUrl, replay.index), replay);
       if (file) use(file); else this.pickFile('image/*', use);
     },
     /** The chosen picture takes the placeholder's place (one undo step). */
-    useForPlaceholder(placeholder, file, dataUrl) {
+    useForPlaceholder(placeholder, file, dataUrl, index) {
       const probe = new Image();   // (decoded first: its height is known when it is fitted on the slide)
       probe.src = dataUrl;
-      probe.decode().catch(() => {}).then(() => { if (placeholder.isConnected) this.placeholderPicture(placeholder, file, dataUrl); });
+      probe.decode().catch(() => {}).then(() => {
+        const target = placeholder.isConnected ? placeholder : this.scene && index >= 0 ? this.scene.querySelectorAll('.image-placeholder')[index] : null;   // (the slide was redrawn meanwhile: the same placeholder by its place)
+        if (target) this.placeholderPicture(target, file, dataUrl);
+      });
     },
     placeholderPicture(placeholder, file, dataUrl) {
       editor.nextLabel = ui('editor.historyPicture');
