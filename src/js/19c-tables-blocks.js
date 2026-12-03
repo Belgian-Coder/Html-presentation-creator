@@ -495,7 +495,7 @@
     open(name) {
       editorCanvas.finishTyping();
       if (name) this.selected = name;
-      editor.openDialog(ui('data.title'), { done: true });
+      editor.openDialog(ui('data.title'), { done: true, icon: 'table' });
       this.render();
     },
     /** The elements that use the table: how many, and where (a click goes to the slide). */
@@ -534,7 +534,7 @@
           table.rows.map((row, at) => '<tr><th class="data-rownum"><button type="button" data-dt-act="delete-row" data-r="' + at + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row[0] || at + 1)) + '">×</button></th>' +
             row.map((value, column) => '<td>' + cellInput(at, column, value) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
           '<div class="data-uses-box">' + this.usesHtml(table) + '</div>';
-      } else html += '<p class="editor-note is-tip">' + escapeHtml(ui('data.empty')) + '</p>';
+      } else html += emptyState('table', 'data.emptyTitle', 'data.empty');
       html += '<details class="data-paste"' + (table ? '' : ' open') + '><summary>' + escapeHtml(ui('data.pasteTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('data.pasteNote')) + '</p>' +
         '<textarea rows="5" data-dt-paste spellcheck="false" aria-label="' + escapeHtml(ui('data.pasteTitle')) + '"></textarea><div class="editor-buttons">' +
         (table ? button('paste-replace', 'data.pasteReplace') : '') + button('paste-new', 'data.pasteNew') + '</div></details>';

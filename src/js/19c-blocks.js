@@ -295,7 +295,7 @@
     open() {
       editorCanvas.finishTyping();
       this.opened = '';
-      editor.openDialog(ui('block.title'), { done: true });
+      editor.openDialog(ui('block.title'), { done: true, icon: 'package' });
       this.render();
     },
     /** The words of a master, for its line in the window. */
@@ -321,7 +321,7 @@
       };
       const box = document.createElement('div');
       box.className = 'block-box';
-      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : '<p class="editor-note is-tip">' + escapeHtml(ui('block.empty')) + '</p>');
+      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : emptyState('blocks', 'block.emptyTitle', 'block.empty'));
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
       grid.replaceChildren(box);

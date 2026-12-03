@@ -148,7 +148,7 @@
       this.media = media;
       this.stopAt = null;
       this.first = cues.map(cue => [cue.start, cue.end, cue.text]);
-      const dialog = editor.openDialog(ui('capEdit.title'));
+      const dialog = editor.openDialog(ui('capEdit.title'), { icon: 'text' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="capedit"><p class="editor-note capedit-intro"></p><div class="capedit-player-box"></div>' +
         '<div class="capedit-bar"><button type="button" data-cap="add"></button><span class="capedit-now"></span></div>' +

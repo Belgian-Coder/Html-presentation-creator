@@ -170,7 +170,7 @@
       const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (each compared with the next older version)
       const oldest = entries[entries.length - 1];
       entries = entries.filter(meta => meta.pin).concat(entries.filter(meta => !meta.pin));   // the kept versions on top
-      const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true });
+      const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true, icon: 'history' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('div');

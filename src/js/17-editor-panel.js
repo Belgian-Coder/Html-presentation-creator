@@ -155,7 +155,7 @@
     },
     openTemplateDialog(changing) {
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
-      const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true });   // the same window also shows the editor keys and the overview
+      const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true, icon: 'layoutTemplate' });   // the same window also shows the editor keys and the overview
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.innerHTML = '';
@@ -285,9 +285,13 @@
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelector('#editorDialogTitle').textContent = title;
+      const badge = dialog.querySelector('.editor-dialog-icon');   // (a picture before the title: the window's kind)
+      badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
+      badge.hidden = !(options && options.icon);
       const button = dialog.querySelector('[data-action="close-dialog"]');
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
+      button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
       dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)

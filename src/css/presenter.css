@@ -527,16 +527,24 @@
 .tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tech-check-list li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
-.tech-check-list li i { width: 12px; height: 12px; border-radius: 50%; background: var(--color-text-muted); opacity: .5; align-self: center; }
+.tech-check-list li { grid-template-columns: 18px auto 1fr; }
+.tech-check-list li i { width: 18px; height: 18px; align-self: center; display: grid; place-items: center; color: var(--color-text-muted); }
+.tech-check-list li[data-status="wait"] i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; }
+.tech-check-list li i .ic { width: 18px; height: 18px; }
 .tech-check-list li small { grid-column: 2 / -1; font-size: .85rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tech-check-state { justify-self: end; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
-.tech-check-list li[data-status="pass"] i { background: var(--color-teal); opacity: 1; box-shadow: 0 0 10px var(--color-teal); }
+.tech-check-list li[data-status="pass"] i { color: var(--color-teal); filter: drop-shadow(0 0 6px var(--color-teal)); animation: ui-in var(--motion-base) var(--ease-out); }
 .tech-check-list li[data-status="pass"] .tech-check-state { color: var(--color-teal); }
 .tech-check-list li[data-status="fail"] { border-color: var(--color-rose); }
-.tech-check-list li[data-status="fail"] i { background: var(--color-rose); opacity: 1; }
+.tech-check-list li[data-status="fail"] i { color: var(--color-rose); animation: ui-in var(--motion-base) var(--ease-out); }
 .tech-check-list li[data-status="fail"] .tech-check-state, .tech-check-list li[data-status="fail"] small { color: var(--color-rose); }
 .tech-check-list li[data-status="run"] { border-color: var(--color-accent); }
-.tech-check-list li[data-status="run"] i { background: var(--color-accent); opacity: 1; box-shadow: 0 0 10px var(--color-accent); }
+.tech-check-list li[data-status="run"] i { color: var(--color-accent); }
+.tech-check-list li[data-status="run"] i .ic { animation: boot-spin .9s linear infinite; }
+.tech-check-list li[data-status="skip"] i { opacity: .7; }
+.tech-check-icon { width: 22px; height: 22px; color: var(--color-accent); }
+.tech-check-progress { height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.tech-check-progress u { display: block; height: 100%; width: var(--done, 0%); background: var(--color-accent); transition: width var(--motion-base) var(--ease-out); }
 .tech-check-ask { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--color-accent); background: var(--color-surface); }
 .tech-check-ask[hidden] { display: none; }
 .tech-check-ask p { margin: 0; font-weight: 600; }

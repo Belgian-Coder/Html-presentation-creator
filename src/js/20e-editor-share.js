@@ -39,7 +39,7 @@
     /** The window: the cards. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('share.title'));
+      const dialog = editor.openDialog(ui('share.title'), { icon: 'send' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
         SHARE_CARDS.map((card, n) => this.cardHtml(card, n)).join('') + '</div></div>';

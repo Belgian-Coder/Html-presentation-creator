@@ -15,7 +15,7 @@
     text: '',   // what was typed (it comes back if the window is closed and opened again)
     /** Opens the window: the outline on the left, the slides it makes on the right. */
     open() {
-      const dialog = editor.openDialog(ui('editor.outlineTitle'));
+      const dialog = editor.openDialog(ui('editor.outlineTitle'), { icon: 'list' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
         '<div class="outline-edit"><textarea class="outline-text" spellcheck="true"></textarea><p class="editor-note outline-keys"></p></div>' +
@@ -389,7 +389,7 @@
     /** The window: which slides, the size, finished or at the start, one zip or separate files. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('pictures.title'));
+      const dialog = editor.openDialog(ui('pictures.title'), { icon: 'image' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
         '<div class="picture-options">' +

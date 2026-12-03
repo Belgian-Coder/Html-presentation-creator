@@ -50,7 +50,7 @@
       this.name = editor.selected.getAttribute('data-name');
       this.note = '';
       this.peaks = {};
-      const dialog = editor.openDialog(ui('editor.narrationTitle'), { done: true });
+      const dialog = editor.openDialog(ui('editor.narrationTitle'), { done: true, icon: 'mic' });
       const grid = dialog.querySelector('.editor-template-grid');
       const text = key => escapeHtml(ui(key));
       const button = (name, key, icon, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + (icon ? uiIcon(icon) : '') + '<span>' + text(key) + '</span></button>';

@@ -464,3 +464,12 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
+
+/* Window headers and empty lists (round 54B): a picture badge before the title; an empty window shows its picture */
+.editor-dialog-head { gap: 10px; justify-content: flex-start; }
+.editor-dialog-head h2 { flex: 1; min-width: 0; }
+.editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
+.editor-dialog-icon[hidden] { display: none; }
+.editor-dialog-icon .ic { width: 19px; height: 19px; }
+.editor-dialog .editor-empty { padding-block: 26px; }
+.editor-dialog .empty-art { width: 150px; height: auto; }
