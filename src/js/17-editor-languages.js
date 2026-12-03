@@ -97,7 +97,8 @@
       const paragraph = (words) => '<p>' + words.trim() + '</p>';
       const codes = new Set();
       [notes, ...sources].forEach(node => Array.from(node.attributes).forEach(attribute => { const found = /^data-tr-(?!orig$)(.+)$/.exec(attribute.name); if (found && attribute.value) codes.add(found[1]); }));
-      codes.forEach(code => { if ([notes, ...sources].every(node => node.getAttribute('data-tr-' + code))) notes.setAttribute('data-tr-' + code, notes.getAttribute('data-tr-' + code) + sources.map(source => paragraph(source.getAttribute('data-tr-' + code))).join('')); else notes.removeAttribute('data-tr-' + code); });   // (a language only when every part is in it)
+      const parts = /\S/.test(notes.textContent) ? [notes, ...sources] : sources;   // (empty notes have no words to translate)
+      codes.forEach(code => { if (parts.every(node => node.getAttribute('data-tr-' + code))) notes.setAttribute('data-tr-' + code, (notes.getAttribute('data-tr-' + code) || '') + sources.map(source => paragraph(source.getAttribute('data-tr-' + code))).join('')); else notes.removeAttribute('data-tr-' + code); });   // (a language only when every part is in it)
       notes.insertAdjacentHTML('beforeend', sources.map(source => paragraph(source.innerHTML)).join(''));
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */

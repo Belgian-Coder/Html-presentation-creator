@@ -117,14 +117,18 @@
       const words = node => (node.textContent || '').replace(/\s+/g, ' ').trim() + '|' + (node.getAttribute('data-asset') || node.getAttribute('src') || '');
       const same = was.length === now.length && was.every((node, at) => node.tagName === now[at].tagName);
       let from = 0;
+      const matched = new Set();
       now.forEach((node, at) => {
         let found = -1;
         if (same) found = at;
         else for (let index = from; index < was.length; index++) if (was[index].tagName === node.tagName && words(was[index]) === words(node)) { found = index; break; }
         if (found < 0) return;
         from = found + 1;
+        matched.add(found);
         keep(was[found], node);
       });
+      const unmatched = was.filter((node, at) => !matched.has(at) && node.getAttribute('data-editor-note'));
+      if (unmatched.length) editorLanguages.joinNotes(fresh, [fresh, ...unmatched]);   // (a part no longer there: its comment stays, on the use itself)
     },
     /** The rules a master carries (<style data-carried-css>) become the slide's own rules block under the same name (the uses of a block
         on one slide share it); a name the slide already uses for something else gets a new one. */
