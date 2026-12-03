@@ -450,10 +450,11 @@
     /** Two tiles under the slide's name: its picture (opens the layouts) and its transition playing (opens the transitions; the pictures of all are in its pane). */
     slideLookHtml(scene) {
       const kind = scene.getAttribute('data-transition') || '';
+      const transition = this.transitionLabel(kind).replace(/\s*\(.*$/, '');
       return editorGallery.group(ui('editor.slideLookHeading'),
         editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout" data-ui-title="editor.changeLayoutTooltip" aria-label="' + escapeHtml(ui('editor.changeLayout')) + '"', current: null, name: ui('editor.layoutTileName'),
           demo: '<span class="gallery-demo gallery-slide-now" aria-hidden="true"><i class="editor-thumb still-slide"><i class="editor-thumb-stage"></i></i></span>' }) +
-        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" data-ui-title="editor.chooseTransition"', current: null, name: ui('editor.transitionTileName', { name: this.transitionLabel(kind).replace(/\s*\(.*$/, '') }),
+        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" data-ui-title="editor.chooseTransition" aria-label="' + escapeHtml(ui('editor.transitionTileLabel', { name: transition })) + '"', current: null, name: transition,
           demo: editorGallery.transitionDemo }), 2) + this.transitionControlsHtml(scene);
     },
     /** Under the transition tile: its speed, a preview, and the deck-wide actions. */

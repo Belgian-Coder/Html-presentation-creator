@@ -541,7 +541,7 @@
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));
-          if (target) { editorCanvas.selectElement(target); editor.panelTab = 'animations'; editor.renderPanel(); }
+          if (target) editorCanvas.selectElement(target);
         },
         'play-slide': () => this.playSlide(),
         'play-pause': () => this.togglePause(),

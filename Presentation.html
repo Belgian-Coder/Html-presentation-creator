@@ -638,6 +638,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .data-table { width: 100%; border-collapse: separate; border-spacing: 0;   /* (separate: a row waiting for its click hides its lines too) */ font-size: 1.85rem; line-height: 1.3; }
 .data-table th { font-family: var(--font-mono); font-size: .8em; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); text-align: left; padding: 0 26px 14px; border-bottom: 2px solid var(--color-accent); }
 .data-table td { padding: 20px 26px; border-bottom: 1px solid var(--color-line); }
+.data-table td:empty { height: 1.3em; min-width: 3em; }   /* a new cell is empty: it keeps its size so it stays clickable */
 .data-table td:first-child { font-weight: 700; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table[data-table-header] th:first-child { border-top-left-radius: 12px; } .data-table[data-table-header] th:last-child { border-top-right-radius: 12px; }
@@ -9514,7 +9515,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.notesSmaller": "Smaller notes text",
   "presenter.notesBigger": "Bigger notes text",
   "presenter.blankScreen": "Audience screen is black · press B to show it",
-  "notes.none": "No notes for this slide. Add <aside class=\"speaker-notes\"> to it.",
+  "notes.none": "No notes for this slide. Add them in the editor: Slide tab › Speaker notes.",
   "cue.shows": "shows {what}",
   "cue.goesTo": "goes to {number}. {title}",
   "cue.goesOn": "goes on",
@@ -9838,7 +9839,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.guideHorizontal": "Horizontal guide",
   "editor.slideLookHeading": "Layout and transition",
   "editor.layoutTileName": "Layout",
-  "editor.transitionTileName": "{name}",
+  "editor.transitionTileLabel": "Transition: {name}",
   "editor.duplicateSlide": "Duplicate",
   "editor.deleteSlide": "Delete",
   "editor.slideUp": "Move the slide up",
@@ -10333,7 +10334,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sectionSlideTiming": "Timing",
   "editor.sectionSlideTalk": "In the talk",
   "editor.sameTransitionPicked": "Same transition on the {count} selected slides",
-  "editor.sameTimingPicked": "Same timing on the {count} selected slides",
+  "editor.sameTimingPicked": "Same auto-advance on the {count} selected slides",
   "cmd.tourFormTitle": "The form",
   "cmd.tourForm": "The slide's texts as simple fields: type in them and the slide follows. The small picture at the top (or ▭ Slide) shows the slide itself.",
   "editor.layoutCategoryPick": "Show",
@@ -13318,7 +13319,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.playOpened": "Presenting in a new tab, from this slide. Esc or closing that tab brings you back here.",
   "editor.playEmptyText": "Presenting in a new tab. This slide has 1 empty text: it shows as nothing (Check my slides finds it). Esc or closing that tab brings you back here.",
   "editor.playEmptyTexts": "Presenting in a new tab. This slide has {count} empty texts: they show as nothing (Check my slides finds them). Esc or closing that tab brings you back here.",
-  "editor.advanceAllTooltip": "The same time on every slide (for a screen that runs by itself)",
+  "editor.advanceAllTooltip": "The same auto-advance time on every slide (for a screen that runs by itself)",
   "editor.textScale": "Text size on all slides",
   "editor.textScale_normal": "Normal",
   "editor.textScale_bigger": "Bigger (a classroom)",
@@ -13332,7 +13333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.imageCircle": "◯ Make it a circle",
   "editor.tableHeader": "Header row stands out",
   "editor.sameTransitionAll": "Same transition on every slide",
-  "editor.sameTimingAll": "Same timing on every slide",
+  "editor.sameTimingAll": "Same auto-advance on every slide",
   "editor.slideDuplicated": "Slide copied: this is the copy, right after the original. Give it a title of its own in the Slide tab.",
   "editor.pinNoRoom": "Pinned: it stays open once the window is wider. In this narrow window it opens from its tab at the edge, so the slide keeps its room.",
   "editor.slideDeleted": "Slide \"{title}\" deleted. Ctrl+Z brings it back.",
@@ -13484,6 +13485,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.layerShown": "Shown again",
   "editor.layerLocked": "Locked: unlock it in the Layers tab",
   "editor.layerUnlocked": "Unlocked",
+  "editor.historyHide": "Hide {name}",
+  "editor.historyShow": "Show {name}",
+  "editor.historyLock": "Lock {name}",
+  "editor.historyUnlock": "Unlock {name}",
+  "editor.historyRename": "Rename {name}",
   "editor.lockedNote": "This element is locked: unlock it in the Layers tab first.",
   "editor.copyStyle": "Copy style",
   "editor.copyStyleTooltip": "Copy the look set in the editor: size, colour, alignment, font… (Ctrl+Alt+C)",
@@ -35444,7 +35450,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       snapshot.themeChange = !!this.nextThemeChange;
       snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
       snapshot.time = Date.now();
-      editorLayers.closeHistory();   // its step numbers would be old now
+      if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // its step numbers would be old now (other lists stay)
       this.history.push(snapshot);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
       this.future = [];
@@ -37210,10 +37216,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Two tiles under the slide's name: its picture (opens the layouts) and its transition playing (opens the transitions; the pictures of all are in its pane). */
     slideLookHtml(scene) {
       const kind = scene.getAttribute('data-transition') || '';
+      const transition = this.transitionLabel(kind).replace(/\s*\(.*$/, '');
       return editorGallery.group(ui('editor.slideLookHeading'),
         editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout" data-ui-title="editor.changeLayoutTooltip" aria-label="' + escapeHtml(ui('editor.changeLayout')) + '"', current: null, name: ui('editor.layoutTileName'),
           demo: '<span class="gallery-demo gallery-slide-now" aria-hidden="true"><i class="editor-thumb still-slide"><i class="editor-thumb-stage"></i></i></span>' }) +
-        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" data-ui-title="editor.chooseTransition"', current: null, name: ui('editor.transitionTileName', { name: this.transitionLabel(kind).replace(/\s*\(.*$/, '') }),
+        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" data-ui-title="editor.chooseTransition" aria-label="' + escapeHtml(ui('editor.transitionTileLabel', { name: transition })) + '"', current: null, name: transition,
           demo: editorGallery.transitionDemo }), 2) + this.transitionControlsHtml(scene);
     },
     /** Under the transition tile: its speed, a preview, and the deck-wide actions. */
@@ -42136,6 +42143,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.record();
       this.duplicateFrom = null;
       changeFunction();
+      if (this.scene) editorTools.closeClickGaps(this.scene);   // (a click that lost its last item goes; the later ones move up)
       this.writeBack();
       this.selectedPath = this.selected && this.scene && this.scene.contains(this.selected) ? this.pathOf(this.selected) : null;   // (an element no longer on the slide: none)
       // a duplicate remembers where its original was (smart duplicate); any other change on another element forgets it
@@ -42264,7 +42272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.selectedPath = element ? this.pathOf(element) : null;
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
-        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; the Code tab stays
+        editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
         editor.renderPanel();
         this.drawSelection();
       }
@@ -43208,7 +43216,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a text: Bold / Accent / Plain first (they work on the words selected on the slide)
       const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
-      const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text)   // also while the slide plays (contenteditable false)
+      const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text; also while the slide plays, contenteditable false)
       if (isText) html += textSection;
       if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
       // what belongs to its kind
@@ -44141,7 +44149,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (what === 'add-row') {
           const after = rowIndex < 1 ? bodyRows[0] && bodyRows[0].previousElementSibling : rows[rowIndex];
           const row = document.createElement('tr');
-          for (let i = 0; i < columns; i++) { const td = document.createElement('td'); td.textContent = '…'; row.appendChild(td); }
+          for (let i = 0; i < columns; i++) { const td = document.createElement('td'); row.appendChild(td); }
           if (after && after.parentElement === table.tBodies[0]) after.after(row); else table.tBodies[0].prepend(row);
           // it appears like the row before it (or the first one): on the next click (the later clicks move up), or rising in after it
           const like = row.previousElementSibling || row.nextElementSibling;
@@ -44165,7 +44173,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         } else if (what === 'add-column') {
           rows.forEach(row => {
             const fresh = document.createElement(row.parentElement.tagName === 'THEAD' ? 'th' : 'td');
-            fresh.textContent = row.parentElement.tagName === 'THEAD' ? ui('editor.newColumn', { number: columns + 1 }) : '…';
+            fresh.textContent = row.parentElement.tagName === 'THEAD' ? ui('editor.newColumn', { number: columns + 1 }) : '';
             const at = row.cells[Math.min(columnIndex, row.cells.length - 1)];
             if (at) at.after(fresh); else row.appendChild(fresh);
             if (row === rows[rowIndex]) next = fresh;
@@ -44174,7 +44182,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const row = rows[rowIndex];
           const neighbour = row.nextElementSibling || row.previousElementSibling;
           row.remove();
-          editorTools.closeClickGaps(this.scene);   // (its click goes with it)
           next = neighbour && neighbour.cells[Math.min(columnIndex, neighbour.cells.length - 1)];
         } else {
           rows.forEach(row => { if (row.cells[columnIndex]) row.cells[columnIndex].remove(); });
@@ -44281,7 +44288,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (mode === 'plain') {
         const plain = items.filter(item => !item.hasAttribute('data-animation'));   // an animation of its own keeps its click (it plays on it)
         if (plain.length < items.length) showToast(ui('editor.groupAppearSkipped', { count: items.length - plain.length }));
-        if (plain.length) this.change(() => { plain.forEach(item => this.setAppear(item, 'always')); editorTools.closeClickGaps(this.scene); });
+        if (plain.length) this.change(() => { plain.forEach(item => this.setAppear(item, 'always')); });
         return;
       }
       const clickBlock = element.closest('[data-reveal-step]');
@@ -44300,7 +44307,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!table) return;
       const rows = Array.from(table.tBodies[0] ? table.tBodies[0].rows : []);
       if (mode === 'plain') {
-        this.change(() => { rows.forEach(row => this.setAppear(row, 'always')); editorTools.closeClickGaps(this.scene); });
+        this.change(() => { rows.forEach(row => this.setAppear(row, 'always')); });
         return;
       }
       if (rows.length < 2) { showToast(ui('editor.tableRowsNeedTwo')); return; }
@@ -48719,7 +48726,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'anim-earlier': () => this.moveInOrder(button.dataset.path, -1), 'anim-later': () => this.moveInOrder(button.dataset.path, 1),
         'select-path': () => {
           const target = editorCanvas.elementAtPath(button.dataset.path.split('/').filter(Boolean).map(Number));
-          if (target) { editorCanvas.selectElement(target); editor.panelTab = 'animations'; editor.renderPanel(); }
+          if (target) editorCanvas.selectElement(target);
         },
         'play-slide': () => this.playSlide(),
         'play-pause': () => this.togglePause(),
@@ -49803,7 +49810,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             member.setAttribute('data-reveal-step', clamp(mode === 'clicks' ? first + index : first, 1, 40));
           }
         });
-        this.closeClickGaps(scene);
       });
       showToast(skipped ? ui('editor.groupAppearSkipped', { count: skipped }) : ui('editor.groupAppearDone'));
     },
@@ -50486,7 +50492,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (action === 'select') {
         if (shift) editorTools.toggleGroup(element);
         else { editorTools.group = []; editorTools.drawGroup(); editorCanvas.selectElement(element); }   // a plain click in the list: only this one
-        editor.panelTab = 'layers';
         editor.renderPanel();
         if (editorCanvas.zoom > 1 && editorCanvas.selected) editorCanvas.scrollToSelection();
         return;
@@ -50494,7 +50499,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.toggle(element, action === 'hide' ? 'data-editor-hidden' : 'data-editor-locked');
     },
     toggle(element, attribute) {
+      const on = element.hasAttribute(attribute);   // (before the change)
+      editor.nextLabel = ui('editor.history' + (attribute === 'data-editor-hidden' ? (on ? 'Show' : 'Hide') : (on ? 'Unlock' : 'Lock')), { name: editorTools.labelOf(element) });
       editorCanvas.change(() => element.toggleAttribute(attribute));
+      editor.nextLabel = null;
       showToast(ui({ 'data-editor-hidden': element.hasAttribute(attribute) ? 'editor.layerHidden' : 'editor.layerShown',
         'data-editor-locked': element.hasAttribute(attribute) ? 'editor.layerLocked' : 'editor.layerUnlocked' }[attribute]));
     },
@@ -50575,7 +50583,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const value = this.cleanName(field.value);
         if (value !== (element.getAttribute('data-editor-name') || '') && editorCanvas.scene && editorCanvas.scene.contains(element)) {
           editorCanvas.finishTyping();
+          editor.nextLabel = ui('editor.historyRename', { name: editorTools.labelOf(element) });
           editor.record();
+          editor.nextLabel = null;
           this.applyName(element, value);
           editorCanvas.writeBack();
           editor.renderSlideList();
@@ -50589,7 +50599,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setName(element, name) {
       const value = this.cleanName(name);
       if (value === element.getAttribute('data-editor-name') || (!value && !element.hasAttribute('data-editor-name'))) { editor.renderPanel(); return; }
+      editor.nextLabel = ui('editor.historyRename', { name: editorTools.labelOf(element) });
       editorCanvas.change(() => this.applyName(element, value));
+      editor.nextLabel = null;
     },
     cleanName(name) { return String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/[\uD800-\uDBFF]$/, '').trim(); },   // never half an emoji
     /** Inside a change (Element tab field, or setName above). */
@@ -52537,8 +52549,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = editorCanvas.selected;
       if (!element || !['slide', 'click'].includes(when)) return;
       const own = element.getAttribute('data-animation');
+      const tab = editor.panelTab;
       if (own && hasOwn(editor.animations(), own)) editorCommands.applySetting('element', 'data-element-field', 'animTrigger', when);
       else editorCommands.applySetting('element', 'data-element-field', 'appear', when);
+      editor.panelTab = tab;   // (applySetting opens the Element tab)
+      editor.renderPanel();
       // the list stays open (next: pick how it comes in); its When row shows the choice
       const list = editorLayers.historyList;
       if (list) list.querySelectorAll('[data-action="motion-quick-when"]').forEach(button => { const on = button.dataset.when === when; button.setAttribute('aria-pressed', String(on)); button.classList.toggle('is-current', on); });

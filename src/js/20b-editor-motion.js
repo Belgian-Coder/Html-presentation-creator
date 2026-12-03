@@ -378,8 +378,11 @@
       const element = editorCanvas.selected;
       if (!element || !['slide', 'click'].includes(when)) return;
       const own = element.getAttribute('data-animation');
+      const tab = editor.panelTab;
       if (own && hasOwn(editor.animations(), own)) editorCommands.applySetting('element', 'data-element-field', 'animTrigger', when);
       else editorCommands.applySetting('element', 'data-element-field', 'appear', when);
+      editor.panelTab = tab;   // (applySetting opens the Element tab)
+      editor.renderPanel();
       // the list stays open (next: pick how it comes in); its When row shows the choice
       const list = editorLayers.historyList;
       if (list) list.querySelectorAll('[data-action="motion-quick-when"]').forEach(button => { const on = button.dataset.when === when; button.setAttribute('aria-pressed', String(on)); button.classList.toggle('is-current', on); });

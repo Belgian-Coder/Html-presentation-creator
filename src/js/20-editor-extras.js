@@ -355,7 +355,6 @@
       if (action === 'select') {
         if (shift) editorTools.toggleGroup(element);
         else { editorTools.group = []; editorTools.drawGroup(); editorCanvas.selectElement(element); }   // a plain click in the list: only this one
-        editor.panelTab = 'layers';
         editor.renderPanel();
         if (editorCanvas.zoom > 1 && editorCanvas.selected) editorCanvas.scrollToSelection();
         return;
@@ -363,7 +362,10 @@
       this.toggle(element, action === 'hide' ? 'data-editor-hidden' : 'data-editor-locked');
     },
     toggle(element, attribute) {
+      const on = element.hasAttribute(attribute);   // (before the change)
+      editor.nextLabel = ui('editor.history' + (attribute === 'data-editor-hidden' ? (on ? 'Show' : 'Hide') : (on ? 'Unlock' : 'Lock')), { name: editorTools.labelOf(element) });
       editorCanvas.change(() => element.toggleAttribute(attribute));
+      editor.nextLabel = null;
       showToast(ui({ 'data-editor-hidden': element.hasAttribute(attribute) ? 'editor.layerHidden' : 'editor.layerShown',
         'data-editor-locked': element.hasAttribute(attribute) ? 'editor.layerLocked' : 'editor.layerUnlocked' }[attribute]));
     },
@@ -444,7 +446,9 @@
         const value = this.cleanName(field.value);
         if (value !== (element.getAttribute('data-editor-name') || '') && editorCanvas.scene && editorCanvas.scene.contains(element)) {
           editorCanvas.finishTyping();
+          editor.nextLabel = ui('editor.historyRename', { name: editorTools.labelOf(element) });
           editor.record();
+          editor.nextLabel = null;
           this.applyName(element, value);
           editorCanvas.writeBack();
           editor.renderSlideList();
@@ -458,7 +462,9 @@
     setName(element, name) {
       const value = this.cleanName(name);
       if (value === element.getAttribute('data-editor-name') || (!value && !element.hasAttribute('data-editor-name'))) { editor.renderPanel(); return; }
+      editor.nextLabel = ui('editor.historyRename', { name: editorTools.labelOf(element) });
       editorCanvas.change(() => this.applyName(element, value));
+      editor.nextLabel = null;
     },
     cleanName(name) { return String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/[\uD800-\uDBFF]$/, '').trim(); },   // never half an emoji
     /** Inside a change (Element tab field, or setName above). */

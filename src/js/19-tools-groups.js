@@ -186,7 +186,6 @@
             member.setAttribute('data-reveal-step', clamp(mode === 'clicks' ? first + index : first, 1, 40));
           }
         });
-        this.closeClickGaps(scene);
       });
       showToast(skipped ? ui('editor.groupAppearSkipped', { count: skipped }) : ui('editor.groupAppearDone'));
     },

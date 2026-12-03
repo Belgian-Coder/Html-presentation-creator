@@ -428,7 +428,7 @@
         if (what === 'add-row') {
           const after = rowIndex < 1 ? bodyRows[0] && bodyRows[0].previousElementSibling : rows[rowIndex];
           const row = document.createElement('tr');
-          for (let i = 0; i < columns; i++) { const td = document.createElement('td'); td.textContent = '…'; row.appendChild(td); }
+          for (let i = 0; i < columns; i++) { const td = document.createElement('td'); row.appendChild(td); }
           if (after && after.parentElement === table.tBodies[0]) after.after(row); else table.tBodies[0].prepend(row);
           // it appears like the row before it (or the first one): on the next click (the later clicks move up), or rising in after it
           const like = row.previousElementSibling || row.nextElementSibling;
@@ -452,7 +452,7 @@
         } else if (what === 'add-column') {
           rows.forEach(row => {
             const fresh = document.createElement(row.parentElement.tagName === 'THEAD' ? 'th' : 'td');
-            fresh.textContent = row.parentElement.tagName === 'THEAD' ? ui('editor.newColumn', { number: columns + 1 }) : '…';
+            fresh.textContent = row.parentElement.tagName === 'THEAD' ? ui('editor.newColumn', { number: columns + 1 }) : '';
             const at = row.cells[Math.min(columnIndex, row.cells.length - 1)];
             if (at) at.after(fresh); else row.appendChild(fresh);
             if (row === rows[rowIndex]) next = fresh;
@@ -461,7 +461,6 @@
           const row = rows[rowIndex];
           const neighbour = row.nextElementSibling || row.previousElementSibling;
           row.remove();
-          editorTools.closeClickGaps(this.scene);   // (its click goes with it)
           next = neighbour && neighbour.cells[Math.min(columnIndex, neighbour.cells.length - 1)];
         } else {
           rows.forEach(row => { if (row.cells[columnIndex]) row.cells[columnIndex].remove(); });
@@ -568,7 +567,7 @@
       if (mode === 'plain') {
         const plain = items.filter(item => !item.hasAttribute('data-animation'));   // an animation of its own keeps its click (it plays on it)
         if (plain.length < items.length) showToast(ui('editor.groupAppearSkipped', { count: items.length - plain.length }));
-        if (plain.length) this.change(() => { plain.forEach(item => this.setAppear(item, 'always')); editorTools.closeClickGaps(this.scene); });
+        if (plain.length) this.change(() => { plain.forEach(item => this.setAppear(item, 'always')); });
         return;
       }
       const clickBlock = element.closest('[data-reveal-step]');
@@ -587,7 +586,7 @@
       if (!table) return;
       const rows = Array.from(table.tBodies[0] ? table.tBodies[0].rows : []);
       if (mode === 'plain') {
-        this.change(() => { rows.forEach(row => this.setAppear(row, 'always')); editorTools.closeClickGaps(this.scene); });
+        this.change(() => { rows.forEach(row => this.setAppear(row, 'always')); });
         return;
       }
       if (rows.length < 2) { showToast(ui('editor.tableRowsNeedTwo')); return; }

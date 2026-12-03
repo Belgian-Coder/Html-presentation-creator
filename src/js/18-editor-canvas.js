@@ -453,6 +453,7 @@
       editor.record();
       this.duplicateFrom = null;
       changeFunction();
+      if (this.scene) editorTools.closeClickGaps(this.scene);   // (a click that lost its last item goes; the later ones move up)
       this.writeBack();
       this.selectedPath = this.selected && this.scene && this.scene.contains(this.selected) ? this.pathOf(this.selected) : null;   // (an element no longer on the slide: none)
       // a duplicate remembers where its original was (smart duplicate); any other change on another element forgets it
