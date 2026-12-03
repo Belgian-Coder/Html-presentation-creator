@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for Element tab buttons, files, insert a block; editorEffects (Effect fields). Closes `editorCanvas`.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element; the object ends here)
-//@ uses: editor, escapeHtml, showToast, editorTools, editorLayers, clamp, agenda, editorCanvas (from 17-editor-core, 03-helpers, 19-tools-animations, 20-editor-extras, 07-components-media, 18-editor-canvas)
+//@ uses: editor, escapeHtml, showToast, editorTools, editorLayers, clamp, agenda, editorCanvas, mediaInventory, mediaShrink (from 17-editor-core, 03-helpers, 19-tools-animations, 20-editor-extras, 07-components-media, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink)
 //@ where: editor-only
     /* ---- Buttons of the Element tab ---- */
     runAction(action, button) {
@@ -317,6 +317,7 @@
     /** The new file becomes the picture or video of `media` (one undo step). `captions` (a clip that had captions): { mode: 'keep' | 'replace' | 'clear', fileName, cues }. */
     useReplacementMedia(media, file, dataUrl, captions) {
       const crossfade = media.matches('img') ? this.crossfadeFrom(media) : () => {};
+      const index = this.scene ? Array.from(this.scene.querySelectorAll('img')).indexOf(media) : -1;
       this.change(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + file.name.replace(/\.[^.]+$/, ''));
@@ -329,8 +330,26 @@
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
       }, { rerender: true });
       crossfade();
+      if (media.matches('img')) this.refitPicture(index, file.size);
       const image = media.matches('img') && this.selected && (this.selected.matches('img') ? this.selected : this.selected.querySelector('img'));
       if (image && !image.complete) image.addEventListener('load', () => this.drawSelection(), { once: true });   // (the outline was drawn around the picture before it had its size)
+    },
+    /** A chosen picture (the index-th on the slide) once it is decoded: its frame fits the slide again (no new undo step: it belongs
+        to the choosing), and one over largePictureBytes offers Make smaller…. */
+    refitPicture(index, bytes) {
+      const image = this.scene && this.scene.querySelectorAll('img')[index];
+      const offer = () => { if (bytes > CONFIG.editor.largePictureBytes) showToast(ui('editor.pictureBig', { size: (bytes / 1048576).toFixed(1) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } }); };
+      if (!image) { offer(); return; }
+      image.decode().then(() => {
+        const frame = image.closest('.image-frame');
+        if (!frame || !image.isConnected || this.isFree(frame) || !frame.parentElement.matches('.content')) return;
+        const before = frame.style.width;
+        this.fitNewPicture(frame);
+        if (frame.style.width === before) return;
+        this.writeBack();
+        this.drawSelection(); editor.renderSlideList(); editor.renderPanel();
+        editorCommands.checkOverflow();
+      }).catch(() => {}).then(offer);
     },
     /** A replaced picture crossfades: call this before the change; the function it gives back, after the redraw, lays a copy of the
         old picture over the new one and fades it out while the new one fades in (a copy only on the canvas: cleanCopy drops data-fx-runtime). */
@@ -399,7 +418,7 @@
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
           String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
-        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
+        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" style="aspect-ratio: auto 1600 / 1000" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
         sound: '<div class="sound-badge reveal" style="--order:' + order + '"><span class="sound-icon" aria-hidden="true">🔊</span><span class="sound-name">' + escapeHtml(ui('editor.blockSound').replace(/…$/, '')) + '</span><audio class="slide-audio" data-asset="" preload="auto"></audio></div>',

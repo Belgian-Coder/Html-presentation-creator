@@ -81,6 +81,7 @@
       connectGapPx: 16, connectMinPx: 40, connectHeadPx: 20,             // Connect with an arrow: room between the arrow and the two elements; shorter than this: not drawn
       usedColoursShown: 8,                            // Style: how many of the presentation's own colours are offered
       textSizeStep: 1.2,                              // A− / A+ in the text bar: this many times smaller or bigger per click
+      largePictureBytes: 1048576,                     // a picture over this size chosen for a slide gets a toast offering Make smaller…
       largeFileBytes: 8 * 1048576,                    // a bigger image or video asks first (it makes the file big)
     },
     captions: {                                       // optional live captions (Settings)
