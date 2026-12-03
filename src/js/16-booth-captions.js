@@ -136,7 +136,7 @@
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
-      showToast(ui('narrated.playing'));
+      showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing'));
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -307,7 +307,7 @@
         if (this.paused) this.audio.pause();
         else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
       }
-      this.showStatus(this.paused ? ui('narrated.paused') : '');
+      this.showStatus(this.paused ? ui(matchMedia('(pointer: coarse)').matches ? 'narrated.pausedTouch' : 'narrated.paused') : '');
     },
 
     /** The words of the captions at this second, in a box at the bottom of the slide (the look of the captions of a video). */

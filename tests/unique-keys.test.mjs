@@ -25,3 +25,16 @@ test('no key twice in a top-level table', () => {
   }
   assert.deepEqual(found, []);
 });
+
+test('no text key twice in ui-texts.html', () => {
+  const lines = readFileSync(new URL('../src/data/ui-texts.html', import.meta.url), 'utf8').split('\n');
+  const seen = new Map();
+  const found = [];
+  lines.forEach((line, i) => {
+    const key = line.match(/^ {2}"([^"]+)":/);
+    if (!key) return;
+    if (seen.has(key[1])) found.push(key[1] + ' (lines ' + (seen.get(key[1]) + 1) + ' and ' + (i + 1) + ')');
+    else seen.set(key[1], i);
+  });
+  assert.deepEqual(found, []);
+});
