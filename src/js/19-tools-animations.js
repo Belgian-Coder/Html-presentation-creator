@@ -236,11 +236,8 @@
           slide.push(element);
         }
       });
-      const orderOf = element => {
-        const animation = definitions[element.getAttribute('data-animation')];
-        return animation ? ((Number(animation.delay) || 0) - 300) / 130 : parseFloat(element.style.getPropertyValue('--order')) || 0;   // (a rise-in starts at 300 + order × 130 ms)
-      };
-      slide.sort((a, b) => orderOf(a) - orderOf(b));
+      const starts = new Map(slide.map(element => [element, this.timingOf(element, 'slide').start]));   // (the start its bar shows, at the slide's own pace)
+      slide.sort((a, b) => starts.get(a) - starts.get(b));
       return { slide, clicks: new Map(Array.from(clicks.entries()).sort((a, b) => a[0] - b[0])) };
     },
     /** The elements that rise in with the slide and have no animation of their own, in order: the ones whose order can change. */
