@@ -566,7 +566,7 @@
       const base = animationName(prefix + '-' + (editorTools.labelOf(element) || 'element')) || prefix;
       let unique = base;
       for (let n = 2; hasOwn(definitions, unique); n++) unique = base + '-' + n;
-      definitions[unique] = definition ? JSON.parse(JSON.stringify(definition)) : { trigger: 'slide', duration: CONFIG.editor.pathMs, delay: 0, repeat: 1, alternate: false };
+      definitions[unique] = definition ? JSON.parse(JSON.stringify(definition)) : { trigger: element.hasAttribute('data-reveal-step') ? 'click' : 'slide', duration: CONFIG.editor.pathMs, delay: 0, repeat: 1, alternate: false };
       name = unique;
       element.setAttribute('data-animation', name);
       editorLayers.setSpeed(element, '');

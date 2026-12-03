@@ -310,7 +310,7 @@
           if (field === 'order') element.style.setProperty('--order', number);
           else if (element.matches(':is(video, audio)[data-play-step]')) element.setAttribute('data-play-step', number);
           else element.setAttribute('data-reveal-step', number);
-        }, { rerender: true });
+        }, { rerender: true, keepClicks: field === 'step' });   // (a typed click number: its gap stays until the next other edit)
         return true;
       }
       if (field === 'backgroundDrift') {   // the gradient moves slowly while the slide is shown (css/05)
