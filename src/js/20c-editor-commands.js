@@ -542,7 +542,22 @@
       element.appendChild(this.box);
       element.addEventListener('pointerover', event => { if (event.pointerType !== 'touch') this.start(event, 350); });
       element.addEventListener('focusin', event => { if (event.target.matches(':focus-visible')) this.start(event, 0); });
-      ['pointerout', 'focusout', 'pointerdown', 'keydown'].forEach(type => element.addEventListener(type, event => { if (this.target && !(event.relatedTarget && this.target.contains(event.relatedTarget))) this.hide(); }, true));
+      ['pointerout', 'focusout', 'pointerdown', 'keydown'].forEach(type => element.addEventListener(type, event => { if (this.target && event.pointerType !== 'touch' && !(event.relatedTarget && this.target.contains(event.relatedTarget))) this.hide(); }, true));
+      // a finger has no hover: holding a button for half a second shows its label above the finger; lifting leaves it a moment, and that lift is no tap
+      element.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch') return;
+        clearTimeout(this.fadeTimer); this.finger = false; this.hide();
+        this.holdTimer = setTimeout(() => { this.finger = true; this.start(event, 0); }, 500);
+      });
+      ['pointerup', 'pointercancel'].forEach(type => element.addEventListener(type, event => {
+        if (event.pointerType !== 'touch') return;
+        clearTimeout(this.holdTimer);
+        if (!this.finger) return;
+        this.swallow = true;
+        setTimeout(() => { this.swallow = false; }, 400);
+        this.fadeTimer = setTimeout(() => { this.finger = false; this.hide(); }, 1600);
+      }));
+      element.addEventListener('click', event => { if (this.swallow) { event.preventDefault(); event.stopImmediatePropagation(); this.swallow = false; } }, true);
     },
     /** A button of the lists above is reached: its label shows after `delay` ms, at once when another one was showing a moment ago. */
     start(event, delay) {
@@ -561,7 +576,8 @@
       box.textContent = text;
       box.hidden = false;
       box.style.left = clamp(place.left + place.width / 2 - box.offsetWidth / 2, 8, window.innerWidth - box.offsetWidth - 8) + 'px';
-      box.style.top = (place.bottom + 8 + box.offsetHeight > window.innerHeight ? place.top - 8 - box.offsetHeight : place.bottom + 8) + 'px';
+      const above = place.top - 8 - box.offsetHeight, below = place.bottom + 8;
+      box.style.top = (this.finger ? above >= 8 : below + box.offsetHeight > window.innerHeight) ? above + 'px' : below + 'px';   // (a finger covers what is under the button: above it when there is room)
       button.setAttribute('aria-describedby', 'editorTip');
     },
     hide() {

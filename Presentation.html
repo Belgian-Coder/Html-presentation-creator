@@ -6673,6 +6673,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   .editor-form-where { flex-direction: column; align-items: flex-start; gap: 8px; }
   .editor-form-body { padding-top: 16px; }
 }
+/* ==== Phone and tablet polish (round 54A): the find bar in two lines, big palette rows, a calmer status bar, a bigger sheet grip ==== */
+.editor.is-narrow .editor-find-row { flex-wrap: wrap; }
+.editor.is-narrow .editor-find-input { flex: 1 1 100%; order: -1; }   /* (the field gets a line of its own; the count and the buttons follow) */
+.editor.is-narrow .editor-find-count { flex: 1; text-align: left; padding-left: 8px; }
+.editor.is-narrow .editor-find .is-replace button { flex: 1; }
+.editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; }
+.editor.is-touch .palette-foot { display: none; }   /* (the key hints mean nothing to a finger) */
+.editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+.editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */
+.editor.is-narrow .editor-statusbar .editor-status.is-unsaved { display: none; }   /* (the Save button shows the dot) */
+.editor.is-narrow .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor.is-touch .editor-menu > .sheet-handle { height: 36px; }
+.editor.is-touch .editor-menu > .sheet-handle::before { top: 13px; }
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -53778,7 +53791,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.appendChild(this.box);
       element.addEventListener('pointerover', event => { if (event.pointerType !== 'touch') this.start(event, 350); });
       element.addEventListener('focusin', event => { if (event.target.matches(':focus-visible')) this.start(event, 0); });
-      ['pointerout', 'focusout', 'pointerdown', 'keydown'].forEach(type => element.addEventListener(type, event => { if (this.target && !(event.relatedTarget && this.target.contains(event.relatedTarget))) this.hide(); }, true));
+      ['pointerout', 'focusout', 'pointerdown', 'keydown'].forEach(type => element.addEventListener(type, event => { if (this.target && event.pointerType !== 'touch' && !(event.relatedTarget && this.target.contains(event.relatedTarget))) this.hide(); }, true));
+      // a finger has no hover: holding a button for half a second shows its label above the finger; lifting leaves it a moment, and that lift is no tap
+      element.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch') return;
+        clearTimeout(this.fadeTimer); this.finger = false; this.hide();
+        this.holdTimer = setTimeout(() => { this.finger = true; this.start(event, 0); }, 500);
+      });
+      ['pointerup', 'pointercancel'].forEach(type => element.addEventListener(type, event => {
+        if (event.pointerType !== 'touch') return;
+        clearTimeout(this.holdTimer);
+        if (!this.finger) return;
+        this.swallow = true;
+        setTimeout(() => { this.swallow = false; }, 400);
+        this.fadeTimer = setTimeout(() => { this.finger = false; this.hide(); }, 1600);
+      }));
+      element.addEventListener('click', event => { if (this.swallow) { event.preventDefault(); event.stopImmediatePropagation(); this.swallow = false; } }, true);
     },
     /** A button of the lists above is reached: its label shows after `delay` ms, at once when another one was showing a moment ago. */
     start(event, delay) {
@@ -53797,7 +53825,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.textContent = text;
       box.hidden = false;
       box.style.left = clamp(place.left + place.width / 2 - box.offsetWidth / 2, 8, window.innerWidth - box.offsetWidth - 8) + 'px';
-      box.style.top = (place.bottom + 8 + box.offsetHeight > window.innerHeight ? place.top - 8 - box.offsetHeight : place.bottom + 8) + 'px';
+      const above = place.top - 8 - box.offsetHeight, below = place.bottom + 8;
+      box.style.top = (this.finger ? above >= 8 : below + box.offsetHeight > window.innerHeight) ? above + 'px' : below + 'px';   // (a finger covers what is under the button: above it when there is room)
       button.setAttribute('aria-describedby', 'editorTip');
     },
     hide() {
