@@ -69,16 +69,27 @@
     /** Change layout…: the translations of a text go with its words to the element that now holds them. */
     carry(from, to) {
       if (!from || !to) return;
-      Array.from(to.attributes).filter(attribute => /^data-tr-(?!orig$)/.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
-      Array.from(from.attributes).forEach(attribute => { if (/^data-tr-(?!orig$)|^data-editor-note/.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });   // (its comments too)
+      const moved = /^data-tr-(?!orig$)|^data-editor-note|^data-review-ids$/;   // (its translations, comments and review ids)
+      Array.from(to.attributes).filter(attribute => moved.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
+      Array.from(from.attributes).forEach(attribute => { if (moved.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
+    },
+    /** The comments of several texts on one: their words one per line; resolved only when all were; their review ids together. */
+    joinNotes(to, sources) {
+      const noted = sources.filter(node => node && node.getAttribute('data-editor-note'));
+      if (!noted.length) return;
+      to.setAttribute('data-editor-note', noted.map(node => node.getAttribute('data-editor-note')).join('\n'));
+      if (noted.every(node => node.hasAttribute('data-editor-note-done'))) to.setAttribute('data-editor-note-done', ''); else to.removeAttribute('data-editor-note-done');
+      const ids = sources.map(node => node && node.getAttribute('data-review-ids')).filter(Boolean).join(' ');
+      if (ids) to.setAttribute('data-review-ids', ids);
     },
     /** Change layout…: several texts become one (their words joined by a space), in every language they are written in, with their comments. */
-    join(to, sources) {
+    join(to, sources, holder) {
       if (!to || !sources.length) return;
       this.carry(sources[0], to);
       const codes = new Set();
       sources.forEach(node => Array.from(node.attributes).forEach(attribute => { const found = /^data-tr-(?!orig$)(.+)$/.exec(attribute.name); if (found && attribute.value) codes.add(found[1]); }));
-      codes.forEach(code => to.setAttribute('data-tr-' + code, sources.map(node => (node.getAttribute('data-tr-' + code) || node.innerHTML).trim()).join(' ')));
+      codes.forEach(code => { if (sources.every(node => node.getAttribute('data-tr-' + code))) to.setAttribute('data-tr-' + code, sources.map(node => node.getAttribute('data-tr-' + code).trim()).join(' ')); else to.removeAttribute('data-tr-' + code); });   // (a language only when every part is in it: else it shows as still to translate)
+      this.joinNotes(to, holder ? [holder, ...sources] : sources);   // (holder: the card or item around the parts, its own comment too)
       to.innerHTML = sources.map(node => node.innerHTML.trim()).join(' ');
     },
     /** Change layout…: words with no place in the new layout join the speaker notes, each as a paragraph, in every language they are written in. */
@@ -89,6 +100,7 @@
       const before = notes.innerHTML;
       codes.forEach(code => notes.setAttribute('data-tr-' + code, (notes.getAttribute('data-tr-' + code) || before) + sources.map(source => paragraph(source.getAttribute('data-tr-' + code) || source.innerHTML)).join('')));
       notes.insertAdjacentHTML('beforeend', sources.map(source => paragraph(source.innerHTML)).join(''));
+      this.joinNotes(notes, [notes, ...sources]);   // (the comments of the words that went there)
     },
     /** True when an element has a translation in any language (it stays in the list even if its words changed). */
     hasTranslations(element) { return Array.from(element.attributes).some(attribute => /^data-tr-(?!orig$)/.test(attribute.name) && attribute.value); },

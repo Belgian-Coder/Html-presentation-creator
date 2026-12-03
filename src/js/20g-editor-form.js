@@ -672,7 +672,7 @@
       if (!after) return;
       this.pointChange(ui('editor.formHistoryAdd'), () => {
         const places = this.placesOf(list), last = places[places.length - 1];
-        const copy = after.cloneNode(true);
+        const copy = editorCanvas.freshCopy(after);   // (no comment, review ids or glide name of the point it copies)
         editorLanguages.restoreFromCanvas(copy);   // (a translation shown: the copy holds the original words, not the shown ones)
         [copy, ...copy.querySelectorAll('*')].forEach(node => Array.from(node.attributes).filter(attribute => /^data-tr-/.test(attribute.name)).forEach(attribute => node.removeAttribute(attribute.name)));   // (a new point has no translation yet)
         const gap = this.gapBefore(after);
