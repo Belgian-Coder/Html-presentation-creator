@@ -72,7 +72,7 @@
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
 }
 /* the theme tiles, the colour swatches and the time table */
-.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone) */
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); transition: var(--state-transition); }

@@ -164,13 +164,12 @@
     },
     deleteSlide() {
       if (!this.selected || this.modelScenes().length <= 1) return;
-      if (!askToConfirm(ui('editor.confirmDelete', { title: this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name') }))) return;
       const scenesBefore = this.modelScenes();
       const index = scenesBefore.indexOf(this.selected);
       const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
       this.edit(() => { this.detachSlide(this.selected); editorRoutes.dropMissing(); }, { render: false });   // (its name leaves the talk versions in the same step)
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
-      showToast(ui('editor.slideDeleted', { title }));   // (as an element's Delete: what went, and how it comes back)
+      showToast(ui('editor.slideDeleted', { title }), null, { label: ui('editor.undo'), run: () => this.undo() });   // (no question first, as an element's Delete: the message says what went, with Undo)
     },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {

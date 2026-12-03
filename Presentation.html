@@ -3456,7 +3456,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
 
 .presenter-main { position: absolute; left: 30px;   /* room at the left edge for the Slides and Texts tabs */ top: 20px; right: calc(var(--presenter-side-width) + 50px); bottom: 76px; border-radius: 16px; overflow: hidden; background: var(--color-background); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); box-shadow: 0 18px 48px rgb(0 0 0 / .38), 0 0 0 5px color-mix(in srgb, var(--color-text) 4%, transparent); }   /* (a soft frame) */
-.presenter-side { position: absolute; right: 30px;   /* room at the right edge for the chapter drawer tab */ top: 20px; bottom: 76px; width: var(--presenter-side-width); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; font-family: var(--font-body); }
+.presenter-side { position: absolute; right: 30px;   /* room at the right edge for the chapter drawer tab */ top: 20px; bottom: 76px; width: var(--presenter-side-width); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; font-family: var(--font-body); }   /* (a short window scrolls the column, so the notes are never cut off) */
 .presenter-top { position: relative; flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 12px 16px 18px; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 /* the time bar along the bottom of the card: the share of the planned talk that is spent, in the colour of the pace (ahead, on time, behind) */
 .presenter-top::before, .presenter-top::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; }
@@ -3818,6 +3818,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
 .presenter-hold-note[hidden] { display: block; visibility: hidden; }   /* (round 26B: its line stays reserved, so the next cue never moves) */
+@media (max-height: 760px) { .presenter-hold-note[hidden] { display: none; } }   /* (a short window needs that line for the notes) */
 .presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
 .presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
@@ -4255,7 +4256,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
 }
 /* the theme tiles, the colour swatches and the time table */
-.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone) */
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); transition: var(--state-transition); }
@@ -10788,7 +10789,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.nameTaken": "Another slide already has that name.",
   "editor.badTime": "Write the time as 1:30 or 90.",
   "editor.badNumber": "That is not a number (use a point for decimals, e.g. 52.5).",
-  "editor.confirmDelete": "Delete the slide \"{title}\"? (Undo brings it back.)",
   "editor.newTitle": "New presentation",
   "editor.draftAsk": "There are editor changes from {time} that were not saved.",
   "editor.draftAskOlder": "{count} older unsaved versions are kept as well.",
@@ -13369,7 +13369,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sameTimingAll": "Same auto-advance on every slide",
   "editor.slideDuplicated": "Slide copied: this is the copy, right after the original. Give it a title of its own in the Slide tab.",
   "editor.pinNoRoom": "Pinned: it stays open once the window is wider. In this narrow window it opens from its tab at the edge, so the slide keeps its room.",
-  "editor.slideDeleted": "Slide \"{title}\" deleted. Ctrl+Z brings it back.",
+  "editor.slideDeleted": "Slide \"{title}\" deleted.",
   "cmd.insertLink": "Link to a website or slide…",
   "cmd.linkHow": "Select a few words on the slide (or an element), then Link.",
   "editor.checkCoverTitle": "has a cover title that is too long: it stays too big even at its smallest size",
@@ -36386,13 +36386,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     deleteSlide() {
       if (!this.selected || this.modelScenes().length <= 1) return;
-      if (!askToConfirm(ui('editor.confirmDelete', { title: this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name') }))) return;
       const scenesBefore = this.modelScenes();
       const index = scenesBefore.indexOf(this.selected);
       const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
       this.edit(() => { this.detachSlide(this.selected); editorRoutes.dropMissing(); }, { render: false });   // (its name leaves the talk versions in the same step)
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
-      showToast(ui('editor.slideDeleted', { title }));   // (as an element's Delete: what went, and how it comes back)
+      showToast(ui('editor.slideDeleted', { title }), null, { label: ui('editor.undo'), run: () => this.undo() });   // (no question first, as an element's Delete: the message says what went, with Undo)
     },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {
