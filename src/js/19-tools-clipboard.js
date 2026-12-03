@@ -123,7 +123,9 @@
     },
     /** The pasted picture becomes a new image block (one undo step "Paste"). */
     pasteImageData(file, dataUrl) {
-      this.pasteChange(() => {
+      const probe = new Image();   // (decoded first: its size is known when it is fitted on the slide)
+      probe.src = dataUrl;
+      probe.decode().catch(() => {}).then(() => this.pasteChange(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-pasted');
         writeAssetsOf(editor.model, assets);
@@ -135,9 +137,11 @@
         let anchor = editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;
         if (anchor && anchor.matches('li')) anchor = anchor.closest('ul, ol');   // a point of a list selected: the picture goes after the list, not into it
         if (anchor && anchor.parentElement === editorCanvas.scene) anchor = null;
+        frame.style.width = '50%';
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
-      });
+        runSafely('picture size', () => editorCanvas.fitNewPicture(frame));   // (a big screenshot would run off the slide)
+      }));
     },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {

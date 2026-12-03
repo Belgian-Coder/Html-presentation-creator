@@ -42141,13 +42141,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         wide, lifted onto the slide (it can be dragged where it should go). */
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
+      if (this.isFree(frame)) { this.liftFreePicture(frame); return; }
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
       if (!this.contentOverflows()) return;
       frame.style.width = '30%';
       this.setFree(frame, true);
-      const box = this.boxInStage(frame), slide = this.boxInStage(this.scene);
+      this.liftFreePicture(frame);
+    },
+    /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide; over the slide's text,
+        a message says how to get it out of the way. */
+    liftFreePicture(frame) {
+      const slide = this.boxInStage(this.scene);
+      let box = this.boxInStage(frame);
+      if (box.height > slide.height / 2) { frame.style.setProperty('--w', Math.round(this.freeValue(frame, '--w') * slide.height / 2 / box.height) + 'px'); box = this.boxInStage(frame); }
       const over = box.top + box.height - (slide.top + slide.height) + 40;
-      if (over > 0) frame.style.setProperty('--y', Math.round(this.freeValue(frame, '--y') - over) + 'px');
+      if (over > 0) frame.style.setProperty('--y', Math.max(0, Math.round(this.freeValue(frame, '--y') - over)) + 'px');
+      if (this.coversText(frame)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : 'editor.freeCoversText'));
+    },
+    /** True when the element lies over one of the slide's content blocks. */
+    coversText(element) {
+      const box = element.getBoundingClientRect(), content = this.scene && this.scene.querySelector(':scope > .content');
+      return !!content && Array.from(content.children).some(block => { const r = block.getBoundingClientRect(); return block !== element && !block.contains(element) && block.getClientRects().length && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
     },
     /** The first block of the slide's content that runs off its bottom edge (null: it fits). */
     contentOverflows() {
@@ -44186,7 +44200,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
         if (captions && captions.mode === 'replace' && Array.isArray(captions.cues)) editorCaptions.setTrack(media, captions.fileName || 'captions.vtt', captions.cues);
         const frame = isPicture && media.closest('.image-frame');
-        if (fitted && frame && !this.isFree(frame) && frame.parentElement.matches('.content')) this.fitNewPicture(frame);
+        if (frame && (this.isFree(frame) || (fitted && frame.parentElement.matches('.content')))) this.fitNewPicture(frame);   // (a free one: kept on the slide, at most half its height)
       }, { rerender: true });
       crossfade();
     },
@@ -44519,10 +44533,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, { rerender: true });
       if (this.selected && editor.panelTab !== 'element') { editor.panelTab = 'element'; editor.renderPanel(); }   // the new element's settings
       // a new shape (in the middle of the slide) over the slide's texts: say how to get it out of the way
-      if ((hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => {
-        const box = this.selected.getBoundingClientRect(), content = this.scene.querySelector(':scope > .content');
-        return !!content && Array.from(content.children).some(block => { const r = block.getBoundingClientRect(); return block.getClientRects().length && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
-      }, false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
+      if ((hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
       this.lastInsert = kind;
@@ -49151,7 +49162,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The pasted picture becomes a new image block (one undo step "Paste"). */
     pasteImageData(file, dataUrl) {
-      this.pasteChange(() => {
+      const probe = new Image();   // (decoded first: its size is known when it is fitted on the slide)
+      probe.src = dataUrl;
+      probe.decode().catch(() => {}).then(() => this.pasteChange(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-pasted');
         writeAssetsOf(editor.model, assets);
@@ -49163,9 +49176,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let anchor = editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;
         if (anchor && anchor.matches('li')) anchor = anchor.closest('ul, ol');   // a point of a list selected: the picture goes after the list, not into it
         if (anchor && anchor.parentElement === editorCanvas.scene) anchor = null;
+        frame.style.width = '50%';
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
-      });
+        runSafely('picture size', () => editorCanvas.fitNewPicture(frame));   // (a big screenshot would run off the slide)
+      }));
     },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {

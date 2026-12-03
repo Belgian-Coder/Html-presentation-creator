@@ -343,13 +343,27 @@
         wide, lifted onto the slide (it can be dragged where it should go). */
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
+      if (this.isFree(frame)) { this.liftFreePicture(frame); return; }
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
       if (!this.contentOverflows()) return;
       frame.style.width = '30%';
       this.setFree(frame, true);
-      const box = this.boxInStage(frame), slide = this.boxInStage(this.scene);
+      this.liftFreePicture(frame);
+    },
+    /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide; over the slide's text,
+        a message says how to get it out of the way. */
+    liftFreePicture(frame) {
+      const slide = this.boxInStage(this.scene);
+      let box = this.boxInStage(frame);
+      if (box.height > slide.height / 2) { frame.style.setProperty('--w', Math.round(this.freeValue(frame, '--w') * slide.height / 2 / box.height) + 'px'); box = this.boxInStage(frame); }
       const over = box.top + box.height - (slide.top + slide.height) + 40;
-      if (over > 0) frame.style.setProperty('--y', Math.round(this.freeValue(frame, '--y') - over) + 'px');
+      if (over > 0) frame.style.setProperty('--y', Math.max(0, Math.round(this.freeValue(frame, '--y') - over)) + 'px');
+      if (this.coversText(frame)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : 'editor.freeCoversText'));
+    },
+    /** True when the element lies over one of the slide's content blocks. */
+    coversText(element) {
+      const box = element.getBoundingClientRect(), content = this.scene && this.scene.querySelector(':scope > .content');
+      return !!content && Array.from(content.children).some(block => { const r = block.getBoundingClientRect(); return block !== element && !block.contains(element) && block.getClientRects().length && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
     },
     /** The first block of the slide's content that runs off its bottom edge (null: it fits). */
     contentOverflows() {
