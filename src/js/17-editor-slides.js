@@ -59,6 +59,7 @@
       const pieces = scene => editorLanguages.unitsOf(scene).filter(unit => unit.kind === 'text').map(unit => unit.element)
         .filter(node => content(scene).contains(node) && node !== heading(scene) && !node.closest('.eyebrow, table, figure.chart') && node.textContent.trim());
       let made = null;
+      let pictured = 0;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       this.edit(() => {
         made = this.insertSlide(source, old);
@@ -78,6 +79,19 @@
         if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); point.removeAttribute('data-reveal-step'); list.appendChild(point); });
         else unplaced.push(...sources.slice(places.length));
         if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
+        // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
+        const pictures = Array.from(old.querySelectorAll('.image-frame, img')).filter(node => !node.closest('.is-free, .speaker-notes, template') && !(node.matches('img') && node.closest('.image-frame')) && !(node.matches('.image-frame') && node.parentElement.closest('.image-frame')));
+        const spots = Array.from(content(made).querySelectorAll('.image-placeholder'));
+        pictured = pictures.length;
+        pictures.forEach((picture, at) => {
+          let frame = picture.cloneNode(true);
+          if (frame.matches('img')) { const box = this.model.createElement('div'); box.className = 'image-frame'; box.appendChild(frame); frame = box; }
+          const spot = spots[at];
+          if (!spot) { content(made).append(frame); return; }
+          Array.from(spot.classList).filter(name => name !== 'image-placeholder').forEach(name => frame.classList.add(name));
+          if (spot.getAttribute('style') && !frame.getAttribute('style')) frame.setAttribute('style', spot.getAttribute('style'));
+          spot.replaceWith(frame);
+        });
         // what no layout has a place for stays whole: freely placed boxes go on the slide, tables and charts into its content
         Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart'))
           .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
@@ -99,7 +113,7 @@
       }, { render: false });
       this.select(made);
       this.closeDialog();
-      showToast(ui(unplaced.length ? 'editor.layoutChangedNotes' : 'editor.layoutChanged', { count: unplaced.length }));
+      showToast(ui(unplaced.length ? (pictured ? 'editor.layoutChangedNotesPictures' : 'editor.layoutChangedNotes') : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
     },
     addSlide(source) {
       let added = null;

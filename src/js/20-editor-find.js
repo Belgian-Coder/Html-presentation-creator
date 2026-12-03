@@ -95,10 +95,12 @@
     /** Whether a text node of a slide (the file's copy or the canvas's) is looked in. */
     isLookedIn(node) {
       const parent = node.parentElement;
-      return !!parent && !parent.closest(this.SKIP) && (this.notes || !parent.closest('.speaker-notes'));
+      return !!parent && !parent.closest(this.SKIP + ', .is-untranslated') && (this.notes || !parent.closest('.speaker-notes'));
     },
     /** The texts of one slide in the file: its words, its chapter title, its picture descriptions. Each: { scene, get, set }. */
     spotsOf(scene) {
+      const code = editorLanguages.code();
+      if (code) return this.translatedSpotsOf(scene, code);
       const spots = [], walker = editor.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
         const node = walker.currentNode;
@@ -111,6 +113,23 @@
         spots.push({ scene, get: () => element.getAttribute(name), set: value => element.setAttribute(name, value) });
       }));
       return spots;
+    },
+    /** The same for the language shown on the canvas: the words of each part's translation (data-tr-<code>); a part with none shows its greyed original and is left alone. */
+    translatedSpotsOf(scene, code) {
+      const texts = [], attributes = [];
+      editorLanguages.unitsOf(scene).forEach(({ element, kind }) => {
+        const value = deckLanguages.translationOf(element, code);
+        if (value === null || (kind === 'notes' && !this.notes)) return;
+        if (kind === 'title' || kind === 'alt') { attributes.push({ scene, get: () => element.getAttribute('data-tr-' + code), set: text => { editorLanguages.store(element, code, text); } }); return; }
+        const box = editor.model.createElement('div');   // (the translation as markup: its words are looked in, its tags never)
+        box.innerHTML = value;
+        const walker = editor.model.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          if (this.isLookedIn(node)) texts.push({ scene, get: () => node.nodeValue, set: text => { node.nodeValue = text; editorLanguages.store(element, code, box.innerHTML); } });
+        }
+      });
+      return texts.concat(attributes);   // (texts first, as on the canvas: the lit words line up with the matches)
     },
     /** Looks through all slides; the match nearest to the slide shown (from it on) becomes the current one when `first`. */
     scan(first) {
