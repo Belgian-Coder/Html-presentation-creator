@@ -76,7 +76,8 @@
         places.forEach((place, index) => { if (index < texts.length) { place.innerHTML = texts[index]; editorLanguages.carry(sources[index], place); editorTools.unmarkSample(place); } });
         const list = content(made).querySelector('ul, ol');
         const extra = texts.slice(places.length);
-        if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(false); point.innerHTML = text; editorLanguages.carry(sources[places.length + at], point); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
+        if (extra.length && list && list.lastElementChild) extra.forEach((text, at) => { const point = list.lastElementChild.cloneNode(true), wrap = point.children.length === 1 && point.firstElementChild.matches('span') && !/^\s*<span/.test(text) ? point.firstElementChild : point; wrap.innerHTML = text; editorTools.unmarkSample(point);   // (the layout's wrapper around a point's words stays)
+           editorLanguages.carry(sources[places.length + at], point); const last = list.lastElementChild.getAttribute('data-reveal-step'); if (last) point.setAttribute('data-reveal-step', String((parseInt(last, 10) || 0) + 1)); list.appendChild(point); });   // (one click on: the order of the points stays)
         else unplaced.push(...sources.slice(places.length));
         if (list && texts.length && texts.length < places.length) places.slice(texts.length).filter(place => place.matches('li') && list.contains(place)).forEach(place => place.remove());
         // pictures: each frame (or bare picture) of the old slide fills a placeholder of the new layout in order (its layout classes stay); leftovers go into the content
@@ -93,6 +94,7 @@
           spot.replaceWith(frame);
         });
         // what no layout has a place for stays whole: freely placed boxes go on the slide, tables, charts, videos and sounds into its content
+        if (old.querySelector('.video-frame')) content(made).querySelectorAll('.video-frame').forEach(empty => empty.remove());   // (the old slide's own video takes the place of the layout's empty one)
         Array.from(old.querySelectorAll(':scope > .is-free, table, figure.chart, .video-frame, .sound-badge')).filter(node => !node.parentElement.closest('.is-free, table, figure.chart, .video-frame, .sound-badge'))
           .forEach(node => (node.matches('.is-free') ? made : content(made)).append(node.cloneNode(true)));
         // what belongs to the slide itself: its name (links keep working), title, time, transition, background, notes

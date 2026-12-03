@@ -69,6 +69,7 @@
     /** Change layout…: the translations of a text go with its words to the element that now holds them. */
     carry(from, to) {
       if (!from || !to) return;
+      Array.from(to.attributes).filter(attribute => /^data-tr-(?!orig$)/.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
       Array.from(from.attributes).forEach(attribute => { if (/^data-tr-(?!orig$)/.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
     },
     /** Change layout…: words with no place in the new layout join the speaker notes, each as a paragraph, in every language they are written in. */
