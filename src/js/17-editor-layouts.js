@@ -264,14 +264,19 @@
       if (!tabs) return;
       const head = document.createElement('div');
       head.className = 'layout-finder';
-      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><p class="editor-note layout-find-none" hidden></p>';
+      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><div class="layout-find-none" hidden><p></p><span class="layout-find-words"></span></div>';
       const input = head.querySelector('input');
       input.placeholder = ui('editor.layoutSearch');
       input.setAttribute('aria-label', ui('editor.layoutSearchLabel'));
-      head.querySelector('.layout-find-none').textContent = ui('editor.layoutNoneFound');
+      const none = head.querySelector('.layout-find-none');
+      none.querySelector('p').textContent = ui('editor.layoutNoneFound');
+      // the task words as buttons: one click searches for it
+      none.querySelector('.layout-find-words').innerHTML = ui('editor.layoutTaskWords').split(/,\s*/).map(word => '<button type="button" data-find-word="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>').join('');
+      none.addEventListener('click', event => { const word = event.target.closest('[data-find-word]'); if (word) { input.value = word.dataset.findWord; this.search(grid, input.value); input.focus(); } });
       tabs.before(head);
       head.appendChild(tabs);
       if (tabs.pick) head.appendChild(tabs.pick);
+      head.appendChild(none);   // (under the tabs: they do not move when it shows)
       grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
         const tools = button.parentElement.querySelector('.layout-tile-tools');
         if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false"></button>');

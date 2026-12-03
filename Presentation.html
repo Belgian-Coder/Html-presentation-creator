@@ -5154,7 +5154,11 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .layout-find-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .layout-find-row .layout-find { flex: 0 1 420px; min-width: 0; font-size: 1rem; padding: 8px 12px; border-radius: 999px; }
 .layout-find-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
-.layout-find-none { margin: 0; }
+.layout-find-none { display: grid; justify-items: center; gap: 12px; padding: 40px 16px; text-align: center; color: var(--color-text-muted); animation: ui-in var(--motion-base) ease both; }
+.layout-find-none p { margin: 0; }
+.layout-find-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.editor .layout-find-words button { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
+.editor .layout-find-words button:hover { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .layout-find-none[hidden] { display: none; }
 .editor .editor-template-grid .layout-fav { top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
   color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); cursor: pointer; }
@@ -10460,7 +10464,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.layoutSearch": "Search: trend, compare, quote, team…",
   "editor.layoutSearchLabel": "Find a layout",
   "editor.layoutFound": "{count} found",
-  "editor.layoutNoneFound": "No layout fits. Try a task word: trend, compare, timeline, quote, numbers, team, poll, wow.",
+  "editor.layoutNoneFound": "No layout fits these words. Try a task word:",
+  "editor.layoutTaskWords": "trend, compare, timeline, quote, numbers, team, poll, wow",
   "editor.layoutFavourite": "Favourite: keep it in the Favourites tab (key F)",
   "cmd.outlineSlides": "Slides from an outline…",
   "editor.outlineTitle": "Slides from an outline",
@@ -37992,14 +37997,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!tabs) return;
       const head = document.createElement('div');
       head.className = 'layout-finder';
-      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><p class="editor-note layout-find-none" hidden></p>';
+      head.innerHTML = '<div class="layout-find-row"><input type="search" class="layout-find" autocomplete="off" spellcheck="false" enterkeyhint="go"><span class="layout-find-count" role="status"></span></div><div class="layout-find-none" hidden><p></p><span class="layout-find-words"></span></div>';
       const input = head.querySelector('input');
       input.placeholder = ui('editor.layoutSearch');
       input.setAttribute('aria-label', ui('editor.layoutSearchLabel'));
-      head.querySelector('.layout-find-none').textContent = ui('editor.layoutNoneFound');
+      const none = head.querySelector('.layout-find-none');
+      none.querySelector('p').textContent = ui('editor.layoutNoneFound');
+      // the task words as buttons: one click searches for it
+      none.querySelector('.layout-find-words').innerHTML = ui('editor.layoutTaskWords').split(/,\s*/).map(word => '<button type="button" data-find-word="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>').join('');
+      none.addEventListener('click', event => { const word = event.target.closest('[data-find-word]'); if (word) { input.value = word.dataset.findWord; this.search(grid, input.value); input.focus(); } });
       tabs.before(head);
       head.appendChild(tabs);
       if (tabs.pick) head.appendChild(tabs.pick);
+      head.appendChild(none);   // (under the tabs: they do not move when it shows)
       grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
         const tools = button.parentElement.querySelector('.layout-tile-tools');
         if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false"></button>');
@@ -52456,7 +52466,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editor.edit(() => { match.spot.replace(pattern, found => (++seen === match.index ? this.replaceText : found)); editor.changedNodes.add(match.spot.scene); });
       } finally { editor.nextLabel = null; }
       this.scan(false);
-      this.current = Math.min(keep, this.matches.length - 1);
+      if (this.matches.length) this.current = (keep + (this.replaceText.match(pattern) || []).length) % this.matches.length;   // (past the new words: "title" -> "titles" does not stay on the same place)
       this.show();
     },
     /** Every match on every slide: one undo step. */

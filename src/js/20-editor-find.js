@@ -250,7 +250,7 @@
         editor.edit(() => { match.spot.replace(pattern, found => (++seen === match.index ? this.replaceText : found)); editor.changedNodes.add(match.spot.scene); });
       } finally { editor.nextLabel = null; }
       this.scan(false);
-      this.current = Math.min(keep, this.matches.length - 1);
+      if (this.matches.length) this.current = (keep + (this.replaceText.match(pattern) || []).length) % this.matches.length;   // (past the new words: "title" -> "titles" does not stay on the same place)
       this.show();
     },
     /** Every match on every slide: one undo step. */

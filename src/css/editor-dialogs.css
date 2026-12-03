@@ -129,7 +129,11 @@
 .layout-find-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .layout-find-row .layout-find { flex: 0 1 420px; min-width: 0; font-size: 1rem; padding: 8px 12px; border-radius: 999px; }
 .layout-find-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
-.layout-find-none { margin: 0; }
+.layout-find-none { display: grid; justify-items: center; gap: 12px; padding: 40px 16px; text-align: center; color: var(--color-text-muted); animation: ui-in var(--motion-base) ease both; }
+.layout-find-none p { margin: 0; }
+.layout-find-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.editor .layout-find-words button { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
+.editor .layout-find-words button:hover { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .layout-find-none[hidden] { display: none; }
 .editor .editor-template-grid .layout-fav { top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
   color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); cursor: pointer; }
