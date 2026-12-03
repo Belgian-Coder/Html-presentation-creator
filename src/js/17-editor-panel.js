@@ -453,14 +453,14 @@
       return editorGallery.group(ui('editor.slideLookHeading'),
         editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout" data-ui-title="editor.changeLayoutTooltip" aria-label="' + escapeHtml(ui('editor.changeLayout')) + '"', current: null, name: ui('editor.layoutTileName'),
           demo: '<span class="gallery-demo gallery-slide-now" aria-hidden="true"><i class="editor-thumb still-slide"><i class="editor-thumb-stage"></i></i></span>' }) +
-        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" aria-label="' + escapeHtml(ui('editor.chooseTransition') + ' ' + this.transitionLabel(kind)) + '"', current: null, name: ui('editor.transitionTileName', { name: this.transitionLabel(kind).replace(/\s*\(.*$/, '') }),
+        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" data-ui-title="editor.chooseTransition"', current: null, name: ui('editor.transitionTileName', { name: this.transitionLabel(kind).replace(/\s*\(.*$/, '') }),
           demo: editorGallery.transitionDemo }), 2) + this.transitionControlsHtml(scene);
     },
     /** Under the transition tile: its speed, a preview, and the deck-wide actions. */
     transitionControlsHtml(scene) {
-      return this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['slow', '', 'fast'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
+      return this.field('editor.transitionSpeed', '<select data-slide-field="transitionSpeed">' + ['slow', '', 'fast'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
         '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
-        '<button data-action="apply-all-menu" aria-haspopup="menu" title="' + escapeHtml(ui('editor.applyToAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.applyToPicked', { count: this.pickedSlides().length }) : ui('editor.applyToAll')) + ' ▾</button></div>';
+        '<button data-action="transition-all" title="' + escapeHtml(ui('editor.transitionAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTransitionPicked', { count: this.pickedSlides().length }) : ui('editor.sameTransitionAll')) + '</button></div>';
     },
     /** The slide's own picture goes into the layout tile (after the panel is drawn). */
     mountLookPicture(body) {
@@ -483,6 +483,7 @@
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
+        '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +

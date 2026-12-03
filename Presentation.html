@@ -4306,7 +4306,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 :is(.editor-gallery-menu, .settings-card) .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
 .gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
 :is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: var(--disabled-opacity); }
-.gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
 .gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .gallery-demo.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; aspect-ratio: 16 / 9; }   /* a theme: a small slide in its colours and fonts */
@@ -4889,7 +4889,6 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
-.editor-apply-menu { width: min(300px, calc(100vw - 16px)); }
 /* Image › Brightness, Contrast, Colour: a name, a slider and its value on each line */
 .editor-adjust { display: grid; gap: 4px; }
 .editor-adjust .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }
@@ -6485,7 +6484,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-slide-list li { padding: 8px; }
 .editor.is-touch .editor-slide-list li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
 .editor.is-touch :is(.layer-toggle, .anim-row > .anim-move) { opacity: 1; }   /* (no hover to show them) */
-.editor.is-touch .editor-panel-body.is-cards .editor-check input { --sw-w: 46px; --sw-h: 28px; }   /* (a switch of 44 px with room around it) */
+.editor.is-touch .editor-panel-body.is-cards .editor-check input { --sw-w: 46px; --sw-h: 28px; width: var(--sw-w); height: var(--sw-h); }   /* (a switch of 44 px with room around it) */
 .editor.is-touch :is(.editor-stepper button, .layer-act, .layer-toggle) { min-width: 44px; min-height: 44px; }
 .editor.is-touch .layer-row { grid-template-columns: 28px 16px minmax(0, 1fr) auto auto auto; }   /* (the grip is the handle to drag by) */
 .editor.is-touch .layer-row { min-height: 44px; }
@@ -9839,7 +9838,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.guideHorizontal": "Horizontal guide",
   "editor.slideLookHeading": "Layout and transition",
   "editor.layoutTileName": "Layout",
-  "editor.transitionTileName": "Transition · {name}",
+  "editor.transitionTileName": "{name}",
   "editor.duplicateSlide": "Duplicate",
   "editor.deleteSlide": "Delete",
   "editor.slideUp": "Move the slide up",
@@ -10333,9 +10332,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sectionSlideLayout": "Layout",
   "editor.sectionSlideTiming": "Timing",
   "editor.sectionSlideTalk": "In the talk",
-  "editor.applyToAll": "Apply to all slides",
-  "editor.applyToAllTooltip": "Copy this slide's transition or timing to the other slides (one undo step)",
-  "editor.applyToPicked": "Apply to the {count} selected slides",
   "editor.sameTransitionPicked": "Same transition on the {count} selected slides",
   "editor.sameTimingPicked": "Same timing on the {count} selected slides",
   "cmd.tourFormTitle": "The form",
@@ -10395,7 +10391,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tourSaveTouch": "Save keeps your work (on a phone or tablet it downloads the updated file). ↶ Undo takes back anything. That's it: have fun!",
   "fx.wheelSpinning": "Spinning…",
   "editor.transitionPick": "Transition",
-  "editor.transitionSpeedPick": "Speed",
   "editor.touchDone": "✓ Done",
   "editor.touchDoneTooltip": "Finish typing (the keyboard goes down)",
   "editor.touchPan": "✋ Pan",
@@ -13218,7 +13213,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newTitle": "What's new",
   "editor.newIntro": "Small changes that make editing smoother.",
   "editor.newGalleries": "Galleries.",
-  "editor.newGalleriesText": "Pick fonts, borders, animations and themes from pictures; point at one to preview it.",
+  "editor.newGalleriesText": "Pick fonts, borders, animations and themes from pictures; point at or tap one to preview it.",
   "editor.newFind": "Find anything.",
   "editor.newFindText": "Press Ctrl+K and type what you want: an action, a setting or a slide.",
   "editor.newBar": "A bar that follows you.",
@@ -13226,7 +13221,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newTouch": "Phones and tablets.",
   "editor.newTouchText": "Big touch targets, sheets you drag up and down, and a form view for quick edits.",
   "editor.newHelp": "Help where you need it.",
-  "editor.newHelpText": "Press ? for a searchable key sheet; point at ⓘ for a short explanation.",
+  "editor.newHelpText": "Help › Keyboard shortcuts (or ?) lists every key; tap or point at ⓘ for a short explanation.",
   "editor.newTour": "Take the tour",
   "editor.newOk": "Got it",
   "hint.move": "move",
@@ -37218,14 +37213,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return editorGallery.group(ui('editor.slideLookHeading'),
         editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout" data-ui-title="editor.changeLayoutTooltip" aria-label="' + escapeHtml(ui('editor.changeLayout')) + '"', current: null, name: ui('editor.layoutTileName'),
           demo: '<span class="gallery-demo gallery-slide-now" aria-hidden="true"><i class="editor-thumb still-slide"><i class="editor-thumb-stage"></i></i></span>' }) +
-        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" aria-label="' + escapeHtml(ui('editor.chooseTransition') + ' ' + this.transitionLabel(kind)) + '"', current: null, name: ui('editor.transitionTileName', { name: this.transitionLabel(kind).replace(/\s*\(.*$/, '') }),
+        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" data-ui-title="editor.chooseTransition"', current: null, name: ui('editor.transitionTileName', { name: this.transitionLabel(kind).replace(/\s*\(.*$/, '') }),
           demo: editorGallery.transitionDemo }), 2) + this.transitionControlsHtml(scene);
     },
     /** Under the transition tile: its speed, a preview, and the deck-wide actions. */
     transitionControlsHtml(scene) {
-      return this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['slow', '', 'fast'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
+      return this.field('editor.transitionSpeed', '<select data-slide-field="transitionSpeed">' + ['slow', '', 'fast'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
         '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
-        '<button data-action="apply-all-menu" aria-haspopup="menu" title="' + escapeHtml(ui('editor.applyToAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.applyToPicked', { count: this.pickedSlides().length }) : ui('editor.applyToAll')) + ' ▾</button></div>';
+        '<button data-action="transition-all" title="' + escapeHtml(ui('editor.transitionAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTransitionPicked', { count: this.pickedSlides().length }) : ui('editor.sameTransitionAll')) + '</button></div>';
     },
     /** The slide's own picture goes into the layout tile (after the panel is drawn). */
     mountLookPicture(body) {
@@ -37248,6 +37243,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
+        '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
@@ -43173,7 +43169,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     partNameOf(node) {
       const own = editorLayers.cleanName(node.getAttribute('data-editor-name'));
       if (own) return own;
-      const kinds = [['h1', 'editor.partTitle'], ['h2, h3, h4, h5', 'editor.partHeading'], ['img, .image-frame', 'editor.blockImage'], ['.sound-badge', 'editor.sectionSound'], ['video, .video-frame', 'editor.sectionVideo'],
+      const kinds = [['h1', 'editor.partTitle'], ['h2, h3, h4, h5', 'editor.partHeading'], ['img, .image-frame, .image-placeholder', 'editor.blockImage'], ['.sound-badge', 'editor.sectionSound'], ['video, .video-frame', 'editor.sectionVideo'],
         ['.icon-art', 'editor.iconArtName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.cards', 'editor.partCards'],
         ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
         ['.qr-code', 'editor.sectionQr'], ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
@@ -43212,7 +43208,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // a text: Bold / Accent / Plain first (they work on the words selected on the slide)
       const textSection = '<h4 data-ui="editor.sectionText"></h4><div class="editor-buttons"><button data-action="bold" data-ui="editor.bold"></button><button data-action="accent" data-ui="editor.accent"></button><button data-action="plain" data-ui="editor.plain"></button></div>' +
         '<p class="editor-note is-tip" data-ui="editor.textNote"></p>';
-      const isText = element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]');   // also while the slide plays (contenteditable false)
+      const isText = !element.matches('.image-placeholder') && (element.hasAttribute('contenteditable') || !!element.querySelector('[contenteditable]'));   // (a place for a picture is no text)   // also while the slide plays (contenteditable false)
       if (isText) html += textSection;
       if (isText) html += editorTools.fitWarningHtml(element);   // Text does not fit: Shrink to fit, Split slide
       // what belongs to its kind
@@ -44615,7 +44611,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const name = select.dataset.toolField || select.dataset.elementField;
         if (SEGMENT_ICONS[name]) this.segments(select, SEGMENT_ICONS[name]);
         else if (name === 'color') this.swatches(select);
-        else if (select.dataset.slideField === 'transitionSpeed') this.segments(select);   // (Normal, Fast, Slow: three buttons)
+        else if (select.dataset.slideField === 'transitionSpeed') this.segments(select);   // (Slow, Normal, Fast: three buttons)
         else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
@@ -50320,11 +50316,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.closeHistory();
           for (let i = 0; i < steps; i++) editor.undo();
           if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');   // (all of them named, not only the last)
-        },
-        'apply-all-menu': () => {   // Slide tab: the two deck-wide actions in one menu (the same transition, the same timing)
-          const picked = editor.pickedSlides();
-          const item = (action, key, pickedKey) => '<button role="menuitem" data-action="' + action + '" title="' + escapeHtml(ui(action === 'transition-all' ? 'editor.transitionAllTooltip' : 'editor.advanceAllTooltip')) + '">' + escapeHtml(picked ? ui(pickedKey, { count: picked.length }) : ui(key)) + '</button>';
-          this.openList(button, 'editor-apply-menu', item('transition-all', 'editor.sameTransitionAll', 'editor.sameTransitionPicked') + item('advance-all', 'editor.sameTimingAll', 'editor.sameTimingPicked'));
         },
         'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {
           const value = editor.selected.getAttribute('data-transition'), speed = editor.selected.getAttribute('data-transition-speed');

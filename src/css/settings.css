@@ -135,7 +135,7 @@
 :is(.editor-gallery-menu, .settings-card) .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
 .gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
 :is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: var(--disabled-opacity); }
-.gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
 .gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .gallery-demo.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; aspect-ratio: 16 / 9; }   /* a theme: a small slide in its colours and fonts */

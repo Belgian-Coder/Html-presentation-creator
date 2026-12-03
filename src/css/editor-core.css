@@ -324,7 +324,6 @@
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
 .anim-num small { color: var(--color-text-muted); font-size: .72rem; }
 .anim-num input { width: 4.2em; }
-.editor-apply-menu { width: min(300px, calc(100vw - 16px)); }
 /* Image › Brightness, Contrast, Colour: a name, a slider and its value on each line */
 .editor-adjust { display: grid; gap: 4px; }
 .editor-adjust .editor-field { grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: 8px; }

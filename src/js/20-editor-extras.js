@@ -186,11 +186,6 @@
           for (let i = 0; i < steps; i++) editor.undo();
           if (steps > 1) showToast(ui('editor.undidMany', { count: steps, what: names.join(', ') }), 'undo');   // (all of them named, not only the last)
         },
-        'apply-all-menu': () => {   // Slide tab: the two deck-wide actions in one menu (the same transition, the same timing)
-          const picked = editor.pickedSlides();
-          const item = (action, key, pickedKey) => '<button role="menuitem" data-action="' + action + '" title="' + escapeHtml(ui(action === 'transition-all' ? 'editor.transitionAllTooltip' : 'editor.advanceAllTooltip')) + '">' + escapeHtml(picked ? ui(pickedKey, { count: picked.length }) : ui(key)) + '</button>';
-          this.openList(button, 'editor-apply-menu', item('transition-all', 'editor.sameTransitionAll', 'editor.sameTransitionPicked') + item('advance-all', 'editor.sameTimingAll', 'editor.sameTimingPicked'));
-        },
         'transition-all': () => { this.closeHistory(); this.useOnEverySlide(scene => {
           const value = editor.selected.getAttribute('data-transition'), speed = editor.selected.getAttribute('data-transition-speed');
           if (value) scene.setAttribute('data-transition', value); else scene.removeAttribute('data-transition');
