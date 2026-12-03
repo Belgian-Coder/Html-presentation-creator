@@ -244,6 +244,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-lang-menu { width: 250px; }
 .editor .editor-lang-menu button { display: flex; align-items: center; gap: 10px; }
 .editor-lang-menu button[aria-current]::after { content: "✓"; margin-left: auto; color: var(--color-accent-text, var(--color-accent)); }
+.lang-chip .ic { width: 14px; height: 14px; }
 .editor-lang-menu button[aria-current] .lang-chip { background: var(--color-accent); color: var(--color-background); }
 .editor-lang-note { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .82rem; text-align: center; pointer-events: none; }
 .editor-lang-note[hidden] { display: none; }

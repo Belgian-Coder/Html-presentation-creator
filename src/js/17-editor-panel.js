@@ -435,7 +435,7 @@
       const current = this.selected.getAttribute('data-transition') || '';
       return editorGallery.group(ui('editor.slideTransition'), TRANSITION_KINDS.map(value => editorGallery.tile({
         attrs: 'data-action="pick-transition" data-value="' + value + '" data-kind="' + (value || 'slide') + '"',
-        demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old"><b>A</b><u></u><s></s><s></s></i><i class="tile-new"><b>B</b><u></u><s></s><s></s></i></span>',
+        demo: editorGallery.transitionDemo,
         name: this.transitionLabel(value).replace(/\s*\(.*$/, ''), current: value === current, preview: 't:' + value })).join(''));
     },
     /** The slide's transition (one undo step); the one it has already: it plays again. */
@@ -451,10 +451,16 @@
     slideLookHtml(scene) {
       const kind = scene.getAttribute('data-transition') || '';
       return editorGallery.group(ui('editor.slideLookHeading'),
-        editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout"', current: null, name: ui('editor.changeLayout'),
+        editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout" data-ui-title="editor.changeLayoutTooltip" aria-label="' + escapeHtml(ui('editor.changeLayout')) + '"', current: null, name: ui('editor.layoutTileName'),
           demo: '<span class="gallery-demo gallery-slide-now" aria-hidden="true"><i class="editor-thumb still-slide"><i class="editor-thumb-stage"></i></i></span>' }) +
-        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" aria-label="' + escapeHtml(ui('editor.chooseTransition') + ' ' + this.transitionLabel(kind)) + '"', current: null, name: this.transitionLabel(kind).replace(/\s*\(.*$/, ''),
-          demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old"><b>A</b><u></u><s></s><s></s></i><i class="tile-new"><b>B</b><u></u><s></s><s></s></i></span>' }), 2);
+        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" aria-label="' + escapeHtml(ui('editor.chooseTransition') + ' ' + this.transitionLabel(kind)) + '"', current: null, name: ui('editor.transitionTileName', { name: this.transitionLabel(kind).replace(/\s*\(.*$/, '') }),
+          demo: editorGallery.transitionDemo }), 2) + this.transitionControlsHtml(scene);
+    },
+    /** Under the transition tile: its speed, a preview, and the deck-wide actions. */
+    transitionControlsHtml(scene) {
+      return this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['slow', '', 'fast'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
+        '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
+        '<button data-action="apply-all-menu" aria-haspopup="menu" title="' + escapeHtml(ui('editor.applyToAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.applyToPicked', { count: this.pickedSlides().length }) : ui('editor.applyToAll')) + ' ▾</button></div>';
     },
     /** The slide's own picture goes into the layout tile (after the panel is drawn). */
     mountLookPicture(body) {
@@ -473,14 +479,10 @@
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
-        // Timing and transition: the planned time, moving on by itself, the transition (▶ Preview sits on its list); the two
-        // deck-wide actions are one menu button
+        // Timing: the planned time and moving on by itself (the transition's speed, preview and deck-wide actions sit under its tile)
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
-        this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
-        '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
-        '<button data-action="apply-all-menu" aria-haspopup="menu" title="' + escapeHtml(ui('editor.applyToAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.applyToPicked', { count: this.pickedSlides().length }) : ui('editor.applyToAll')) + ' ▾</button></div>' +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +

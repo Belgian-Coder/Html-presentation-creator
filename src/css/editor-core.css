@@ -112,7 +112,10 @@
 @keyframes status-breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 8%, transparent); scale: .85; } }
 @keyframes status-spin { to { rotate: 360deg; } }
 .editor-title { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
-.editor-file { font-family: var(--font-mono); color: var(--color-text-muted); }
+.editor-file { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-muted); }
+.editor-file .ic { width: 14px; height: 14px; }
+.status-slide { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); }
+.status-position { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-text); font-weight: 600; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }

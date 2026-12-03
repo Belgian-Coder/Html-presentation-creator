@@ -24,6 +24,8 @@
 .editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move, .editor-statusbar) button {
   display: inline-flex; align-items: center; justify-content: center; }
 .editor.is-touch .editor-menu > button { display: flex; align-items: center; }
+.editor.is-touch .gallery-group > .gallery-tile { display: grid; justify-content: stretch; }   /* (a tile is a picture over its name, not a row) */
+.editor.is-touch .editor-slide-actions .editor-icon-strip > button { min-width: 0; }   /* (seven icons share the list's width) */
 /* the one size rule: every control, however it was made, is 44 px or more (the handles on the slide are the only exception) */
 .editor.is-touch :is(button, select, summary, label:has(> input[type="checkbox"], > input[type="radio"]), [role="tab"], [role="menuitem"]):where(:not(.editor-canvas *, .editor-swatches *, .editor-textbar-colours *)) { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */

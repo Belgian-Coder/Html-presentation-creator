@@ -427,7 +427,7 @@
         list.style.top = Math.max(8, box.top - 6 - Math.min(list.offsetHeight, above)) + 'px';
         fitMenuOnScreen(list);
       } else fitMenuOnScreen(list, true);   // (a long list scrolls, under its button)
-      const first = list.querySelector('.gallery-tile.is-current:not(:disabled)') || list.querySelector('button');   // (a gallery: on the current choice)
+      const first = list.querySelector('.gallery-tile.is-current:not(:disabled), [aria-current]:not(:disabled)') || list.querySelector('button');   // (a gallery: on the current choice)
       if (first) first.focus();
       else { list.tabIndex = -1; list.focus(); }   // (an empty list: the keyboard is in it, so Esc closes it)
       this.historyOutside = event => { if (!list.contains(event.target) && !button.contains(event.target)) this.closeHistory(); };   // ▾ itself toggles it

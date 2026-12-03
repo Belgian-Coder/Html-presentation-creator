@@ -513,7 +513,7 @@
       const index = scenes.indexOf(editor.selected);
       const slide = element.querySelector('.status-slide');
       if (slide) {
-        slide.textContent = index >= 0 ? ui('editor.statusSlide', { number: index + 1, count: scenes.length }) + ' · ' + ui('editor.statusWords', { count: wordCount(editor.selected) }) : '';
+        slide.innerHTML = index >= 0 ? '<b class="status-position">' + escapeHtml(ui('editor.statusSlide', { number: index + 1, count: scenes.length })) + '</b><span>' + escapeHtml(ui('editor.statusWords', { count: wordCount(editor.selected) })) + '</span>' : '';
         if (!slide.dataset.wordsReady) {   // the words on all slides: counted when the pointer comes over it (its tooltip), not at every change
           slide.dataset.wordsReady = '1';
           slide.addEventListener('pointerenter', () => { slide.title = ui('editor.statusWordsAll', { count: editor.modelScenes().reduce((sum, scene) => sum + wordCount(scene), 0) }); });

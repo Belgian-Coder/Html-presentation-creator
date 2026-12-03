@@ -79,8 +79,8 @@
     /** The chosen option of a select, or null (nothing, or the "mixed" placeholder of several elements). */
     chosenOf(select) { return select.selectedOptions[0] && !select.selectedOptions[0].disabled ? select.value : null; },
     /** A choice made with a button: the select takes it and fires its change (one undo step). Again on the chosen one: back to "as it is". */
-    choose(select, value, chosen) {
-      const reset = value === chosen && Array.from(select.options).some(option => option.value === '' && !option.disabled);
+    choose(select, value, chosen, emptyHasButton) {   // (emptyHasButton: "as it is" is a button of its own, e.g. Normal; again on Fast keeps Fast)
+      const reset = value === chosen && !emptyHasButton && Array.from(select.options).some(option => option.value === '' && !option.disabled);
       if (value === chosen && !reset) return false;
       select.value = reset ? '' : value;
       select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -108,7 +108,7 @@
       if (icons) name.after(caption);
       group.addEventListener('click', event => {
         const button = event.target.closest('button');
-        if (button && this.choose(select, button.dataset.value, this.chosenOf(select)) && select.isConnected) show();
+        if (button && this.choose(select, button.dataset.value, this.chosenOf(select), options.some(option => option.value === '')) && select.isConnected) show();
       });
     },
     /** The Colour select as a row of round swatches; the colour picker (.ctl-custom, drawn with the field) is the last one. */

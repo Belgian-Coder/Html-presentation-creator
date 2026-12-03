@@ -10,6 +10,8 @@
   const editorGallery = {
     endHover: null,   // ends the preview of the open pane (watchGalleryPreview, js 3)
 
+    /** The little demo of a transition: an old slide A and a new slide B (a tile's picture; its kind decides how B comes in). */
+    transitionDemo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old"><b>A</b><u></u><s></s><s></s></i><i class="tile-new"><b>B</b><u></u><s></s><s></s></i></span>',
     /** One tile (galleryTileHtml, js 3). */
     tile: galleryTileHtml,
     /** A headed group of tiles (columns: 3 unless the caller wants fewer or more in a row). */

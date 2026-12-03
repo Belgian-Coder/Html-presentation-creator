@@ -332,7 +332,7 @@
     /** The switcher's menu under its button: a row a language (its chip, its name, the one shown marked), then the two windows. */
     openMenu(button) {
       const row = ([value, name]) => '<button role="menuitem" data-action="pick-language" data-value="' + escapeHtml(value) + '"' + (value === this.code() ? ' aria-current="true"' : '') + '>' +
-        (value.startsWith('@') ? '' : '<i class="lang-chip" aria-hidden="true">' + escapeHtml(this.chipOf(value)) + '</i>') + '<span>' + escapeHtml(name) + '</span></button>';
+        '<i class="lang-chip" aria-hidden="true">' + (value.startsWith('@') ? uiIcon(value === '@add' ? 'plus' : 'globe') : escapeHtml(this.chipOf(value))) + '</i>' + '<span>' + escapeHtml(name) + '</span></button>';
       const choices = this.choices(), windows = choices.slice(-2);
       editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -2).map(row).join('') + '<hr>' + windows.map(row).join(''));
     },
