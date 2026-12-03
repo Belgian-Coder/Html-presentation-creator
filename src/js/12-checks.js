@@ -181,6 +181,7 @@
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
      A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
      (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
+  const TECH_CHECK_ICONS = { run: 'loader', pass: 'check', fail: 'circleX', skip: 'minus' };   // the mark of each step's state
   const techCheck = {
     STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'projector'],
     element: null,
@@ -238,9 +239,9 @@
       modalWindow.wire(element);
       element.innerHTML =
         '<div class="tech-check-card" tabindex="-1">' +
-          '<div class="tech-check-bar"><h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
+          '<div class="tech-check-bar">' + uiIcon('check', 'tech-check-icon') + '<h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
           '<p class="tech-check-note" data-ui="tech.note"></p>' +
-          '<ol class="tech-check-list"></ol>' +
+          '<div class="tech-check-progress" aria-hidden="true"><u></u></div><ol class="tech-check-list"></ol>' +
           '<div class="tech-check-ask" aria-live="polite" hidden></div>' +
           '<p class="tech-check-summary" role="status" aria-live="polite"></p>' +
           '<div class="tech-check-actions"><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
@@ -265,9 +266,11 @@
       const list = this.element.querySelector('.tech-check-list');
       list.innerHTML = this.STEPS.map(step => {
         const result = this.results[step];
-        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true"></i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
+        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
           '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
       }).join('');
+      const decided = this.STEPS.filter(step => ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;
+      this.element.querySelector('.tech-check-progress').style.setProperty('--done', Math.round(100 * decided / this.STEPS.length) + '%');
       const failed = this.STEPS.filter(step => this.results[step].status === 'fail');
       const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
       const summary = this.element.querySelector('.tech-check-summary');

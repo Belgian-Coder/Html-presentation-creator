@@ -72,7 +72,7 @@
       this.mode = mode;
       this.target = mode === 'replace' ? editorCanvas.selected : null;
       this.load();
-      const dialog = editor.openDialog(ui(mode === 'replace' ? 'editor.iconReplaceTitle' : 'editor.iconTitle'));
+      const dialog = editor.openDialog(ui(mode === 'replace' ? 'editor.iconReplaceTitle' : 'editor.iconTitle'), { icon: 'shapes' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="icon-picker">' +
         '<div class="icon-picker-tabs" role="tablist"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +

@@ -4,7 +4,7 @@
   /** The editor's Rehearsals… (Slide menu): the Rehearsals view (section 10 rehearsals) in the editor's window, where
       "Use my average times as the plan" writes each slide's planned time (one undo step). */
   function openRehearsalsInEditor() {
-    const dialog = editor.openDialog(ui('rehearse.title'), { done: true });
+    const dialog = editor.openDialog(ui('rehearse.title'), { done: true, icon: 'timer' });
     const grid = dialog.querySelector('.editor-template-grid');
     grid.innerHTML = '';
     const box = document.createElement('div');

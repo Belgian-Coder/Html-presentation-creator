@@ -531,7 +531,7 @@
     printCueSheet() {
       editorCanvas.finishTyping();
       if (!hasPresenterView()) { showToast(ui('cuesheet.noPresenterView')); return; }
-      const dialog = this.openDialog(ui('cuesheet.title'));
+      const dialog = this.openDialog(ui('cuesheet.title'), { icon: 'list' });
       const grid = dialog.querySelector('.editor-template-grid');
       const saved = presenterView.cueOptions();
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +

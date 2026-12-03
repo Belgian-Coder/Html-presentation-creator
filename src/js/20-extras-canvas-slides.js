@@ -157,7 +157,7 @@
       const scrolled = card.scrollTop;
       const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('.editor-template-grid button[data-name]');
       const focusName = focused ? focused.dataset.name : options && options.focus;
-      const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true });
+      const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true, icon: 'deck' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const assets = editor.modelAssets();

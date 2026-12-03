@@ -410,7 +410,7 @@
     /** Opens the window (adding: with the new language's fields open). */
     openWindow(adding) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true });
+      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
@@ -463,10 +463,7 @@
       const table = box.querySelector('.trans-table');
       table.replaceChildren();
       if (!this.target) {
-        const none = document.createElement('p');
-        none.className = 'editor-note';
-        none.textContent = ui('editor.transNone');
-        table.appendChild(none);
+        table.innerHTML = emptyState('globe', 'editor.transNoneTitle', 'editor.transNone');
         this.renderProgress(rows);
         this.say('');
         return;
@@ -696,7 +693,7 @@
     /** A window to save a copy with one language written into the HTML (the other languages left out). */
     openSaveOne() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.saveOneTitle'));
+      const dialog = editor.openDialog(ui('editor.saveOneTitle'), { icon: 'globe' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note"></p><label class="editor-field"><span class="saveone-language-label"></span><select class="saveone-language"></select></label>' +
         '<label class="editor-check"><input type="checkbox" class="saveone-view"><span class="saveone-view-label"></span></label>' +

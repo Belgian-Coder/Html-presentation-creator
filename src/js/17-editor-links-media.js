@@ -60,7 +60,7 @@
     },
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('linkmap.title'), { done: true });
+      const dialog = editor.openDialog(ui('linkmap.title'), { done: true, icon: 'link' });
       this.grid = dialog.querySelector('.editor-template-grid');
       this.fixing = -1;
       this.render();
@@ -223,7 +223,7 @@
 
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('media.title'), { done: true });
+      const dialog = editor.openDialog(ui('media.title'), { done: true, icon: 'image' });
       this.grid = dialog.querySelector('.editor-template-grid');
       this.render();
     },

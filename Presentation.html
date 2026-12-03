@@ -3953,16 +3953,24 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tech-check-list li { display: grid; grid-template-columns: 14px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
-.tech-check-list li i { width: 12px; height: 12px; border-radius: 50%; background: var(--color-text-muted); opacity: .5; align-self: center; }
+.tech-check-list li { grid-template-columns: 18px auto 1fr; }
+.tech-check-list li i { width: 18px; height: 18px; align-self: center; display: grid; place-items: center; color: var(--color-text-muted); }
+.tech-check-list li[data-status="wait"] i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; }
+.tech-check-list li i .ic { width: 18px; height: 18px; }
 .tech-check-list li small { grid-column: 2 / -1; font-size: .85rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tech-check-state { justify-self: end; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); }
-.tech-check-list li[data-status="pass"] i { background: var(--color-teal); opacity: 1; box-shadow: 0 0 10px var(--color-teal); }
+.tech-check-list li[data-status="pass"] i { color: var(--color-teal); filter: drop-shadow(0 0 6px var(--color-teal)); animation: ui-in var(--motion-base) var(--ease-out); }
 .tech-check-list li[data-status="pass"] .tech-check-state { color: var(--color-teal); }
 .tech-check-list li[data-status="fail"] { border-color: var(--color-rose); }
-.tech-check-list li[data-status="fail"] i { background: var(--color-rose); opacity: 1; }
+.tech-check-list li[data-status="fail"] i { color: var(--color-rose); animation: ui-in var(--motion-base) var(--ease-out); }
 .tech-check-list li[data-status="fail"] .tech-check-state, .tech-check-list li[data-status="fail"] small { color: var(--color-rose); }
 .tech-check-list li[data-status="run"] { border-color: var(--color-accent); }
-.tech-check-list li[data-status="run"] i { background: var(--color-accent); opacity: 1; box-shadow: 0 0 10px var(--color-accent); }
+.tech-check-list li[data-status="run"] i { color: var(--color-accent); }
+.tech-check-list li[data-status="run"] i .ic { animation: boot-spin .9s linear infinite; }
+.tech-check-list li[data-status="skip"] i { opacity: .7; }
+.tech-check-icon { width: 22px; height: 22px; color: var(--color-accent); }
+.tech-check-progress { height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.tech-check-progress u { display: block; height: 100%; width: var(--done, 0%); background: var(--color-accent); transition: width var(--motion-base) var(--ease-out); }
 .tech-check-ask { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--color-accent); background: var(--color-surface); }
 .tech-check-ask[hidden] { display: none; }
 .tech-check-ask p { margin: 0; font-weight: 600; }
@@ -5419,6 +5427,15 @@ audio.capedit-player { background: none; max-height: none; }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
+
+/* Window headers and empty lists (round 54B): a picture badge before the title; an empty window shows its picture */
+.editor-dialog-head { gap: 10px; justify-content: flex-start; }
+.editor-dialog-head h2 { flex: 1; min-width: 0; }
+.editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
+.editor-dialog-icon[hidden] { display: none; }
+.editor-dialog-icon .ic { width: 19px; height: 19px; }
+.editor-dialog .editor-empty { padding-block: 26px; }
+.editor-dialog .empty-art { width: 150px; height: auto; }
 /* Animations tab (section 19): every element that appears or moves, with the slide and per click */
 /* ==== Animations tab and timeline (sections 19, 20b, 20d) ====
    One look for both. A row has a kind (data-kind: in, emphasis, out) that colours its bar, its icon, its words and its diamonds. */
@@ -10389,7 +10406,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.text": "Text",
   "grid.tooMany": "This list holds up to {max} rows.",
   "grid.cut": "Some of the pasted cells did not fit the table: add rows or columns first.",
-  "data.empty": "No tables yet. Make one with + New table, or paste a table below from Excel or a CSV file.",
+  "data.emptyTitle": "No tables yet",
+  "data.empty": "Make one with + New table, or paste a table below from Excel or a CSV file.",
   "data.pasteTitle": "Paste from Excel or CSV",
   "data.pasteNote": "Paste cells copied from a spreadsheet, or CSV text. The first line holds the column names. You can also paste straight into the grid: it fills from the cell you are in.",
   "data.pasteReplace": "Replace this table",
@@ -10446,7 +10464,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "block.title": "Reusable blocks",
   "block.name": "Block name",
   "block.windowNote": "A reusable block is shared by every place that uses it, here called instances: each keeps its own position and the rest follows the block. Select an instance on a slide and use Update all to change the others.",
-  "block.empty": "No reusable blocks yet. Select an element (or a group) and choose Make reusable in its Element tab or the Arrange menu.",
+  "block.emptyTitle": "No reusable blocks yet",
+  "block.empty": "Select an element (or a group) and choose Make reusable in its Element tab or the Arrange menu.",
   "block.useOne": "1 use",
   "block.useMany": "{count} uses",
   "block.insertHere": "Insert on this slide",
@@ -11149,6 +11168,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.transTitle": "Translations",
   "editor.transIntro": "Every text of every slide next to its translation. A text left empty shows the original. Slide titles, picture descriptions and speaker notes are in the list too.",
   "editor.transLanguage": "Translate into",
+  "editor.transNoneTitle": "One language so far",
   "editor.transNone": "This presentation has only its original language. Add a language to start translating.",
   "editor.transAddBtn": "Add a language…",
   "editor.transAddCode": "Language code (nl, fr, de, pt-br …)",
@@ -14149,6 +14169,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     present: '<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
     eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     check: '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
+    circleX: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+    loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+    keyboard: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
     file: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
     chevron: '<path d="m9 18 6-6-6-6"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
@@ -27573,6 +27596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        Projector    the audience window's size: wide enough and close to 16:9 (answered with the cue's confirmation).
      A step that needs the audience window is not tested when it is not there. Nothing is saved. The messages are `techcheck`
      (presenter to audience: phase cue or tone) and `techcheck-ack` (audience to presenter: the token, the window and screen size). */
+  const TECH_CHECK_ICONS = { run: 'loader', pass: 'check', fail: 'circleX', skip: 'minus' };   // the mark of each step's state
   const techCheck = {
     STEPS: ['clicker', 'audience', 'cue', 'sound', 'captions', 'projector'],
     element: null,
@@ -27630,9 +27654,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.wire(element);
       element.innerHTML =
         '<div class="tech-check-card" tabindex="-1">' +
-          '<div class="tech-check-bar"><h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
+          '<div class="tech-check-bar">' + uiIcon('check', 'tech-check-icon') + '<h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="tech.close"></button></div>' +
           '<p class="tech-check-note" data-ui="tech.note"></p>' +
-          '<ol class="tech-check-list"></ol>' +
+          '<div class="tech-check-progress" aria-hidden="true"><u></u></div><ol class="tech-check-list"></ol>' +
           '<div class="tech-check-ask" aria-live="polite" hidden></div>' +
           '<p class="tech-check-summary" role="status" aria-live="polite"></p>' +
           '<div class="tech-check-actions"><button type="button" class="tech-check-start" data-ui="tech.start"></button></div>' +
@@ -27657,9 +27681,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.element.querySelector('.tech-check-list');
       list.innerHTML = this.STEPS.map(step => {
         const result = this.results[step];
-        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true"></i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
+        return '<li data-step="' + step + '" data-status="' + result.status + '"><i aria-hidden="true">' + (TECH_CHECK_ICONS[result.status] ? uiIcon(TECH_CHECK_ICONS[result.status]) : '') + '</i><b>' + escapeHtml(ui('tech.step.' + step)) + '</b>' +
           '<span class="tech-check-state">' + escapeHtml(ui('tech.status.' + result.status)) + '</span>' + (result.detail ? '<small>' + escapeHtml(result.detail) + '</small>' : '') + '</li>';
       }).join('');
+      const decided = this.STEPS.filter(step => ['pass', 'fail', 'skip'].includes(this.results[step].status)).length;
+      this.element.querySelector('.tech-check-progress').style.setProperty('--done', Math.round(100 * decided / this.STEPS.length) + '%');
       const failed = this.STEPS.filter(step => this.results[step].status === 'fail');
       const passed = this.STEPS.filter(step => this.results[step].status === 'pass').length;
       const summary = this.element.querySelector('.tech-check-summary');
@@ -34100,7 +34126,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const changes = new Map(entries.map((meta, number) => [meta, this.changeText(meta, entries[number + 1])]));   // (each compared with the next older version)
       const oldest = entries[entries.length - 1];
       entries = entries.filter(meta => meta.pin).concat(entries.filter(meta => !meta.pin));   // the kept versions on top
-      const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true });
+      const dialog = editor.openDialog(ui('editor.versionsTitle'), { done: true, icon: 'history' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('div');
@@ -34957,7 +34983,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The editor's Rehearsals… (Slide menu): the Rehearsals view (section 10 rehearsals) in the editor's window, where
       "Use my average times as the plan" writes each slide's planned time (one undo step). */
   function openRehearsalsInEditor() {
-    const dialog = editor.openDialog(ui('rehearse.title'), { done: true });
+    const dialog = editor.openDialog(ui('rehearse.title'), { done: true, icon: 'timer' });
     const grid = dialog.querySelector('.editor-template-grid');
     grid.innerHTML = '';
     const box = document.createElement('div');
@@ -35897,7 +35923,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     printCueSheet() {
       editorCanvas.finishTyping();
       if (!hasPresenterView()) { showToast(ui('cuesheet.noPresenterView')); return; }
-      const dialog = this.openDialog(ui('cuesheet.title'));
+      const dialog = this.openDialog(ui('cuesheet.title'), { icon: 'list' });
       const grid = dialog.querySelector('.editor-template-grid');
       const saved = presenterView.cueOptions();
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
@@ -36214,7 +36240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button data-action="guide-add-y" data-ui-title="editor.guideAddY" data-ui-aria-label="editor.guideAddY">' + uiIcon('guideH') + '<span data-ui="editor.guideWord"></span></button></span>' +
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.tlTitle"><button class="editor-view-toggle" data-action="view-timeline" aria-pressed="true" data-ui-title="editor.tlToggleTooltip">' + uiIcon('timeline') + '<span data-ui="editor.tlTitle"></span></button></span></span>' +
         '</footer>' +
-        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
+        '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
       deck.appendChild(element);
       applyInterfaceTexts(element);
@@ -36713,7 +36739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     openTemplateDialog(changing) {
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
-      const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true });   // the same window also shows the editor keys and the overview
+      const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true, icon: 'layoutTemplate' });   // the same window also shows the editor keys and the overview
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.innerHTML = '';
@@ -36843,9 +36869,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
       dialog.querySelector('#editorDialogTitle').textContent = title;
+      const badge = dialog.querySelector('.editor-dialog-icon');   // (a picture before the title: the window's kind)
+      badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
+      badge.hidden = !(options && options.icon);
       const button = dialog.querySelector('[data-action="close-dialog"]');
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
+      button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
       dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
@@ -37831,7 +37861,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     text: '',   // what was typed (it comes back if the window is closed and opened again)
     /** Opens the window: the outline on the left, the slides it makes on the right. */
     open() {
-      const dialog = editor.openDialog(ui('editor.outlineTitle'));
+      const dialog = editor.openDialog(ui('editor.outlineTitle'), { icon: 'list' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
         '<div class="outline-edit"><textarea class="outline-text" spellcheck="true"></textarea><p class="editor-note outline-keys"></p></div>' +
@@ -38205,7 +38235,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The window: which slides, the size, finished or at the start, one zip or separate files. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('pictures.title'));
+      const dialog = editor.openDialog(ui('pictures.title'), { icon: 'image' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
         '<div class="picture-options">' +
@@ -38579,7 +38609,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('scope.titleSlides'));
+      const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'deck' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save');
@@ -38620,7 +38650,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The window: the talk version and how to save it. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.pack.title'));
+      const dialog = editor.openDialog(ui('editor.pack.title'), { icon: 'package' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html() +
         '<label class="editor-field"><span class="pack-how-label"></span><select class="pack-how"></select></label>' +
@@ -38802,7 +38832,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Opens the window: what it is, Include the speaker notes, Save. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('reading.title'));
+      const dialog = editor.openDialog(ui('reading.title'), { icon: 'book' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html() +
         '<label class="editor-check"><input type="checkbox" class="reading-notes"><span></span></label>' +
@@ -39202,7 +39232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.media = media;
       this.stopAt = null;
       this.first = cues.map(cue => [cue.start, cue.end, cue.text]);
-      const dialog = editor.openDialog(ui('capEdit.title'));
+      const dialog = editor.openDialog(ui('capEdit.title'), { icon: 'text' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="capedit"><p class="editor-note capedit-intro"></p><div class="capedit-player-box"></div>' +
         '<div class="capedit-bar"><button type="button" data-cap="add"></button><span class="capedit-now"></span></div>' +
@@ -39873,7 +39903,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Opens the window (adding: with the new language's fields open). */
     openWindow(adding) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true });
+      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
@@ -39926,10 +39956,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const table = box.querySelector('.trans-table');
       table.replaceChildren();
       if (!this.target) {
-        const none = document.createElement('p');
-        none.className = 'editor-note';
-        none.textContent = ui('editor.transNone');
-        table.appendChild(none);
+        table.innerHTML = emptyState('globe', 'editor.transNoneTitle', 'editor.transNone');
         this.renderProgress(rows);
         this.say('');
         return;
@@ -40159,7 +40186,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A window to save a copy with one language written into the HTML (the other languages left out). */
     openSaveOne() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.saveOneTitle'));
+      const dialog = editor.openDialog(ui('editor.saveOneTitle'), { icon: 'globe' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note"></p><label class="editor-field"><span class="saveone-language-label"></span><select class="saveone-language"></select></label>' +
         '<label class="editor-check"><input type="checkbox" class="saveone-view"><span class="saveone-view-label"></span></label>' +
@@ -40245,7 +40272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('linkmap.title'), { done: true });
+      const dialog = editor.openDialog(ui('linkmap.title'), { done: true, icon: 'link' });
       this.grid = dialog.querySelector('.editor-template-grid');
       this.fixing = -1;
       this.render();
@@ -40408,7 +40435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('media.title'), { done: true });
+      const dialog = editor.openDialog(ui('media.title'), { done: true, icon: 'image' });
       this.grid = dialog.querySelector('.editor-template-grid');
       this.render();
     },
@@ -40791,7 +40818,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.name = editor.selected.getAttribute('data-name');
       this.note = '';
       this.peaks = {};
-      const dialog = editor.openDialog(ui('editor.narrationTitle'), { done: true });
+      const dialog = editor.openDialog(ui('editor.narrationTitle'), { done: true, icon: 'mic' });
       const grid = dialog.querySelector('.editor-template-grid');
       const text = key => escapeHtml(ui(key));
       const button = (name, key, icon, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + (icon ? uiIcon(icon) : '') + '<span>' + text(key) + '</span></button>';
@@ -45021,7 +45048,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     open(name) {
       editorCanvas.finishTyping();
       if (name) this.selected = name;
-      editor.openDialog(ui('data.title'), { done: true });
+      editor.openDialog(ui('data.title'), { done: true, icon: 'table' });
       this.render();
     },
     /** The elements that use the table: how many, and where (a click goes to the slide). */
@@ -45060,7 +45087,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           table.rows.map((row, at) => '<tr><th class="data-rownum"><button type="button" data-dt-act="delete-row" data-r="' + at + '" title="' + escapeHtml(ui('data.deleteRow')) + '" aria-label="' + escapeHtml(ui('data.deleteRow') + ': ' + (row[0] || at + 1)) + '">×</button></th>' +
             row.map((value, column) => '<td>' + cellInput(at, column, value) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
           '<div class="data-uses-box">' + this.usesHtml(table) + '</div>';
-      } else html += '<p class="editor-note is-tip">' + escapeHtml(ui('data.empty')) + '</p>';
+      } else html += emptyState('table', 'data.emptyTitle', 'data.empty');
       html += '<details class="data-paste"' + (table ? '' : ' open') + '><summary>' + escapeHtml(ui('data.pasteTitle')) + '</summary><p class="editor-note">' + escapeHtml(ui('data.pasteNote')) + '</p>' +
         '<textarea rows="5" data-dt-paste spellcheck="false" aria-label="' + escapeHtml(ui('data.pasteTitle')) + '"></textarea><div class="editor-buttons">' +
         (table ? button('paste-replace', 'data.pasteReplace') : '') + button('paste-new', 'data.pasteNew') + '</div></details>';
@@ -45683,7 +45710,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     open() {
       editorCanvas.finishTyping();
       this.opened = '';
-      editor.openDialog(ui('block.title'), { done: true });
+      editor.openDialog(ui('block.title'), { done: true, icon: 'package' });
       this.render();
     },
     /** The words of a master, for its line in the window. */
@@ -45709,7 +45736,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       const box = document.createElement('div');
       box.className = 'block-box';
-      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : '<p class="editor-note is-tip">' + escapeHtml(ui('block.empty')) + '</p>');
+      box.innerHTML = '<p class="editor-note">' + escapeHtml(ui('block.windowNote')) + '</p>' + (list.length ? '<ul class="block-list">' + list.map(row).join('') + '</ul>' : emptyState('blocks', 'block.emptyTitle', 'block.empty'));
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
       grid.replaceChildren(box);
@@ -45858,7 +45885,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = mode;
       this.target = mode === 'replace' ? editorCanvas.selected : null;
       this.load();
-      const dialog = editor.openDialog(ui(mode === 'replace' ? 'editor.iconReplaceTitle' : 'editor.iconTitle'));
+      const dialog = editor.openDialog(ui(mode === 'replace' ? 'editor.iconReplaceTitle' : 'editor.iconTitle'), { icon: 'shapes' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="icon-picker">' +
         '<div class="icon-picker-tabs" role="tablist"><button role="tab" data-icon-tab="builtin" aria-selected="true">' + escapeHtml(ui('editor.iconTabBuiltin')) + '</button>' +
@@ -50869,7 +50896,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scrolled = card.scrollTop;
       const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('.editor-template-grid button[data-name]');
       const focusName = focused ? focused.dataset.name : options && options.focus;
-      const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true });
+      const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true, icon: 'deck' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const assets = editor.modelAssets();
@@ -51331,6 +51358,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     animations: '<path d="M14 58h92" stroke-dasharray="2 4"/><path d="M20 52q36-44 80 0" stroke-dasharray="3 4"/><circle cx="30" cy="40" r="4" opacity=".35"/><circle cx="48" cy="29" r="5" opacity=".6"/><circle class="accent float" cx="78" cy="27" r="7"/><path class="play" d="M76 24l6 3-6 3z"/>',
     search: '<path d="M20 22h34M20 34h24M20 46h30" opacity=".4"/><circle class="accent float" cx="74" cy="36" r="15"/><path class="plus" d="M85 47l12 12"/>',
     history: '<path d="M18 38h84" stroke-dasharray="2 5"/><circle cx="30" cy="38" r="5" opacity=".4"/><circle cx="56" cy="38" r="6" opacity=".6"/><circle class="accent float" cx="86" cy="38" r="11"/><path class="plus" d="M86 32v6l4 3"/>',
+    table: '<rect x="22" y="10" width="76" height="52" rx="6"/><path d="M22 24h76M22 38h76M52 24v38" opacity=".45"/><rect class="accent float" x="56" y="40" width="28" height="14" rx="3"/>',
+    blocks: '<rect x="18" y="34" width="40" height="28" rx="5"/><rect x="62" y="34" width="40" height="28" rx="5" stroke-dasharray="4 3"/><path d="M26 44h24M26 52h14" opacity=".4"/><rect class="accent float" x="38" y="10" width="44" height="20" rx="5"/>',
+    globe: '<circle cx="60" cy="38" r="26"/><path d="M34 38h52M60 12c-12 14-12 38 0 52M60 12c12 14 12 38 0 52" opacity=".45"/><circle class="accent float" cx="84" cy="20" r="10"/><path class="plus" d="M79 20h10M84 15v10"/>',
     pointer: '<rect x="14" y="10" width="92" height="52" rx="6"/><rect x="26" y="20" width="44" height="10" rx="3" stroke-dasharray="4 3"/><path d="M26 40h56M26 48h34" opacity=".4"/><g class="float"><path class="accent" d="M72 30l0 24 6-6 5 11 5-2-5-11 8 0z"/></g>',
     slide: '<rect x="14" y="10" width="92" height="52" rx="6" stroke-dasharray="5 4"/><path d="M28 28h40M28 38h56M28 47h30" opacity=".4"/><circle class="accent" cx="90" cy="50" r="11"/><path class="plus" d="M84 50h12M90 44v12"/>',
   };
@@ -56673,7 +56703,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Help › Keyboard shortcuts (or ?). */
     shortcuts() {
-      const dialog = editor.openDialog(ui('editor.shortcutsTitle'), { done: true });
+      const dialog = editor.openDialog(ui('editor.shortcutsTitle'), { done: true, icon: 'keyboard' });
       const grid = dialog.querySelector('.editor-template-grid');
       const groups = SHORTCUT_GROUPS.map(([title, names]) => [title, names.map(name => this.shortcutRowHtml(name)).join('')]);
       groups.push(['editor.shortcutsPresenting', keyListHtml()]);   // (the Keys drawer's list, section 11: the pen, the spotlight, a black screen…)
@@ -56817,7 +56847,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The window: the cards. */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('share.title'));
+      const dialog = editor.openDialog(ui('share.title'), { icon: 'send' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
         SHARE_CARDS.map((card, n) => this.cardHtml(card, n)).join('') + '</div></div>';
