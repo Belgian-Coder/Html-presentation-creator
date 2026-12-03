@@ -44,7 +44,7 @@
       const other = new DOMParser().parseFromString(html, 'text/html');   // (an inert document: nothing in it runs)
       const { scenes, assets, animations } = this.foreignSlidesOf(other);
       if (!scenes.length) { showToast(ui('editor.importNone', { file: fileName })); return; }
-      const dialog = this.openDialog(ui('editor.importTitle', { file: fileName }));
+      const dialog = this.openDialog(ui('editor.importTitle', { file: fileName }), { icon: 'download' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const bar = document.createElement('div');

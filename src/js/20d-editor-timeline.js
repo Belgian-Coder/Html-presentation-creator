@@ -124,7 +124,7 @@
       const { steps, kind, rows } = this.rows();
       sections.innerHTML = [0].concat(steps).map(step => '<button data-tl="section" data-section="' + step + '"' + (step === this.section ? ' class="is-current"' : '') + '>' +
         escapeHtml(step ? ui('editor.onClick', { number: step }) : ui('editor.withSlide')) + '</button>').join('');
-      if (!rows.length) { body.innerHTML = '<p class="editor-note timeline-empty">' + escapeHtml(ui('editor.tlEmpty')) + '</p>'; this.scale = null; return; }
+      if (!rows.length) { body.innerHTML = emptyState('animations', 'editor.emptyAnimTitle', 'editor.tlEmpty'); this.scale = null; return; }
       const end = row => row.timing.start + (row.timing.length === Infinity ? 1500 : row.timing.length);
       const total = Math.max(1000, ...rows.map(end)) * 1.15 + 200;
       const label = CONFIG.editor.timelineLabelPx;

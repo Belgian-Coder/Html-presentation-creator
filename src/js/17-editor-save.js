@@ -202,7 +202,7 @@
     },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */
     askSaveConflict() {
-      const dialog = this.openDialog(ui('editor.saveBusyTitle'));
+      const dialog = this.openDialog(ui('editor.saveBusyTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
@@ -215,6 +215,7 @@
       [['copy', 'editor.saveBusyCopy', () => this.saveAs()], ['retry', 'editor.saveBusyRetry', () => this.save()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.saveBusyChoice = choice;
+        button.classList.toggle('is-primary', choice === 'copy');   // (the safe choice)
         button.textContent = ui(key);
         button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });   // (the click itself opens the save window)
         buttons.appendChild(button);
@@ -267,7 +268,7 @@
     /** The remembered file holds something else than this page (changed outside the editor, or another copy with the
         same name): nothing is written until you choose: pick the file, replace it anyway, or save a new file. */
     askWhereToSave(handle, unconfirmed) {
-      const dialog = this.openDialog(ui(unconfirmed ? 'editor.fileUnconfirmedTitle' : 'editor.fileChangedTitle'));
+      const dialog = this.openDialog(ui(unconfirmed ? 'editor.fileUnconfirmedTitle' : 'editor.fileChangedTitle'), { icon: 'alert' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
       const note = document.createElement('p');
@@ -281,6 +282,7 @@
         ['save-as', 'editor.fileChangedSaveAs', () => this.saveAs()]].forEach(([choice, key, action]) => {
         const button = document.createElement('button');
         button.dataset.fileChoice = choice;
+        button.classList.toggle('is-primary', choice === 'pick');   // (the safe choice: nothing is replaced)
         button.textContent = ui(key);
         // (the click itself opens the save window: the browser allows that only straight from a click)
         button.addEventListener('click', () => { this.closeDialog(); runSafely('editor: save', action); });
@@ -365,7 +367,7 @@
     /** New presentation, step 1: the choice window, Blank or one of the starters (the STARTERS block); its button calls newPresentation.
         Each starter is a small stack of its own slides: the pointer (or the keyboard) on it pages through them (watchGalleryPreview). */
     openNewDialog() {
-      const dialog = this.openDialog(ui('editor.chooseStarter'));
+      const dialog = this.openDialog(ui('editor.chooseStarter'), { icon: 'filePlus' });
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets(), decks = grid.starterDecks = new Map();   // (starter id -> its slides)
       grid.innerHTML = '';
@@ -531,7 +533,7 @@
     printCueSheet() {
       editorCanvas.finishTyping();
       if (!hasPresenterView()) { showToast(ui('cuesheet.noPresenterView')); return; }
-      const dialog = this.openDialog(ui('cuesheet.title'), { icon: 'list' });
+      const dialog = this.openDialog(ui('cuesheet.title'), { icon: 'clipboardList' });
       const grid = dialog.querySelector('.editor-template-grid');
       const saved = presenterView.cueOptions();
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +

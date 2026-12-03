@@ -81,7 +81,6 @@
 .tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-mono); color: var(--color-rose); }
 .tl-zoom { display: inline-flex; gap: 2px; margin-left: auto; }   /* (a second line: still at the right) */
 .timeline-body { overflow: auto; position: relative; }
-.timeline-empty { padding: 12px 16px; }
 /* the ruler (labels and ticks) and the rows (a faint line at each label) */
 .tl-grid { position: relative; min-width: 100%; }
 .tl-ruler-row, .tl-row { display: grid; grid-template-columns: var(--tl-label) max-content; }

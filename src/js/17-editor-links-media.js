@@ -100,7 +100,7 @@
       const summary = [ui('linkmap.summary', { count: this.links.length }), broken ? ui('linkmap.summaryBroken', { count: broken }) : '', leaves ? ui('linkmap.summaryLeaves', { count: leaves }) : '', pairs ? ui('linkmap.summaryPair', { count: pairs }) : ''].filter(Boolean).join(' · ');
       this.grid.innerHTML = '<div class="linkmap-box">' + (this.links.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('linkmap.intro')) + '</p>' + (routes.length ? versions : '') +
         '<p class="linkmap-summary' + (broken ? ' has-broken' : '') + '">' + escapeHtml(summary) + '</p><ul class="linkmap-list">' + this.links.map(rowHtml).join('') + '</ul>' :
-        '<p class="editor-note">' + escapeHtml(ui('linkmap.none')) + '</p>') + '</div>';
+        emptyState('link', 'linkmap.noneTitle', 'linkmap.none')) + '</div>';
       const box = this.grid.querySelector('.linkmap-box');
       box.addEventListener('click', event => this.onClick(event));
       const select = box.querySelector('.linkmap-version');
@@ -284,7 +284,7 @@
         (unused.length ? '<button type="button" class="media-remove" title="' + escapeHtml(ui('media.removeTooltip')) + '">' + escapeHtml(ui('media.remove', { count: unused.length })) + '</button>' : '') +
         (shrinkable ? '<button type="button" class="media-shrink" title="' + escapeHtml(ui('media.shrinkTooltip')) + '">' + escapeHtml(ui('media.shrink', { count: shrinkable })) + '</button>' : '') + '</div>' +
         (missing.length ? '<p class="editor-note is-warning">' + escapeHtml(ui('media.missingNote', { count: missing.length })) + '</p>' : '') +
-        (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : '<p class="editor-note">' + escapeHtml(ui('media.none')) + '</p>') +
+        (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
         '<ul class="media-list">' + list + '</ul></div>';
       const box = this.grid.querySelector('.media-box');
       box.addEventListener('click', event => this.onClick(event));
