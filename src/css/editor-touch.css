@@ -227,7 +227,8 @@
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
 .editor.is-touch .editor-selection.is-small .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
 .editor.is-touch .editor-selection.is-small.is-near-right .editor-handle[data-dir="se"] { margin-left: calc(var(--handle) * -1 - 4px); }   /* (no room right of it: the corner handle sits below the element, inside the screen) */
-.editor.is-touch .editor-selection.is-small.is-near-bottom .editor-handle[data-dir="se"] { top: calc(var(--handle) * -1.2 - 4px); }   /* (no room below: above it, inside the slide) */
+.editor.is-touch .editor-selection.is-small.is-near-bottom .editor-handle[data-dir="se"] { margin: 0; top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .725); left: calc(50% + var(--handle) * 2 + 10px); }   /* (no room below: the grip sits inside the element's foot, the corner handle right of it, or left of it near the right edge) */
+.editor.is-touch .editor-selection.is-small.is-near-bottom.is-near-right .editor-handle[data-dir="se"] { left: calc(50% - var(--handle) * 3 - 10px); }
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
 /* the slide list on a phone: a small picture with its title beside it */
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
