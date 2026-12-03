@@ -117,13 +117,20 @@
       const replace = (pattern, change) => {
         const found = Array.from(get().matchAll(pattern)), words = found.map(match => change(match[0]));
         for (let at = found.length - 1; at >= 0; at--) {   // (from the end: the places before stay right)
-          const start = found[at].index, end = start + found[at][0].length;
+          // only the letters that change are written: a kept start or end keeps its own styling, an unchanged match is left alone
+          const old = found[at][0], whole = words[at];
+          let head = 0, tail = 0;
+          while (head < old.length && head < whole.length && old[head] === whole[head]) head++;
+          while (tail < old.length - head && tail < whole.length - head && old[old.length - 1 - tail] === whole[whole.length - 1 - tail]) tail++;
+          if (head === old.length && head === whole.length) continue;
+          const start = found[at].index + head, end = found[at].index + old.length - tail, word = whole.slice(head, whole.length - tail);
           let position = 0, first = true;
           nodes.forEach(node => {
-            const value = node.nodeValue, from = Math.max(start - position, 0), to = Math.min(end - position, value.length);
+            const value = node.nodeValue, here = position;
             position += value.length;
-            if (to <= from) return;
-            node.nodeValue = value.slice(0, from) + (first ? words[at] : '') + value.slice(to);
+            const touches = start === end ? first && start >= here && start <= position : start < position && end > here;   // (only new letters: they go where they start)
+            if (!touches) return;
+            node.nodeValue = value.slice(0, Math.max(start - here, 0)) + (first ? word : '') + value.slice(Math.min(end - here, value.length));
             first = false;
           });
         }
