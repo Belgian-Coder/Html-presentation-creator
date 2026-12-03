@@ -530,7 +530,6 @@
       }
     },
     finishTyping() {
-      if (editor.selected && editorTools.closeClickGaps(editor.selected)) editor.changed(editor.selected);   // (a click number typed on the slide that left a gap closes now; no undo step of its own)
       if (this.typingRecorded) {
         this.writeBack();
         const typedIn = this.typingIn && this.typingIn.isConnected ? this.typingIn : this.selected;
@@ -541,6 +540,9 @@
         runSafely('typing step', () => this.dropIdleTypingStep());
         if (editor.element) editor.renderSlideList();
       }
+      // a click number typed on the slide that left a gap closes now (after the typing is written back, which would bring it back;
+      // the canvas copy too, so the next typing does not either); no undo step of its own
+      if (editor.selected && editorTools.closeClickGaps(editor.selected)) { if (this.scene) editorTools.closeClickGaps(this.scene); editor.changed(editor.selected); }
     },
     /** A Typing step of a text that is back to what it was (typed and deleted, or undone by the browser's own Ctrl+Z) is
         not kept: Ctrl+Z would spend a step on nothing. Redo steps from before the typing come back with it. */

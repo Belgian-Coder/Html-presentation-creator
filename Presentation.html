@@ -3457,6 +3457,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-top::after { width: calc(var(--time-progress, 0) * 100%); background: var(--pace-color, var(--color-teal)); box-shadow: 0 0 12px var(--pace-color, var(--color-teal)); transition: width 1s linear, background-color var(--duration-medium) ease; }
 .presenter-timer { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--pace-color, var(--color-accent-text, var(--color-accent))); cursor: pointer; transition: color var(--duration-medium) ease; }
 .deck.is-presenter .toast { top: auto; bottom: 24px; }   /* (a message does not cover the timer at the top) */
+@media (max-width: 600px) { .deck.is-presenter .toast { bottom: 96px; } }   /* (a phone: above the big Back and Next buttons) */
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-clock { margin-left: auto; font-size: 1.3rem; color: var(--color-text-muted); }   /* (a narrow side column: it goes to a second line, at the right) */
 .presenter-countdown { font-size: 1.5rem; color: var(--color-text); white-space: nowrap; }
@@ -6674,6 +6675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }
 .editor.is-touch .editor-selection.is-small .editor-handle[data-dir="se"] { margin: calc(var(--handle) * .2) 0 0 calc(var(--handle) * .2); }
 .editor.is-touch .editor-selection.is-small.is-near-right .editor-handle[data-dir="se"] { margin-left: calc(var(--handle) * -1 - 4px); }   /* (no room right of it: the corner handle sits below the element, inside the screen) */
+.editor.is-touch .editor-selection.is-small.is-near-bottom .editor-handle[data-dir="se"] { top: calc(var(--handle) * -1.2 - 4px); }   /* (no room below: above it, inside the slide) */
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
 /* the slide list on a phone: a small picture with its title beside it */
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
@@ -35473,9 +35475,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       snapshot.themeChange = !!this.nextThemeChange;
       snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
       snapshot.time = Date.now();
-      if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // its step numbers would be old now (other lists stay)
       editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)
-      this.history.push(snapshot);
+      this.pushStep(snapshot);
+    },
+    /** A new undo step: the oldest goes past the limit, the redo list is cleared, an open History list (its numbers old now) closes. */
+    pushStep(step) {
+      if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // (other lists stay)
+      this.history.push(step);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
       this.future = [];
     },
@@ -37323,9 +37329,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.themeStep = null;
       if (!step || step.themeState === this.snapshot().themeState) return;
       Object.assign(step, { label: ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
-      this.history.push(step);
-      if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
-      this.future = [];
+      this.pushStep(step);
       this.changed();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
@@ -42271,7 +42275,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     finishTyping() {
-      if (editor.selected && editorTools.closeClickGaps(editor.selected)) editor.changed(editor.selected);   // (a click number typed on the slide that left a gap closes now; no undo step of its own)
       if (this.typingRecorded) {
         this.writeBack();
         const typedIn = this.typingIn && this.typingIn.isConnected ? this.typingIn : this.selected;
@@ -42282,6 +42285,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         runSafely('typing step', () => this.dropIdleTypingStep());
         if (editor.element) editor.renderSlideList();
       }
+      // a click number typed on the slide that left a gap closes now (after the typing is written back, which would bring it back;
+      // the canvas copy too, so the next typing does not either); no undo step of its own
+      if (editor.selected && editorTools.closeClickGaps(editor.selected)) { if (this.scene) editorTools.closeClickGaps(this.scene); editor.changed(editor.selected); }
     },
     /** A Typing step of a text that is back to what it was (typed and deleted, or undone by the browser's own Ctrl+Z) is
         not kept: Ctrl+Z would spend a step on nothing. Redo steps from before the typing come back with it. */
@@ -47429,7 +47435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Typed in: the text (and any text it is part of or holds) is no longer an example. */
     unmarkSample(element) {
       if (!element || element.nodeType !== Node.ELEMENT_NODE) return;
-      [element, ...element.querySelectorAll('[data-sample]')].forEach(node => node.removeAttribute('data-sample'));
+      [element, ...element.querySelectorAll('[data-sample], .is-sample-text')].forEach(node => { node.removeAttribute('data-sample'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
       for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) node.removeAttribute('data-sample');
     },
     placeholderPatterns() {
@@ -49258,14 +49264,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.key === 'ArrowUp') { event.preventDefault(); editorCanvas.runAction('parent'); return true; }
       }
       const active = document.activeElement;
-      const onCanvas = !active || active === document.body || active === editor.element || editor.element.querySelector('.editor-canvas').contains(active);   // (a slide in the list keeps Tab for the list)
-      if (event.key === 'Tab' && !withModifier && !event.altKey && onCanvas && !this.keyboardIsElsewhere()) {
+      const canvasText = !!active && active.isContentEditable && editor.element.querySelector('.editor-canvas').contains(active);   // (typing in a slide text: Tab goes to the next element too, selected)
+      if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
         const list = this.selectableElements();
         const index = list.indexOf(element);
         const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[index + (event.shiftKey ? -1 : 1)];
-        if (!next) return false;   // (past the last element: Tab moves on to the next part of the screen)
         event.preventDefault();
-        editorCanvas.selectElement(next);
+        if (canvasText) active.blur();
+        if (next) editorCanvas.selectElement(next);
+        else editor.focusRegion(event.shiftKey ? 1 : 2);   // past the last element: on to the panel (before the first: the slide list), not into the slide's texts
         return true;
       }
       if (event.key === '?' && !withModifier) { event.preventDefault(); editorHelp.shortcuts(); return true; }

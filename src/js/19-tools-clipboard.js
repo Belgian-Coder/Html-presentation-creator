@@ -314,14 +314,15 @@
         if (event.key === 'ArrowUp') { event.preventDefault(); editorCanvas.runAction('parent'); return true; }
       }
       const active = document.activeElement;
-      const onCanvas = !active || active === document.body || active === editor.element || editor.element.querySelector('.editor-canvas').contains(active);   // (a slide in the list keeps Tab for the list)
-      if (event.key === 'Tab' && !withModifier && !event.altKey && onCanvas && !this.keyboardIsElsewhere()) {
+      const canvasText = !!active && active.isContentEditable && editor.element.querySelector('.editor-canvas').contains(active);   // (typing in a slide text: Tab goes to the next element too, selected)
+      if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
         const list = this.selectableElements();
         const index = list.indexOf(element);
         const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[index + (event.shiftKey ? -1 : 1)];
-        if (!next) return false;   // (past the last element: Tab moves on to the next part of the screen)
         event.preventDefault();
-        editorCanvas.selectElement(next);
+        if (canvasText) active.blur();
+        if (next) editorCanvas.selectElement(next);
+        else editor.focusRegion(event.shiftKey ? 1 : 2);   // past the last element: on to the panel (before the first: the slide list), not into the slide's texts
         return true;
       }
       if (event.key === '?' && !withModifier) { event.preventDefault(); editorHelp.shortcuts(); return true; }

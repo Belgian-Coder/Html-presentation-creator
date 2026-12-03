@@ -532,9 +532,7 @@
       this.themeStep = null;
       if (!step || step.themeState === this.snapshot().themeState) return;
       Object.assign(step, { label: ui('editor.historyThemeColours'), themeChange: true, time: Date.now(), where: '' });
-      this.history.push(step);
-      if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
-      this.future = [];
+      this.pushStep(step);
       this.changed();
     },
     /** A theme for the whole presentation: an undo step of its own (Ctrl+Z gives the theme before again). */
