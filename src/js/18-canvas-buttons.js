@@ -381,7 +381,8 @@
         const block = template && template.querySelector(selector);
         return block ? block.outerHTML : '';
       };
-      const otherSlides = editor.modelScenes().filter(scene => scene !== editor.selected).slice(0, 3);
+      const allSlides = editor.modelScenes(), after = allSlides.slice(allSlides.indexOf(editor.selected) + 1);
+      const otherSlides = (after.length ? after : allSlides.filter(scene => scene !== editor.selected)).slice(0, 3);   // (the slides that follow the agenda)
       const blocks = {
         heading: '<h2 ' + reveal(0) + '>' + escapeHtml(ui('editor.newHeading')) + '</h2>',
         text: '<p class="subtitle reveal" style="--order:' + order + '">' + escapeHtml(ui('editor.newText')) + '</p>',
@@ -403,7 +404,7 @@
         qr: fromTemplate('template-qr', '.qr-block'),
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
-          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
+          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote', { number: allSlides.indexOf(scene) + 1 })) + '</small></button>').join('') + '</div>',
         image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)

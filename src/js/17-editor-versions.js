@@ -112,7 +112,7 @@
         kept before lines existed show for every copy. */
     ofThisFile(entries) {
       const line = this.lineOf(entries);
-      return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self)));
+      return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self) || line.has(meta.parent)));
     },
     /** The kept versions of other copies (not in this file's line): shown apart, with where they come from, never lost from view. */
     otherCopyPins(entries) {
@@ -381,7 +381,9 @@
       } finally {
         editor.model = own;
       }
-      step.selectedName = other.querySelector('#stage > section.scene').getAttribute('data-name');
+      const here = editor.selected && editor.selected.getAttribute('data-name');   // (the slide you are on stays, when the version has it)
+      const sceneNames = Array.from(other.querySelectorAll('#stage > section.scene'), scene => scene.getAttribute('data-name'));
+      step.selectedName = sceneNames.includes(here) ? here : sceneNames[0];
       step.selectedPath = null;
       editor.closeDialog();
       editor.nextLabel = ui('editor.historyRestoreVersion');

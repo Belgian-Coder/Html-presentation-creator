@@ -9,6 +9,8 @@
      titles and planned times. At most MAX slides at once. The outline is typed like an outliner: Tab and Shift+Tab change a line's
      level (chapter, slide, point), Alt+↑ ↓ move the slide the caret is in, Enter goes on with the next line's mark; the list on
      the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
+  /** A text with a count: the `one` key's text ("1 slide") when the count is 1, else the `many` key's. */
+  function countText(count, one, many, values) { return ui(count === 1 ? one : many, Object.assign({ count }, values)); }
   const outlineSlides = {
     MAX: 60,
     SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40 },
@@ -32,7 +34,7 @@
         this.text = textarea.value;
         result = this.parse(textarea.value);
         this.drawPreview(box, result);
-        go.textContent = ui('editor.outlineInsert', { count: result.slides.length });
+        go.textContent = countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
         go.disabled = !result.slides.length;
       };
       textarea.addEventListener('input', update);
@@ -72,8 +74,8 @@
       const marks = ['# ', '## ', '- '];
       let changed = 0;
       const lines = text.slice(from, to).split('\n').map(line => {
-        const found = /^\s*(#{1,6}\s+|[-*+•]\s+)?(.*\S.*)$/.exec(line);
-        if (!found || /^\s*(>|notes?\s*:)/i.test(line)) return line;
+        const found = /^\s*(#{1,6}(?:\s+|$)|[-*+•](?:\s+|$))?(.*)$/.exec(line);
+        if (!found[1] && !found[2].trim() || /^\s*(>|notes?\s*:)/i.test(line)) return line;
         const level = !found[1] ? 2 : found[1][0] === '#' ? (found[1].trim().length === 1 ? 0 : 1) : 2;
         const next = level + step;
         if (next < 0 || next > 2 || (!found[1] && step > 0)) return line;
@@ -82,7 +84,8 @@
       });
       if (!changed) return false;
       const block = lines.join('\n');
-      this.write(textarea, text.slice(0, from) + block + text.slice(to), from, from + block.length);
+      const plain = textarea.selectionStart === textarea.selectionEnd;   // (a caret stays a caret, at the end of its line)
+      this.write(textarea, text.slice(0, from) + block + text.slice(to), plain ? from + block.length : from, from + block.length);
       return true;
     },
     /** Enter at the end of a line goes on with a line of the same kind: after a point another point, after a title a first point
@@ -218,11 +221,11 @@
     drawPreview(box, result) {
       const summary = box.querySelector('.outline-summary'), list = box.querySelector('.outline-list'), warn = box.querySelector('.outline-warn');
       const seconds = result.slides.reduce((sum, slide) => sum + this.SECONDS[slide.kind], 0);
-      summary.textContent = result.slides.length ? ui('editor.outlineSummary', { count: result.slides.length, minutes: Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
+      summary.textContent = result.slides.length ? countText(result.slides.length, 'editor.outlineSummaryOne', 'editor.outlineSummary', { minutes: Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
       list.innerHTML = '';
       result.slides.forEach(slide => {
         const item = document.createElement('li');
-        const extra = slide.kind === 'points' || slide.kind === 'cards' ? ui('editor.outlinePoints', { count: slide.points.length }) : slide.kind === 'numbers' ? ui('editor.outlineNumbers', { count: slide.numbers.length }) : '';
+        const extra = slide.kind === 'points' || slide.kind === 'cards' ? countText(slide.points.length, 'editor.outlinePointsOne', 'editor.outlinePoints') : slide.kind === 'numbers' ? countText(slide.numbers.length, 'editor.outlineNumbersOne', 'editor.outlineNumbers') : '';
         item.dataset.index = String(list.children.length);
         item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
@@ -371,7 +374,7 @@
       } finally { editor.nextLabel = null; }
       this.text = '';
       if (first) editor.select(first); else editor.renderAll();
-      showToast(ui('editor.outlineInserted', { count: slides.length }));
+      showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
     },
   };
   /* ---- File › Save slides as pictures… (round 17B) ----

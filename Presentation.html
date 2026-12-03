@@ -5431,6 +5431,8 @@ audio.capedit-player { background: none; max-height: none; }
 .trans-kind { display: grid; gap: 4px; justify-items: start; align-content: start; }
 .trans-chip { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-teal) 22%, transparent); font-style: normal; font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .trans-row.is-missing .trans-chip { background: color-mix(in srgb, var(--color-accent) 24%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.trans-chip.trans-warn { background: color-mix(in srgb, var(--color-warning, #d9a400) 28%, transparent); text-transform: none; }
+.trans-original :is(b, strong, i, em, u, s, a, mark, span, code, small, sup, sub) { background: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: 3px; padding: 0 2px; }
 .trans-row { border-radius: 10px; transition: var(--state-transition); }
 .trans-row:focus-within { border-color: var(--color-accent); }
 .trans-slide h4 { border-bottom: 0; border-radius: 8px; background: color-mix(in srgb, var(--color-surface, var(--color-background)) 90%, var(--color-presenter-background)); }
@@ -10447,16 +10449,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.outlineIntro": "Paste or type an outline. # chapter · ## slide title · - point · > quote · a number and a label (42% fewer errors) · notes: what to say. Other lines become points.",
   "editor.outlinePlaceholder": "# The problem\n## Why we are here\n- Customers wait too long\n- Support costs grow\n- Nobody owns the problem\nnotes: Start with the story of one customer.\n## Results\n42% fewer calls\n3x faster answers\n> Simple beats clever.\n> — A happy customer",
   "editor.outlineEmpty": "Nothing to make yet: type or paste an outline on the left.",
-  "editor.outlineSummary": "{count} slide(s), about {minutes} min:",
+  "editor.outlineSummary": "{count} slides, about {minutes} min:",
+  "editor.outlineSummaryOne": "1 slide, about {minutes} min:",
   "editor.outlineCapped": "Only the first {max} slides are made (the outline has {count}).",
   "editor.outlineSkipped": "{count} line(s) left out (pictures, code blocks, comments, lines of only signs).",
-  "editor.outlineInsert": "Insert {count} slide(s)",
+  "editor.outlineInsert": "Insert {count} slides",
+  "editor.outlineInsertOne": "Insert 1 slide",
   "editor.outlineKeys": "Tab and Shift+Tab: change the level of a line · Alt+Up and Alt+Down: move a slide · Drag a slide in the list to reorder · Ctrl+Enter: Insert",
   "editor.transToDo": "To do",
   "editor.transDone": "Done",
-  "editor.outlineInserted": "{count} slide(s) added after the selected one (Ctrl+Z takes them out again).",
-  "editor.outlinePoints": "{count} point(s)",
-  "editor.outlineNumbers": "{count} number(s)",
+  "editor.morphPlace": "{number} of {count}",
+  "editor.transLostFormat": "Formatting lost",
+  "editor.transLostFormatTip": "The original has bold, links or other formatting that this translation does not have.",
+  "editor.outlineInsertedOne": "1 slide added after the selected one (Ctrl+Z takes it out again).",
+  "editor.outlineInserted": "{count} slides added after the selected one (Ctrl+Z takes them out again).",
+  "editor.outlinePoints": "{count} points",
+  "editor.outlinePointsOne": "1 point",
+  "editor.outlineNumbers": "{count} numbers",
+  "editor.outlineNumbersOne": "1 number",
   "editor.outlineNotes": "notes",
   "editor.outlineUntitled": "(no title)",
   "editor.outlineKind.chapter": "Chapter",
@@ -11742,7 +11752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newCardText": "One short line",
   "editor.newNumberLabel": "what the number means",
   "editor.newQuote": "One sentence the audience should remember.",
-  "editor.newAgendaNote": "a chapter",
+  "editor.newAgendaNote": "Slide {number}",
   "editor.newImageAlt": "Describe the image",
   "editor.newVideoHint": "Your video here",
   "editor.largeFile": "This file is {size} MB. It goes into the presentation file, which then becomes that much bigger. Continue?",
@@ -13607,6 +13617,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.commentsAllDone": "All comments are resolved.",
   "editor.commentsNoneResolved": "Nothing is resolved yet.",
   "editor.commentsAdd": "Comment on the selected element",
+  "editor.commentsPlaceholder": "Add a comment…",
   "editor.commentsImport": "Import review comments\u2026",
   "editor.commentYou": "You",
   "editor.commentReply": "Reply\u2026",
@@ -34242,7 +34253,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         kept before lines existed show for every copy. */
     ofThisFile(entries) {
       const line = this.lineOf(entries);
-      return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self)));
+      return entries.filter(meta => meta.kind !== 'gone' && (!meta.self || line.has(meta.self) || line.has(meta.parent)));
     },
     /** The kept versions of other copies (not in this file's line): shown apart, with where they come from, never lost from view. */
     otherCopyPins(entries) {
@@ -34511,7 +34522,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } finally {
         editor.model = own;
       }
-      step.selectedName = other.querySelector('#stage > section.scene').getAttribute('data-name');
+      const here = editor.selected && editor.selected.getAttribute('data-name');   // (the slide you are on stays, when the version has it)
+      const sceneNames = Array.from(other.querySelectorAll('#stage > section.scene'), scene => scene.getAttribute('data-name'));
+      step.selectedName = sceneNames.includes(here) ? here : sceneNames[0];
       step.selectedPath = null;
       editor.closeDialog();
       editor.nextLabel = ui('editor.historyRestoreVersion');
@@ -35913,7 +35926,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
       editorCanvas.finishTyping();
-      const name = currentFileName().replace(/\.html?$/i, '') + '-copy.html';
+      const name = (editor.sharedName || currentFileName()).replace(/\.html?$/i, '') + '-copy.html';
+      editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
     async writeNewFile(suggestedName, html) {
@@ -36862,6 +36876,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           themeLibrary.save(name, colours);
         }
         if (name && themeLibrary.colorsOf(name)) colorSettings.useTheme(name);
+        this.sharedName = file.name;   // (Save as suggests a name from it)
         this.select(this.modelScenes()[0]);
       }).catch(() => showToast(ui('editor.importUnreadable'))));
     },
@@ -38057,6 +38072,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      titles and planned times. At most MAX slides at once. The outline is typed like an outliner: Tab and Shift+Tab change a line's
      level (chapter, slide, point), Alt+↑ ↓ move the slide the caret is in, Enter goes on with the next line's mark; the list on
      the right can be dragged (by its grip) to put the slides in another order, and a click on a slide finds its lines. */
+  /** A text with a count: the `one` key's text ("1 slide") when the count is 1, else the `many` key's. */
+  function countText(count, one, many, values) { return ui(count === 1 ? one : many, Object.assign({ count }, values)); }
   const outlineSlides = {
     MAX: 60,
     SECONDS: { chapter: 15, statement: 20, quote: 25, numbers: 30, cards: 40, points: 40 },
@@ -38080,7 +38097,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.text = textarea.value;
         result = this.parse(textarea.value);
         this.drawPreview(box, result);
-        go.textContent = ui('editor.outlineInsert', { count: result.slides.length });
+        go.textContent = countText(result.slides.length, 'editor.outlineInsertOne', 'editor.outlineInsert');
         go.disabled = !result.slides.length;
       };
       textarea.addEventListener('input', update);
@@ -38120,8 +38137,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const marks = ['# ', '## ', '- '];
       let changed = 0;
       const lines = text.slice(from, to).split('\n').map(line => {
-        const found = /^\s*(#{1,6}\s+|[-*+•]\s+)?(.*\S.*)$/.exec(line);
-        if (!found || /^\s*(>|notes?\s*:)/i.test(line)) return line;
+        const found = /^\s*(#{1,6}(?:\s+|$)|[-*+•](?:\s+|$))?(.*)$/.exec(line);
+        if (!found[1] && !found[2].trim() || /^\s*(>|notes?\s*:)/i.test(line)) return line;
         const level = !found[1] ? 2 : found[1][0] === '#' ? (found[1].trim().length === 1 ? 0 : 1) : 2;
         const next = level + step;
         if (next < 0 || next > 2 || (!found[1] && step > 0)) return line;
@@ -38130,7 +38147,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       if (!changed) return false;
       const block = lines.join('\n');
-      this.write(textarea, text.slice(0, from) + block + text.slice(to), from, from + block.length);
+      const plain = textarea.selectionStart === textarea.selectionEnd;   // (a caret stays a caret, at the end of its line)
+      this.write(textarea, text.slice(0, from) + block + text.slice(to), plain ? from + block.length : from, from + block.length);
       return true;
     },
     /** Enter at the end of a line goes on with a line of the same kind: after a point another point, after a title a first point
@@ -38266,11 +38284,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawPreview(box, result) {
       const summary = box.querySelector('.outline-summary'), list = box.querySelector('.outline-list'), warn = box.querySelector('.outline-warn');
       const seconds = result.slides.reduce((sum, slide) => sum + this.SECONDS[slide.kind], 0);
-      summary.textContent = result.slides.length ? ui('editor.outlineSummary', { count: result.slides.length, minutes: Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
+      summary.textContent = result.slides.length ? countText(result.slides.length, 'editor.outlineSummaryOne', 'editor.outlineSummary', { minutes: Math.max(1, Math.round(seconds / 60)) }) : ui('editor.outlineEmpty');
       list.innerHTML = '';
       result.slides.forEach(slide => {
         const item = document.createElement('li');
-        const extra = slide.kind === 'points' || slide.kind === 'cards' ? ui('editor.outlinePoints', { count: slide.points.length }) : slide.kind === 'numbers' ? ui('editor.outlineNumbers', { count: slide.numbers.length }) : '';
+        const extra = slide.kind === 'points' || slide.kind === 'cards' ? countText(slide.points.length, 'editor.outlinePointsOne', 'editor.outlinePoints') : slide.kind === 'numbers' ? countText(slide.numbers.length, 'editor.outlineNumbersOne', 'editor.outlineNumbers') : '';
         item.dataset.index = String(list.children.length);
         item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
@@ -38419,7 +38437,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } finally { editor.nextLabel = null; }
       this.text = '';
       if (first) editor.select(first); else editor.renderAll();
-      showToast(ui('editor.outlineInserted', { count: slides.length }));
+      showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
     },
   };
   /* ---- File › Save slides as pictures… (round 17B) ----
@@ -40188,7 +40206,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const line = document.createElement('div');
         line.className = 'trans-row';
         line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
+        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
         line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
@@ -40203,13 +40221,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     signatureOf(rows, list) { return rows.map(row => row.id + '|' + row.kind).join('\n') + '#' + (list || this.list()).map(entry => entry.code).join(',') + '#' + this.target; },
     /** One row shows the original and the translation as they are in the model (not the box that has the keyboard). */
     fillRow(line, row) {
-      line.querySelector('.trans-original').textContent = this.toText(row.kind, deckLanguages.readUnit(row.element));
+      const original = this.toText(row.kind, deckLanguages.readUnit(row.element)), shown = line.querySelector('.trans-original');
+      if (row.kind === 'text' && this.INLINE_TAG_TEST.test(original)) shown.innerHTML = this.cleanHtml(original);   // (the formatted parts show marked, not as tags)
+      else shown.textContent = original;
       const field = line.querySelector('textarea'), translation = deckLanguages.translationOf(row.element, this.target);
       const text = translation === null ? '' : this.toText(row.kind, translation);
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
       line.classList.toggle('is-missing', translation === null);
       line.querySelector('.trans-chip').textContent = ui(translation === null ? 'editor.transToDo' : 'editor.transDone');
+      const warn = line.querySelector('.trans-warn');   // (the original has formatting that the translation lost)
+      warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && !this.INLINE_TAG_TEST.test(translation));
+      warn.textContent = ui('editor.transLostFormat');
+      warn.title = ui('editor.transLostFormatTip');
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -44102,7 +44126,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const block = template && template.querySelector(selector);
         return block ? block.outerHTML : '';
       };
-      const otherSlides = editor.modelScenes().filter(scene => scene !== editor.selected).slice(0, 3);
+      const allSlides = editor.modelScenes(), after = allSlides.slice(allSlides.indexOf(editor.selected) + 1);
+      const otherSlides = (after.length ? after : allSlides.filter(scene => scene !== editor.selected)).slice(0, 3);   // (the slides that follow the agenda)
       const blocks = {
         heading: '<h2 ' + reveal(0) + '>' + escapeHtml(ui('editor.newHeading')) + '</h2>',
         text: '<p class="subtitle reveal" style="--order:' + order + '">' + escapeHtml(ui('editor.newText')) + '</p>',
@@ -44124,7 +44149,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         qr: fromTemplate('template-qr', '.qr-block'),
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
-          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
+          String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote', { number: allSlides.indexOf(scene) + 1 })) + '</small></button>').join('') + '</div>',
         image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
@@ -51879,7 +51904,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<div class="comments-top"><div class="ctl-seg" role="group">' + switchHtml('comments-open', !this.resolved, ui('editor.commentsOpen', { count: open.length })) +
         switchHtml('comments-done', this.resolved, ui('editor.commentsResolved', { count: done.length })) + '</div><div class="ctl-seg" role="group">' +
         switchHtml('comments-slide', !this.everySlide, ui('editor.commentsThisSlide')) + switchHtml('comments-every', this.everySlide, ui('editor.commentsAllSlides')) + '</div></div>' +
-        '<div class="editor-buttons"><input class="comment-new" data-comment-new maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsAdd')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
+        '<div class="editor-buttons"><input class="comment-new" data-comment-new maxlength="300"' + (editorCanvas.selected ? '' : ' disabled') + ' placeholder="' + escapeHtml(ui('editor.commentsPlaceholder')) + '" aria-label="' + escapeHtml(ui('editor.commentsAdd')) + '">' +
         '<button data-action="review-import">' + escapeHtml(ui('editor.commentsImport')) + '</button></div>' +
         '<div class="comment-list">' + (this.items.length ? this.items.map(card).join('') : emptyState('comment', !all.length ? 'editor.commentsEmptyTitle' : '', !all.length ? 'editor.commentsEmpty' : this.resolved ? 'editor.commentsNoneResolved' : 'editor.commentsAllDone')) + '</div>';
     },
@@ -53451,8 +53476,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.morphCandidates(next);
       const seen = node => { if (!node) return false; const box = node.getBoundingClientRect(); return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth && box.top >= 0 && box.bottom <= window.innerHeight; };   // (a hidden dock's button is off-screen)
       const anchor = [button, editor.element.querySelector('.editor-quickbar:not([hidden]) [data-action="bar-animate"]'), editor.element.querySelector('.editor-menubar [data-menu-id="animate"]')].find(seen) || editor.element.querySelector('.editor-menubar');
+      const labels = list.map(node => editorTools.labelOf(node));
+      const nameOf = (label, i) => labels.filter(other => other === label).length > 1 ? label + ' · ' + ui('editor.morphPlace', { number: i + 1, count: list.length }) : label;   // (the same words twice: told apart by their place in the list)
       editorLayers.openList(anchor, 'editor-morph-menu', '<p class="editor-note">' + escapeHtml(ui('editor.morphPickNote', { number: index + 2 })) + '</p>' +
-        (list.length ? list.map((node, i) => '<button data-action="morph-choose" data-index="' + i + '"' + (node === current ? ' class="is-current"' : '') + '>' + escapeHtml(editorTools.labelOf(node)) + '</button>').join('')
+        (list.length ? list.map((node, i) => '<button data-action="morph-choose" data-index="' + i + '"' + (node === current ? ' class="is-current"' : '') + '>' + escapeHtml(nameOf(labels[i], i)) + '</button>').join('')
           : '<p class="editor-note">' + escapeHtml(ui('editor.morphNothing')) + '</p>'));
     },
     /** Gives the element and the chosen one on the next slide the same morph name (one undo step). */
@@ -59150,9 +59177,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return place;
     },
     /** The element a place names in `scene` (this page's or the editor's file), or null. A place with an id is found by the id alone
-        (a deleted element is not guessed from its words); a place from an older copy is found by its tag, words and number. */
+        (a deleted element is not guessed from its words); a place from an older copy, or in a file without ids, is found by its tag, words and number. */
     findElement(scene, target) {
-      if (target && typeof target.rid === 'string') return /^[\w-]{1,20}$/.test(target.rid) ? Array.from(scene.querySelectorAll('[data-rid="' + target.rid + '"]')).find(element => !element.closest('[data-fx-runtime], .review-pins')) || null : null;
+      if (target && typeof target.rid === 'string' && scene.querySelector('[data-rid]')) return /^[\w-]{1,20}$/.test(target.rid) ? Array.from(scene.querySelectorAll('[data-rid="' + target.rid + '"]')).find(element => !element.closest('[data-fx-runtime], .review-pins')) || null : null;
       if (!target || typeof target.tag !== 'string' || typeof target.text !== 'string' || !/^[a-z][a-z0-9-]*$/i.test(target.tag)) return null;
       const found = this.candidates(scene, target.tag, target.text);
       return found[Math.min(Math.max(0, Number(target.nth) || 0), found.length - 1)] || null;

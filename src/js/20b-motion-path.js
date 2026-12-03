@@ -700,8 +700,10 @@
       const list = this.morphCandidates(next);
       const seen = node => { if (!node) return false; const box = node.getBoundingClientRect(); return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth && box.top >= 0 && box.bottom <= window.innerHeight; };   // (a hidden dock's button is off-screen)
       const anchor = [button, editor.element.querySelector('.editor-quickbar:not([hidden]) [data-action="bar-animate"]'), editor.element.querySelector('.editor-menubar [data-menu-id="animate"]')].find(seen) || editor.element.querySelector('.editor-menubar');
+      const labels = list.map(node => editorTools.labelOf(node));
+      const nameOf = (label, i) => labels.filter(other => other === label).length > 1 ? label + ' · ' + ui('editor.morphPlace', { number: i + 1, count: list.length }) : label;   // (the same words twice: told apart by their place in the list)
       editorLayers.openList(anchor, 'editor-morph-menu', '<p class="editor-note">' + escapeHtml(ui('editor.morphPickNote', { number: index + 2 })) + '</p>' +
-        (list.length ? list.map((node, i) => '<button data-action="morph-choose" data-index="' + i + '"' + (node === current ? ' class="is-current"' : '') + '>' + escapeHtml(editorTools.labelOf(node)) + '</button>').join('')
+        (list.length ? list.map((node, i) => '<button data-action="morph-choose" data-index="' + i + '"' + (node === current ? ' class="is-current"' : '') + '>' + escapeHtml(nameOf(labels[i], i)) + '</button>').join('')
           : '<p class="editor-note">' + escapeHtml(ui('editor.morphNothing')) + '</p>'));
     },
     /** Gives the element and the chosen one on the next slide the same morph name (one undo step). */

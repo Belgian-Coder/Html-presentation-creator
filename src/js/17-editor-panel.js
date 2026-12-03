@@ -96,6 +96,7 @@
           themeLibrary.save(name, colours);
         }
         if (name && themeLibrary.colorsOf(name)) colorSettings.useTheme(name);
+        this.sharedName = file.name;   // (Save as suggests a name from it)
         this.select(this.modelScenes()[0]);
       }).catch(() => showToast(ui('editor.importUnreadable'))));
     },

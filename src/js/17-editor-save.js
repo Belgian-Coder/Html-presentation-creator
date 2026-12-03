@@ -344,7 +344,8 @@
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
       editorCanvas.finishTyping();
-      const name = currentFileName().replace(/\.html?$/i, '') + '-copy.html';
+      const name = (editor.sharedName || currentFileName()).replace(/\.html?$/i, '') + '-copy.html';
+      editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
     async writeNewFile(suggestedName, html) {

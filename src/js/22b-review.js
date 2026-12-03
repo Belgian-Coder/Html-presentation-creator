@@ -38,9 +38,9 @@
       return place;
     },
     /** The element a place names in `scene` (this page's or the editor's file), or null. A place with an id is found by the id alone
-        (a deleted element is not guessed from its words); a place from an older copy is found by its tag, words and number. */
+        (a deleted element is not guessed from its words); a place from an older copy, or in a file without ids, is found by its tag, words and number. */
     findElement(scene, target) {
-      if (target && typeof target.rid === 'string') return /^[\w-]{1,20}$/.test(target.rid) ? Array.from(scene.querySelectorAll('[data-rid="' + target.rid + '"]')).find(element => !element.closest('[data-fx-runtime], .review-pins')) || null : null;
+      if (target && typeof target.rid === 'string' && scene.querySelector('[data-rid]')) return /^[\w-]{1,20}$/.test(target.rid) ? Array.from(scene.querySelectorAll('[data-rid="' + target.rid + '"]')).find(element => !element.closest('[data-fx-runtime], .review-pins')) || null : null;
       if (!target || typeof target.tag !== 'string' || typeof target.text !== 'string' || !/^[a-z][a-z0-9-]*$/i.test(target.tag)) return null;
       const found = this.candidates(scene, target.tag, target.text);
       return found[Math.min(Math.max(0, Number(target.nth) || 0), found.length - 1)] || null;
