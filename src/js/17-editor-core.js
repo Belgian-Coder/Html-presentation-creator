@@ -298,6 +298,7 @@
       snapshot.where = this.selected ? ui('editor.historySlide', { number: this.modelScenes().indexOf(this.selected) + 1 }) : '';   // (on which slide)
       snapshot.time = Date.now();
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // its step numbers would be old now (other lists stay)
+      editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)
       this.history.push(snapshot);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
       this.future = [];

@@ -314,7 +314,10 @@
         this.stop();   // (a run recorded on its own so far is kept as it is)
         this.start('rehearsal');
         this.rehearsing = !!this.run;
-        if (this.rehearsing) showToast(ui('rehearse.started'));
+        if (this.rehearsing) {
+          showToast(ui('rehearse.started'));
+          if (presenter.panel) presenter.panel.querySelectorAll('.rehearse-ask').forEach(ask => ask.remove());   // (every run of a rehearsal is recorded: the question is moot)
+        }
       }
       this.renderButton();
     },
