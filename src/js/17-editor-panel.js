@@ -345,6 +345,7 @@
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
       body.classList.toggle('is-cards', ['slide', 'deck'].includes(this.panelTab));   // (the Slide and All slides tabs: each section a card)
+      if (this.panelTab === 'slide') runSafely('look picture', () => this.mountLookPicture(body));
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
@@ -445,15 +446,30 @@
       this.edit(() => { if (value) scene.setAttribute('data-transition', value); else scene.removeAttribute('data-transition'); }, { node: scene });
       editorLayers.previewTransition();   // you see it at once (section 20)
     },
+    /** Two tiles under the slide's name: its picture (opens the layouts) and its transition playing (opens the transitions; the pictures of all are in its pane). */
+    slideLookHtml(scene) {
+      const kind = scene.getAttribute('data-transition') || '';
+      return editorGallery.group(ui('editor.slideLookHeading'),
+        editorGallery.tile({ attrs: 'data-action="change-layout" data-look="layout"', current: null, name: ui('editor.changeLayout'),
+          demo: '<span class="gallery-demo gallery-slide-now" aria-hidden="true"><i class="editor-thumb still-slide"><i class="editor-thumb-stage"></i></i></span>' }) +
+        editorGallery.tile({ attrs: 'data-action="bar-transition" data-look="transition" data-kind="' + (kind || 'slide') + '" aria-haspopup="true" aria-label="' + escapeHtml(ui('editor.chooseTransition') + ' ' + this.transitionLabel(kind)) + '"', current: null, name: this.transitionLabel(kind).replace(/\s*\(.*$/, ''),
+          demo: '<span class="gallery-demo gallery-transition" aria-hidden="true"><i class="tile-old"><b>A</b><u></u><s></s><s></s></i><i class="tile-new"><b>B</b><u></u><s></s><s></s></i></span>' }), 2);
+    },
+    /** The slide's own picture goes into the layout tile (after the panel is drawn). */
+    mountLookPicture(body) {
+      const tile = body.querySelector('[data-look="layout"]');
+      if (!tile || !this.selected) return;
+      tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(this.selected, this.modelAssets()));
+      scaleThumbnailsNow(tile);
+    },
     slidePanelHtml() {
       const scene = this.selected;
       if (!scene) return '';
-      const transition = scene.getAttribute('data-transition') || '';
       return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(editorLanguages.titleOf(scene)) + '">') +
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
-        // Layout: the layout and what the slide shows besides its own content
+        this.slideLookHtml(scene) +
+        // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
-        '<div class="editor-buttons"><button data-action="change-layout" data-ui="editor.changeLayout" data-ui-title="editor.changeLayoutTooltip"></button></div>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="hideLogo"' + (scene.hasAttribute('data-hide-logo') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.hideLogoHere')) + '</span></label>' +
         // Timing and transition: the planned time, moving on by itself, the transition (▶ Preview sits on its list); the two
@@ -461,7 +477,6 @@
         '<h4 data-ui="editor.sectionSlideTiming"></h4>' +
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
-        editorGallery.summary(escapeHtml(this.transitionLabel(transition)), 'bar-transition', 'editor.chooseTransition') +   // (the pictures of all transitions are in its pane)
         this.field('editor.transitionSpeedPick', '<select data-slide-field="transitionSpeed">' + ['', 'fast', 'slow'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
         '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
         '<button data-action="apply-all-menu" aria-haspopup="menu" title="' + escapeHtml(ui('editor.applyToAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.applyToPicked', { count: this.pickedSlides().length }) : ui('editor.applyToAll')) + ' ▾</button></div>' +

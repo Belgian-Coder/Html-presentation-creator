@@ -484,8 +484,6 @@
       if (!editor.element.classList.contains(side + '-unpinned')) return;   // shown beside the slide (pinned, and there is room)
       const dock = this.dockOf(side);
       if (dock) dock.classList.add('is-open');
-      const actions = side === 'left' && dock && dock.querySelector('.editor-slide-actions');
-      if (actions && actions.scrollLeft) { actions.scrollLeft = 0; editorTouch.updateCues(actions); }   // (the buttons under the slide list start at + Slide again, not where they were scrolled to)
       editorTouch.docksChanged();
     },
     closeDock(side) {

@@ -132,7 +132,7 @@
     },
   };
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
-  const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-textbar, .editor-quickbar, .editor-slide-actions';
+  const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-textbar, .editor-quickbar';
   const editorTouch = {
     on: false,          // a finger is the main pointer (pointer: coarse)
     panning: false,     // ✋ Pan: one finger scrolls the slide
@@ -425,13 +425,14 @@
     },
     /** The compact top bar has no room for the language: its switcher is a row of the Menu sheet (the same list, the same change). */
     addLanguageRow(box) {
-      const bar = editor.element.querySelector('.editor-lang-select');
-      if (!bar || !this.compact) return;
-      const row = document.createElement('label'), copy = bar.cloneNode(true);
+      if (!this.compact) return;
+      const row = document.createElement('label'), copy = document.createElement('select');
       row.className = 'editor-more-lang';
       row.innerHTML = '<span>' + escapeHtml(ui('editor.langSwitchLabel')) + '</span>';
-      copy.value = bar.value;
-      copy.addEventListener('change', () => { this.closeMore(); bar.value = copy.value; bar.dispatchEvent(new Event('change')); });
+      copy.className = 'editor-lang-select';
+      copy.replaceChildren(...editorLanguages.choices().map(([value, name]) => new Option(name, value)));
+      copy.value = editorLanguages.code();
+      copy.addEventListener('change', () => { this.closeMore(); editorLanguages.choose(copy.value); });
       row.append(copy);
       box.querySelector('.editor-more-file').after(row);
     },
@@ -758,10 +759,7 @@
       pan.setAttribute('aria-pressed', 'false');
       const zoom = element.querySelector('.editor-statusbar .editor-zoom');
       if (zoom) zoom.prepend(pan);
-      const move = make('touch-move-to', 'editor.touchMoveTo', 'editor.touchMoveToTooltip');
-      const down = element.querySelector('.editor-slide-actions [data-action="slide-down"]');
-      if (down) down.after(move);
-      [done, pan, move].forEach(button => { if (button.parentElement) applyInterfaceTexts(button.parentElement); });
+      [done, pan].forEach(button => { if (button.parentElement) applyInterfaceTexts(button.parentElement); });
       // pan mode: a finger on the slide only scrolls it (no selecting, no box drawn)
       canvas.addEventListener('pointerdown', event => { if (this.panning && event.pointerType === 'touch') event.stopImmediatePropagation(); }, true);
       // typing: the cursor stays in view while it moves (typing, arrow keys, the browser's selection handles)

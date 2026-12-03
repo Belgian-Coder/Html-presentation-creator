@@ -80,13 +80,25 @@
 .editor-statusbar .status-selection { flex: 1; font-family: var(--font-mono); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-statusbar .editor-zoom { position: static; padding: 0; border: 0; background: none; gap: 10px; }
 .editor-statusbar button { padding: 1px 8px !important; font-size: .78rem !important; }
-/* grouped controls: zoom, the slide view (grid, snap, guides), the animation panel; one frame each, a switch that is on is tinted */
-.editor-statusbar .status-group { display: inline-flex; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; }
-.editor-statusbar .status-group > button { display: inline-flex; align-items: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
-.editor-statusbar .status-group > button + button { border-left: 1px solid var(--color-line) !important; }
-.editor-statusbar .status-group > button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
-.editor .editor-statusbar .status-group > button:focus-visible { outline-offset: -3px; }   /* (the group clips: the ring goes inside) */
-.editor-statusbar .status-group > button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+/* grouped controls (zoom, the slide view, the animation panel; the buttons under the slide list): one frame each, icon buttons, a switch that is on is a lit tile */
+.editor :is(.status-group, .editor-icon-strip) { display: inline-flex; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; }
+.editor :is(.status-group, .editor-icon-strip) > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
+.editor :is(.status-group, .editor-icon-strip) > button + button { border-left: 1px solid var(--color-line) !important; }
+.editor :is(.status-group, .editor-icon-strip) > button > .ic { width: 15px; height: 15px; color: var(--color-text-muted); transition: color var(--state-transition), scale var(--motion-quick) var(--ease-out); }
+.editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible):not(:disabled) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible) > .ic { color: var(--color-text); scale: 1.12; }
+.editor :is(.status-group, .editor-icon-strip) > button:focus-visible { outline-offset: -3px; }   /* (the group clips: the ring goes inside) */
+.editor :is(.status-group, .editor-icon-strip) > button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.editor :is(.status-group, .editor-icon-strip) > button[aria-pressed="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); }
+/* under the slide list: + New slide on its own row, the other actions one strip of icons */
+.editor-slide-actions .editor-icon-strip { display: flex; }
+.editor-icon-strip > button { flex: 1 1 0; min-width: 0; min-height: 32px; }
+.editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
+.editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
+.editor .editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.editor .editor-add-slide:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 26%, var(--color-surface)); }
+.editor-add-slide .ic { width: 16px; height: 16px; transition: rotate var(--motion-base) var(--ease-out); }
+.editor-add-slide:hover .ic { rotate: 90deg; }
 /* the save state: a dot before the words (saved: teal, unsaved: amber and breathing, saving: a turning ring) */
 .editor-status::before { content: ""; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); transition: var(--state-transition); }
 .editor-status { display: inline-flex; align-items: center; }
@@ -132,7 +144,7 @@
 .editor-slide-list li.is-selected .editor-slide-number { font-weight: 700; background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-badge { grid-column: 2; justify-self: start; font-size: .7rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
-.editor-slide-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-top: 1px solid var(--color-line); }
+.editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
 /* small pictures of slides: a 1600 x 900 slide scaled to the width of its box */
 .editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: var(--color-background); border: 1px solid var(--color-line); }
 .editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
