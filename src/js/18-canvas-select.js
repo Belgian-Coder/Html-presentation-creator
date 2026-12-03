@@ -128,6 +128,11 @@
     },
     /** The chosen picture takes the placeholder's place (one undo step). */
     useForPlaceholder(placeholder, file, dataUrl) {
+      const probe = new Image();   // (decoded first: its height is known when it is fitted on the slide)
+      probe.src = dataUrl;
+      probe.decode().catch(() => {}).then(() => { if (placeholder.isConnected) this.placeholderPicture(placeholder, file, dataUrl); });
+    },
+    placeholderPicture(placeholder, file, dataUrl) {
       editor.nextLabel = ui('editor.historyPicture');
       this.change(() => {
         const assets = editor.modelAssets();
@@ -143,6 +148,7 @@
         frame.firstChild.setAttribute('src', dataUrl);
         placeholder.replaceWith(frame);
         this.selected = frame;
+        runSafely('picture size', () => this.fitNewPicture(frame));   // (a tall photo would run off the slide)
       }, { rerender: true });
       editor.nextLabel = null;
     },

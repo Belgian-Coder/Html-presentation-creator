@@ -24396,9 +24396,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.glide(() => this.paint(0, 0, 1));
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
-      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400) this.tapped(g.x, g.y, event.timeStamp);
+      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
     },
-    /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls. */
+    /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
+        True when it went to another slide or step. */
     tapped(x, y, time) {
       if (this.zoom > 1) {
         if (time - this.lastTap < 320) this.fit();
@@ -24406,9 +24407,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       else if (isBlank()) setBlank(false);
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) showControlsBriefly();   // (the bar's own place: it comes back)
-      else if (x < innerWidth / 3) goBack();
-      else if (x > innerWidth * 2 / 3) goNext();
+      else if (x < innerWidth / 3) { goBack(); return true; }
+      else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
+      return false;
     },
 
     /** Two fingers: the slide grows and shrinks with them, and the point between them stays between them. */
@@ -42506,6 +42508,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The chosen picture takes the placeholder's place (one undo step). */
     useForPlaceholder(placeholder, file, dataUrl) {
+      const probe = new Image();   // (decoded first: its height is known when it is fitted on the slide)
+      probe.src = dataUrl;
+      probe.decode().catch(() => {}).then(() => { if (placeholder.isConnected) this.placeholderPicture(placeholder, file, dataUrl); });
+    },
+    placeholderPicture(placeholder, file, dataUrl) {
       editor.nextLabel = ui('editor.historyPicture');
       this.change(() => {
         const assets = editor.modelAssets();
@@ -42521,6 +42528,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         frame.firstChild.setAttribute('src', dataUrl);
         placeholder.replaceWith(frame);
         this.selected = frame;
+        runSafely('picture size', () => this.fitNewPicture(frame));   // (a tall photo would run off the slide)
       }, { rerender: true });
       editor.nextLabel = null;
     },
@@ -49159,7 +49167,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block. */
     pasteImage(file) {
-      if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) { editorCanvas.fillPlaceholder(editorCanvas.selected, file); return; }   // (the selected "Your image here" takes it)
       if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
       editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
     },
@@ -49246,7 +49253,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const ours = text.startsWith(CLIPBOARD_MARK);
         const item = this.clipboardItem();
         const matches = item && (!text || text.slice(CLIPBOARD_MARK.length) === item.label);   // the marker names what was copied
-        if (image && !text.trim()) { event.preventDefault(); this.pasteImage(image); }   // with text too (Excel, PowerPoint): the text
+        if (image && !text.trim()) { event.preventDefault(); if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) editorCanvas.fillPlaceholder(editorCanvas.selected, image); else this.pasteImage(image); }   // (the selected "Your image here" takes a pasted picture)   // with text too (Excel, PowerPoint): the text
         else if ((ours || !text) && matches) { event.preventDefault(); this.paste(); }
         else if (ours) { event.preventDefault(); showToast(ui('editor.copyAgain')); }   // copied in another tab or file
         else if (text.trim()) { event.preventDefault(); this.pasteText(text); }

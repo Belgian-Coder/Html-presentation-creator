@@ -371,9 +371,10 @@
         this.glide(() => this.paint(0, 0, 1));
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
-      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400) this.tapped(g.x, g.y, event.timeStamp);
+      else if (g.kind === 'tap' && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
     },
-    /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls. */
+    /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
+        True when it went to another slide or step. */
     tapped(x, y, time) {
       if (this.zoom > 1) {
         if (time - this.lastTap < 320) this.fit();
@@ -381,9 +382,10 @@
       }
       else if (isBlank()) setBlank(false);
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) showControlsBriefly();   // (the bar's own place: it comes back)
-      else if (x < innerWidth / 3) goBack();
-      else if (x > innerWidth * 2 / 3) goNext();
+      else if (x < innerWidth / 3) { goBack(); return true; }
+      else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
+      return false;
     },
 
     /** Two fingers: the slide grows and shrinks with them, and the point between them stays between them. */

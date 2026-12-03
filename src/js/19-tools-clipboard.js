@@ -118,7 +118,6 @@
     },
     /** An image pasted from the system clipboard (e.g. a screenshot) becomes a new image block. */
     pasteImage(file) {
-      if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) { editorCanvas.fillPlaceholder(editorCanvas.selected, file); return; }   // (the selected "Your image here" takes it)
       if (editorLayers.refusesInto(editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null, false)) return;
       editorCanvas.readFile(file, dataUrl => this.pasteImageData(file, dataUrl), { kind: 'paste', slide: editor.selected.getAttribute('data-name') });
     },
@@ -205,7 +204,7 @@
         const ours = text.startsWith(CLIPBOARD_MARK);
         const item = this.clipboardItem();
         const matches = item && (!text || text.slice(CLIPBOARD_MARK.length) === item.label);   // the marker names what was copied
-        if (image && !text.trim()) { event.preventDefault(); this.pasteImage(image); }   // with text too (Excel, PowerPoint): the text
+        if (image && !text.trim()) { event.preventDefault(); if (editorCanvas.selected && editorCanvas.selected.matches('.image-placeholder')) editorCanvas.fillPlaceholder(editorCanvas.selected, image); else this.pasteImage(image); }   // (the selected "Your image here" takes a pasted picture)   // with text too (Excel, PowerPoint): the text
         else if ((ours || !text) && matches) { event.preventDefault(); this.paste(); }
         else if (ours) { event.preventDefault(); showToast(ui('editor.copyAgain')); }   // copied in another tab or file
         else if (text.trim()) { event.preventDefault(); this.pasteText(text); }
