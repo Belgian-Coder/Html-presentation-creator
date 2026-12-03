@@ -23,7 +23,7 @@
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
     cx: null,   // the context of the slide being read
     /** A <small> that is only a sign such as % or ° stays on its number ("95%"); any other <small> part is a word apart. */
-    isSign(node) { return /^\s*[^\p{L}\p{N}\s]/u.test(node.textContent); },
+    isSign(node) { return /^[^\p{L}\p{N}\s]+$/u.test(node.textContent.trim()); },   // (only signs: "✓ Correct" or "+5 −4" are words apart)
 
     /** A context: headingTag (in-slide headings), hidden(element) (live slide: a part not on screen), effect(element) (html of an effect, null when it is none), imageUrl(image) and backgroundUrl(name) (the picture's address, '' when there is none), linkAttrs (on web links), altCaption (a picture's description shown as its caption), anchors (slide name to #id), gaps (what the page cannot show), title (the slide's heading element). */
     context(own) {

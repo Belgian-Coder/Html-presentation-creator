@@ -324,6 +324,7 @@
     /** The pause note (empty text: gone). */
     showStatus(text) {
       if (!this.statusBox && !text) return;
+      if (text) deck.querySelectorAll('.toast').forEach(old => old.remove());   // (the pause note takes the place of a message still showing)
       if (!this.statusBox) {
         this.statusBox = document.createElement('div');
         this.statusBox.className = 'narrated-status';
