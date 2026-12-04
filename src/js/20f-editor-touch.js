@@ -697,7 +697,7 @@
     touchWording(key) {
       const variant = key + 'Touch';
       let text = interfaceTexts.template(hasOwn(interfaceTexts.file(), variant) || interfaceTexts.isChanged(variant) ? variant : key);
-      text = text.replace(/\s*\((?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*\)/g, '');
+      text = text.replace(SHORTCUT_HINT, '');
       const rules = interfaceTexts.template('editor.touchWords');
       if (this.wordRules !== rules) { this.wordRules = rules; this.wordSwaps = rules.split(' | ').map(rule => rule.split(' → ')).filter(pair => pair.length === 2 && pair[0]); }
       this.wordSwaps.forEach(([from, to]) => { if (text.includes(from)) text = text.split(from).join(to); });

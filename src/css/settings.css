@@ -122,11 +122,11 @@
 .estimate-table td:first-child { width: 2.5em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .estimate-table td:nth-child(2) { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .estimate-table th:nth-child(3), .estimate-table td:nth-child(3) { width: 6em; }
-@media (max-width: 599px) { .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: anywhere; } }   /* (a phone: slide names wrap instead of "Ti…") */
 .estimate-table input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
 .estimate-table input.is-invalid { border-color: var(--color-rose); }
 .estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
+@media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
 .settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
 /* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.

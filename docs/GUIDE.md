@@ -101,7 +101,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 | Notes | Your speaker notes. **A−** and **A+** change the size |
 | Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
 
-What the talk needs stays in view: **Pause**, **Hold audience**, **Spotlight**, **Zoom** and **Find**. Setup and checks sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
+What the talk needs stays in view: **Pause**, **Hold**, **Spotlight**, **Zoom** and **Find**. Setup and checks sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
 
 ![The More list](presenter-more.png)
 
@@ -146,7 +146,7 @@ In the **Texts** drawer, type in a field and the slide changes at once, also on 
 
 **On a phone or tablet.** Open the file and tap the presenter button. No second window opens. The screen is your own view. Under 700 px wide (and on an upright tablet) it is one column: the slide, the timer, the next cue, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches. Swipe left for Next, right for Back. The screen stays awake. **More** opens a sheet from the bottom. The **▭** button makes the slide preview smaller for more notes. A tablet lying down keeps the side-by-side layout.
 
-**Hold the audience.** Press **Shift+H** or click **Hold audience**. The audience window shows the talk title and your short message. It takes no clicks, slides or videos until you release it. Then it jumps to the slide you are on. The hold survives a reload of your window. Nothing of it is saved in the file.
+**Hold the audience.** Press **Shift+H** or click **Hold**. The audience window shows the talk title and your short message. It takes no clicks, slides or videos until you release it. Then it jumps to the slide you are on. The hold survives a reload of your window. Nothing of it is saved in the file.
 
 **Reload and reconnect.** An audience window opened again or reloaded starts black, then shows exactly where the talk is: slide, click, each video or sound, the break countdown, the numbers you changed and the talk version. If you reload the presenter window, it goes on where the talk was a few seconds earlier. If it is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note.
 
