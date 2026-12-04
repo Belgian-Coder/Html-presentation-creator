@@ -5313,6 +5313,18 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-steps, .narr-captions { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
 .narr-steps:empty { display: none; }
 .narr-buttons { flex-wrap: wrap; }
+.narr-media-box { display: grid; gap: 12px; }
+.narr-media-box[hidden] { display: none; }
+/* the slide switcher: previous and next slide around "Slide 7 of 38" and its title */
+.narr-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.narr .narr-nav button { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+.narr-nav .ic { width: 20px; height: 20px; }
+.narr-slide { display: grid; margin: 0; text-align: center; min-width: 0; }
+.narr-slide b { font-size: .8rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.narr-slide span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.narr-ask { grid-column: 1 / -1; display: grid; gap: 14px; }
+.narr-ask p { margin: 0; }
+.editor.is-touch .narr .narr-nav button { width: 44px; height: 44px; min-height: 44px; }
 .narr-buttons button, .narr [data-narr="next-click"] { display: inline-flex; align-items: center; gap: 6px; }
 /* the studio: a big record button with a pulse, the clock, a live level meter */
 .narr-studio { --level: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 22px; align-items: center; padding: 16px 18px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-background); }
@@ -10255,13 +10267,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationCancel": "Cancel",
   "editor.narrationCountIn": "Count in 3-2-1",
   "editor.narrationCountingIn": "Get ready…",
+  "editor.narrationSlide": "Slide {number} of {total}",
+  "editor.narrationPrevSlide": "Previous slide",
+  "editor.narrationNextSlide": "Next slide",
+  "editor.narrationDiscarded": "Recording discarded.",
   "editor.narrationNoneAnywhere": "No slide has a narration yet. Open Slide › Talk and timing › Narration… and record one first.",
   "editor.checkNoNarration": "{count} slides have no narration: {names}",
   "editor.checkSummaryNarration": "1 slide without narration",
   "editor.checkSummaryNarrations": "{count} slides without narration",
   "cmd.narration": "Narration of this slide…",
   "cmd.playNarrated": "Play narrated (opens a new tab)",
-  "editor.narrationNotesAsk": "{count} slide(s) have a narration but no captions. Put their speaker notes in the copy as the transcript? Anyone with the copy can read them. OK = include, Cancel = leave the notes out.",
+  "editor.narrationNotesAsk": "Slides with a narration but no captions: {count}. Put their speaker notes in the copy as the transcript? Anyone with the copy can read them.",
+  "editor.narrationNotesTitle": "Speaker notes in the copy",
+  "editor.narrationNotesYes": "Include the notes",
+  "editor.narrationNotesNo": "Leave the notes out",
   "cmd.narratedCopy": "Save a narrated copy (plays by itself with sound)…",
   "narrated.button": "Play narrated",
   "narrated.tooltip": "Play each slide's narration; click steps and slide changes follow the recording",
@@ -11293,7 +11312,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationMediaDuck": "Goes quiet while the voice speaks",
   "editor.narrationMediaPause": "The voice waits while it plays",
   "editor.narrationMediaBoth": "Plays at full volume with the voice",
-  "editor.narrationMediaNone": "This slide has no video or sound of its own.",
   "editor.narrationHistoryMedia": "Narration: the slide's own sound",
   "capEdit.errBeyond": "This caption starts after the clip ends ({length}): nobody would see it.",
   "capEdit.warnOverlap": "It starts before caption {number} ends: both show at the same time.",
@@ -41259,7 +41277,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       const text = key => escapeHtml(ui(key));
       const button = (name, key, icon, extra) => '<button type="button" data-narr="' + name + '"' + (extra || '') + '>' + (icon ? uiIcon(icon) : '') + '<span>' + text(key) + '</span></button>';
-      grid.innerHTML = '<div class="narr"><p class="editor-note narr-intro">' + text('editor.narrationIntro') + '</p>' +
+      grid.innerHTML = '<div class="narr"><div class="narr-nav"><button type="button" data-narr="prev-slide" aria-label="' + text('editor.narrationPrevSlide') + '">' + uiIcon('back') + '</button><p class="narr-slide" aria-live="polite"><b></b><span></span></p><button type="button" data-narr="next-slide" aria-label="' + text('editor.narrationNextSlide') + '">' + uiIcon('chevron') + '</button></div>' +
+        '<p class="editor-note narr-intro">' + text('editor.narrationIntro') + '</p>' +
         '<div class="narr-studio"><div class="narr-rec-wrap"><button type="button" class="narr-rec" data-narr="record"></button><span class="narr-rec-label"></span>' +
         '<label class="narr-countin"><input type="checkbox" data-narr-countin checked><span>' + text('editor.narrationCountIn') + '</span></label></div>' +
         '<div class="narr-live"><p class="narr-time" aria-hidden="true"></p><div class="narr-meter" aria-hidden="true"><i></i></div>' +
@@ -41268,8 +41287,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons narr-buttons">' + button('delete', 'editor.narrationDelete', 'trash') + button('import', 'editor.narrationImport', 'upload') + '</div>' +
         '<h4>' + text('editor.narrationCaptions') + '</h4><p class="narr-captions"></p>' +
         '<div class="editor-buttons narr-buttons">' + button('captions-add', 'editor.narrationCaptionsAdd') + button('captions-remove', 'editor.narrationCaptionsRemove') + '</div>' +
-        '<h4>' + text('editor.narrationMedia') + '</h4><p class="narr-media-note"></p>' +
-        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div>';
+        '<div class="narr-media-box"><h4>' + text('editor.narrationMedia') + '</h4>' +
+        '<select class="narr-media" data-narr-media aria-label="' + text('editor.narrationMedia') + '"><option value="duck">' + text('editor.narrationMediaDuck') + '</option><option value="pause">' + text('editor.narrationMediaPause') + '</option><option value="both">' + text('editor.narrationMediaBoth') + '</option></select></div></div>';
       this.box = grid.querySelector('.narr');
       this.box.addEventListener('click', event => {
         const target = event.target.closest('[data-narr]');
@@ -41283,6 +41302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.watcher = new MutationObserver(() => { if (dialog.hidden) this.finish(false); });
       this.watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.draw();
+      this.box.querySelector('.narr-rec').focus();   // (the record button first, not the slide switcher)
     },
     /** "1:05.3" */
     clock(seconds) { return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0') + '.' + Math.floor(seconds * 10) % 10; },
@@ -41295,6 +41315,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const marked = recording ? this.steps : this.markedTimes(scene);
       const set = (selector, text) => { box.querySelector(selector).textContent = text; };
       box.querySelector('.narr-studio').dataset.state = this.state;
+      const slides = editor.modelScenes(), at = slides.indexOf(scene);   // (the slide switcher: "Slide 7 of 38" and its title)
+      set('.narr-slide b', ui('editor.narrationSlide', { number: at + 1, total: slides.length }));
+      set('.narr-slide span', titleOf(scene));
+      box.querySelector('[data-narr="prev-slide"]').disabled = busy || at <= 0;
+      box.querySelector('[data-narr="next-slide"]').disabled = busy || at >= slides.length - 1;
       const record = box.querySelector('.narr-rec'), shown = counting ? 'count' + this.count : recording ? 'stop' : 'mic';
       const label = ui(counting ? 'editor.narrationCancel' : recording ? 'editor.narrationStop' : has ? 'editor.narrationRerecord' : 'editor.narrationRecord');
       record.setAttribute('aria-label', label);
@@ -41318,8 +41343,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       setButton('captions-remove', '', busy || !scene.hasAttribute('data-narration-captions'));
       const hasClips = !!scene.querySelector(MEDIA_PLAYED), policy = box.querySelector('[data-narr-media]');   // (the slide's own video or sound: how it shares the sound with the voice)
       policy.value = ['pause', 'both'].includes(scene.getAttribute('data-narration-media')) ? scene.getAttribute('data-narration-media') : 'duck';
-      policy.disabled = busy || !hasClips;
-      set('.narr-media-note', hasClips ? '' : ui('editor.narrationMediaNone'));
+      policy.disabled = busy;
+      box.querySelector('.narr-media-box').hidden = !hasClips;   // (a slide without clips has nothing to choose)
       if (name && !this.peaks[name]) {   // (the waveform of the sound is read once)
         this.peaks[name] = [];
         soundPeaks(editor.modelAssets()[name], 160).then(peaks => { this.peaks[name] = peaks; this.paintWave(); });
@@ -41371,8 +41396,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if ((slide.getAttribute('data-narration-media') || 'duck') === value) return;
       this.change('editor.narrationHistoryMedia', (assets, scene) => { if (value === 'duck') scene.removeAttribute('data-narration-media'); else scene.setAttribute('data-narration-media', value); });
     },
+    /** Previous or next slide (step -1 or 1): the window is about that slide now. */
+    goToSlide(step) {
+      const slides = editor.modelScenes(), target = this.state === 'idle' && slides[slides.indexOf(this.sceneNow()) + step];
+      if (!target) return;
+      this.stopPlayer();
+      this.name = target.getAttribute('data-name');
+      this.note = '';
+      editor.select(target);
+      this.draw();
+      const focused = document.activeElement;
+      if (focused.disabled) this.box.querySelector('[data-narr="' + (step > 0 ? 'prev-slide' : 'next-slide') + '"]').focus();   // (the button at the end of the row: the keyboard stays in the window)
+    },
     onClick(what) {
-      if (what === 'record') { if (this.state === 'recording') this.stop(); else if (this.state === 'counting') { this.discard(); this.draw(); } else this.record(); }
+      if (what === 'prev-slide') this.goToSlide(-1);
+      else if (what === 'next-slide') this.goToSlide(1);
+      else if (what === 'record') { if (this.state === 'recording') this.stop(); else if (this.state === 'counting') { this.discard(); this.draw(); } else this.record(); }
       else if (what === 'next-click') this.markClick();
       else if (what === 'play') this.togglePlay();
       else if (what === 'delete') this.remove();
@@ -41447,6 +41486,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.state = 'recording';
       this.keyHandler = event => {
         if (!this.box || !this.box.isConnected) { this.discard(); return; }   // (the window is gone: the keys are the deck's again)
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.discard(); this.draw(); this.box.querySelector('.narr-rec').focus(); showToast(ui('editor.narrationDiscarded')); return; }   // (Esc throws the take away; the window and the earlier narration stay)
         if ((event.key === 'ArrowRight' || event.key === 'PageDown') && !event.repeat) { event.preventDefault(); event.stopPropagation(); this.markClick(); } else if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); event.stopPropagation(); }
       };
       document.addEventListener('keydown', this.keyHandler, true);
@@ -41550,7 +41590,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (steps.length) scene.setAttribute('data-narration-steps', steps.join(',')); else scene.removeAttribute('data-narration-steps');
       });
       this.note = '';
-      showToast(ui('editor.narrationSaved', { length: this.secondsText(length) }));
+      showToast(ui('editor.narrationSaved', { length: this.secondsText(length) }), null, { label: ui('editor.undo'), run: () => { editor.undo(); this.draw(); } });
     },
     /** Delete narration: the sound, its times and its captions leave the slide (one undo step). */
     remove() {
@@ -41663,8 +41703,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
       const noteSlides = editor.modelScenes().filter(scene => scene.hasAttribute('data-narration') && !scene.hasAttribute('data-narration-captions') && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
       let notesTranscript = false;
-      if (noteSlides) { const askedAt = Date.now(); notesTranscript = window.confirm(ui('editor.narrationNotesAsk', { count: noteSlides })) && Date.now() - askedAt >= 50; }   // (a blocked dialog answers at once: then no)
+      if (noteSlides) {
+        notesTranscript = await this.askNotes(noteSlides);
+        if (notesTranscript === null) return;   // (the window was closed: no copy)
+      }
       await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }));
+    },
+    /** The question in a window with two named buttons: true (notes in the copy), false (notes out) or null (window closed). */
+    askNotes(count) {
+      return new Promise(resolve => {
+        const dialog = editor.openDialog(ui('editor.narrationNotesTitle'), { icon: 'mic' });
+        const grid = dialog.querySelector('.editor-template-grid');
+        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui('editor.narrationNotesAsk', { count })) + '</p><div class="editor-buttons"><button type="button" class="is-primary" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button><button type="button" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button></div></div>';
+        const answer = value => { watcher.disconnect(); if (!dialog.hidden) editor.closeDialog(); resolve(value); };
+        const watcher = new MutationObserver(() => { if (dialog.hidden) answer(null); });
+        watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+        grid.querySelector('.narr-ask').addEventListener('click', event => { const button = event.target.closest('[data-answer]'); if (button) answer(button.dataset.answer === 'yes'); });
+      });
     },
     /** File › Play narrated: the work as it is now in a new tab, from the slide on screen; the tab asks for a Start click first. */
     playInTab() {
