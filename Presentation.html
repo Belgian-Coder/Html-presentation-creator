@@ -766,7 +766,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="serif"] .scene { --font-body: Georgia, "Times New Roman", serif; font-family: var(--font-body); }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
 /* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { --color-text: var(--color-background); --color-text-muted: color-mix(in srgb, var(--color-background) 80%, transparent); --color-accent: var(--color-background); --color-accent-text: var(--color-background); }
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--color-background); --color-text-muted: color-mix(in srgb, var(--color-background) 80%, transparent); }
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-background); --color-accent-text: var(--color-background); }   /* (on the parts, not the slide: its own background keeps the colour) */
+.scene[style*="background-color: var(--color-teal)"] > * { --color-teal: var(--color-background); }
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
 .deck-progress { position: absolute; left: 0; height: 6px; width: calc(var(--deck-progress, 0) * 100%); background: var(--color-accent); z-index: 6; pointer-events: none; transition: width .6s var(--ease-out); }
 .deck-progress[hidden] { display: none; }
@@ -4335,7 +4337,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
-.settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
+.settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-surface); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
 /* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
    Shared by the editor's gallery panes and the theme tiles of the settings. */
@@ -4455,7 +4457,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
 .settings-card button:disabled { opacity: var(--disabled-opacity); cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
-.settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
+.settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
 .settings-card .text-field { width: 220px; }
 .settings-card select:focus-visible, .settings-card .text-field:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .deck.is-audience #btnSettings { display: none; }
@@ -43978,11 +43980,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!definitions[name] || definitions[name].trigger === trigger) return;
       const users = scope => scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length;   // (the slide on the canvas may not be written back yet)
       const same = (a, b) => JSON.stringify(Object.assign({}, a, { trigger: '' })) === JSON.stringify(Object.assign({}, b, { trigger: '' }));
-      const twin = Object.keys(definitions).find(other => other.startsWith(name + '-') && definitions[other].trigger === trigger && same(definitions[other], definitions[name]));   // (a copy made before: used again, no rise-3, rise-4…)
+      const base = name.replace(/(-\d+)+$/, '');
+      const twin = Object.keys(definitions).find(other => other !== name && (other === base || other.startsWith(base + '-')) && definitions[other].trigger === trigger && same(definitions[other], definitions[name]));   // (a copy made before: used again, no rise-3, rise-4…)
       if (twin) { this.chooseAnimation(element, twin); return; }
       if (users(editor.model) - users(editor.selected) + users(this.scene) > 1) {
-        let copy = name + '-2';
-        for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
+        let copy = base + '-2';
+        for (let n = 3; hasOwn(definitions, copy); n++) copy = base + '-' + n;
         definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));
         name = copy;
       }

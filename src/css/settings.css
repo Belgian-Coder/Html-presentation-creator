@@ -128,7 +128,7 @@
 .estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
-.settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
+.settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-surface); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
 /* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
    Shared by the editor's gallery panes and the theme tiles of the settings. */
@@ -248,7 +248,7 @@
 .settings-card [hidden] { display: none !important; }   /* "all: unset" on buttons would otherwise show hidden ones */
 .settings-card button:disabled { opacity: var(--disabled-opacity); cursor: default; border-color: var(--color-line); }
 .theme-choice { display: flex; align-items: center; gap: 10px; }
-.settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
+.settings-card select, .settings-card .text-field { font: inherit; font-size: .95rem; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; }
 .settings-card .text-field { width: 220px; }
 .settings-card select:focus-visible, .settings-card .text-field:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .deck.is-audience #btnSettings { display: none; }
