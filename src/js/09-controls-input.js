@@ -201,6 +201,7 @@
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'p' && !deck.classList.contains('is-reading-view')) { event.preventDefault(); printSlides(false); return; }   // Ctrl+P while presenting: the slides, one a page (not the browser's cut-off screen)
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
     if (sync.kind.key && sync.kind.key(event)) return;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)

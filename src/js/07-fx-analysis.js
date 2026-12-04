@@ -41,8 +41,9 @@
   /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M). */
   function chartCompact(value) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (size >= 1e9) return sign + String(Math.round(size / 1e8) / 10) + 'bn';
     if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
-    if (size >= 1e4) return sign + String(Math.round(size / 100) / 10) + 'k';
+    if (size >= 1e3) return sign + String(Math.round(size / 100) / 10) + 'k';
     return sign + formatChartNumber(size);
   }
   /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */

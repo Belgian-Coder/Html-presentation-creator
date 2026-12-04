@@ -35,7 +35,7 @@
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
       settingsPanel.close();
-      if (!new URLSearchParams(location.search).has('booth')) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
+      if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
     stop(showMessage) {
@@ -65,7 +65,7 @@
     setUp() {
       let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
       const stopOnInput = () => {
-        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(true);
+        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
         if (this.kiosk && !this.on) { clearTimeout(restart); restart = setTimeout(() => this.start(), CONFIG.booth.idleRestartSeconds * 1000); }
       };
       ['keydown', 'pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));

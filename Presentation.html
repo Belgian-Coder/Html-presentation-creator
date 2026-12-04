@@ -21074,8 +21074,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A long number shortened to thousands or millions with one decimal at most (12345 gives 12.3k, 2500000 gives 2.5M). */
   function chartCompact(value) {
     const size = Math.abs(value), sign = value < 0 ? '−' : '';
+    if (size >= 1e9) return sign + String(Math.round(size / 1e8) / 10) + 'bn';
     if (size >= 1e6) return sign + String(Math.round(size / 1e5) / 10) + 'M';
-    if (size >= 1e4) return sign + String(Math.round(size / 100) / 10) + 'k';
+    if (size >= 1e3) return sign + String(Math.round(size / 100) / 10) + 'k';
     return sign + formatChartNumber(size);
   }
   /** Turns the "instant" mode of an effect on or off (Back, or less motion: nothing travels). */
@@ -24327,6 +24328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (projectorCheck.isOpen()) { projectorCheck.onKey(event); return; }   // Settings › Projector check: its keys only (section 13)
     if (techCheckKey(event)) return;   // the Tech check (round 27B): Esc closes it, the other keys do nothing behind it
     if (editorIsOpen()) { editor.onKeyDown(event); return; }   // the editor has keys of its own
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'p' && !deck.classList.contains('is-reading-view')) { event.preventDefault(); printSlides(false); return; }   // Ctrl+P while presenting: the slides, one a page (not the browser's cut-off screen)
     if (narratedPlay.onKey(event)) return;   // the Start screen of a narrated copy, and Space / Esc / C while it plays (round 24B)
     if (audienceIsHeld() && !isKey(event, 'fullscreen') && !isKey(event, 'startShow')) return;   // (the hold screen: this window takes no keys but full screen, round 23A)
     if (sync.kind.key && sync.kind.key(event)) return;   // (a window kind's own keys: the teleprompter's pause, size and mirror, the reading view's, the operator's Space, Enter and A, the overlay's B, G and A; none moves a slide)
@@ -31998,7 +32000,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
       settingsPanel.close();
-      if (!new URLSearchParams(location.search).has('booth')) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
+      if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
     stop(showMessage) {
@@ -32028,7 +32030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp() {
       let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
       const stopOnInput = () => {
-        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(true);
+        if (this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
         if (this.kiosk && !this.on) { clearTimeout(restart); restart = setTimeout(() => this.start(), CONFIG.booth.idleRestartSeconds * 1000); }
       };
       ['keydown', 'pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
@@ -36855,10 +36857,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const thumb = item.querySelector('.editor-thumb'), ghost = thumb.cloneNode(true);
         ghost.classList.add('editor-drag-ghost');
         ghost.style.width = thumb.offsetWidth + 'px';
-        ghost.dataset.number = item.querySelector('.editor-slide-number').textContent;
+        const group = this.pickedSlides() && this.pickedSlides().includes(dragged) ? this.pickedSlides().length : 0;   // (picked slides go together: the picture says how many)
+        ghost.dataset.number = item.querySelector('.editor-slide-number').textContent + (group ? ' +' + (group - 1) : '');
         this.element.appendChild(ghost);
         event.dataTransfer.setDragImage(ghost, 24, 24);
-        setTimeout(() => { ghost.remove(); item.classList.add('is-dragging'); });
+        setTimeout(() => { ghost.remove(); (group ? list.querySelectorAll('.is-picked') : [item]).forEach(each => each.classList.add('is-dragging')); });
       });
       // where the dragged slide would land: before the line the pointer is on, or (its lower half) before the next one
       const landing = event => {
@@ -44024,7 +44027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)
-        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?)$/) || [null, plain]).slice(1);
+        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?\s*[$€£¥]?)$/) || [null, plain]).slice(1);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
         const head = document.createElement('th'), cell = document.createElement('td');

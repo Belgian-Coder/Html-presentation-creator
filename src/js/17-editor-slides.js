@@ -527,10 +527,11 @@
         const thumb = item.querySelector('.editor-thumb'), ghost = thumb.cloneNode(true);
         ghost.classList.add('editor-drag-ghost');
         ghost.style.width = thumb.offsetWidth + 'px';
-        ghost.dataset.number = item.querySelector('.editor-slide-number').textContent;
+        const group = this.pickedSlides() && this.pickedSlides().includes(dragged) ? this.pickedSlides().length : 0;   // (picked slides go together: the picture says how many)
+        ghost.dataset.number = item.querySelector('.editor-slide-number').textContent + (group ? ' +' + (group - 1) : '');
         this.element.appendChild(ghost);
         event.dataTransfer.setDragImage(ghost, 24, 24);
-        setTimeout(() => { ghost.remove(); item.classList.add('is-dragging'); });
+        setTimeout(() => { ghost.remove(); (group ? list.querySelectorAll('.is-picked') : [item]).forEach(each => each.classList.add('is-dragging')); });
       });
       // where the dragged slide would land: before the line the pointer is on, or (its lower half) before the next one
       const landing = event => {
