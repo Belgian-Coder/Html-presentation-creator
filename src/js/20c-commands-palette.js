@@ -220,6 +220,14 @@
           // best tier first; then one that can run now (a greyed one says what it needs), an action before a setting, the closer fit
           .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0) || b.score - a.score).map(item => item.row);
       }
+      if (query.length >= 2) {   // the words typed, looked for in the slides: the first row (the Find bar opens on them)
+        const saved = editorFind.text;
+        editorFind.text = query;
+        editorFind.scan(false);
+        const count = editorFind.matches.length;
+        editorFind.text = saved;
+        rows.unshift({ id: 'find-words', group: 'edit', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+      }
       const groups = new Map();
       rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
       state.rows = [...groups.values()].flat();
@@ -268,7 +276,7 @@
       if (row.reason) { showToast(row.reason); return; }
       this.closePalette(true);   // the keyboard and the selected words where they were (Bold, Accent use them)
       this.remember(row.id);
-      if (row.id.startsWith('go-') || row.setting) { runSafely('editor command: ' + row.id, row.run); return; }
+      if (row.id.startsWith('go-') || row.id === 'find-words' || row.setting) { runSafely('editor command: ' + row.id, row.run); return; }
       this.runCommand(row.id);
     },
     /** True when it was open. restore: the keyboard and the selected words back where they were. */
