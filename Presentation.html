@@ -6855,6 +6855,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
 .editor-form-row-tools { display: flex; gap: 4px; }
 .editor .editor-form-add { justify-self: start; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+/* + New slide after the last card; a chart's rows field */
+.editor .editor-form-new-slide { gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--color-line); border-radius: 12px; background: none; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
+.editor .editor-form-new-slide:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.editor .editor-form-new-slide .ic { width: 18px; height: 18px; }
+.editor-form [data-form-chart] { width: 100%; box-sizing: border-box; min-height: 120px; font-variant-numeric: tabular-nums; }
 .editor-form-table { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(6.5rem, 1fr)); gap: 4px; overflow-x: auto; touch-action: pan-x pan-y; padding-bottom: 4px; }
 .editor-form-table .editor-form-field { display: contents; }
 .editor-form-cell-empty { min-height: 44px; border: 1px dashed var(--color-line); border-radius: 8px; }
@@ -59032,6 +59037,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.setAttribute('aria-label', ui('editor.formView'));
       this.doc = element.appendChild(document.createElement('div'));
       this.doc.className = 'editor-form-doc';
+      this.addButton = document.createElement('button');   // (+ New slide, after the last card: the same window as the slide list's)
+      this.addButton.className = 'editor-form-new-slide';
+      this.addButton.dataset.action = 'add-slide';
+      this.addButton.innerHTML = uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span>';
+      applyInterfaceTexts(this.addButton);
       Object.assign(this, { cards: [], names: '', currentName: '' });
       this.watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => this.onSeen(entry)), { root: element, rootMargin: '600px 0px' }) : null;
       editor.element.querySelector('.editor-canvas').after(element);
@@ -59041,7 +59051,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (button && editor.element.contains(button) && !button.disabled) this.onButton(button);
       });
       element.addEventListener('input', event => this.onInput(event.target));
-      element.addEventListener('change', event => { if (event.target.matches('[data-fx-setting]')) this.onEffectChange(event.target); });
+      element.addEventListener('change', event => {
+        if (event.target.matches('[data-fx-setting]')) this.onEffectChange(event.target);
+        else if (event.target.matches('[data-form-chart]')) this.onChartRows(event.target);
+      });
       element.addEventListener('focusout', event => { if (event.target.matches('.editor-form-input')) this.onLeave(); });
       element.addEventListener('pointerdown', event => this.activate(event.target.closest('.editor-form-card')));   // (a card touched: its slide is the current one)
       element.addEventListener('focusin', event => {
@@ -59134,7 +59147,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     buildCards(scenes) {
       const old = new Map(this.cards.map(card => [card.name, card]));
       this.cards = scenes.map(model => old.get(model.getAttribute('data-name')) || this.newCard(model.getAttribute('data-name')));
-      this.doc.replaceChildren(...this.cards.map(card => card.element));
+      this.doc.replaceChildren(...this.cards.map(card => card.element), this.addButton);
       if (!this.watcher) return;
       this.watcher.disconnect();   // (watched again: each card says at once whether it is near the screen)
       this.cards.forEach(card => this.watcher.observe(card.element));
@@ -59226,7 +59239,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     plan(scene) {
       const at = node => this.pathText(node, scene), parts = [];
       scene.querySelectorAll('*').forEach(element => {
-        if (element.closest('.slide-footer, .speaker-notes, [data-editor-drawing], [data-fx-runtime], svg, [hidden], script, style')) return;
+        if (element.closest('.slide-footer, .speaker-notes, [data-editor-drawing], [data-fx-runtime], svg, [hidden], script, style, .image-placeholder')) return;   // (a picture place is not a text)
         if (element.getAttribute('contenteditable') === 'true' && !(element.parentElement && element.parentElement.closest('[contenteditable="true"]'))) parts.push({ kind: 't', element });
         else if (element.matches('.count-up') && !element.closest('[data-no-edit]')) parts.push({ kind: 'n', element });
         else if (element.hasAttribute('data-edit-attr') && !element.closest('[data-no-edit]')) parts.push({ kind: 'a', element });
@@ -59262,6 +59275,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (box) { groupOf(box, () => ({ type: 'item', node: box, parts: [] })).parts.push(part); return; }
         groups.push({ type: 'field', part });
       });
+      // a picture place (a button) and a chart (its rows) stand where they are in the slide, among the fields
+      const placeOf = group => group.type === 'field' ? group.part.element : group.node;
+      scene.querySelectorAll('.image-placeholder, figure.chart').forEach(node => {
+        if (node.closest('[hidden], [data-editor-drawing]') || (node.matches('.chart') && editorTables.writtenBy(node))) return;
+        const group = node.matches('.chart') ? { type: 'chart', node, rows: this.chartRowsText(node), path: at(node) } : { type: 'picture', node, path: at(node) };
+        const later = groups.findIndex(other => node.compareDocumentPosition(placeOf(other)) & Node.DOCUMENT_POSITION_FOLLOWING);
+        groups.splice(later < 0 ? groups.length : later, 0, group);
+      });
       const hosts = [];
       effects.filter(effect => effect.settings && effect.settings.length).forEach(effect => {
         [scene].concat(Array.from(scene.querySelectorAll(effect.selector))).forEach(host => { if (host.matches(effect.selector) && !hosts.includes(host)) hosts.push(host); });
@@ -59275,6 +59296,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const keys = groups.map(group => group.type === 'field' ? group.part.key
         : group.type === 'list' ? 'L:' + group.path + '(' + Array.from(group.rows.entries()).map(([item, row]) => at(item) + '=' + row.map(part => part.key).join('+')).join(';') + ')'
           : group.type === 'effect' ? 'F:' + group.path + '=' + group.html
+            : group.type === 'picture' ? 'P:' + group.path
+            : group.type === 'chart' ? 'C:' + group.path + '=' + group.rows
             : group.type.charAt(0) + ':' + group.path + '(' + group.parts.map(part => part.key).join('+') + ')');
       keys.push('~' + parts.filter(part => editorTables.writtenBy(part.element)).map(part => part.key).join('+'));   // (which fields a table writes: read-only; drawn anew when a link goes)
       return { groups, keys, at };
@@ -59332,7 +59355,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return text + '<p class="editor-note editor-form-linked">' + escapeHtml(ui('data.linkedField', { name: host.getAttribute('data-from-table') })) + ' <button type="button" data-form="unlink-table" data-form-host="' + escapeHtml(plan.at(host)) + '"' + ' data-ui="data.unlink"></button></p>';
       }, '');
       plan.groups.forEach(group => {
-        html += group.type === 'field' ? linkNote([group.part]) : group.type === 'effect' ? '' : linkNote(group.type === 'list' ? Array.from(group.rows.values()).flat() : group.parts);
+        html += group.type === 'field' ? linkNote([group.part]) : ['effect', 'picture', 'chart'].includes(group.type) ? '' : linkNote(group.type === 'list' ? Array.from(group.rows.values()).flat() : group.parts);
         if (group.type === 'field') { const label = this.labelOf(group.part, false, false); labelCounts[label] = (labelCounts[label] || 0) + 1; html += this.fieldHtml(group.part, labelCounts[label] > 1 ? label + ' ' + labelCounts[label] : label); return; }   // (a second Subtitle: "Subtitle 2")
         if (group.type === 'item') {
           const name = this.itemName(group.node);
@@ -59374,6 +59397,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           // a text of the table outside its cells (its caption): below the grid
           group.parts.filter(part => !rows.some(row => Array.from(row.cells).some(cell => cell.contains(part.element)))).forEach(part => { html += this.fieldHtml(part, this.labelOf(part, false, false)); });
           html += '</section>';
+          return;
+        }
+        if (group.type === 'picture') {   // a place for a picture: the button fills it (the Element tab's "Add a picture here…")
+          html += '<button type="button" class="editor-form-add editor-form-picture" data-form="fill-picture" data-form-host="' + escapeHtml(group.path) + '" data-ui="editor.fillPlaceholder"></button>';
+          return;
+        }
+        if (group.type === 'chart') {   // the numbers of a chart: "label: value" per line, or as a grid
+          html += '<section class="editor-form-group"><h4 data-ui="editor.sectionChart"></h4><div class="editor-field"><span data-ui="editor.chartRows"></span><textarea rows="5" data-form-chart="' + escapeHtml(group.path) + '">' + escapeHtml(group.rows) +
+            '</textarea>' + editorGrid.buttonHtml({ mode: 'pair', flag: '*', min: 1, max: 12 }).replace('data-action="edit-grid"', 'data-form="grid"') + '</div></section>';   // (no element is selected here: the form opens the window itself)
           return;
         }
         html += '<section class="editor-form-group is-effect" data-form-fx="' + escapeHtml(group.path) + '">' + group.html + '</section>';
@@ -59592,6 +59624,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, 0);
     },
 
+    /** A chart's rows as the text of the Element tab's Rows field ("label: value" per line, "*" before a highlighted one). */
+    chartRowsText(figure) { return chartRowsOf(figure).map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n'); },
+    /** The rows field of a chart was changed (typed, or by the grid window): the chart is redrawn, one undo step. */
+    onChartRows(input) {
+      const figure = this.on && this.atPath(input.dataset.formChart);
+      if (figure) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
+    },
+
     /* ---- The points of a list ---- */
     /** A button of the form (its card is the current one: touching it made it so). */
     onButton(button) {
@@ -59603,6 +59643,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const target = path ? this.atPath(path) : null;
         editorTables.unlinkHost(target && target.closest ? target.closest('[data-from-table]') : null);
       }
+      else if (what === 'grid') editorGrid.open(button);
+      else if (what === 'fill-picture') editorCanvas.fillPlaceholder(this.atPath(button.dataset.formHost));
       else if (what === 'add') this.addPoint(button.closest('[data-form-list]').dataset.formList, null);
       else if (what === 'up' || what === 'down' || what === 'remove') this.changePoint(what, button.closest('[data-form-list]').dataset.formList, button.closest('.editor-form-row').dataset.formRow);
     },

@@ -314,6 +314,11 @@
 .editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
 .editor-form-row-tools { display: flex; gap: 4px; }
 .editor .editor-form-add { justify-self: start; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+/* + New slide after the last card; a chart's rows field */
+.editor .editor-form-new-slide { gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--color-line); border-radius: 12px; background: none; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
+.editor .editor-form-new-slide:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.editor .editor-form-new-slide .ic { width: 18px; height: 18px; }
+.editor-form [data-form-chart] { width: 100%; box-sizing: border-box; min-height: 120px; font-variant-numeric: tabular-nums; }
 .editor-form-table { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(6.5rem, 1fr)); gap: 4px; overflow-x: auto; touch-action: pan-x pan-y; padding-bottom: 4px; }
 .editor-form-table .editor-form-field { display: contents; }
 .editor-form-cell-empty { min-height: 44px; border: 1px dashed var(--color-line); border-radius: 8px; }
