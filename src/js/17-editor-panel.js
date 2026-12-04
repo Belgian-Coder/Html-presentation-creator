@@ -353,7 +353,7 @@
       applyInterfaceTexts(body);
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
-      body.classList.toggle('is-cards', ['slide', 'deck'].includes(this.panelTab));   // (the Slide and All slides tabs: each section a card)
+      body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)
       if (this.panelTab === 'slide') runSafely('look picture', () => this.mountLookPicture(body));
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));

@@ -35,7 +35,7 @@
 .anim-card { position: relative; margin-top: 10px; padding: 2px 6px 6px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-panel-body .anim-card > h4 { display: flex; align-items: center; gap: 6px; margin: 6px 2px 4px; }
 .anim-card > h4 .ic { width: 14px; height: 14px; }
-.anim-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; text-align: center; font: 600 .68rem var(--font-mono); letter-spacing: 0; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.anim-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; text-align: center; font: 600 .68rem var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .anim-card > .editor-note { margin: 4px 2px; }
 /* a row: grip · icon and name (what it does under it) · ▲ ▼ · its number; its timing as a bar under the name */
 .editor .anim-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 1px 4px; align-items: center; padding: 5px 6px 7px 4px; border-radius: 8px; transition: var(--state-transition); }
@@ -78,7 +78,7 @@
 .tl-title .ic, .editor .timeline-head button .ic { width: 14px; height: 14px; }
 .editor .timeline-head button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: .78rem; }
 .editor .timeline-head :is([data-tl="zoom-fit"], [data-tl="graph"]).is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-mono); color: var(--color-rose); }
+.tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-rose); }
 .tl-zoom { display: inline-flex; gap: 2px; margin-left: auto; }   /* (a second line: still at the right) */
 .timeline-body { overflow: auto; position: relative; }
 /* the ruler (labels and ticks) and the rows (a faint line at each label) */
@@ -88,7 +88,7 @@
 .tl-ruler { position: relative; height: 24px; cursor: ew-resize; background: linear-gradient(90deg, color-mix(in srgb, var(--color-text-muted) 55%, transparent) 1px, transparent 1px) 0 100% / var(--tl-minor) 5px repeat-x; transition: background-color var(--motion-quick) var(--ease-out); }
 .tl-ruler:not(.is-off):hover { background-color: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .tl-ruler.is-off { cursor: default; opacity: .6; }
-.tl-ruler span { position: absolute; top: 0; bottom: 0; padding: 4px 0 0 4px; white-space: nowrap; font: .68rem var(--font-mono); color: var(--color-text-muted); border-left: 1px solid color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
+.tl-ruler span { position: absolute; top: 0; bottom: 0; padding: 4px 0 0 4px; white-space: nowrap; font: .68rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-text-muted); border-left: 1px solid color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
 .tl-label { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; background: var(--color-presenter-background); border-right: 1px solid var(--color-line); transition: background-color var(--motion-quick) var(--ease-out); }
 .editor .tl-name { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; padding: 2px 4px; border: 0; background: none; font-size: .8rem; text-align: left; }
 .tl-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -252,7 +252,7 @@
 .empty-art .float { animation: empty-float 2.4s ease-in-out infinite alternate; }
 @keyframes empty-float { to { transform: translateY(-5px); } }
 /* a transition tile: an old slide A and a new slide B; B comes in from --from-* (tile-in), A goes to --to-* (tile-out); each kind only sets these variables */
-.gallery-transition { perspective: 160px; background: #0b0f14; }
+.gallery-transition { perspective: 160px; background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); }
 .gallery-transition, .gallery-theme { aspect-ratio: 16 / 9; }
 .gallery-transition i { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 9%; box-sizing: border-box; padding: 15% 11% 0; font-style: normal; backface-visibility: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }   /* (a mini slide: a title bar and a few lines, so the motion reads) */
 .gallery-transition i :is(u, s) { display: block; flex: none; border-radius: 2px; background: currentColor; text-decoration: none; }
@@ -264,9 +264,9 @@
 .tile-new { background: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 80%, #fff), var(--color-accent)); color: #1a1205; }
 .gallery-transition .tile-new { animation: tile-in 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; }
 .gallery-transition .tile-old { animation: tile-out 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; z-index: var(--old-z, 0); }
-.gallery-tile[data-look] .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused; }   /* (the Slide tab's tile plays only under the pointer or the keyboard) */
-.gallery-tile[data-look]:is(:hover, :focus-visible) .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: running; }
-html.calm-motion .gallery-tile[data-look] .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused !important; }
+.gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused; }   /* (a transition tile plays only under the pointer or the keyboard) */
+.gallery-tile:is(:hover, :focus-visible) .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: running; }
+html.calm-motion .gallery-tile .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-transition :is(.tile-new, .tile-old) { animation-duration: 1.8s !important; animation-delay: -.77s !important; animation-play-state: paused !important; } }   /* (still: each halfway, so they differ at a glance) */
 /* number labels you can drag */
 .editor-field.has-number > span { cursor: ew-resize; user-select: none; }
@@ -366,7 +366,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach > div { display: flex; align-items: center; gap: 8px; }
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: .8rem; }
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
-.editor-coach .coach-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+.editor-coach .coach-next { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); border-color: var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
@@ -377,7 +377,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-menu hr { width: 100%; border: 0; border-top: 1px solid var(--color-line); margin: 4px 0; }
 /* zoom (section 19): - / the size / +, bottom right of the canvas; Ctrl+wheel and Ctrl+plus / minus / 0 too */
 .editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }
-.editor .editor-zoom button { padding: 2px 9px; font-family: var(--font-mono); font-size: .82rem; }
+.editor .editor-zoom button { padding: 2px 9px; font-variant-numeric: tabular-nums; font-size: .82rem; }
 .editor .editor-zoom button:has(.ic) { display: inline-grid; place-items: center; }
 .editor-zoom-level { min-width: 4.2em; text-align: center; }
 .anim-ruler-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 6px 8px; }   /* the ruler exactly as wide as the bars under it */
@@ -385,11 +385,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-record { padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
 .anim-record.is-on { background: var(--color-rose); border-color: var(--color-rose); color: var(--color-on-rose); }
 .anim-ruler { position: relative; height: 26px; border-bottom: 1px solid var(--color-line); cursor: ew-resize; touch-action: none; }
-.anim-ruler > span:not(.anim-playhead) { position: absolute; bottom: 2px; translate: -50% 0; font: .68rem var(--font-mono); color: var(--color-text-muted); pointer-events: none; }
+.anim-ruler > span:not(.anim-playhead) { position: absolute; bottom: 2px; translate: -50% 0; font: .68rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-text-muted); pointer-events: none; }
 .anim-ruler > span:not(.anim-playhead):first-child { translate: 0 0; }
 .anim-ruler > span { white-space: nowrap; }
 .anim-ruler > span.is-end { translate: -100% 0; }   /* the last second ends at the right edge */
-.anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-mono); white-space: nowrap; }
+.anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor .anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
 .anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--kind) 40%, transparent); }
 .anim-segment.is-hold { background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--color-text) 35%, transparent) 4px 6px); }
@@ -449,18 +449,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a narrow window: the top bar's buttons go to a second row rather than off the edge */
 .editor-bar { flex-wrap: wrap; row-gap: 6px; }
 /* messages in the editor stay over the slide area (left of the settings panel) and never cover the status bar */
-.deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: calc(50% - 160px); bottom: 56px; }
-@media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: calc(50% - 150px); } }   /* (still left of the narrower panel) */
+.deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: var(--canvas-mid, calc(50% - 160px)); bottom: 56px; }
+@media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: var(--canvas-mid, calc(50% - 150px)); } }   /* (still left of the narrower panel) */
 /* ==== Slide, All slides and Layers tabs (round 49C): cards, hints, switches, steppers, layer rows ==== */
 /* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
 .editor-panel-body.is-cards { gap: 12px; }
-.editor-card { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
-.editor-card:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
+.editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
+.editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
 .editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
-.editor-panel-body.is-cards .editor-card > .editor-section-head { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
+.editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }
-.editor-panel-body.is-cards .editor-section-head::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
-.editor-panel-body.is-cards .editor-section-head[aria-expanded="false"]::after { rotate: -45deg; translate: -30% -50%; }
+.editor-panel-body.is-cards :is(.editor-section-head, .anim-pace > summary)::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
+.editor-panel-body.is-cards :is(.editor-section-head[aria-expanded="false"], .anim-pace:not([open]) > summary)::after { rotate: -45deg; translate: -30% -50%; }
 .editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
@@ -567,7 +567,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .tl-lane-name { font-size: .72rem; color: var(--color-text-muted); }
 .tl-select-box { position: absolute; z-index: 6; border: 1px dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
 .tl-lane.is-graph .tl-label { align-items: flex-start; padding-top: 6px; }
-.tl-lane-name small { display: block; font: .64rem var(--font-mono); color: var(--color-text-muted); }
+.tl-lane-name small { display: block; font: .64rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .tl-curve { position: absolute; left: 0; top: 0; overflow: visible; }
 .tl-curve polyline { fill: none; stroke: var(--color-teal); stroke-width: 2; }
 .tl-dot { position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px; border-radius: 50%; box-sizing: border-box; background: #fff; border: 2px solid var(--color-teal); cursor: move; z-index: 1; }
@@ -729,8 +729,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
 .editor-panel-body h4 { margin-top: 14px; }
-.anim-pace > summary { margin-top: 6px; cursor: pointer; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
-.anim-pace[open] > summary { margin-bottom: 10px; }
+.anim-pace > summary { cursor: pointer; list-style: none; }
+.editor-panel-body.is-cards .anim-pace > summary { padding-left: 12px; border-bottom: 0; }   /* (a card head without the picture) */
+.editor-panel-body.is-cards .anim-pace > :not(summary) { margin: 0 12px 12px; }
 /* Icon library window (Insert > Icon from the library, script section 19b) */
 .icon-picker { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .icon-picker-tabs { display: flex; gap: 6px; }

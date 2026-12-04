@@ -169,7 +169,7 @@
       }, { render: false });
       this.slidePicks = null;
       this.select(added);
-      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }));   // (the copy is the slide you see now)
+      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy', { label: ui('editor.undo'), run: () => editor.undo() });   // (the copy is the slide you see now)
     },
     deleteSlide() {
       if (!this.selected) return;
@@ -252,7 +252,7 @@
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
           '<span class="editor-bar-group">' +
             '<button data-action="undo" data-ui-title="editor.undoTooltip">' + uiIcon('undo') + '<span class="bar-label" data-ui="editor.undo"></span></button>' +
-            '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">▾</button>' +
+            '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">' + uiIcon('chevron', 'is-down') + '</button>' +
             '<button data-action="redo" data-ui-title="editor.redoTooltip">' + uiIcon('redo') + '<span class="bar-label" data-ui="editor.redo"></span></button>' +
           '</span><span class="editor-bar-group">' +
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +

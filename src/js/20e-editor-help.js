@@ -95,7 +95,7 @@
         const field = note.parentElement;
         field.classList.add('has-help');
         field.removeAttribute('title');   // (the pop-up is the explanation now, not the browser's tooltip too)
-        field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">i</i>');
+        field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">' + uiIcon('info') + '</i>');
       });
       body.querySelectorAll('.editor-note.is-tip').forEach(note => {
         note.insertAdjacentHTML('beforebegin', '<button type="button" class="help-about" data-help="' + escapeHtml(note.textContent) + '">' + uiIcon('info') + '<span>' + escapeHtml(ui('editor.helpAbout')) + '</span></button>');
