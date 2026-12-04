@@ -54,7 +54,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 215 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes). Defines: deckThemes
-- data/ui-texts.html, 4223 lines, 251 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text). Defines: deckUiTexts
+- data/ui-texts.html, 4224 lines, 251 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text). Defines: deckUiTexts
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations). Defines: deckAnimations
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles). Defines: deckTextStyles
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks). Defines: deckTables, deckBlocks

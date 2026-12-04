@@ -11155,6 +11155,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tabAnimations": "Show the Animations tab (timeline)",
   "cmd.tabLayers": "Show the Layers tab",
   "cmd.tabSlide": "Show the Slide tab",
+  "cmd.themeColours": "Theme and colours…",
   "cmd.tabDeck": "Show the All slides tab (theme, fonts, find and replace)",
   "cmd.addSlide": "Add a slide",
   "cmd.duplicateSlide": "Duplicate this slide",
@@ -16065,7 +16066,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
       A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
   function parseChartNumber(text) {
-    const scale = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[(String(text).trim().match(/\d\s*(k|K|M|bn)$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
+    const scale = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[(String(text).trim().match(/\d\s*(k|K|M|bn)\s*[$€£¥]?$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
     let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
     const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
     clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
@@ -54262,7 +54263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['draw-path', 'cmd.drawPath', '', () => editorMotion.toggleDrawing(), 'element'], ['morph-pair', 'cmd.morphPair', '', () => editorMotion.openMorphPicker(editor.element.querySelector('.editor-panel-body [data-action="morph-pair"]')), 'element'],
     ['play-slide', 'cmd.playSlide', '', { action: 'play-slide' }], ['record', 'cmd.record', '', () => { editor.panelTab = 'animations'; editor.renderPanel(); editorMotion.toggleRecording(); }],
     ['tab-animations', 'cmd.tabAnimations', '', () => { editor.panelTab = 'animations'; editor.renderPanel(); }], ['tab-layers', 'cmd.tabLayers', '', () => { editor.panelTab = 'layers'; editor.renderPanel(); }],
-    ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
+    ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['theme-colours', 'cmd.themeColours', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', '', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
     ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
@@ -54374,7 +54375,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['menu.subShapes', ['insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']]]],
     ['format', 'menu.format', [{ heading: 'menu.secStyles' }, 'style-title', 'style-heading', 'style-body', ['menu.subMoreStyles', ['style-caption', 'style-label', 'style-quote', 'style-plain']],
       { heading: 'menu.secText' }, 'bold', 'accent', ['menu.subAlignText', ['align-left', 'align-centre', 'align-right']], ['menu.subLists', ['list-bullets', 'list-numbers']], 'insert-link',
-      { heading: 'menu.secLook' }, 'box-border', 'copy-style', 'paste-style']],
+      { heading: 'menu.secLook' }, 'theme-colours', 'box-border', 'copy-style', 'paste-style']],
     ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'delete-slide', ['menu.subAddMore', ['duplicate-glide', 'import-slides', 'outline-slides']], '-',
       'change-layout', 'reset-layout', 'slide-background', 'slide-notes', 'slide-transition', 'preview-transition', '-',
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
@@ -58690,8 +58691,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = row ? [row] : Array.from(editor.element ? editor.element.querySelectorAll(SCROLL_CUE_ROWS) : []);
       rows.forEach(item => {
         const more = item.scrollWidth - item.clientWidth;
-        item.classList.toggle('is-cut-left', more > 2 && item.scrollLeft > 2);
-        item.classList.toggle('is-cut-right', more > 2 && item.scrollLeft < more - 2);
+        item.classList.toggle('is-cut-left', more > 12 && item.scrollLeft > 2);   // (a few pixels too many: no arrow over the last button)
+        item.classList.toggle('is-cut-right', more > 12 && item.scrollLeft < more - 2);
       });
     },
     /** ✓ Done: the text is finished, the keyboard goes down (the whole slide shows again). */

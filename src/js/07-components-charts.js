@@ -273,7 +273,7 @@
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
       A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
   function parseChartNumber(text) {
-    const scale = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[(String(text).trim().match(/\d\s*(k|K|M|bn)$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
+    const scale = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[(String(text).trim().match(/\d\s*(k|K|M|bn)\s*[$€£¥]?$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
     let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
     const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
     clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');

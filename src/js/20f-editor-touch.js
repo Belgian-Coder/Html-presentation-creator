@@ -786,8 +786,8 @@
       const rows = row ? [row] : Array.from(editor.element ? editor.element.querySelectorAll(SCROLL_CUE_ROWS) : []);
       rows.forEach(item => {
         const more = item.scrollWidth - item.clientWidth;
-        item.classList.toggle('is-cut-left', more > 2 && item.scrollLeft > 2);
-        item.classList.toggle('is-cut-right', more > 2 && item.scrollLeft < more - 2);
+        item.classList.toggle('is-cut-left', more > 12 && item.scrollLeft > 2);   // (a few pixels too many: no arrow over the last button)
+        item.classList.toggle('is-cut-right', more > 12 && item.scrollLeft < more - 2);
       });
     },
     /** ✓ Done: the text is finished, the keyboard goes down (the whole slide shows again). */
