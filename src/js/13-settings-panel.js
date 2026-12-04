@@ -328,6 +328,7 @@
           current: look['--font-display'] === tokens['--font-display'] && look['--font-body'] === tokens['--font-body'],
           demo: '<span class="gallery-demo gallery-fonts" aria-hidden="true"><b' + font('--font-display') + '>Aa</b><small' + font('--font-body') + '>' + escapeHtml(ui('theme.fontSample')) + '</small></span>' });
       }).join('');
+      this.renderSource();   // (a colour changed: the note at the top follows, Custom and its Reset)
     },
     /** The palette suggestions for the accent and page kind in paletteSource. */
     palettes() {

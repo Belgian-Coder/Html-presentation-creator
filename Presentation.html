@@ -6610,7 +6610,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .deck.is-editing:has(> .editor.is-compact:not([hidden])) .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 64px; box-sizing: border-box; }
 .editor.is-compact .editor-spellbar { left: 50%; max-width: calc(100vw - 16px); }
 /* dialogs on a phone: the whole screen; the layouts in two columns (three on a tablet upright) */
-.editor.is-phone .editor-dialog-card, .editor.is-phone .editor-dialog-card.is-fixed-size { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.editor.is-phone .editor-dialog-card, .editor.is-phone .editor-dialog-card.is-fixed-size { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; align-content: start; }
 .editor.is-compact:not(.is-narrow) .editor-template-grid:not(.is-overview) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .editor.is-narrow .editor-template-grid, .editor.is-narrow .editor-template-grid.is-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .editor.is-narrow .editor-template-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: max-content; }   /* (a row that scrolls sideways keeps its height in the grid) */
@@ -9729,10 +9729,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "color.line": "Lines and borders",
   "color.text": "Text",
   "color.textMuted": "Muted text",
-  "color.accent": "Accent (amber)",
-  "color.teal": "Harness and checks (teal)",
-  "color.rose": "Watch-outs (rose)",
-  "color.violet": "Developer lane (violet)",
+  "color.accent": "Accent",
+  "color.teal": "Second colour",
+  "color.rose": "Warning colour",
+  "color.violet": "Third colour",
   "color.presenterBackground": "Presenter background",
   "source.thisBrowser": "This browser has its own {what} for this presentation; they win over the values in the file. The Reset and Undo buttons go back to the file.",
   "source.file": "Using the theme, times and texts written in the file.",
@@ -13657,6 +13657,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.backgroundAllTooltip": "Give every slide this background: colour, image, darkening and gradient (one undo step)",
   "editor.usedOnEverySlide": "Done: {count} other slides changed (Ctrl+Z takes it back)",
   "editor.alreadyOnEverySlide": "Every slide has this already",
+  "editor.alreadyOnPicked": "The selected slides have this already",
   "editor.dragToRotate": "Drag to turn it (Shift: steps of 15°; it snaps to 0°, 45°, 90° … Alt: not)",
   "editor.dragToRotateTouch": "Drag to turn it (it snaps to 0°, 45°, 90° …)",
   "editor.key_shiftRotate": "Shift at the round handle",
@@ -30796,6 +30797,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           current: look['--font-display'] === tokens['--font-display'] && look['--font-body'] === tokens['--font-body'],
           demo: '<span class="gallery-demo gallery-fonts" aria-hidden="true"><b' + font('--font-display') + '>Aa</b><small' + font('--font-body') + '>' + escapeHtml(ui('theme.fontSample')) + '</small></span>' });
       }).join('');
+      this.renderSource();   // (a colour changed: the note at the top follows, Custom and its Reset)
     },
     /** The palette suggestions for the accent and page kind in paletteSource. */
     palettes() {
@@ -41470,6 +41472,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.note = '';
       this.stopMeter = listenToLevel(stream, level => this.onLevel(level));   // (the meter moves during the count-in too: the voice can be checked first)
       this.state = 'counting';
+      this.keyHandler = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.discard(); this.draw(); } };   // (Esc in the count-in: as while recording, the take stops and the window stays)
+      document.addEventListener('keydown', this.keyHandler, true);
       for (this.count = this.countIn ? 3 : 0; this.count > 0; this.count--) {
         this.draw();
         await new Promise(done => setTimeout(done, 1000));
@@ -41484,6 +41488,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       recorder.start(500);
       this.startedAt = performance.now();
       this.state = 'recording';
+      if (this.keyHandler) document.removeEventListener('keydown', this.keyHandler, true);
       this.keyHandler = event => {
         if (!this.box || !this.box.isConnected) { this.discard(); return; }   // (the window is gone: the keys are the deck's again)
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.discard(); this.draw(); this.box.querySelector('.narr-rec').focus(); showToast(ui('editor.narrationDiscarded')); return; }   // (Esc throws the take away; the window and the earlier narration stay)
@@ -41599,7 +41604,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stopPlayer();
       this.change('editor.narrationHistoryDelete', (assets, scene) => ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions', 'data-narration-media'].forEach(name => scene.removeAttribute(name)));
       this.note = '';
-      showToast(ui('editor.narrationDeleted'));
+      showToast(ui('editor.narrationDeleted'), null, { label: ui('editor.undo'), run: () => editor.undo() });
     },
     /** Use an audio file instead of recording. */
     importFile() {
@@ -41714,7 +41719,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return new Promise(resolve => {
         const dialog = editor.openDialog(ui('editor.narrationNotesTitle'), { icon: 'mic' });
         const grid = dialog.querySelector('.editor-template-grid');
-        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui('editor.narrationNotesAsk', { count })) + '</p><div class="editor-buttons"><button type="button" class="is-primary" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button><button type="button" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button></div></div>';
+        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui('editor.narrationNotesAsk', { count })) + '</p><div class="editor-buttons"><button type="button" class="is-primary" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button><button type="button" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button></div></div>';
         const answer = value => { watcher.disconnect(); if (!dialog.hidden) editor.closeDialog(); resolve(value); };
         const watcher = new MutationObserver(() => { if (dialog.hidden) answer(null); });
         watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
@@ -51518,7 +51523,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         apply(copy);
         return copy.outerHTML !== scene.cloneNode(false).outerHTML;
       });
-      if (!scenes.length) { showToast(ui('editor.alreadyOnEverySlide')); return; }
+      if (!scenes.length) { showToast(ui(editor.pickedSlides() ? 'editor.alreadyOnPicked' : 'editor.alreadyOnEverySlide')); return; }
       editor.record();
       scenes.forEach(scene => { apply(scene); editor.changed(scene); });
       editor.renderAll();

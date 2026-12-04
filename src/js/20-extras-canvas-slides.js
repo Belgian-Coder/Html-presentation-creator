@@ -137,7 +137,7 @@
         apply(copy);
         return copy.outerHTML !== scene.cloneNode(false).outerHTML;
       });
-      if (!scenes.length) { showToast(ui('editor.alreadyOnEverySlide')); return; }
+      if (!scenes.length) { showToast(ui(editor.pickedSlides() ? 'editor.alreadyOnPicked' : 'editor.alreadyOnEverySlide')); return; }
       editor.record();
       scenes.forEach(scene => { apply(scene); editor.changed(scene); });
       editor.renderAll();

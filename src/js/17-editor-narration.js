@@ -247,6 +247,8 @@
       this.note = '';
       this.stopMeter = listenToLevel(stream, level => this.onLevel(level));   // (the meter moves during the count-in too: the voice can be checked first)
       this.state = 'counting';
+      this.keyHandler = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.discard(); this.draw(); } };   // (Esc in the count-in: as while recording, the take stops and the window stays)
+      document.addEventListener('keydown', this.keyHandler, true);
       for (this.count = this.countIn ? 3 : 0; this.count > 0; this.count--) {
         this.draw();
         await new Promise(done => setTimeout(done, 1000));
@@ -261,6 +263,7 @@
       recorder.start(500);
       this.startedAt = performance.now();
       this.state = 'recording';
+      if (this.keyHandler) document.removeEventListener('keydown', this.keyHandler, true);
       this.keyHandler = event => {
         if (!this.box || !this.box.isConnected) { this.discard(); return; }   // (the window is gone: the keys are the deck's again)
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.discard(); this.draw(); this.box.querySelector('.narr-rec').focus(); showToast(ui('editor.narrationDiscarded')); return; }   // (Esc throws the take away; the window and the earlier narration stay)
@@ -376,7 +379,7 @@
       this.stopPlayer();
       this.change('editor.narrationHistoryDelete', (assets, scene) => ['data-narration', 'data-narration-length', 'data-narration-steps', 'data-narration-captions', 'data-narration-media'].forEach(name => scene.removeAttribute(name)));
       this.note = '';
-      showToast(ui('editor.narrationDeleted'));
+      showToast(ui('editor.narrationDeleted'), null, { label: ui('editor.undo'), run: () => editor.undo() });
     },
     /** Use an audio file instead of recording. */
     importFile() {
@@ -491,7 +494,7 @@
       return new Promise(resolve => {
         const dialog = editor.openDialog(ui('editor.narrationNotesTitle'), { icon: 'mic' });
         const grid = dialog.querySelector('.editor-template-grid');
-        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui('editor.narrationNotesAsk', { count })) + '</p><div class="editor-buttons"><button type="button" class="is-primary" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button><button type="button" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button></div></div>';
+        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui('editor.narrationNotesAsk', { count })) + '</p><div class="editor-buttons"><button type="button" class="is-primary" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button><button type="button" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button></div></div>';
         const answer = value => { watcher.disconnect(); if (!dialog.hidden) editor.closeDialog(); resolve(value); };
         const watcher = new MutationObserver(() => { if (dialog.hidden) answer(null); });
         watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
