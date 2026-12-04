@@ -332,6 +332,7 @@
       if (this.keepPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       const body = this.element.querySelector('.editor-panel-body');
       const focusBefore = this.focusSignature(body);
+      if (this.shownTab === 'deck') this.deckScroll = body.scrollTop;   // (the All slides tab, with the check list, comes back where it was)
       this.element.querySelectorAll('.editor-tabs button').forEach(tab => {
         tab.classList.toggle('is-selected', tab.dataset.tab === this.panelTab);
         tab.setAttribute('aria-selected', String(tab.dataset.tab === this.panelTab));
@@ -355,6 +356,7 @@
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
+      if (this.shownTab !== this.panelTab && this.panelTab === 'deck') body.scrollTop = this.deckScroll || 0;
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       editorComments.markTab(this.element);   // the open comments counted on their tab
