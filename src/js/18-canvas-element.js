@@ -409,7 +409,8 @@
       const definitions = editor.animations();
       let name = element.getAttribute('data-animation');
       if (!definitions[name] || definitions[name].trigger === trigger) return;
-      if (editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1) {
+      const users = scope => scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length;   // (the slide on the canvas may not be written back yet)
+      if (users(editor.model) - users(editor.selected) + users(this.scene) > 1) {
         let copy = name + '-2';
         for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
         definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));

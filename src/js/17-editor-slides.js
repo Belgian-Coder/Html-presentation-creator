@@ -366,7 +366,7 @@
       editorCode.setUp();   // the Code tab (section 20e)
       // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
       // Esc, or leaving it empty, closes it
-      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]')) event.preventDefault(); });
+      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"], .editor-bar [data-action="undo"]')) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
       element.addEventListener('focusout', event => {
         if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
         setTimeout(() => {

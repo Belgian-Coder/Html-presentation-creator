@@ -3999,7 +3999,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-caption-frame { position: relative; width: 360px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
-@media (pointer: coarse) { .tech-check button, .presenter-recover button { min-height: 44px; display: inline-flex; align-items: center; } }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }
@@ -4104,7 +4104,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview) { display: none; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
@@ -4543,6 +4543,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
   .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
 }
+@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } }   /* (a finger: 44 px buttons) */
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -5177,7 +5178,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .layout-category-pick { display: none; align-items: center; gap: 8px; min-width: 0; font-size: .9rem; color: var(--color-text-muted); }
 .layout-category-pick select { flex: 1 1 auto; min-width: 0; max-width: 320px; min-height: 40px; font-size: 1rem; }
 .editor.is-narrow .layout-category-pick { display: flex; }
-.editor.is-narrow .layout-finder .editor-template-tabs { display: none; }   /* (a narrow screen: the list instead of a cut-off row) */
+.editor.is-narrow .layout-finder .editor-template-tabs { display: none; }
+@media (max-height: 500px) { .editor .layout-category-pick { display: flex; } .editor .layout-finder .editor-template-tabs { display: none; } }   /* (a phone held sideways: the list too, the layouts get the room) */   /* (a narrow screen: the list instead of a cut-off row) */
 /* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
 .layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }
 .layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
@@ -6652,7 +6654,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: you see the slide you insert into) */
-.editor.is-compact .editor-insert-menu { max-height: 52% !important; }   /* (+ Insert: the slide above it stays in view; js 20f docksChanged) */
+.editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: the slide above it stays in view; js 20f docksChanged) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
 .editor .editor-more-menu button { display: flex; align-items: center; gap: 10px; }
 .editor .editor-more-menu button > .ic { width: 20px; height: 20px; color: var(--color-text-muted); }
@@ -6669,7 +6671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-narrow .editor-template-grid, .editor.is-narrow .editor-template-grid.is-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .editor.is-narrow .editor-template-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: max-content; }   /* (a row that scrolls sideways keeps its height in the grid) */
 .editor.is-narrow .editor-template-tabs button { flex: none; }
-.editor.is-phone .icon-results { height: max(160px, calc(var(--vv-height, 100vh) - 190px)); }
+.editor.is-phone .icon-results { height: max(160px, calc(var(--vv-height, 100vh) - 340px)); }
 /* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
 .editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }
 .editor.is-touch.has-keyboard .editor-statusbar { display: none; }
@@ -10517,7 +10519,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.formHistoryMove": "Move point",
   "cmd.viewForm": "Form view (texts as simple fields)",
   "editor.historyMoveSlide": "Move slide",
-  "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → ⋯ › Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap",
+  "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → ⋯ › Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap | or click → or tap",
   "cmd.tourWelcomeTouch": "A short tour of the main parts: ten steps, under a minute. Tap Next, or Skip the tour. ⋯ › Help › Welcome screen and tour brings it back.",
   "cmd.tourSlidesTouch": "▤ Slides shows your slides: tap one to edit it. Hold a slide, then drag it to change the order.",
   "cmd.tourCanvasTouch": "Tap anything to select it. Double-tap a text to type. Drag to move it, a corner to resize it. Two fingers zoom.",
@@ -12463,7 +12465,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.insertRing": "Insert a progress ring",
   "editor.blockColumns": "Two columns",
   "editor.newColumnTitle": "Column {number}",
-  "editor.newColumnText": "A few lines about it. Click to type.",
+  "editor.newColumnText": "A few lines about it.",
   "cmd.insertColumns": "Insert two columns of text",
   "editor.blockSteps": "Process steps",
   "editor.blockRoadmap": "Roadmap",
@@ -13984,7 +13986,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key
       transitionPreviewMs: 3200,                      // Slide tab, ▶ Preview: how long the slide's entrance plays on the canvas
-      gridPx: 8, snapPx: 6,                           // free placement: grid, and how close a guide catches an element
+      gridPx: 8, snapPx: 6,                           // free placement: grid (slide pixels), and how close a guide catches an element (screen pixels)
       handlePx: 13,                                   // size of a selection handle on screen (at any zoom)
       rotateSnapDegrees: 4,                           // turning: this close to 0°, 45°, 90° … it snaps there (Alt: not)
       detachPx: 24,                                   // dragging a block this far out of its box places it freely
@@ -36755,7 +36757,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCode.setUp();   // the Code tab (section 20e)
       // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
       // Esc, or leaving it empty, closes it
-      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]')) event.preventDefault(); });
+      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"], .editor-bar [data-action="undo"]')) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
       element.addEventListener('focusout', event => {
         if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
         setTimeout(() => {
@@ -42307,7 +42309,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!document.hasFocus()) return;   // (another window or tab: the new point waits)
         const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
         this.freshPoint = null;
-        if (event.relatedTarget && event.relatedTarget.closest('[data-action="undo"]')) return;   // (Undo takes the new point away itself)
         if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.removePoint(fresh);
       });
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
@@ -42826,7 +42827,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const active = document.activeElement;
         if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
         this.armMarquee(event);
-        if (event.shiftKey) return;   // (Shift: adds to the selection; the empty spot itself is not one)
+        if (!event.shiftKey) this.selectElement(null);   // (a click on empty space: nothing chosen; the slide's box is reached by Alt+↑, Tab or Layers)
+        return;   // (Shift: adds to the selection; the empty spot itself is not one)
       }
       let block = this.blockOf(event.target);
       const typingHere = document.activeElement && document.activeElement.isContentEditable && document.activeElement.contains(event.target);
@@ -43214,7 +43216,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const overlay = this.stageElement.querySelector('.editor-overlay');
       const line = overlay.querySelector('.editor-insert-line'), dropBox = overlay.querySelector('.editor-drop-box');
       const startBox = this.boxInStage(element), parentBox = this.boxInStage(parent);
-      const others = Array.from(parent.children).filter(node => node !== element && !this.isFree(node) && !node.matches('.speaker-notes, [data-editor-hidden]') && node.getClientRects().length)
+      const others = Array.from(parent.children).filter(node => node !== element && !this.isFree(node) && !node.matches('.speaker-notes, [data-editor-hidden], [aria-hidden="true"]') && node.getClientRects().length)   // (a layout's drawn decoration is no place to drop)
         .map(node => ({ node, box: this.boxInStage(node) }));
       const sameRow = (a, b) => Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
       const thickness = 4 / this.scale, reach = CONFIG.editor.detachPx;
@@ -43517,7 +43519,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Snaps to the grid, to the middle of the slide and to the edges and middles of other free elements and of the
         slide's own blocks (`anchors`); equal gaps only between free elements. */
     snap(x, y, width, height, others, sceneBox, anchors = []) {
-      const grid = CONFIG.editor.gridPx, reach = CONFIG.editor.snapPx;
+      const grid = CONFIG.editor.gridPx, reach = CONFIG.editor.snapPx / (this.scale || 1);   // (the reach is in screen pixels: the same feel at any zoom)
       // on the slide's grid (the one Grid shows), also for an element whose --x / --y count from a card or the layout column
       const onGrid = (value, offset) => Math.round((value + offset) / grid) * grid - offset;
       let result = { x: onGrid(x, sceneBox.left), y: onGrid(y, sceneBox.top) };
@@ -43526,12 +43528,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const own = this.userGuides();   // your own guides (under the canvas: ┃ ━)
       const linesX = [CONFIG.stage.width / 2 - sceneBox.left].concat(own.filter(guide => guide.axis === 'x').map(guide => guide.at - sceneBox.left), ...boxes.map(o => [o.left - sceneBox.left, o.left - sceneBox.left + o.width / 2, o.left - sceneBox.left + o.width]));
       const linesY = [CONFIG.stage.height / 2 - sceneBox.top].concat(own.filter(guide => guide.axis === 'y').map(guide => guide.at - sceneBox.top), ...boxes.map(o => [o.top - sceneBox.top, o.top - sceneBox.top + o.height / 2, o.top - sceneBox.top + o.height]));
-      [[0, 0], [width / 2, 1], [width, 2]].forEach(([offset]) => linesX.forEach(line => {
-        if (Math.abs(x + offset - line) < reach && guideX === null) { result.x = line - offset; guideX = line; }
-      }));
-      [[0], [height / 2], [height]].forEach(([offset]) => linesY.forEach(line => {
-        if (Math.abs(y + offset - line) < reach && guideY === null) { result.y = line - offset; guideY = line; }
-      }));
+      // the closest line wins (an edge, the middle or the far edge of the element on it)
+      const nearest = (lines, value, size) => { let best = null; [0, size / 2, size].forEach(offset => lines.forEach(line => { const gap = Math.abs(value + offset - line); if (gap < reach && (!best || gap < best.gap)) best = { gap, line, offset }; })); return best; };
+      const bx = nearest(linesX, x, width), by = nearest(linesY, y, height);
+      if (bx) { result.x = bx.line - bx.offset; guideX = bx.line; }
+      if (by) { result.y = by.line - by.offset; guideY = by.line; }
       // equal spacing: between its two neighbours, or the same gap as the neighbour has to the next one (also shown)
       const gaps = [];
       if (guideX === null) this.snapSpacing(result, 'x', x, width, height, others, sceneBox, reach, gaps);
@@ -43967,7 +43968,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const definitions = editor.animations();
       let name = element.getAttribute('data-animation');
       if (!definitions[name] || definitions[name].trigger === trigger) return;
-      if (editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1) {
+      const users = scope => scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length;   // (the slide on the canvas may not be written back yet)
+      if (users(editor.model) - users(editor.selected) + users(this.scene) > 1) {
         let copy = name + '-2';
         for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
         definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));
@@ -47574,6 +47576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)
       editorCode.stepOnCanvas(this.playStep);   // ▶ with scripts: their onStep (section 20e)
       editor.renderPanel();
+      if (document.activeElement === document.body) { const stop = editor.element.querySelector('[data-action="play-stop"]'); if (stop) stop.focus({ preventScroll: true }); }   // (Next click is off at the end: the keyboard goes to Stop)
     },
     stopPlaying() {
       editorMotion.stopScrub();   // a still canvas again: no playhead, no Record
@@ -53313,12 +53316,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = editorCanvas.selected;
       if (!element || editorLayers.refuses([element])) return;
       const before = element.getAttribute('data-animation') || '';   // (one animation per element: say which one it replaces)
-      const wasClick = element.hasAttribute('data-reveal-step');   // (an item on a click keeps its click: the new animation plays then)
+      const wasClick = element.hasAttribute('data-reveal-step') && !element.hasAttribute('data-editor-step-added');   // (an item on a click keeps its click: the new animation plays then; a click an earlier pick added does not count)
       if (name) this.rememberQuick(name);   // (the Recent row, at the top: before the panel is drawn again)
       editor.nextLabel = ui('editor.historyQuick');
       editorCanvas.change(() => {
         // an animation of that name that is already in the file (perhaps changed, perhaps used by others) stays as it is
-        if (name) { editorCanvas.chooseAnimation(element, hasOwn(editor.animations(), name) ? name : 'preset:' + name); if (wasClick) editorCanvas.setAnimationTrigger(element, 'click'); }
+        if (name) { editorCanvas.chooseAnimation(element, hasOwn(editor.animations(), name) ? name : 'preset:' + name); const when = wasClick ? 'click' : (ANIMATION_PRESETS[name] || {}).trigger; if (when) editorCanvas.setAnimationTrigger(element, when); }
         else {
           editorCanvas.chooseAnimation(element, '');
           if (element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // the click it got with the animation
@@ -58600,7 +58603,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.lastTap = double ? null : { time: event.timeStamp, x: press.x, y: press.y };
       if (!double) return;
       const editable = target.closest('[contenteditable="true"]');
-      if (editable && scene.contains(editable)) { this.startTyping(editable, press.x, press.y); return; }
+      if (editable && scene.contains(editable) && !editable.closest('.image-placeholder')) { this.startTyping(editable, press.x, press.y); return; }   // (a picture place: a double-tap chooses a picture)
       runSafely('touch: double-tap', () => editorCanvas.onDoubleClick({ button: 0, shiftKey: false, target, clientX: press.x, clientY: press.y, preventDefault() {} }));   // a picture: another one; empty: a text box; a number or chart: its value
     },
     /** A finger held still: the element's menu (as a right-click), or "add here" on an empty spot. */

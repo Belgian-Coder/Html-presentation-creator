@@ -113,7 +113,7 @@
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: you see the slide you insert into) */
-.editor.is-compact .editor-insert-menu { max-height: 52% !important; }   /* (+ Insert: the slide above it stays in view; js 20f docksChanged) */
+.editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: the slide above it stays in view; js 20f docksChanged) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
 .editor .editor-more-menu button { display: flex; align-items: center; gap: 10px; }
 .editor .editor-more-menu button > .ic { width: 20px; height: 20px; color: var(--color-text-muted); }
@@ -130,7 +130,7 @@
 .editor.is-narrow .editor-template-grid, .editor.is-narrow .editor-template-grid.is-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .editor.is-narrow .editor-template-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: max-content; }   /* (a row that scrolls sideways keeps its height in the grid) */
 .editor.is-narrow .editor-template-tabs button { flex: none; }
-.editor.is-phone .icon-results { height: max(160px, calc(var(--vv-height, 100vh) - 190px)); }
+.editor.is-phone .icon-results { height: max(160px, calc(var(--vv-height, 100vh) - 340px)); }
 /* the on-screen keyboard: the editor fills the part of the screen above it (the status bar waits) */
 .editor.is-touch.has-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100%); }
 .editor.is-touch.has-keyboard .editor-statusbar { display: none; }

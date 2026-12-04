@@ -542,7 +542,7 @@
       this.lastTap = double ? null : { time: event.timeStamp, x: press.x, y: press.y };
       if (!double) return;
       const editable = target.closest('[contenteditable="true"]');
-      if (editable && scene.contains(editable)) { this.startTyping(editable, press.x, press.y); return; }
+      if (editable && scene.contains(editable) && !editable.closest('.image-placeholder')) { this.startTyping(editable, press.x, press.y); return; }   // (a picture place: a double-tap chooses a picture)
       runSafely('touch: double-tap', () => editorCanvas.onDoubleClick({ button: 0, shiftKey: false, target, clientX: press.x, clientY: press.y, preventDefault() {} }));   // a picture: another one; empty: a text box; a number or chart: its value
     },
     /** A finger held still: the element's menu (as a right-click), or "add here" on an empty spot. */

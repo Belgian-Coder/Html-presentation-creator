@@ -185,7 +185,6 @@
         if (!document.hasFocus()) return;   // (another window or tab: the new point waits)
         const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
         this.freshPoint = null;
-        if (event.relatedTarget && event.relatedTarget.closest('[data-action="undo"]')) return;   // (Undo takes the new point away itself)
         if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.removePoint(fresh);
       });
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)

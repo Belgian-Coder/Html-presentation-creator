@@ -355,12 +355,12 @@
       const element = editorCanvas.selected;
       if (!element || editorLayers.refuses([element])) return;
       const before = element.getAttribute('data-animation') || '';   // (one animation per element: say which one it replaces)
-      const wasClick = element.hasAttribute('data-reveal-step');   // (an item on a click keeps its click: the new animation plays then)
+      const wasClick = element.hasAttribute('data-reveal-step') && !element.hasAttribute('data-editor-step-added');   // (an item on a click keeps its click: the new animation plays then; a click an earlier pick added does not count)
       if (name) this.rememberQuick(name);   // (the Recent row, at the top: before the panel is drawn again)
       editor.nextLabel = ui('editor.historyQuick');
       editorCanvas.change(() => {
         // an animation of that name that is already in the file (perhaps changed, perhaps used by others) stays as it is
-        if (name) { editorCanvas.chooseAnimation(element, hasOwn(editor.animations(), name) ? name : 'preset:' + name); if (wasClick) editorCanvas.setAnimationTrigger(element, 'click'); }
+        if (name) { editorCanvas.chooseAnimation(element, hasOwn(editor.animations(), name) ? name : 'preset:' + name); const when = wasClick ? 'click' : (ANIMATION_PRESETS[name] || {}).trigger; if (when) editorCanvas.setAnimationTrigger(element, when); }
         else {
           editorCanvas.chooseAnimation(element, '');
           if (element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // the click it got with the animation

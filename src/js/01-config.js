@@ -54,7 +54,7 @@
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
       writeBackAfterMs: 400,                          // typed text goes into the model this long after the last key
       transitionPreviewMs: 3200,                      // Slide tab, ▶ Preview: how long the slide's entrance plays on the canvas
-      gridPx: 8, snapPx: 6,                           // free placement: grid, and how close a guide catches an element
+      gridPx: 8, snapPx: 6,                           // free placement: grid (slide pixels), and how close a guide catches an element (screen pixels)
       handlePx: 13,                                   // size of a selection handle on screen (at any zoom)
       rotateSnapDegrees: 4,                           // turning: this close to 0°, 45°, 90° … it snaps there (Alt: not)
       detachPx: 24,                                   // dragging a block this far out of its box places it freely

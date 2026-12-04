@@ -76,7 +76,8 @@
         const active = document.activeElement;
         if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
         this.armMarquee(event);
-        if (event.shiftKey) return;   // (Shift: adds to the selection; the empty spot itself is not one)
+        if (!event.shiftKey) this.selectElement(null);   // (a click on empty space: nothing chosen; the slide's box is reached by Alt+↑, Tab or Layers)
+        return;   // (Shift: adds to the selection; the empty spot itself is not one)
       }
       let block = this.blockOf(event.target);
       const typingHere = document.activeElement && document.activeElement.isContentEditable && document.activeElement.contains(event.target);
@@ -464,7 +465,7 @@
       const overlay = this.stageElement.querySelector('.editor-overlay');
       const line = overlay.querySelector('.editor-insert-line'), dropBox = overlay.querySelector('.editor-drop-box');
       const startBox = this.boxInStage(element), parentBox = this.boxInStage(parent);
-      const others = Array.from(parent.children).filter(node => node !== element && !this.isFree(node) && !node.matches('.speaker-notes, [data-editor-hidden]') && node.getClientRects().length)
+      const others = Array.from(parent.children).filter(node => node !== element && !this.isFree(node) && !node.matches('.speaker-notes, [data-editor-hidden], [aria-hidden="true"]') && node.getClientRects().length)   // (a layout's drawn decoration is no place to drop)
         .map(node => ({ node, box: this.boxInStage(node) }));
       const sameRow = (a, b) => Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
       const thickness = 4 / this.scale, reach = CONFIG.editor.detachPx;
@@ -767,7 +768,7 @@
     /** Snaps to the grid, to the middle of the slide and to the edges and middles of other free elements and of the
         slide's own blocks (`anchors`); equal gaps only between free elements. */
     snap(x, y, width, height, others, sceneBox, anchors = []) {
-      const grid = CONFIG.editor.gridPx, reach = CONFIG.editor.snapPx;
+      const grid = CONFIG.editor.gridPx, reach = CONFIG.editor.snapPx / (this.scale || 1);   // (the reach is in screen pixels: the same feel at any zoom)
       // on the slide's grid (the one Grid shows), also for an element whose --x / --y count from a card or the layout column
       const onGrid = (value, offset) => Math.round((value + offset) / grid) * grid - offset;
       let result = { x: onGrid(x, sceneBox.left), y: onGrid(y, sceneBox.top) };
@@ -776,12 +777,11 @@
       const own = this.userGuides();   // your own guides (under the canvas: ┃ ━)
       const linesX = [CONFIG.stage.width / 2 - sceneBox.left].concat(own.filter(guide => guide.axis === 'x').map(guide => guide.at - sceneBox.left), ...boxes.map(o => [o.left - sceneBox.left, o.left - sceneBox.left + o.width / 2, o.left - sceneBox.left + o.width]));
       const linesY = [CONFIG.stage.height / 2 - sceneBox.top].concat(own.filter(guide => guide.axis === 'y').map(guide => guide.at - sceneBox.top), ...boxes.map(o => [o.top - sceneBox.top, o.top - sceneBox.top + o.height / 2, o.top - sceneBox.top + o.height]));
-      [[0, 0], [width / 2, 1], [width, 2]].forEach(([offset]) => linesX.forEach(line => {
-        if (Math.abs(x + offset - line) < reach && guideX === null) { result.x = line - offset; guideX = line; }
-      }));
-      [[0], [height / 2], [height]].forEach(([offset]) => linesY.forEach(line => {
-        if (Math.abs(y + offset - line) < reach && guideY === null) { result.y = line - offset; guideY = line; }
-      }));
+      // the closest line wins (an edge, the middle or the far edge of the element on it)
+      const nearest = (lines, value, size) => { let best = null; [0, size / 2, size].forEach(offset => lines.forEach(line => { const gap = Math.abs(value + offset - line); if (gap < reach && (!best || gap < best.gap)) best = { gap, line, offset }; })); return best; };
+      const bx = nearest(linesX, x, width), by = nearest(linesY, y, height);
+      if (bx) { result.x = bx.line - bx.offset; guideX = bx.line; }
+      if (by) { result.y = by.line - by.offset; guideY = by.line; }
       // equal spacing: between its two neighbours, or the same gap as the neighbour has to the next one (also shown)
       const gaps = [];
       if (guideX === null) this.snapSpacing(result, 'x', x, width, height, others, sceneBox, reach, gaps);
