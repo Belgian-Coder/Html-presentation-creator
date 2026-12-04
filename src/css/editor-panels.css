@@ -315,7 +315,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-card.is-stepping :is(h3, p) { animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-tour-card h3 { margin: 0 0 6px; font-size: 1.15rem; color: var(--color-accent-text, var(--color-accent)); }
 .editor-tour-card p { margin: 0 0 16px; line-height: 1.5; }
-.editor-tour-foot { display: flex; align-items: center; gap: 8px; }
+.editor-tour-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .editor-tour-dots { flex: 1 0 100%; margin-bottom: 6px; } }   /* (a phone: the dots on their own line, the buttons whole) */
 .editor-tour-dots { display: flex; gap: 5px; margin-right: auto; }
 .editor-tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 22%, transparent); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .editor-tour-dots i.is-done { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }

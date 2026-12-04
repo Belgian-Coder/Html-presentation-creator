@@ -143,7 +143,7 @@
         try {
           await work();
         } catch (error) {
-          showToast(ui('editor.saveFailed', { error: error.message }));
+          showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, { label: ui('cmd.saveAs'), run: () => editor.saveAs() });   // (Save as: another way out, and the message stays)
         } finally {
           if (!this.reloading) this.blockEdits(false);
         }

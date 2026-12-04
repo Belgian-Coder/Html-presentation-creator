@@ -349,7 +349,6 @@
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
-        bar.setAttribute('aria-live', 'polite');
         stage.appendChild(bar);
       }
       bar.textContent = String(text || '');

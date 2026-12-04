@@ -388,7 +388,6 @@
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'media-captions';
-        this.box.setAttribute('aria-live', 'polite');
         stage.appendChild(this.box);
       }
       if (text !== this.shown) {

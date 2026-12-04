@@ -23,7 +23,7 @@
       tip.append(number, document.createElement('span'));
       tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
-      button.addEventListener('click', () => { button.blur(); goToSlide(index); });
+      button.addEventListener('click', event => { if (event.detail) button.blur(); goToSlide(index); });
       chapterBar.appendChild(button);
     });
     paceMarker.className = 'pace-marker';

@@ -76,7 +76,7 @@
     Object.entries({ btnPrevious: 'back', btnNext: 'chevron', btnPen: 'pen', btnPresenter: 'present', btnEditor: 'edit', btnSettings: 'settings', btnFullscreen: 'fullscreen' })
       .forEach(([id, icon]) => byId(id).insertAdjacentHTML('afterbegin', uiIcon(icon)));   // (the bar's icons are the interface's one set, UI_ICONS)
     byId('btnNarrated').innerHTML = uiIcon('pause', 'ic-pause') + uiIcon('play', 'ic-play');   // (a narration's play / pause: CSS shows the one that fits)
-    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); event.currentTarget.blur(); action(); });
+    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); if (event.detail) event.currentTarget.blur(); action(); }   // (a key press keeps the keyboard on the button));
     onClick('btnNext', goNext);
     onClick('btnPrevious', goBack);
     onClick('btnFullscreen', toggleFullscreen);

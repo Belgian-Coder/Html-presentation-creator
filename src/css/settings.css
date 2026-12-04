@@ -340,3 +340,4 @@
 }
 @media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } }   /* (a finger: 44 px buttons) */
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
+@media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */

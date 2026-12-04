@@ -296,7 +296,7 @@
     'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
     group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
     'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
-    shortcuts: 'info', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'info', 'tips-again': 'info',
+    shortcuts: 'keyboard', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'star', 'tips-again': 'info',
   };
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
@@ -339,7 +339,7 @@
       most useful thing to do with it; each tip once (Help › Show the tips again). [selector, interface text]. */
   const TIPS = [['img, .image-frame', 'cmd.tipPicture'], ['.chart', 'cmd.tipChart'], ['.count-up, .stat', 'cmd.tipNumber'], ['.shape', 'cmd.tipShape'],
     ['.big-list, .big-list li', 'cmd.tipList'], ['h1, h2, h3, p, .text-box', 'cmd.tipText']];
-  const TIPS_KEY = 'presentation-editor.tips';
+  const TIPS_KEY = 'presentation-editor.tips-seen';   // (not the Tips switch's own key)
   /** Layout of the editor (docks pinned or not): one choice for every presentation in this browser. */
   const LAYOUT_KEY = 'presentation-editor.layout';
 

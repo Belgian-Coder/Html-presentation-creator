@@ -3202,6 +3202,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); transition: background var(--duration-fast) ease, height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) ease; }
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
+@media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
 .chapter-bar button:hover::before, .chapter-bar button:focus-visible::before { height: 8px; background: var(--color-text); }
 .chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
   background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 12px 30px rgb(0 0 0 / .35); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; border-radius: 12px;
@@ -3284,7 +3285,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .stage.is-spotlight .spotlight { opacity: 1; }
 
 /* pop-up messages */
-.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-rose) 70%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
+.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--color-line); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
 .toast:has(> .ic) { display: flex; align-items: center; gap: 10px; }   /* (Undo, Redo: a small picture before the words) */
 .toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
 .toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
@@ -4549,6 +4550,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 }
 @media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } }   /* (a finger: 44 px buttons) */
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
+@media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -5900,7 +5902,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-card.is-stepping :is(h3, p) { animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-tour-card h3 { margin: 0 0 6px; font-size: 1.15rem; color: var(--color-accent-text, var(--color-accent)); }
 .editor-tour-card p { margin: 0 0 16px; line-height: 1.5; }
-.editor-tour-foot { display: flex; align-items: center; gap: 8px; }
+.editor-tour-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .editor-tour-dots { flex: 1 0 100%; margin-bottom: 6px; } }   /* (a phone: the dots on their own line, the buttons whole) */
 .editor-tour-dots { display: flex; gap: 5px; margin-right: auto; }
 .editor-tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 22%, transparent); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .editor-tour-dots i.is-done { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }
@@ -7092,10 +7095,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0">Topic</div>
       <h2 class="reveal" style="--order:1">Four things <span class="highlight">to know</span></h2>
       <div class="cards cols-4 has-frame draw-icons"><svg class="context-frame" aria-hidden="true"><rect pathLength="1"/></svg>
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line of text</span></div>
       </div>
     </div>
     <aside class="speaker-notes"></aside>
@@ -7332,11 +7335,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0">Topic</div>
       <h2 class="reveal" style="--order:1; --split-stagger: 60ms" data-split="letter" data-split-effect="typewriter">A title that <span class="highlight">types itself</span></h2>
       <div class="cards cols-5 draw-icons">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M4 4h16v16H4z"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:6"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line</span></div>
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"/></svg></div><b>Card title</b><span>One short line</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></div><b>Card title</b><span>One short line</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M4 4h16v16H4z"/></svg></div><b>Card title</b><span>One short line</span></div>
+        <div class="card reveal" style="--order:6"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line</span></div>
       </div>
       <p class="subtitle reveal" style="--order:7">One closing line that sums it up.</p>
     </div>
@@ -7424,10 +7427,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0">The people behind it</div>
       <h2 class="reveal" style="--order:1">Meet the <span class="highlight">team</span></h2>
       <div class="cards cols-4">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Name</b><span>Role</span></div>
       </div>
     </div>
     <aside class="speaker-notes"></aside>
@@ -7438,12 +7441,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0">What we learned</div>
       <h2 class="reveal" style="--order:1">Key takeaways</h2>
       <div class="cards takeaways">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18 M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:6"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M9 3h6 M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3 M7.5 15h9"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:7"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18 M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
+        <div class="card reveal" style="--order:6"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6 M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3 M7.5 15h9"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
+        <div class="card reveal" style="--order:7"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
       </div>
     </div>
     <aside class="speaker-notes"></aside>
@@ -7586,9 +7589,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-cards">Three things to know</h2>
         <div class="cards draw-icons">
-          <div class="card reveal" style="--order:2"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-          <div class="card reveal" style="--order:3"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M12 3v18 M3 12h18"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-          <div class="card reveal" style="--order:4"><div class="card-icon"><svg viewBox="0 0 24 24"><path pathLength="1" d="M4 4h16v16H4z"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+          <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+          <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 3v18 M3 12h18"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+          <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M4 4h16v16H4z"/></svg></div><b>Card title</b><span>One short line of text</span></div>
         </div>
       </div>
     </section>
@@ -9788,7 +9791,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.themeSaved": "Theme \"{name}\" saved in this browser.",
   "toast.themeUpdated": "Theme \"{name}\" updated in this browser.",
   "toast.noRealizedTimes": "No finished slides of at least {seconds} s yet.",
-  "toast.saveCopyFailed": "Save a copy failed: {error}.",
+  "toast.saveCopyFailed": "Could not save the copy. (Browser message: {error})",
   "confirm.resetTimer": "Reset the timer? The realized slide times of this run are cleared (export them first in Settings).",
   "confirm.importThemeLosesColours": "Your changed colours are not saved as a theme. Import this theme anyway?",
   "confirm.switchThemeLosesColours": "Your changed colours are not saved as a theme. Switch to \"{name}\" anyway?",
@@ -10530,12 +10533,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.formHistoryMove": "Move point",
   "cmd.viewForm": "Form view (texts as simple fields)",
   "editor.historyMoveSlide": "Move slide",
-  "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → ⋯ › Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap | or click → or tap",
-  "cmd.tourWelcomeTouch": "A short tour of the main parts: ten steps, under a minute. Tap Next, or Skip the tour. ⋯ › Help › Welcome screen and tour brings it back.",
+  "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → ☰ Menu › Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap | or click → or tap",
+  "cmd.tourWelcomeTouch": "A short tour of the main parts: ten steps, under a minute. Tap Next, or Skip the tour. ☰ Menu › Help › Welcome screen and tour brings it back.",
   "cmd.tourSlidesTouch": "▤ Slides shows your slides: tap one to edit it. Hold a slide, then drag it to change the order.",
   "cmd.tourCanvasTouch": "Tap anything to select it. Double-tap a text to type. Drag to move it, a corner to resize it. Two fingers zoom.",
-  "cmd.tourAnimateTouch": "Make things appear with the slide or on a click: the Animations tab under ⚙ Properties.",
-  "cmd.tourFindTouch": "⋯ › Find: type what you want in your own words: \"shadow\", \"new slide\", \"go to 5\".",
+  "cmd.tourAnimateTouch": "Make things appear with the slide or on a click: the Animations tab under Properties (top right).",
+  "cmd.tourFindTouch": "☰ Menu › Find: type what you want in your own words: \"shadow\", \"new slide\", \"go to 5\".",
   "cmd.tourPlayTouch": "Play the presentation from this slide, as the audience will see it.",
   "cmd.tourSaveTouch": "Save keeps your work (on a phone or tablet it downloads the updated file). ↶ Undo takes back anything. That's it: have fun!",
   "fx.wheelSpinning": "Spinning…",
@@ -10933,7 +10936,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pickThisFile": "In the window that opens, choose this file, {file}, and confirm that it may be replaced. The browser remembers it afterwards.",
   "editor.otherFileName": "You chose {file}, not this file ({current}). Save there anyway? This page keeps showing {current}.",
   "editor.notAllowed": "The browser did not allow saving into the file. Try again and click Allow, or use Save as new file.",
-  "editor.saveFailed": "Saving failed: {error}.",
+  "editor.saveFailed": "Could not save. Your changes are safe in this browser: try again, or use File › Save as. (Browser message: {error})",
   "editor.saved": "Saved in {file}.",
   "editor.savedElsewhere": "Saved as {file}. You are still working in this file: open {file} to work in the new one.",
   "editor.downloaded": "This browser cannot save into files: {file} was downloaded instead. Use Chrome or Edge to save in place.",
@@ -12838,6 +12841,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.start": "Start editing",
   "welcome.coachLabel": "A tip",
   "welcome.coachAdd": "Add a slide here. Over 70 layouts are waiting.",
+  "welcome.coachAddTouch": "Open ▤ Slides and tap + New slide: over 70 layouts are waiting.",
   "welcome.coachChange": "Click anything on the slide, then change it here.",
   "welcome.coachPlay": "Press play to see it the way your audience will.",
   "welcome.coachCount": "{step} of {total}",
@@ -12853,7 +12857,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tourSlidesTitle": "Your slides",
   "cmd.tourSlides": "Click a slide to edit it. Drag it to change the order.",
   "cmd.tourAddTitle": "Add a slide",
-  "cmd.tourAdd": "Choose from 70 ready-made layouts, sorted in tabs: text, numbers, diagrams, special effects and more.",
+  "cmd.tourAddTouch": "Open ▤ Slides and tap + New slide: over 70 ready-made layouts, sorted in tabs.",
+  "cmd.tourAdd": "Choose from over 70 ready-made layouts, sorted in tabs: text, numbers, diagrams, special effects and more.",
   "cmd.tourCanvasTitle": "The slide",
   "cmd.tourCanvas": "Click anything to select it. Double-click a text to type. Drag to move it, a corner to resize it.",
   "cmd.tourInsertTitle": "Insert",
@@ -13005,7 +13010,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tipShape": "💡 Shape: drag to move it, a corner to size it, Ctrl+drag for a copy; Fill and Outline are in the panel.",
   "cmd.tipList": "💡 List: each point can come on its own click (Appears › On a click, or Its items appear: One per click).",
   "cmd.tipText": "💡 Text: click to type; select words for bold, colour or a link; Ctrl+K finds any setting in your own words.",
-  "cmd.tipsAgain": "Show the small tips again (one per kind of element)",
+  "cmd.tipsAgain": "Show first-use tips again",
   "cmd.tipsReset": "The tips show again, once for each kind of element.",
   "editor.historySlide": "slide {number}",
   "editor.standOut": "★ Make it stand out",
@@ -13650,7 +13655,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.dragReorder": "Drag to change the order",
   "editor.shapeThickness": "Thickness",
   "editor.tabLayers": "Layers",
-  "editor.noLayers": "This slide has no elements yet.",
+  "editor.noLayers": "No elements yet",
   "editor.layerFree": "free",
   "editor.layersHint": "Click a row to select it, Shift+click to add more. Drag a row (or press Alt+Up or Down) to reorder: a later element lies on top. The eye hides an element while you edit; the lock keeps it from changes.",
   "editor.layerRename": "Rename",
@@ -16757,7 +16762,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'media-captions';
-        this.box.setAttribute('aria-live', 'polite');
         stage.appendChild(this.box);
       }
       if (text !== this.shown) {
@@ -23241,7 +23245,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const at = revealStepOf(element);
         if (at > from && at <= to && !cueAccess.hidden(element) && !arriving.some(parent => parent.contains(element))) arriving.push(element);   // (an item inside another new one is read with it)
       });
-      const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).join('. ');
+      const words = arriving.map(element => this.wordsOf(element)).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');   // (no ".." after a full stop)
       announce(words || ui('sr.step', { step: to, total }));
     },
     /** The shown text of an element with one pause between its blocks (a heading and its line under it do not run together: "First point. A short explanation"). */
@@ -23587,7 +23591,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       tip.append(number, document.createElement('span'));
       tip.insertAdjacentHTML('afterbegin', '<div class="chapter-thumb still-slide"></div>');   // (the slide's picture: drawn when the pointer first comes, drawChapterThumb)
       button.appendChild(tip);
-      button.addEventListener('click', () => { button.blur(); goToSlide(index); });
+      button.addEventListener('click', event => { if (event.detail) button.blur(); goToSlide(index); });
       chapterBar.appendChild(button);
     });
     paceMarker.className = 'pace-marker';
@@ -24103,7 +24107,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     Object.entries({ btnPrevious: 'back', btnNext: 'chevron', btnPen: 'pen', btnPresenter: 'present', btnEditor: 'edit', btnSettings: 'settings', btnFullscreen: 'fullscreen' })
       .forEach(([id, icon]) => byId(id).insertAdjacentHTML('afterbegin', uiIcon(icon)));   // (the bar's icons are the interface's one set, UI_ICONS)
     byId('btnNarrated').innerHTML = uiIcon('pause', 'ic-pause') + uiIcon('play', 'ic-play');   // (a narration's play / pause: CSS shows the one that fits)
-    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); event.currentTarget.blur(); action(); });
+    const onClick = (id, action) => byId(id).addEventListener('click', event => { focusReturn.note(event.currentTarget); if (event.detail) event.currentTarget.blur(); action(); }   // (a key press keeps the keyboard on the button));
     onClick('btnNext', goNext);
     onClick('btnPrevious', goBack);
     onClick('btnFullscreen', toggleFullscreen);
@@ -33264,7 +33268,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
-        bar.setAttribute('aria-live', 'polite');
         stage.appendChild(bar);
       }
       bar.textContent = String(text || '');
@@ -33739,6 +33742,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The reading window: its bar, its page and its captions; it reads the language, size and colours this viewer chose. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
+      stage.inert = true; stage.setAttribute('aria-hidden', 'true');   // (the live slide under the page: not read, not reached with Tab)
       document.title = DEFAULT_TITLE + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
@@ -35995,7 +35999,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         try {
           await work();
         } catch (error) {
-          showToast(ui('editor.saveFailed', { error: error.message }));
+          showToast(ui('editor.saveFailed', { error: String(error.message || error).replace(/\.$/, '') }), null, { label: ui('cmd.saveAs'), run: () => editor.saveAs() });   // (Save as: another way out, and the message stays)
         } finally {
           if (!this.reloading) this.blockEdits(false);
         }
@@ -54679,7 +54683,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
     group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
     'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
-    shortcuts: 'info', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'info', 'tips-again': 'info',
+    shortcuts: 'keyboard', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'star', 'tips-again': 'info',
   };
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
@@ -54722,7 +54726,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       most useful thing to do with it; each tip once (Help › Show the tips again). [selector, interface text]. */
   const TIPS = [['img, .image-frame', 'cmd.tipPicture'], ['.chart', 'cmd.tipChart'], ['.count-up, .stat', 'cmd.tipNumber'], ['.shape', 'cmd.tipShape'],
     ['.big-list, .big-list li', 'cmd.tipList'], ['h1, h2, h3, p, .text-box', 'cmd.tipText']];
-  const TIPS_KEY = 'presentation-editor.tips';
+  const TIPS_KEY = 'presentation-editor.tips-seen';   // (not the Tips switch's own key)
   /** Layout of the editor (docks pinned or not): one choice for every presentation in this browser. */
   const LAYOUT_KEY = 'presentation-editor.layout';
 

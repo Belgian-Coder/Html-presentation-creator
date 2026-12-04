@@ -344,6 +344,7 @@
     /** The reading window: its bar, its page and its captions; it reads the language, size and colours this viewer chose. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
+      stage.inert = true; stage.setAttribute('aria-hidden', 'true');   // (the live slide under the page: not read, not reached with Tab)
       document.title = DEFAULT_TITLE + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
