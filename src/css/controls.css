@@ -197,7 +197,7 @@
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--color-background) 50%, transparent), color-mix(in srgb, var(--color-background) 90%, transparent)); backdrop-filter: blur(14px) saturate(1.2); }   /* (the first slide shows through, blurred: the poster of a video) */
 .narrated-start h2 { margin: 0; max-width: 18em; font-family: var(--font-display); font-size: clamp(1.8rem, 4.4vw, 3.4rem); line-height: 1.1; letter-spacing: var(--title-tracking, 0); text-wrap: balance; }
 .narrated-start p { margin: 0; max-width: 34em; color: var(--color-text-muted); font-size: 1.1rem; }
-.narrated-start button { display: inline-flex; align-items: center; gap: 12px; font: inherit; font-size: 1.2rem; font-weight: 700; padding: 14px 36px 14px 28px; margin-top: 8px; border-radius: 99px; border: 0; background: var(--color-accent); color: var(--color-background); cursor: pointer; box-shadow: 0 12px 40px color-mix(in srgb, var(--color-accent) 40%, transparent); transition: var(--state-transition); }
+.narrated-start button { display: inline-flex; align-items: center; gap: 12px; font: inherit; font-size: 1.2rem; font-weight: 700; padding: 14px 36px 14px 28px; margin-top: 8px; border-radius: 99px; border: 0; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); cursor: pointer; box-shadow: 0 12px 40px color-mix(in srgb, var(--color-accent) 40%, transparent); transition: var(--state-transition); }
 .narrated-start button .ic { width: 1.4em; height: 1.4em; fill: currentColor; }
 .narrated-start button:hover { scale: 1.04; }
 .narrated-start button:active { scale: .97; }
@@ -242,7 +242,7 @@
 .lesson-feedback p { margin: 0; font-size: 1.05rem; line-height: 1.4; }
 .lesson-feedback.is-prompt b, .lesson-feedback.is-prompt button, .lesson-feedback.is-prompt .lesson-more { display: none; }
 .lesson-feedback.is-prompt p { font-size: .9rem; }
-.lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--color-background); cursor: pointer; transition: var(--state-transition); }
+.lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); cursor: pointer; transition: var(--state-transition); }
 .lesson-continue:hover { scale: 1.04; }
 .lesson-continue:active { scale: .97; }
 .narrated-transcript { position: fixed; z-index: 80; top: 0; right: 0; bottom: 0; box-sizing: border-box; width: min(400px, 100vw); display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text); border-left: 1px solid var(--color-line); box-shadow: -8px 0 30px rgb(0 0 0 / .3); }

@@ -239,8 +239,14 @@
         else root.style.setProperty(token, colors[token]);
       });
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
-      // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour
-      ['accent', 'teal', 'violet', 'rose'].forEach(name => { const fill = colors['--color-' + name]; const textReads = hexContrast(colors['--color-text'], fill) > hexContrast(colors['--color-background'], fill); root.style.setProperty('--ink-on-' + name, textReads ? colors['--color-text'] : colors['--color-background']); root.style.setProperty('--paper-on-' + name, textReads ? colors['--color-background'] : colors['--color-text']); });
+      // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour; when neither reaches 4.5:1, black or white
+      ['accent', 'teal', 'violet', 'rose'].forEach(name => {
+        const fill = colors['--color-' + name], text = colors['--color-text'], paper = colors['--color-background'];
+        let ink = hexContrast(text, fill) > hexContrast(paper, fill) ? text : paper;
+        if (hexContrast(ink, fill) < 4.5) ink = hexContrast('#000000', fill) >= hexContrast('#ffffff', fill) ? '#000000' : '#ffffff';
+        root.style.setProperty('--ink-on-' + name, ink);
+        root.style.setProperty('--paper-on-' + name, ink === '#000000' ? '#ffffff' : ink === '#ffffff' ? '#000000' : ink === text ? paper : text);
+      });
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)

@@ -125,7 +125,8 @@
         'other-slide': { level: 'bad', text: ui('checks.audienceOtherSlide'), tip: ui('checks.audienceOtherSlideTip'), action: ui('checks.resync') },
         connected: { level: 'ok', text: ui('checks.audienceConnected'), tip: ui('checks.audienceConnectedTip') },
       };
-      items.push(audienceItems[connection]);
+      const soloNoWindow = soloScreen() && connection === 'closed' && !audienceConnection.openedAt;   // (one screen, no audience window ever opened: nothing to check)
+      if (!soloNoWindow) items.push(audienceItems[connection]);
       extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide: round 31B)
         const name = extraWindows.describe(item);
         items.push({ level: 'bad', text: ui(status === 'lost' ? 'checks.extraLost' : 'checks.extraOut', { name }), tip: ui(status === 'lost' ? 'checks.extraLostTip' : 'checks.extraOutTip', { name }), action: ui('checks.resync'), act: 'extra-resync' });
@@ -135,7 +136,7 @@
           ? { level: 'ok', text: ui('checks.audienceFullscreen'), tip: ui('checks.audienceFullscreenTip') }
           : { level: 'warn', text: ui('checks.audienceNotFullscreen'), tip: ui('checks.audienceNotFullscreenTip') });
       }
-      if (typeof window.screen.isExtended === 'boolean') {   // Chrome and Edge know whether a second screen is connected
+      if (typeof window.screen.isExtended === 'boolean' && !soloNoWindow) {   // Chrome and Edge know whether a second screen is connected
         items.push(window.screen.isExtended
           ? { level: 'ok', text: ui('checks.twoScreens'), tip: ui('checks.twoScreensTip') }
           : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip') });

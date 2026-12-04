@@ -509,6 +509,7 @@
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="texts.title"></div>' +
         '<div class="texts-editor"></div>' +
       '</aside>';
+    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
     deck.insertBefore(panel, deck.querySelector('.controls'));
     panel.querySelector('.presenter-main').appendChild(stage);
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
@@ -636,7 +637,7 @@
     const panel = presenter.panel;
     if (!panel) return;
     applyInterfaceTexts(panel);
-    panel.querySelector('.presenter-main').dataset.blankLabel = ui('presenter.blankScreen');
+    panel.querySelector('.presenter-main').dataset.blankLabel = ui(window.matchMedia('(pointer: coarse)').matches ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');

@@ -319,7 +319,7 @@
       if (this.rehearsing) {
         this.rehearsing = false;
         const kept = this.stop();
-        showToast(kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort'));
+        showToast(kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort'), null, kept ? { label: ui('rehearse.seeReport'), run: () => { settingsPanel.open(); const tab = byId('settingsNav').querySelector('[data-group="time"]'); if (tab) tab.click(); } } : null);
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)

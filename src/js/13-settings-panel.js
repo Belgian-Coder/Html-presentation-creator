@@ -108,8 +108,8 @@
       onClick('btnExportPlan', () => downloadFile(exportFileName('time-plan', 'json'), JSON.stringify(buildTimePlanExport(), null, 2), 'application/json'));
       onClick('btnExportReportCsv', () => downloadFile(exportFileName('realized-times', 'csv'), runReportToSpreadsheet(buildRunReport()), 'text/csv'));
       onClick('btnExportReportJson', () => downloadFile(exportFileName('realized-times', 'json'), JSON.stringify(buildRunReport(), null, 2), 'application/json'));
-      onClick('btnExportTexts', () => downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json'));
-      onClick('btnResetTexts', () => {
+      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json'));
+      if (byId('btnResetTexts')) onClick('btnResetTexts', () => {
         if (!slideTexts.hasChanges() && !Object.keys(interfaceTexts.overrides()).length) return;
         if (!askToConfirm(ui('confirm.resetTexts'))) return;
         textEditor.resetAll();
@@ -128,7 +128,7 @@
 
       // presentation file
       onClick('btnPrintSlides', () => printSlides(false));
-      onClick('btnPrintHandout', () => printSlides(true));
+      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printSlides(true));
       if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
@@ -349,7 +349,7 @@
         label.textContent = slide.actualSeconds > 0 ? ui(slide.status === 'in progress' ? 'settings.realizedNow' : 'settings.realizedTook', { time }) : '';
         label.classList.toggle('is-over-time', slide.status === 'longer');
       });
-      byId('realizedNote').textContent = hasRun
+      if (byId('realizedNote')) byId('realizedNote').textContent = hasRun
         ? ui('settings.realizedSoFar', { actual: formatMinutesSeconds(report.totals.actualSeconds), slides: report.totals.timedSlides,
           planned: formatMinutesSeconds(report.totals.plannedSecondsOfTimedSlides) })
         : ui('settings.realizedExplained');
@@ -376,6 +376,7 @@
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
+      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !deck.querySelector('.speaker-notes');   // (a handout with notes needs a note somewhere)
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);

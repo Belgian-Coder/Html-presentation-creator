@@ -259,9 +259,9 @@
       updatePresenterView();
       return;
     }
-    if (event.shiftKey && event.key === 'H' && !sync.isAudience && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
+    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
       event.preventDefault();
-      if (!event.repeat) holdAudience();
+      if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return;
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {

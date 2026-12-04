@@ -726,9 +726,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    (the label is hidden until its click; still copies and the editor show it, so it can be typed over) */
 .scene.has-focus .quiz-answers .is-dimmed { opacity: var(--element-opacity, 1) !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
 .scene .quiz-answers [data-reveal-step][data-reveal-effect="highlight"] { transition: color var(--duration-medium) var(--ease-out), background-color var(--duration-medium) var(--ease-out), border-color var(--duration-medium) var(--ease-out); }
-.scene .quiz-answers [data-reveal-step].is-revealed { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.scene .quiz-answers [data-reveal-step].is-revealed { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
 .quiz-answers .quiz-correct { justify-self: start; padding: 4px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); border: 2px solid var(--color-accent); }
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) .quiz-answers .is-revealed { background-color: transparent; }
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) .quiz-correct { background: transparent; }   /* (on a colour slide: the right answer is marked by its border and an outlined badge, no tint, so every word keeps the slide's contrast) */
 .scene .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden; }
 /* Flip (editor, Style: --flip-x / --flip-y: -1): the picture inside is mirrored, not the element (its motion, morph and handles stay) */
 :is(.shape, .icon-art, .image-frame, .video-frame)[style*="--flip-"] > :is(svg, img, video) { transform: scale(var(--flip-x, 1), var(--flip-y, 1)); }
@@ -768,10 +770,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
 /* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
 .scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); --slide-ink: var(--ink-on-accent, var(--color-background)); --slide-paper: var(--paper-on-accent, var(--color-text)); } .scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); --slide-ink: var(--ink-on-teal, var(--color-background)); --slide-paper: var(--paper-on-teal, var(--color-text)); } .scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); --slide-ink: var(--ink-on-violet, var(--color-background)); --slide-paper: var(--paper-on-violet, var(--color-text)); } .scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); --slide-ink: var(--ink-on-rose, var(--color-background)); --slide-paper: var(--paper-on-rose, var(--color-text)); }   /* (the slide's own colour: what its parts' fills and words stand on) */
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--slide-ink); --color-text-muted: color-mix(in srgb, var(--slide-ink) 85%, transparent); }
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--slide-paper) 25%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--slide-ink); --color-text-muted: var(--slide-ink); }
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--slide-paper) 4%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-avatar, .fx-notifications .fx-icon, .gate-badge) { background: var(--color-text); color: var(--slide-colour); }   /* (small badges: the slide's ink as their fill) */
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-bubble, .fx-chat .me .fx-bubble, .fx-notifications .fx-note) { background: color-mix(in srgb, var(--slide-paper) 25%, transparent); }   /* (bubbles and notifications: the paper colour under the ink, as the cards) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-bubble, .fx-chat .me .fx-bubble, .fx-notifications .fx-note) { background: color-mix(in srgb, var(--slide-paper) 4%, transparent); }   /* (bubbles and notifications: the paper colour under the ink, as the cards) */
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
 .deck-progress { position: absolute; left: 0; height: 6px; width: calc(var(--deck-progress, 0) * 100%); background: var(--color-accent); z-index: 6; pointer-events: none; transition: width .6s var(--ease-out); }
 .deck-progress[hidden] { display: none; }
@@ -2876,7 +2878,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .car-card svg * { animation: draw-stroke .9s var(--ease-in-out) both; animation-delay: calc(var(--order) * 220ms + 450ms); }
 .scene.is-visible .car-options { animation: jolt .22s ease-out 3.62s; }   /* the row shakes when the stamp lands */
 @keyframes jolt { 30% { transform: translateY(4px); } 60% { transform: translateY(-2px); } }
-.chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--color-background); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
+.chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
 .scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-pop) both 3.2s; }
 @keyframes stamp-in { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
 .scene.is-visible .car-card.chosen { animation: pop-in var(--duration-medium) var(--ease-pop) both calc(var(--order) * 220ms + 300ms), choose-card .5s ease both 3.2s; }
@@ -3372,7 +3374,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--color-background) 50%, transparent), color-mix(in srgb, var(--color-background) 90%, transparent)); backdrop-filter: blur(14px) saturate(1.2); }   /* (the first slide shows through, blurred: the poster of a video) */
 .narrated-start h2 { margin: 0; max-width: 18em; font-family: var(--font-display); font-size: clamp(1.8rem, 4.4vw, 3.4rem); line-height: 1.1; letter-spacing: var(--title-tracking, 0); text-wrap: balance; }
 .narrated-start p { margin: 0; max-width: 34em; color: var(--color-text-muted); font-size: 1.1rem; }
-.narrated-start button { display: inline-flex; align-items: center; gap: 12px; font: inherit; font-size: 1.2rem; font-weight: 700; padding: 14px 36px 14px 28px; margin-top: 8px; border-radius: 99px; border: 0; background: var(--color-accent); color: var(--color-background); cursor: pointer; box-shadow: 0 12px 40px color-mix(in srgb, var(--color-accent) 40%, transparent); transition: var(--state-transition); }
+.narrated-start button { display: inline-flex; align-items: center; gap: 12px; font: inherit; font-size: 1.2rem; font-weight: 700; padding: 14px 36px 14px 28px; margin-top: 8px; border-radius: 99px; border: 0; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); cursor: pointer; box-shadow: 0 12px 40px color-mix(in srgb, var(--color-accent) 40%, transparent); transition: var(--state-transition); }
 .narrated-start button .ic { width: 1.4em; height: 1.4em; fill: currentColor; }
 .narrated-start button:hover { scale: 1.04; }
 .narrated-start button:active { scale: .97; }
@@ -3417,7 +3419,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .lesson-feedback p { margin: 0; font-size: 1.05rem; line-height: 1.4; }
 .lesson-feedback.is-prompt b, .lesson-feedback.is-prompt button, .lesson-feedback.is-prompt .lesson-more { display: none; }
 .lesson-feedback.is-prompt p { font-size: .9rem; }
-.lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--color-background); cursor: pointer; transition: var(--state-transition); }
+.lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); cursor: pointer; transition: var(--state-transition); }
 .lesson-continue:hover { scale: 1.04; }
 .lesson-continue:active { scale: .97; }
 .narrated-transcript { position: fixed; z-index: 80; top: 0; right: 0; bottom: 0; box-sizing: border-box; width: min(400px, 100vw); display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text); border-left: 1px solid var(--color-line); box-shadow: -8px 0 30px rgb(0 0 0 / .3); }
@@ -3461,7 +3463,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* black screen: only the slide area goes black here, with a label */
 .deck.is-presenter.is-blank::after { display: none; }
 .deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; inset: 0; z-index: 20; background: #000;
-  display: grid; place-items: center; color: var(--color-text-muted); font-family: var(--font-mono); font-size: 1.1rem; }
+  display: grid; place-items: center; text-align: center; padding: 0 24px; color: #c4c4c4; font-family: var(--font-mono); font-size: 1.1rem; }
 /* the ghost word does not keep flickering in the presenter view */
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 2.4s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
@@ -3497,11 +3499,12 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools { display: flex; gap: 4px; flex-wrap: wrap; position: relative; }
 /* round 26B: Hold audience is the strongest button; the setup list sits under More */
 .presenter-tools .presenter-hold { font-weight: 600; }
-.presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
+.presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 .presenter-tools .presenter-more { position: relative; }
 .presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); box-shadow: 0 0 0 2px var(--color-presenter-background); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
+.deck.is-presenter .presenter-more-panel.is-solo :is(.presenter-second, .presenter-confidence, .presenter-prompter, .presenter-reading, .presenter-operator, .presenter-overlay) { display: none; }   /* (on its own screen there is no second window to send them to) */
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .presenter-tools button:hover { border-color: var(--color-accent); }
 .presenter-tools button:active { scale: .96; }
@@ -3515,7 +3518,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .rehearse-ask span { flex: 1 1 calc(100% - 2.5em); }
 .rehearse-ask [data-answer="yes"] { margin-left: auto; }
 .rehearse-ask button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
-.rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); font-weight: 600; }
+.rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 600; }
 .rehearse-ask button:hover { border-color: var(--color-accent); color: var(--color-text); }
 .rehearse-ask button[data-answer="yes"]:hover { color: var(--color-background); filter: brightness(1.1); }
 .rehearse-ask button:active { scale: .96; }
@@ -3722,7 +3725,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
     bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 12; }
   .presenter-phone-nav button { all: unset; box-sizing: border-box; height: 64px; display: grid; place-items: center; cursor: pointer; border-radius: 14px; border: 1px solid var(--color-line);
     background: var(--color-surface); color: var(--color-text); font-size: 1.2rem; font-weight: 600; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+  .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
   .presenter-phone-nav button:active { filter: brightness(1.2); }
   .presenter-phone-nav button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
   .presenter-phone-count { font-family: var(--font-mono); font-size: .95rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
@@ -3733,7 +3736,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   .presenter-phone-nav.has-output .presenter-phone-count { min-width: 0; font-size: .8rem; }
   .presenter-phone-nav button.presenter-phone-hold { height: 40px; width: 100%; max-width: 150px; border-radius: 12px; border-color: var(--color-accent); font-size: 1rem; }
   .presenter-phone-nav button.presenter-phone-hold[hidden] { display: none; }
-  .presenter-phone-nav button.presenter-phone-hold.is-on { background: var(--color-accent); color: var(--color-background); }
+  .presenter-phone-nav button.presenter-phone-hold.is-on { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
   .presenter-phone-link { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: .75rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .presenter-phone-link[hidden] { display: none; }
   .presenter-phone-link i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-teal); }
@@ -3796,7 +3799,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .qa-layer .qa-show-end { border-color: var(--color-accent); }   /* (the second choice: the same border, no bold) */
 .qa-preview-picture { position: relative; flex: 1 1 0; min-height: 0; border-radius: 10px; overflow: hidden; background: var(--color-presenter-background); outline: 3px dashed color-mix(in srgb, var(--color-teal) 70%, transparent); outline-offset: -3px; }
 .qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
-.qa-layer .qa-return button { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
+.qa-layer .qa-return button { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
 .qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
 /* ==== Cue sheet (js 10b cueSheet; round 17B): the printout per slide with its clicks, notes and time; shown only while printing ==== */
 .cue-sheet { font-family: var(--font-body); color: #111; font-size: 9.5pt; line-height: 1.3; }
@@ -3951,7 +3954,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 :is(.second-window, .tech-check) button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 :is(.second-window, .tech-check) button:active:not(:disabled) { scale: .96; }
 :is(.second-window, .tech-check) :is(button, select, input):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-:is(.second-window, .tech-check) :is(.second-open, .tech-check-start) { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); font-weight: 700; }
+:is(.second-window, .tech-check) :is(.second-open, .tech-check-start) { border-color: var(--color-accent); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 700; }
 :is(.second-window, .tech-check) :is(.second-open, .tech-check-start):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); border-color: var(--color-accent); }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
@@ -4008,7 +4011,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-caption-frame { position: relative; width: 360px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
-@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button { box-sizing: border-box; min-height: 44px; display: inline-flex; align-items: center; } }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-tools button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; display: inline-flex; align-items: center; } }
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }
@@ -4100,7 +4103,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .overlay[data-align="center"] .ov-third { left: 50%; transform: translateX(-50%); justify-items: center; text-align: center; }
 .overlay[data-align="right"] .ov-third { left: auto; right: var(--ov-x); justify-items: end; text-align: right; translate: 3vw 0; }
 .ov-third.is-in { opacity: 1; translate: 0 0; }
-.ov-chapter { padding: .5vmin 1.8vmin; border-radius: 99px; background: var(--color-accent); color: var(--color-background); font: 700 clamp(.8rem, 2.2vmin, 1.7rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity .3s ease .25s; }
+.ov-chapter { padding: .5vmin 1.8vmin; border-radius: 99px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font: 700 clamp(.8rem, 2.2vmin, 1.7rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity .3s ease .25s; }
 .ov-third.is-in .ov-chapter { opacity: 1; }
 .ov-plate { position: relative; display: grid; gap: .5vmin; padding: 1.7vmin 3.4vmin 1.7vmin 4vmin; border-radius: 1.2vmin; background: color-mix(in srgb, var(--color-surface) 94%, transparent); box-shadow: 0 1vmin 3vmin rgb(0 0 0 / .35), inset 0 1px 0 color-mix(in srgb, var(--color-text) 10%, transparent); clip-path: inset(0 100% 0 0); transition: clip-path .6s cubic-bezier(.7, 0, .2, 1) .1s; }
 .overlay[data-align="right"] .ov-plate { clip-path: inset(0 0 0 100%); }
@@ -4113,7 +4116,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .controls, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } .deck.is-presenter :is(.presenter-main, .presenter-side) { bottom: 8px; } }
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
@@ -9388,7 +9391,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <!-- PRESENTER-ONLY-END -->
       <section data-group="files">
         <h3 data-ui="settings.exportHeading"></h3>
+        <!-- PRESENTER-ONLY-START -->
         <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
         <div class="settings-actions">
           <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
           <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
@@ -9399,6 +9404,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note" data-ui="settings.importNote"></p>
       </section>
+      <!-- PRESENTER-ONLY-START -->
       <section data-group="files">
         <h3 data-ui="settings.textsHeading"></h3>
         <p class="settings-note" data-ui="settings.textsNote"></p>
@@ -9407,12 +9413,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
         </div>
       </section>
+      <!-- PRESENTER-ONLY-END -->
       <section data-group="files">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
           <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
+          <!-- PRESENTER-ONLY-START -->
           <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
+          <!-- PRESENTER-ONLY-END -->
         </div>
         <!-- PRESENTER-ONLY-START -->
         <div class="settings-actions cue-settings">
@@ -9666,6 +9675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.notesSmaller": "Smaller notes text",
   "presenter.notesBigger": "Bigger notes text",
   "presenter.blankScreen": "Audience screen is black · press B to show it",
+  "presenter.blankScreenTouch": "Audience screen is black · press B or Next to show it",
   "notes.none": "No notes for this slide. Add them in the editor: Slide tab › Speaker notes.",
   "cue.shows": "shows {what}",
   "cue.goesTo": "goes to {number}. {title}",
@@ -11671,7 +11681,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.askYes": "Yes, record",
   "rehearse.askNo": "Not now",
   "rehearse.started": "Rehearsal started: every slide and click is timed. Press Rehearse again to stop.",
-  "rehearse.kept": "Rehearsal kept: {slides} slides in {time}. Settings › Rehearsals compares it with your plan.",
+  "rehearse.kept": "Rehearsal kept: {slides} slides in {time}.",
+  "rehearse.seeReport": "See report",
   "rehearse.tooShort": "Rehearsal stopped. It was too short to keep.",
   "rehearse.heading": "Rehearsals",
   "rehearse.title": "Rehearsals",
@@ -24493,9 +24504,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       updatePresenterView();
       return;
     }
-    if (event.shiftKey && event.key === 'H' && !sync.isAudience && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
+    if (event.shiftKey && event.key === 'H' && hasPresenterView()) {   /* (a copy without the presenter view keeps Shift+H for the highlighter) */   // Shift+H: the hold screen of the audience window (round 23A; H alone is the highlighter)
       event.preventDefault();
-      if (!event.repeat) holdAudience();
+      if (!event.repeat && !sync.isAudience) holdAudience();   // (in the audience window the key does nothing: not the highlighter either)
       return;
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
@@ -24996,7 +25007,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.rehearsing) {
         this.rehearsing = false;
         const kept = this.stop();
-        showToast(kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort'));
+        showToast(kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort'), null, kept ? { label: ui('rehearse.seeReport'), run: () => { settingsPanel.open(); const tab = byId('settingsNav').querySelector('[data-group="time"]'); if (tab) tab.click(); } } : null);
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)
@@ -26859,6 +26870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="texts.title"></div>' +
         '<div class="texts-editor"></div>' +
       '</aside>';
+    panel.querySelector('.presenter-more-panel').classList.toggle('is-solo', soloScreen());   // (presenting on its own screen: the extra-window buttons are left out)
     deck.insertBefore(panel, deck.querySelector('.controls'));
     panel.querySelector('.presenter-main').appendChild(stage);
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
@@ -26986,7 +26998,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const panel = presenter.panel;
     if (!panel) return;
     applyInterfaceTexts(panel);
-    panel.querySelector('.presenter-main').dataset.blankLabel = ui('presenter.blankScreen');
+    panel.querySelector('.presenter-main').dataset.blankLabel = ui(window.matchMedia('(pointer: coarse)').matches ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
@@ -27978,7 +27990,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'other-slide': { level: 'bad', text: ui('checks.audienceOtherSlide'), tip: ui('checks.audienceOtherSlideTip'), action: ui('checks.resync') },
         connected: { level: 'ok', text: ui('checks.audienceConnected'), tip: ui('checks.audienceConnectedTip') },
       };
-      items.push(audienceItems[connection]);
+      const soloNoWindow = soloScreen() && connection === 'closed' && !audienceConnection.openedAt;   // (one screen, no audience window ever opened: nothing to check)
+      if (!soloNoWindow) items.push(audienceItems[connection]);
       extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide: round 31B)
         const name = extraWindows.describe(item);
         items.push({ level: 'bad', text: ui(status === 'lost' ? 'checks.extraLost' : 'checks.extraOut', { name }), tip: ui(status === 'lost' ? 'checks.extraLostTip' : 'checks.extraOutTip', { name }), action: ui('checks.resync'), act: 'extra-resync' });
@@ -27988,7 +28001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           ? { level: 'ok', text: ui('checks.audienceFullscreen'), tip: ui('checks.audienceFullscreenTip') }
           : { level: 'warn', text: ui('checks.audienceNotFullscreen'), tip: ui('checks.audienceNotFullscreenTip') });
       }
-      if (typeof window.screen.isExtended === 'boolean') {   // Chrome and Edge know whether a second screen is connected
+      if (typeof window.screen.isExtended === 'boolean' && !soloNoWindow) {   // Chrome and Edge know whether a second screen is connected
         items.push(window.screen.isExtended
           ? { level: 'ok', text: ui('checks.twoScreens'), tip: ui('checks.twoScreensTip') }
           : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip') });
@@ -28417,6 +28430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = document.activeElement;
       if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message')) return false;
       if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
+      if (event.key === 'Enter' && active.matches('.presenter-hold-message') && !audienceHold.on && active.value.trim()) audienceHold.set(true);   // (Enter with words typed and Hold off: holds with that message)
       if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) { event.preventDefault(); active.blur(); }
       return true;
     },
@@ -30201,8 +30215,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else root.style.setProperty(token, colors[token]);
       });
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
-      // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour
-      ['accent', 'teal', 'violet', 'rose'].forEach(name => { const fill = colors['--color-' + name]; const textReads = hexContrast(colors['--color-text'], fill) > hexContrast(colors['--color-background'], fill); root.style.setProperty('--ink-on-' + name, textReads ? colors['--color-text'] : colors['--color-background']); root.style.setProperty('--paper-on-' + name, textReads ? colors['--color-background'] : colors['--color-text']); });
+      // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour; when neither reaches 4.5:1, black or white
+      ['accent', 'teal', 'violet', 'rose'].forEach(name => {
+        const fill = colors['--color-' + name], text = colors['--color-text'], paper = colors['--color-background'];
+        let ink = hexContrast(text, fill) > hexContrast(paper, fill) ? text : paper;
+        if (hexContrast(ink, fill) < 4.5) ink = hexContrast('#000000', fill) >= hexContrast('#ffffff', fill) ? '#000000' : '#ffffff';
+        root.style.setProperty('--ink-on-' + name, ink);
+        root.style.setProperty('--paper-on-' + name, ink === '#000000' ? '#ffffff' : ink === '#ffffff' ? '#000000' : ink === text ? paper : text);
+      });
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
@@ -30739,8 +30759,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onClick('btnExportPlan', () => downloadFile(exportFileName('time-plan', 'json'), JSON.stringify(buildTimePlanExport(), null, 2), 'application/json'));
       onClick('btnExportReportCsv', () => downloadFile(exportFileName('realized-times', 'csv'), runReportToSpreadsheet(buildRunReport()), 'text/csv'));
       onClick('btnExportReportJson', () => downloadFile(exportFileName('realized-times', 'json'), JSON.stringify(buildRunReport(), null, 2), 'application/json'));
-      onClick('btnExportTexts', () => downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json'));
-      onClick('btnResetTexts', () => {
+      if (byId('btnExportTexts')) onClick('btnExportTexts', () => downloadFile(exportFileName('texts', 'json'), JSON.stringify(slideTexts.buildExport(), null, 2), 'application/json'));
+      if (byId('btnResetTexts')) onClick('btnResetTexts', () => {
         if (!slideTexts.hasChanges() && !Object.keys(interfaceTexts.overrides()).length) return;
         if (!askToConfirm(ui('confirm.resetTexts'))) return;
         textEditor.resetAll();
@@ -30759,7 +30779,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
       // presentation file
       onClick('btnPrintSlides', () => printSlides(false));
-      onClick('btnPrintHandout', () => printSlides(true));
+      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printSlides(true));
       if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
@@ -30980,7 +31000,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         label.textContent = slide.actualSeconds > 0 ? ui(slide.status === 'in progress' ? 'settings.realizedNow' : 'settings.realizedTook', { time }) : '';
         label.classList.toggle('is-over-time', slide.status === 'longer');
       });
-      byId('realizedNote').textContent = hasRun
+      if (byId('realizedNote')) byId('realizedNote').textContent = hasRun
         ? ui('settings.realizedSoFar', { actual: formatMinutesSeconds(report.totals.actualSeconds), slides: report.totals.timedSlides,
           planned: formatMinutesSeconds(report.totals.plannedSecondsOfTimedSlides) })
         : ui('settings.realizedExplained');
@@ -31007,6 +31027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
+      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !deck.querySelector('.speaker-notes');   // (a handout with notes needs a note somewhere)
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);

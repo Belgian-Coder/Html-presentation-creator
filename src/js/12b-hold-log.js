@@ -79,6 +79,7 @@
       const active = document.activeElement;
       if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message')) return false;
       if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
+      if (event.key === 'Enter' && active.matches('.presenter-hold-message') && !audienceHold.on && active.value.trim()) audienceHold.set(true);   // (Enter with words typed and Hold off: holds with that message)
       if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) { event.preventDefault(); active.blur(); }
       return true;
     },
