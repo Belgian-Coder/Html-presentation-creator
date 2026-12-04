@@ -4752,7 +4752,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor .editor-bar-group:has(> [data-action="undo"]) > button + button { border-left-width: 0; }
 .editor .editor-bar-group:has(> [data-action="undo"]) > :first-child { border-radius: 8px 0 0 8px; }
 .editor .editor-bar-group:has(> [data-action="undo"]) > :last-child { border-radius: 0 8px 8px 0; }
-.editor-history-button .ic { width: 14px; height: 14px; rotate: 90deg; }
+.editor .editor-history-button .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
