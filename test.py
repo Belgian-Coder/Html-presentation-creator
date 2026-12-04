@@ -19,11 +19,13 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts')
 PAGE = os.path.join(ROOT, 'Presentation.html')
 SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
+STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
 
 
 def run(step):
-    """(name, exit code, seconds, output) of one step."""
-    name, command = step
+    """(name, exit code, seconds, output) of one step; `delay` seconds first (browsers started a moment apart load faster)."""
+    name, command, delay = step if len(step) == 3 else step + (0,)
+    time.sleep(delay)
     began = time.time()
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
     return name, result.returncode, time.time() - began, (result.stdout + result.stderr).strip()
@@ -41,7 +43,7 @@ def run_all(steps):
 
 
 def browser(script, label):
-    return [('%s --fast %d/%d' % (label, i + 1, SHARDS), ['node', os.path.join(SKILL, script), PAGE, '--fast', '--shard', '%d/%d' % (i, SHARDS)]) for i in range(SHARDS)]
+    return [('%s --fast %d/%d' % (label, i + 1, SHARDS), ['node', os.path.join(SKILL, script), PAGE, '--fast', '--shard', '%d/%d' % (i, SHARDS)], i * STAGGER) for i in range(SHARDS)]
 
 
 def main():

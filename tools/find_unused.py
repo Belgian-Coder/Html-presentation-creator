@@ -46,7 +46,17 @@ def parts(*extensions):
             relative = os.path.relpath(path, SRC).replace(os.sep, '/')
             if name.endswith(extensions) and relative not in SKIP_PARTS:
                 found.append((relative, read(path)))
-    return sorted(found)
+    # in the build's order (src/manifest.txt): an object that one part opens and a later part closes stays one piece
+    # (alphabetical, 13-settings-panel.js came before 13-settings.js and its methods looked like another object's)
+    order = {}
+    try:
+        for line in read(os.path.join(SRC, 'manifest.txt')).split('\n'):
+            line = line.split('#')[0].strip()
+            if line and line not in order:
+                order[line] = len(order)
+    except OSError:
+        pass
+    return sorted(found, key=lambda item: (order.get(item[0], len(order)), item[0]))
 
 
 @functools.lru_cache(maxsize=None)
@@ -109,12 +119,14 @@ def dynamic_prefixes(text):
 
 
 def built_from_pieces(name, prefixes, suffixes):
-    """True when a name may be made at run time from a known piece: a longer prefix or suffix, or a short prefix and digits."""
-    for piece in prefixes:
-        rest = name[len(piece):]
-        if name.startswith(piece) and rest and (len(piece) > 2 or rest.isdigit()):
+    """True when a name may be made at run time from a known piece: a longer prefix or suffix, or a short prefix and digits.
+    (Looks up each start and end of the name in the sets: as many lookups as the name has letters, not one per piece.)"""
+    for cut in range(1, len(name)):
+        if name[:cut] in prefixes and (cut > 2 or name[cut:].isdigit()):
             return True
-    return any(name.endswith(piece) and len(piece) > 3 and name != piece for piece in suffixes)
+        if len(name) - cut > 3 and name[cut:] in suffixes:
+            return True
+    return False
 
 
 def piece_candidates(key, prefixes, suffixes):
@@ -426,13 +438,24 @@ CHECKS = {
 }
 
 
+def run_check(name, fix):
+    """One check's (dead, uncertain); a module-level function, so the checks can run in separate processes."""
+    return CHECKS[name][2](fix)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     chosen = args or list(CHECKS)
+    fix = '--fix' in sys.argv
+    if fix or len(chosen) == 1:
+        results = [run_check(name, fix) for name in chosen]
+    else:   # (the checks side by side: about 3 s each, so the whole run takes as long as the slowest one)
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=len(chosen)) as pool:
+            results = list(pool.map(run_check, chosen, [fix] * len(chosen)))
     failed = False
-    for name in chosen:
-        label, reliable, check = CHECKS[name]
-        dead, uncertain = check('--fix' in sys.argv)
+    for name, (dead, uncertain) in zip(chosen, results):
+        label, reliable, _ = CHECKS[name]
         print('%s %s: %d unused%s' % ('FAIL' if dead and reliable else ('warn' if dead else 'ok  '), label, len(dead),
                                       ', %d uncertain' % len(uncertain) if uncertain else ''))
         for line in dead:
