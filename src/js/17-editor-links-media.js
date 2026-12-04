@@ -467,7 +467,7 @@
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      await editor.writeNewFile(name, editor.serialize({ review: true }));
+      await editor.writeNewFile(name, editor.serialize({ review: true }), true);
     },
     importFile() {
       editorCanvas.finishTyping();

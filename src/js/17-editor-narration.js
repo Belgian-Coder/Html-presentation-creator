@@ -487,7 +487,7 @@
         notesTranscript = await this.askNotes(noteSlides);
         if (notesTranscript === null) return;   // (the window was closed: no copy)
       }
-      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }));
+      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }), true);
     },
     /** The question in a window with two named buttons: true (notes in the copy), false (notes out) or null (window closed). */
     askNotes(count) {
@@ -521,10 +521,14 @@
       const current = answer.getAttribute('data-branch') || '', home = answer.closest('section.scene');
       const option = (value, label) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
       const slides = editor.modelScenes().filter(scene => scene !== home);
-      const lines = slides.map(scene => {
+      const isHelp = scene => scene.hasAttribute('data-backup') || scene.hasAttribute('data-skip');   // (extra help: listed first; normal slides go in a group)
+      const lineOf = scene => {
         const title = lessonPaths.titleOf(scene);
-        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : ui('editor.lessonBranchNormal', { title }));
-      });
+        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : title);
+      };
+      const normal = slides.filter(scene => !isHelp(scene));
+      const lines = slides.filter(isHelp).map(lineOf);
+      if (normal.length) lines.push('<optgroup label="' + escapeHtml(ui('editor.lessonBranchNormalGroup')) + '">' + normal.map(lineOf).join('') + '</optgroup>');
       if (current && !slides.some(scene => lessonPaths.nameOf(scene) === current)) lines.push(option(current, current));   // (a slide that is gone stays visible, to be changed)
       return option('', ui('editor.lessonBranchNone')) + lines.join('');
     },

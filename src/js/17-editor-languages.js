@@ -761,7 +761,7 @@
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-' + (code || this.originalCode()) + '.html';
-      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true } : {})));
+      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true } : {})), viewOnly);
     },
   };
 

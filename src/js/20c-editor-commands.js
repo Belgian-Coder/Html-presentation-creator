@@ -410,8 +410,8 @@
       this.index = Math.max(0, index);
       const [, title, body] = this.steps[this.index];
       const card = this.layer.querySelector('.editor-tour-card');
-      card.querySelector('h3').textContent = ui(title);
-      card.querySelector('p').textContent = ui(body);
+      card.querySelector('h3').textContent = keyWords(ui(title));
+      card.querySelector('p').textContent = keyWords(ui(body));
       const dots = card.querySelector('.editor-tour-dots');
       dots.setAttribute('aria-label', ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length }));
       dots.innerHTML = this.steps.map((step, i) => '<i' + (i === this.index ? ' class="is-on"' : i < this.index ? ' class="is-done"' : '') + '></i>').join('');

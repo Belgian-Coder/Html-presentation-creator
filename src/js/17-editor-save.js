@@ -325,7 +325,7 @@
     async exportWithoutEditor() {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-presentation.html';
-      await this.writeNewFile(name, this.serialize({ withoutEditor: true }));
+      await this.writeNewFile(name, this.serialize({ withoutEditor: true }), true);
     },
     /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen.
         parts.scope: { names, version, label } narrows it to those slides (exportScope); label goes into the file name. */
@@ -333,7 +333,7 @@
       editorCanvas.finishTyping();
       const slidesOnly = parts.editor && parts.presenter;
       const name = currentFileName().replace(/\.html?$/i, '') + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
-      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }));
+      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }), !!parts.editor);
     },
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
@@ -342,10 +342,11 @@
       editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
-    async writeNewFile(suggestedName, html) {
+    /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
+    async writeNewFile(suggestedName, html, noEditor) {
       if (!this.canWriteFiles()) {
         downloadFile(suggestedName, html, 'text/html');
-        showToast(ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }));
+        showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }));
         return true;
       }
       const handle = await this.pickFile(suggestedName);

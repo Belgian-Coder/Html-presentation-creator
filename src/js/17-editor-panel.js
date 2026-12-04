@@ -383,6 +383,7 @@
       const remembered = this.foldedSections(), selected = editorCanvas.selected;
       const FOLDED_AT_FIRST = {
         'editor.sectionAdvanced': () => !(selected && ['data-animation', 'data-morph', 'data-goto', 'data-href', 'data-editor-name'].some(name => selected.hasAttribute(name))),
+        'editor.sectionNarrated': () => { const answer = selected && selected.closest('.quiz-answers > *'); return !(answer && (answer.hasAttribute('data-feedback') || answer.hasAttribute('data-branch'))); },   // (only matters for a narrated lesson copy)
         'editor.sectionTemplate': () => true, 'editor.sectionFind': () => true, 'media.section': () => true, 'linkmap.section': () => true, 'data.panelSection': () => true,   // (the rare ones of the Slide and All slides tabs)
       };
       const cards = body.classList.contains('is-cards');

@@ -5943,6 +5943,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-welcome .editor-tour-foot { justify-content: space-between; }
 .editor-welcome .welcome-tour { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 @media (max-width: 560px) { .welcome-tiles { grid-template-columns: minmax(0, 1fr); } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; } .editor-welcome-card .editor-tour-art { width: 90px; height: 68px; } .editor-welcome-card h2 { font-size: 1.4rem; } }
+@media (max-height: 500px) { .editor-tour-card.editor-welcome-card { padding: 14px 20px 12px; } .editor-tour-card.is-welcome .editor-tour-art { display: none; } .editor-welcome-card > p { margin-bottom: 10px; } .welcome-tiles { margin-bottom: 10px; } .editor .welcome-tile { padding: 10px; } }   /* a sideways phone: no picture, so the buttons stay on screen */
 .editor-coach-ring { position: absolute; z-index: 91; pointer-events: none; border-radius: 12px; box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px 2px color-mix(in srgb, var(--color-accent) 45%, transparent); animation: tour-fade var(--motion-slow) var(--ease-out), tour-ring 2.2s var(--ease-out) infinite; }
 .editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: 0 14px 36px rgb(0 0 0 / .4); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-coach.is-above { --ui-shift: -8px; }
@@ -10071,7 +10072,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.lessonRejoinAt": "Back to the lesson at: {title}",
   "editor.lessonRejoinNote": "Extra help can be one slide or a few in a row. The last one says where the lesson goes on. A single slide with no choice here goes back after the quiz by itself.",
   "editor.lessonRejoinHistory": "Where extra help ends",
-  "editor.lessonBranchNormal": "{title} (normal run: not used as extra help)",
+  "editor.lessonBranchNormalGroup": "Normal slides (not extra help)",
   "rehearse.voice": "Record my voice while I rehearse",
   "rehearse.voiceNote": "The microphone is asked for only when a rehearsal starts. The recording stays in this browser unless you keep it in the file.",
   "rehearse.voiceButton": "Voice",
@@ -10213,6 +10214,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "transcript.empty": "This presentation has no transcript.",
   "transcript.slide": "Slide {number}: {title}",
   "editor.sectionLesson": "Quiz answer",
+  "editor.sectionNarrated": "Narrated lesson",
   "editor.lessonFeedback": "Feedback when this answer is chosen",
   "editor.lessonFeedbackPlaceholder": "e.g. Not quite: that is the old method.",
   "editor.lessonFeedbackNote": "Shown in a narrated copy when the viewer picks this answer. Empty: a standard message.",
@@ -10574,6 +10576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.touchCloseDock": "Close",
   "editor.touchEditText": "✎ Edit text",
   "editor.touchEditTextTooltip": "Type in this text (or double-tap it)",
+  "editor.downloadedCopy": "Downloaded {file}.",
   "editor.downloadedMobile": "Downloaded {file}. This device cannot save into the file itself: open the downloaded copy from your Files app (Downloads) to keep working on it.",
   "editor.category.all": "All",
   "editor.category.basics": "Basics",
@@ -13395,16 +13398,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.whatsNew": "What's new",
   "editor.whatsNewTitle": "What's new",
   "editor.newIntro": "Small changes that make editing smoother.",
-  "editor.newGalleries": "Galleries.",
-  "editor.newGalleriesText": "Pick fonts, borders, animations and themes from pictures; point at or tap one to preview it.",
-  "editor.newFind": "Find anything.",
-  "editor.newFindText": "Press Ctrl+K and type what you want: an action, a setting or a slide.",
-  "editor.newBar": "A bar that follows you.",
-  "editor.newBarText": "The tools of the selected element glide along with it.",
-  "editor.newTouch": "Phones and tablets.",
-  "editor.newTouchText": "Big touch targets, sheets you drag up and down, and a form view for quick edits.",
-  "editor.newHelp": "Help where you need it.",
-  "editor.newHelpText": "Help › Keyboard shortcuts (or ?) lists every key; tap or point at ⓘ for a short explanation.",
+  "editor.newLists": "Lists keep going.",
+  "editor.newListsText": "Press Enter at the end of a list point to start the next one; Enter on an empty point ends the list.",
+  "editor.newForm": "More in the phone form.",
+  "editor.newFormText": "The form view now has a picture button, chart rows and a + New slide button.",
+  "editor.newFast": "Big talks open faster.",
+  "editor.newFastText": "Slides with many pictures and elements load and switch more smoothly.",
+  "editor.newIcons": "Drawn icons and menus.",
+  "editor.newIconsText": "Pins, zoom, the text bar and right-click menus now match the menu bar.",
+  "editor.newSnap": "Snap to the nearest guide.",
+  "editor.newSnapText": "Dragging an element snaps to the closest guide, so slides line up with less effort.",
   "editor.newTour": "Take the tour",
   "editor.newOk": "Got it",
   "hint.move": "move",
@@ -36180,7 +36183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async exportWithoutEditor() {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-presentation.html';
-      await this.writeNewFile(name, this.serialize({ withoutEditor: true }));
+      await this.writeNewFile(name, this.serialize({ withoutEditor: true }), true);
     },
     /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen.
         parts.scope: { names, version, label } narrows it to those slides (exportScope); label goes into the file name. */
@@ -36188,7 +36191,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const slidesOnly = parts.editor && parts.presenter;
       const name = currentFileName().replace(/\.html?$/i, '') + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
-      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }));
+      await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }), !!parts.editor);
     },
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
@@ -36197,10 +36200,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
-    async writeNewFile(suggestedName, html) {
+    /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
+    async writeNewFile(suggestedName, html, noEditor) {
       if (!this.canWriteFiles()) {
         downloadFile(suggestedName, html, 'text/html');
-        showToast(ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }));
+        showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }));
         return true;
       }
       const handle = await this.pickFile(suggestedName);
@@ -37490,6 +37494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const remembered = this.foldedSections(), selected = editorCanvas.selected;
       const FOLDED_AT_FIRST = {
         'editor.sectionAdvanced': () => !(selected && ['data-animation', 'data-morph', 'data-goto', 'data-href', 'data-editor-name'].some(name => selected.hasAttribute(name))),
+        'editor.sectionNarrated': () => { const answer = selected && selected.closest('.quiz-answers > *'); return !(answer && (answer.hasAttribute('data-feedback') || answer.hasAttribute('data-branch'))); },   // (only matters for a narrated lesson copy)
         'editor.sectionTemplate': () => true, 'editor.sectionFind': () => true, 'media.section': () => true, 'linkmap.section': () => true, 'data.panelSection': () => true,   // (the rare ones of the Slide and All slides tabs)
       };
       const cards = body.classList.contains('is-cards');
@@ -40832,7 +40837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
       const name = currentFileName().replace(/\.html?$/i, '') + '-' + (code || this.originalCode()) + '.html';
-      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true } : {})));
+      await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true } : {})), viewOnly);
     },
   };
 
@@ -41302,7 +41307,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
       const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
-      await editor.writeNewFile(name, editor.serialize({ review: true }));
+      await editor.writeNewFile(name, editor.serialize({ review: true }), true);
     },
     importFile() {
       editorCanvas.finishTyping();
@@ -41881,7 +41886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         notesTranscript = await this.askNotes(noteSlides);
         if (notesTranscript === null) return;   // (the window was closed: no copy)
       }
-      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }));
+      await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }), true);
     },
     /** The question in a window with two named buttons: true (notes in the copy), false (notes out) or null (window closed). */
     askNotes(count) {
@@ -41915,10 +41920,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const current = answer.getAttribute('data-branch') || '', home = answer.closest('section.scene');
       const option = (value, label) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
       const slides = editor.modelScenes().filter(scene => scene !== home);
-      const lines = slides.map(scene => {
+      const isHelp = scene => scene.hasAttribute('data-backup') || scene.hasAttribute('data-skip');   // (extra help: listed first; normal slides go in a group)
+      const lineOf = scene => {
         const title = lessonPaths.titleOf(scene);
-        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : ui('editor.lessonBranchNormal', { title }));
-      });
+        return option(lessonPaths.nameOf(scene), scene.hasAttribute('data-backup') ? ui('editor.lessonBranchBackup', { title }) : scene.hasAttribute('data-skip') ? ui('editor.lessonBranchSkipped', { title }) : title);
+      };
+      const normal = slides.filter(scene => !isHelp(scene));
+      const lines = slides.filter(isHelp).map(lineOf);
+      if (normal.length) lines.push('<optgroup label="' + escapeHtml(ui('editor.lessonBranchNormalGroup')) + '">' + normal.map(lineOf).join('') + '</optgroup>');
       if (current && !slides.some(scene => lessonPaths.nameOf(scene) === current)) lines.push(option(current, current));   // (a slide that is gone stays visible, to be changed)
       return option('', ui('editor.lessonBranchNone')) + lines.join('');
     },
@@ -43825,7 +43834,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const isRight = !!quizAnswer.querySelector('.quiz-correct');
         html += '<label class="editor-check"><input type="checkbox" data-element-field="lessonRight"' + (isRight ? ' checked disabled' : '') + '><span>' + escapeHtml(ui('editor.lessonRight')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.lessonRightNote')) + '</p>';
       }
-      if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback" placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
+      if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionNarrated"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback" placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
       if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch">' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer: round 33B)
       html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
       html += editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // Data table and Reusable block (round 19B)
@@ -54798,8 +54807,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.index = Math.max(0, index);
       const [, title, body] = this.steps[this.index];
       const card = this.layer.querySelector('.editor-tour-card');
-      card.querySelector('h3').textContent = ui(title);
-      card.querySelector('p').textContent = ui(body);
+      card.querySelector('h3').textContent = keyWords(ui(title));
+      card.querySelector('p').textContent = keyWords(ui(body));
       const dots = card.querySelector('.editor-tour-dots');
       dots.setAttribute('aria-label', ui('cmd.tourCount', { step: this.index + 1, total: this.steps.length }));
       dots.innerHTML = this.steps.map((step, i) => '<i' + (i === this.index ? ' class="is-on"' : i < this.index ? ' class="is-done"' : '') + '></i>').join('');
@@ -56095,7 +56104,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;
       seen.push(tip[1]);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
-      showToast(ui(tip[1]));
+      showToast(keyWords(ui(tip[1])));
     },
     resetTips() {
       try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* no storage */ }
@@ -57787,8 +57796,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
   ];
   /** What's new: [icon, title, text] (interface texts "editor.new<Name>" and "editor.new<Name>Text"). */
-  const WHATS_NEW = [['palette', 'Galleries'], ['search', 'Find'], ['element', 'Bar'], ['panel', 'Touch'], ['check', 'Help']];
-  const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-49';
+  const WHATS_NEW = [['list', 'Lists'], ['phone', 'Form'], ['timer', 'Fast'], ['menu', 'Icons'], ['snap', 'Snap']];
+  const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-134';
 
   const editorHelp = {
     pop: null,        // the pop-up of an ⓘ (one for the whole editor)
