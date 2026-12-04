@@ -458,7 +458,7 @@
     const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.landscapeWidthMm;
     const pixelsPerMm = 96 / 25.4;
     const pages = document.createElement('div');
-    pages.className = 'print-pages';
+    pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
     pages.style.setProperty('--print-width', widthMm + 'mm');
     pages.style.setProperty('--print-scale', widthMm * pixelsPerMm / CONFIG.stage.width);
     const logo = stage.querySelector('.logo');
@@ -488,7 +488,7 @@
     });
     const pageStyle = document.createElement('style');
     pageStyle.className = 'print-page-size';
-    pageStyle.textContent = '@page { size: A4 ' + (withNotes ? 'portrait' : 'landscape') + '; margin: 10mm; }';
+    pageStyle.textContent = '@page { size: A4 ' + (withNotes ? 'portrait' : 'landscape') + '; margin: 10mm; background: #fff; }';   // (white margins, also with Background graphics on)
     document.head.appendChild(pageStyle);
     document.body.appendChild(pages);
     root.classList.add('is-printing');

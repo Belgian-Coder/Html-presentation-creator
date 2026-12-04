@@ -2,15 +2,14 @@
 //@ inside: const editorLayers = { ... } (from 20-editor-extras)
 //@ uses: editor, editorCanvas, showToast, escapeHtml, editorTools, textSizeOf, writeTextSize, animationName (from 17-editor-core, 18-editor-canvas, 03-helpers, 19-tools-animations, 07-components-motion, 20-editor-extras)
 //@ where: editor-only
-    /** The slide's normal text size in px (a point of a list): text styles are sized from it, so Title looks the same on any text. */
+    /** The slide's normal text size in px (an inserted text box): text styles are sized from it, so Title looks the same on any text. */
     bodyTextPx() {
       const scene = editorCanvas.scene;
       if (!scene) return 16;
-      const probe = document.createElement('ul');   // (a point of a list: the size the layouts give their normal text)
-      probe.className = 'big-list';
-      probe.innerHTML = '<li></li>';
+      const probe = document.createElement('p');   // (a text box, as Insert › Text makes: the slide's normal text)
+      probe.className = 'text-box';
       (scene.querySelector('.content') || scene).appendChild(probe);
-      const px = parseFloat(getComputedStyle(probe.firstChild).fontSize) || 16;
+      const px = parseFloat(getComputedStyle(probe).fontSize) || 16;
       probe.remove();
       return px;
     },
@@ -61,8 +60,10 @@
     },
     /** The text style the element has now (all its values the same), or ''. */
     textStyleOf(element) {
-      const valueOf = name => (name === 'font-size' ? textSizeOf(editorCanvas.sizeHolderOf(element)) : element.style.getPropertyValue(name).trim());   // (the size as chosen)
-      const entry = this.allTextStyles().find(([, , values]) => Object.keys(values).every(name => valueOf(name) === values[name]));
+      // (the size as the styles give it: in % of the slide's normal text, give or take 5 % of it; no size of its own: the style without one)
+      const holder = editorCanvas.sizeHolderOf(element), own = textSizeOf(holder), percent = own ? parseFloat(getComputedStyle(holder).fontSize) / this.bodyTextPx() * 100 : 0;
+      const fits = (name, value) => name !== 'font-size' ? element.style.getPropertyValue(name).trim() === value : value ? !!own && Math.abs(percent / parseFloat(value) - 1) <= .05 : !own;
+      const entry = this.allTextStyles().find(([, , values]) => Object.keys(values).every(name => fits(name, values[name])));
       return entry ? entry[0] : '';
     },
     /** "+ Save as style": the selected text's own look becomes a style of the file (one undo step). */

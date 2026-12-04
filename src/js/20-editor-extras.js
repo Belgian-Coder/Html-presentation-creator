@@ -68,12 +68,12 @@
   /** Text styles (Style, Styles; the selection bar's Aa; Format menu): a whole look in one click. Each sets all of these
       properties ('' removes one: the slide design's own); the alignment stays. [id, interface text, values, size of its chip]. */
   const TEXT_STYLES = [
-    ['title', 'editor.styleTitle', { 'font-family': 'var(--font-display)', 'font-size': '200%', 'font-weight': '700', 'font-style': '', 'line-height': '1.1', 'text-transform': '', color: '' }, '1.15em'],
-    ['heading', 'editor.styleHeading', { 'font-family': 'var(--font-display)', 'font-size': '150%', 'font-weight': '700', 'font-style': '', 'line-height': '1.15', 'text-transform': '', color: '' }, '1em'],
-    ['body', 'editor.styleBody', { 'font-family': 'var(--font-body)', 'font-size': '', 'font-weight': '400', 'font-style': '', 'line-height': '1.5', 'text-transform': '', color: '' }, '.85em'],
+    ['title', 'editor.styleTitle', { 'font-family': 'var(--font-display)', 'font-size': '330%', 'font-weight': '700', 'font-style': '', 'line-height': '1.1', 'text-transform': '', color: '' }, '1.15em'],
+    ['heading', 'editor.styleHeading', { 'font-family': 'var(--font-display)', 'font-size': '240%', 'font-weight': '700', 'font-style': '', 'line-height': '1.15', 'text-transform': '', color: '' }, '1em'],
+    ['body', 'editor.styleBody', { 'font-family': 'var(--font-body)', 'font-size': '100%', 'font-weight': '400', 'font-style': '', 'line-height': '1.5', 'text-transform': '', color: '' }, '.85em'],
     ['caption', 'editor.styleCaption', { 'font-family': 'var(--font-body)', 'font-size': '75%', 'font-weight': '400', 'font-style': '', 'line-height': '1.3', 'text-transform': '', color: 'var(--color-text-muted)' }, '.75em'],
     ['label', 'editor.styleLabel', { 'font-family': 'var(--font-mono)', 'font-size': '75%', 'font-weight': '400', 'font-style': '', 'line-height': '1.3', 'text-transform': 'uppercase', color: 'var(--color-accent)' }, '.72em'],
-    ['quote', 'editor.styleQuote', { 'font-family': 'var(--font-display)', 'font-size': '125%', 'font-weight': '400', 'font-style': 'italic', 'line-height': '1.3', 'text-transform': '', color: 'var(--color-accent)' }, '.95em'],
+    ['quote', 'editor.styleQuote', { 'font-family': 'var(--font-display)', 'font-size': '150%', 'font-weight': '400', 'font-style': 'italic', 'line-height': '1.3', 'text-transform': '', color: 'var(--color-accent)' }, '.95em'],
     ['plain', 'editor.stylePlain', { 'font-family': '', 'font-size': '', 'font-weight': '', 'font-style': '', 'line-height': '', 'text-transform': '', color: '' }, '.85em'],
   ];
   /** The properties a text style sets (built-in and your own). */

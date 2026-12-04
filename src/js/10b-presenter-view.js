@@ -184,7 +184,7 @@
       pages.appendChild(this.build(options));
       const pageStyle = document.createElement('style');
       pageStyle.className = 'print-page-size';
-      pageStyle.textContent = '@page { size: A4 portrait; margin: 10mm; }';
+      pageStyle.textContent = '@page { size: A4 portrait; margin: 10mm; background: #fff; }';
       document.head.appendChild(pageStyle);
       document.body.appendChild(pages);
       root.classList.add('is-printing');
