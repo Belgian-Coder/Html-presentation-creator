@@ -268,7 +268,7 @@
 html.calm-motion .gallery-tile[data-look] .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-transition :is(.tile-new, .tile-old) { animation-duration: 1.8s !important; animation-delay: -.77s !important; animation-play-state: paused !important; } }   /* (still: each halfway, so they differ at a glance) */
 /* number labels you can drag */
-.editor-field:has(> input[type="number"]:not([disabled])) > span { cursor: ew-resize; user-select: none; }
+.editor-field.has-number > span { cursor: ew-resize; user-select: none; }
 body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-select: none !important; }
 /* an empty slide: how to start */
 .editor-empty-hint { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; pointer-events: none; padding: 16px 22px; border-radius: 12px; border: 1px dashed var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); color: var(--color-text-muted); }
@@ -462,11 +462,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
 /* a number or time field with − and + (the field's name on the left, the stepper on the right) */
-.editor-field:has(> .editor-stepper) { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
-.editor-field:has(> .editor-stepper) > span { grid-area: 1 / 1; padding-right: 0; }
-.editor-field:has(> .editor-stepper) > .editor-stepper { grid-area: 1 / 4; }
-.editor-field:has(> .editor-stepper) > .help-dot { grid-area: 1 / 2; position: relative; top: 0; }   /* (the ⓘ sits beside the name, not on the stepper) */
-.editor-field:has(> .editor-stepper) > small { grid-column: 1 / -1; }
+.editor-field.has-stepper { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
+.editor-field.has-stepper > span { grid-area: 1 / 1; padding-right: 0; }
+.editor-field.has-stepper > .editor-stepper { grid-area: 1 / 4; }
+.editor-field.has-stepper > .help-dot { grid-area: 1 / 2; position: relative; top: 0; }   /* (the ⓘ sits beside the name, not on the stepper) */
+.editor-field.has-stepper > small { grid-column: 1 / -1; }
 .editor-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); transition: var(--state-transition); }
 .editor-stepper:focus-within { border-color: var(--color-accent); }
 .editor .editor-stepper input { order: 1; width: 5.4em; border: 0; border-radius: 0; background: none; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }

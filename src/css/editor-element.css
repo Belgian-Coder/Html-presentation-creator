@@ -25,8 +25,8 @@
 /* a long button label wraps (a panel never scrolls sideways) */
 .editor-panel-body .editor-buttons > button { max-width: 100%; white-space: normal; text-align: left; }
 /* a field's name with the chosen choice's words on the right */
-.editor-field:has(> .ctl-current) { grid-template-columns: 1fr auto; align-items: baseline; }
-.editor-field:has(> .ctl-current) > :not(span, .ctl-current) { grid-column: 1 / -1; }
+.editor-field.has-current { grid-template-columns: 1fr auto; align-items: baseline; }
+.editor-field.has-current > :not(span, .ctl-current) { grid-column: 1 / -1; }
 .ctl-current { font-style: normal; font-size: .8rem; color: var(--color-text-muted); }
 /* icon choices: one joined row, the chosen one filled */
 /* colours: round swatches; the colour picker is the last one */
@@ -103,7 +103,7 @@
 .fx-add .ic { width: 14px; height: 14px; }
 .editor.is-touch .fx-grip, .editor-form .fx-grip { width: 32px; height: 44px; }
 .editor.is-touch .fx-row input, .editor-form .fx-row input { min-height: 44px; }
-.editor-field:has(> .help-dot) > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */
+.editor-field.has-help > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */
 /* video and sound switches (18 mediaTogglesHtml): chips with a picture; the tick box itself is hidden, the chip shows the state */
 .media-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
 .media-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px; cursor: pointer; font-size: .82rem; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: var(--state-transition); }

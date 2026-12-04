@@ -14,12 +14,16 @@
     if (!scene || !scene.clientHeight || !content) return 491;
     return Math.max(200, Math.min(560, scene.clientHeight - 110 - (content.offsetHeight - title.offsetHeight)));
   }
+  /** Whether a cover title, at its size now, fits its room (its lines' height; no word wider than the column). */
+  function heroTitleFits(title, room = heroTitleRoom(title)) {
+    return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
+  }
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
     title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');
     const room = heroTitleRoom(title);
-    const fits = () => title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;   // (its lines' height; a word wider than the column)
+    const fits = () => heroTitleFits(title, room);
     if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
     let low = HERO_TITLE_FLOOR, high = parseFloat(getComputedStyle(title).fontSize) || 272;
     for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)

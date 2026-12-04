@@ -546,10 +546,11 @@
           ? { title: (editor.selected.getAttribute('data-title') || '').trim(), heading: modelHeading.textContent.replace(/\s+/g, ' ').trim() } : null;
       }
       editorTools.unmarkSample(target);   // (typed in: no longer the layout's example)
-      if (target && target.closest && target.closest('.hero h1')) fitHeroTitle(target.closest('.hero h1'));   // (a cover title fits as you type)
+      this.typingHero = target && target.closest ? target.closest('.hero h1') : null;
+      if (this.typingHero && !heroTitleFits(this.typingHero)) fitHeroTitle(this.typingHero);   // (a cover title gets smaller as you type when it must; the full fit comes with the pause)
       this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
-      this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
+      this.writeTimer = setTimeout(() => { if (this.typingHero) fitHeroTitle(this.typingHero); this.typingHero = null; this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
       this.drawSelection();
     },
     /** After typing in the heading: the slide's name (the slide list, the chapter bar) becomes the new heading, if the name

@@ -329,8 +329,28 @@
       const shown = texts.slice(0, 2).map(text => '"' + (text.length > 28 ? text.slice(0, 26) + '…' : text) + '"').join(', ') + (texts.length > 2 ? ', …' : '');
       return ui('editor.checkGroupSample', { count: items.length, texts: shown });
     },
+    /** Measures the slides 8 at a time in idle moments (typing and clicks stay quick), shows "Checking n of N", then draws the panel. */
+    measureInSteps(pending) {
+      const run = this.checkRun = {};
+      let done = 0;
+      const step = () => {
+        if (this.checkRun !== run || !this.checkOpen || !editor.isOpen()) return;
+        this.measureScenes(pending.slice(done, done + 8));
+        done += 8;
+        const note = editor.element.querySelector('[data-check-progress]');
+        if (done < pending.length) { if (note) note.textContent = ui('editor.checkProgress', { done, total: pending.length }); whenIdle(step); return; }
+        this.checkReady = true;
+        editor.renderPanel();
+      };
+      whenIdle(step);
+    },
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';
+      if (!this.checkReady) {   // (the first run on a big deck: measured a few slides at a time, then drawn)
+        const pending = this.cachedMeasures(editor.modelScenes()).todo.map(([scene]) => scene);
+        if (pending.length > 8) { this.measureInSteps(pending); return '<p class="editor-note" data-check-progress>' + escapeHtml(ui('editor.checkProgress', { done: 0, total: pending.length })) + '</p>'; }
+      }
+      this.checkReady = false;
       const groups = this.checkGroups(this.deckFindings());
       this.checkTargets = groups;
       const deckElement = editor.model.getElementById('deck');

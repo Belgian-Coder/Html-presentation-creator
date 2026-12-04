@@ -7,22 +7,25 @@
        (CHECK_KINDS, real problems first, example texts last) with a count; Go to selects its first element, a Fix
        button repairs all of that kind on the slide (one undo step). Fixes: shrink (Shrink to fit), split (Split slide),
        colour (the theme's text colour), alt (the Alt text field), remove (example texts). */
-    /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
-        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
-    measureScenes(scenes) {
-      const result = new Map(), todo = [];
-      // the cache: per model slide, its HTML when measured and what was found; all of it goes when the theme, the
-      // custom CSS or the deck's settings change (a redraw of the panel then measures only the slides that changed)
-      const environment = this.measureEnvironment();
+    /** The slides already measured (from the cache: { result, todo }) and those still to measure, as [slide, its HTML]. The cache keeps,
+        per model slide, its HTML when measured and what was found; all of it goes when the theme, the custom CSS or the deck's
+        settings change (a redraw of the panel then measures only the slides that changed). */
+    cachedMeasures(scenes) {
+      const result = new Map(), todo = [], environment = this.measureEnvironment();
       if (!this.measureCache || this.measureCache.environment !== environment) this.measureCache = { environment, slides: new WeakMap() };
-      const cache = this.measureCache.slides;
       scenes.forEach(scene => {
-        const html = scene.outerHTML, kept = cache.get(scene);
+        const html = scene.outerHTML, kept = this.measureCache.slides.get(scene);
         if (kept && kept.html === html && kept.found.every(([model]) => !model || scene.contains(model))) { if (kept.found.length) result.set(scene, kept.found); }
         else todo.push([scene, html]);
       });
+      return { result, todo };
+    },
+    /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
+        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
+    measureScenes(scenes) {
+      const { result, todo } = this.cachedMeasures(scenes);
       if (!todo.length) return result;
-      const assets = editor.modelAssets();
+      const cache = this.measureCache.slides, assets = editor.modelAssets();
       const box = document.createElement('div');
       box.className = 'editor-thumb still-slide';
       box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden;';

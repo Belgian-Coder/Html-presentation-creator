@@ -82,37 +82,38 @@
     /** The real blocks drawn on the tiles of a pane: each tile is drawn once, when it comes on screen (a small slide holding the block, zoomed so the block fills the tile). */
     mountPreviews(pane) {
       const assets = Object.assign({}, editor.modelAssets(), { 'img/placeholder.svg': PLACEHOLDER_IMAGE });
-      const seen = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        seen.unobserve(entry.target);
-        this.drawPreview(entry.target, assets);
-      }));
+      const seen = new IntersectionObserver(entries => {   // (the tiles that came into view: all copies added first, then all sizes read, then all moved)
+        const boxes = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+        boxes.forEach(box => seen.unobserve(box));
+        this.fitPreviews(boxes.filter(box => this.drawPreview(box, assets)));
+      });
       pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => seen.observe(box));
     },
-    /** One tile's picture. */
+    /** One tile's picture, not yet placed; true when there is one to place (fitPreviews). */
     drawPreview(box, assets) {
-      if (box.classList.contains('is-drawn')) return;
+      if (box.classList.contains('is-drawn')) return false;
       box.classList.add('is-drawn');
       const html = box.dataset.blockName ? editorBlocks.masterHtml(box.dataset.blockName) : editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
-      if (!html) return;
+      if (!html) return false;
       const template = document.createElement('template');
       template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
       stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
       const root = stage.querySelector('.content > *, .scene > .is-free');
       box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind) || !!(root && root.matches('h1, h2, h3, h4, p, ul, ol, blockquote')));
       if (box.dataset.blockName && root && !box.classList.contains('is-text') && !root.matches('.is-free')) root.style.maxWidth = CONFIG.stage.width / 3 + 'px';   // (a card made reusable: drawn a card wide, not a slide wide, so its words can be read)
-      this.fitPreview(box, stage);
+      return true;
     },
-    /** The stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
-    fitPreview(box, stage) {
-      const block = stage.querySelector('.content > *, .scene > .is-free');
-      const base = box.clientWidth / CONFIG.stage.width, height = box.clientHeight;
-      if (!block || !base) return;
-      stage.style.transform = 'scale(' + base + ')';
-      const at = stage.getBoundingClientRect(), found = block.getBoundingClientRect();
-      const left = (found.left - at.left) / base, top = (found.top - at.top) / base, width = found.width / base, tall = found.height / base;
-      const scale = Math.min(box.clientWidth * .84 / width, height * .74 / tall, .8);
-      stage.style.transform = 'translate(' + (box.clientWidth / 2 - (left + width / 2) * scale) + 'px, ' + (height / 2 - (top + tall / 2) * scale) + 'px) scale(' + scale + ')';
+    /** In each tile the stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
+    fitPreviews(boxes) {
+      const items = boxes.map(box => ({ box, stage: box.firstElementChild, base: box.clientWidth / CONFIG.stage.width }));
+      items.forEach(item => { item.block = item.stage.querySelector('.content > *, .scene > .is-free'); if (item.block && item.base) item.stage.style.transform = 'scale(' + item.base + ')'; });
+      items.forEach(item => { if (item.block && item.base) { item.at = item.stage.getBoundingClientRect(); item.found = item.block.getBoundingClientRect(); } });
+      items.forEach(({ box, stage, base, at, found }) => {
+        if (!at) return;
+        const height = box.clientHeight, left = (found.left - at.left) / base, top = (found.top - at.top) / base, width = found.width / base, tall = found.height / base;
+        const scale = Math.min(box.clientWidth * .84 / width, height * .74 / tall, .8);
+        stage.style.transform = 'translate(' + (box.clientWidth / 2 - (left + width / 2) * scale) + 'px, ' + (height / 2 - (top + tall / 2) * scale) + 'px) scale(' + scale + ')';
+      });
     },
 
     /* ---- Where it will land ---- */

@@ -298,10 +298,28 @@
      their own and are the answer for many or long categories. */
   const CHART_LABEL = { size: 24, floor: 18, lines: 2, gap: 14, lineHeight: 1.18, margin: 1.05 };
   let chartMeasureContext = null;
+  const chartBodyFonts = new WeakMap();
+  /** One measuring function (words -> width) for each of `nodes` (SVG text parts inside `svg`): canvas measuring in the font the
+      page's style gives them. `svg` is put into `el` only to read the fonts once, so nothing is laid out; a part with no font
+      (the slide is not on a screen) measures 0, and the caller estimates. */
+  function svgTextMeters(el, svg, nodes) {
+    el.appendChild(svg);
+    const fonts = nodes.map(node => getComputedStyle(node));
+    const settings = fonts.map(style => style.fontSize ? { font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), spacing: style.letterSpacing === 'normal' ? '0px' : style.letterSpacing } : null);
+    svg.remove();
+    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
+    return settings.map(setting => words => {
+      if (!setting) return 0;
+      chartMeasureContext.font = setting.font;
+      chartMeasureContext.letterSpacing = setting.spacing;
+      return chartMeasureContext.measureText(words).width;
+    });
+  }
   /** The width of a text in chart units at a font size (the figure's body font; 5% wider than measured, as a font that loads later can differ). */
   function chartTextWidth(text, size, figure) {
     if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
-    const family = (figure && getComputedStyle(figure).getPropertyValue('--font-body').trim()) || 'sans-serif';
+    if (figure && chartBodyFonts.get(figure) === undefined) chartBodyFonts.set(figure, getComputedStyle(figure).getPropertyValue('--font-body').trim());   // (read once per figure: reading a style again and again costs time)
+    const family = (figure && chartBodyFonts.get(figure)) || 'sans-serif';
     chartMeasureContext.font = size + 'px ' + family;
     return chartMeasureContext.measureText(text).width * CHART_LABEL.margin;
   }

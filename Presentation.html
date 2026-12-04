@@ -4953,7 +4953,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .editor-row { display: flex; gap: 8px; align-items: end; }
 .editor-row > * { flex: 1; min-width: 0; }
-.editor-row > .editor-field:has(> .editor-stepper) { min-width: max-content; }   /* (a −/+ number never squeezed off the panel: the row wraps) */
+.editor-row > .editor-field.has-stepper { min-width: max-content; }   /* (a −/+ number never squeezed off the panel: the row wraps) */
 .editor-row:not(:has(> :not(.editor-field))) { flex-wrap: wrap; }   /* (rows of settings only; a row with buttons stays as it is) */
 .editor-row:not(:has(> :not(.editor-field))) > .editor-field { flex: 1 1 150px; }   /* (in a 300 px panel: one per line, nothing cut short) */
 .editor-path { margin: 0; font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
@@ -5010,7 +5010,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .help-pop { position: fixed; z-index: 95; max-width: min(280px, calc(100vw - 16px)); padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-line)); border-radius: 10px; background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); font-size: .82rem; line-height: 1.45; pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }
 .help-pop[hidden] { display: none; }
 .editor-panel-body .editor-field { position: relative; }
-.editor-field:has(> .help-dot) > span { padding-right: 22px; }
+.editor-field.has-help > span { padding-right: 22px; }
 .help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--color-line); border-radius: 50%; color: var(--color-text-muted); font: italic 700 .68rem/1 serif; cursor: help; transition: var(--state-transition); }
 .editor .help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: 999px; background: none; color: var(--color-text-muted); font-size: .8rem; cursor: help; }
 .help-about .ic { width: 15px; height: 15px; }
@@ -5850,7 +5850,7 @@ audio.capedit-player { background: none; max-height: none; }
 html.calm-motion .gallery-tile[data-look] .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-transition :is(.tile-new, .tile-old) { animation-duration: 1.8s !important; animation-delay: -.77s !important; animation-play-state: paused !important; } }   /* (still: each halfway, so they differ at a glance) */
 /* number labels you can drag */
-.editor-field:has(> input[type="number"]:not([disabled])) > span { cursor: ew-resize; user-select: none; }
+.editor-field.has-number > span { cursor: ew-resize; user-select: none; }
 body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-select: none !important; }
 /* an empty slide: how to start */
 .editor-empty-hint { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; pointer-events: none; padding: 16px 22px; border-radius: 12px; border: 1px dashed var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); color: var(--color-text-muted); }
@@ -6044,11 +6044,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
 /* a number or time field with − and + (the field's name on the left, the stepper on the right) */
-.editor-field:has(> .editor-stepper) { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
-.editor-field:has(> .editor-stepper) > span { grid-area: 1 / 1; padding-right: 0; }
-.editor-field:has(> .editor-stepper) > .editor-stepper { grid-area: 1 / 4; }
-.editor-field:has(> .editor-stepper) > .help-dot { grid-area: 1 / 2; position: relative; top: 0; }   /* (the ⓘ sits beside the name, not on the stepper) */
-.editor-field:has(> .editor-stepper) > small { grid-column: 1 / -1; }
+.editor-field.has-stepper { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
+.editor-field.has-stepper > span { grid-area: 1 / 1; padding-right: 0; }
+.editor-field.has-stepper > .editor-stepper { grid-area: 1 / 4; }
+.editor-field.has-stepper > .help-dot { grid-area: 1 / 2; position: relative; top: 0; }   /* (the ⓘ sits beside the name, not on the stepper) */
+.editor-field.has-stepper > small { grid-column: 1 / -1; }
 .editor-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); transition: var(--state-transition); }
 .editor-stepper:focus-within { border-color: var(--color-accent); }
 .editor .editor-stepper input { order: 1; width: 5.4em; border: 0; border-radius: 0; background: none; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
@@ -6453,8 +6453,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a long button label wraps (a panel never scrolls sideways) */
 .editor-panel-body .editor-buttons > button { max-width: 100%; white-space: normal; text-align: left; }
 /* a field's name with the chosen choice's words on the right */
-.editor-field:has(> .ctl-current) { grid-template-columns: 1fr auto; align-items: baseline; }
-.editor-field:has(> .ctl-current) > :not(span, .ctl-current) { grid-column: 1 / -1; }
+.editor-field.has-current { grid-template-columns: 1fr auto; align-items: baseline; }
+.editor-field.has-current > :not(span, .ctl-current) { grid-column: 1 / -1; }
 .ctl-current { font-style: normal; font-size: .8rem; color: var(--color-text-muted); }
 /* icon choices: one joined row, the chosen one filled */
 /* colours: round swatches; the colour picker is the last one */
@@ -6531,7 +6531,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .fx-add .ic { width: 14px; height: 14px; }
 .editor.is-touch .fx-grip, .editor-form .fx-grip { width: 32px; height: 44px; }
 .editor.is-touch .fx-row input, .editor-form .fx-row input { min-height: 44px; }
-.editor-field:has(> .help-dot) > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */
+.editor-field.has-help > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */
 /* video and sound switches (18 mediaTogglesHtml): chips with a picture; the tick box itself is hidden, the chip shows the state */
 .media-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
 .media-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px; cursor: pointer; font-size: .82rem; border: 1px solid var(--color-line); color: var(--color-text-muted); transition: var(--state-transition); }
@@ -12515,6 +12515,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.linkMissing": "{name} (no such slide any more)",
   "editor.checkDeck": "✓ Check my slides",
   "editor.checkAgain": "Check again",
+  "editor.checkProgress": "Checking {done} of {total} slides…",
   "editor.checkAllGood": "Nothing left to look at: every text fits and reads well, every image has a description, and no slide has too many words, a missing title or link, a comment or an example text.",
   "editor.checkNoTitle": "has no slide title",
   "editor.checkNote": "comment: {note}",
@@ -16149,10 +16150,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      their own and are the answer for many or long categories. */
   const CHART_LABEL = { size: 24, floor: 18, lines: 2, gap: 14, lineHeight: 1.18, margin: 1.05 };
   let chartMeasureContext = null;
+  const chartBodyFonts = new WeakMap();
+  /** One measuring function (words -> width) for each of `nodes` (SVG text parts inside `svg`): canvas measuring in the font the
+      page's style gives them. `svg` is put into `el` only to read the fonts once, so nothing is laid out; a part with no font
+      (the slide is not on a screen) measures 0, and the caller estimates. */
+  function svgTextMeters(el, svg, nodes) {
+    el.appendChild(svg);
+    const fonts = nodes.map(node => getComputedStyle(node));
+    const settings = fonts.map(style => style.fontSize ? { font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), spacing: style.letterSpacing === 'normal' ? '0px' : style.letterSpacing } : null);
+    svg.remove();
+    if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
+    return settings.map(setting => words => {
+      if (!setting) return 0;
+      chartMeasureContext.font = setting.font;
+      chartMeasureContext.letterSpacing = setting.spacing;
+      return chartMeasureContext.measureText(words).width;
+    });
+  }
   /** The width of a text in chart units at a font size (the figure's body font; 5% wider than measured, as a font that loads later can differ). */
   function chartTextWidth(text, size, figure) {
     if (!chartMeasureContext) chartMeasureContext = document.createElement('canvas').getContext('2d');
-    const family = (figure && getComputedStyle(figure).getPropertyValue('--font-body').trim()) || 'sans-serif';
+    if (figure && chartBodyFonts.get(figure) === undefined) chartBodyFonts.set(figure, getComputedStyle(figure).getPropertyValue('--font-body').trim());   // (read once per figure: reading a style again and again costs time)
+    const family = (figure && chartBodyFonts.get(figure)) || 'sans-serif';
     chartMeasureContext.font = size + 'px ' + family;
     return chartMeasureContext.measureText(text).width * CHART_LABEL.margin;
   }
@@ -21484,21 +21503,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     links.forEach(link => { link.thick = link.value * scale; });
     return { nodes, links, columns, scale };
   }
-  /** Measures the words of sankey labels with a hidden copy of the plot inside `el` (the page's own fonts): { name(text), value(text), done() }.
+  /** Measures the words of sankey labels with a hidden copy of the plot inside `el` (the page's own fonts): { name(text), value(text) }.
       Where nothing can be measured (the slide is not on a screen) a length is estimated from the letters. */
   function sankeyMeasurer(el) {
     const svg = chartSvg('svg', { class: 'fx-sankey-plot', width: 1280, height: 40 });
     svg.setAttribute('style', 'position: absolute; visibility: hidden; pointer-events: none');
-    const text = chartSvg('text', { class: 'lab' });
+    const text = chartSvg('text', { class: 'lab' }), number = chartSvg('tspan', { class: 'v' });
+    text.appendChild(number);
     svg.appendChild(text);
-    el.appendChild(svg);
-    const length = (words, className, perLetter) => {
-      text.replaceChildren(chartSvg('tspan', className ? { class: className } : {}, words));
-      let size = 0;
-      try { size = text.getComputedTextLength(); } catch (error) { size = 0; }
-      return size > 0 ? size * 1.04 : words.length * perLetter;   // (a little room for a font that was not ready)
-    };
-    return { name: words => length(words, '', 12.4), value: words => length(words, 'v', 12), done: () => svg.remove() };
+    const [nameWidth, valueWidth] = svgTextMeters(el, svg, [text, number]);
+    const length = (words, width, perLetter) => width(words) * 1.04 || words.length * perLetter;   // (a little room for a font that was not ready)
+    return { name: words => length(words, nameWidth, 12.4), value: words => length(words, valueWidth, 12) };
   }
   /** The room the labels of a probe layout need: { left, right (the margins), lines: Map(node name -> its name cut into lines) }.
       A name wider than the room (at most 380 each side) is cut at spaces into up to three lines; an extra long one ends with …. */
@@ -21556,7 +21571,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       lines.set(node.name, rows);
     });
-    measure.done();
     return { left, right, lines, middleWidth };
   }
   /** The Element tab's note for a sankey whose traced shares are partly estimated ([] when every share is counted). */
@@ -21950,23 +21964,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     part.setAttribute('data-fx-runtime', '');
     return part;
   }
-  /** Measures the words of a chart label with a hidden SVG text inside `el` (the page's own font): { width(words), done() }; where nothing can be measured, an estimate from the letters. */
+  /** Measures the words of a chart label in the font of an SVG text of this class inside `el` (the page's own font): { width(words) }; where nothing can be measured, an estimate from the letters. */
   function chartLabelMeasure(el, className) {
     const svg = chartSvg('svg', { width: 1000, height: 40 });
     svg.setAttribute('style', 'position: absolute; visibility: hidden; pointer-events: none');
     svg.setAttribute('data-fx-runtime', '');
     const text = chartSvg('text', { class: className });
     svg.appendChild(text);
-    el.appendChild(svg);
-    return {
-      width(words) {
-        text.textContent = words;
-        let size = 0;
-        try { size = text.getComputedTextLength(); } catch (error) { size = 0; }
-        return size > 0 ? size * 1.04 : String(words).length * 11.5;
-      },
-      done() { svg.remove(); },
-    };
+    const [measure] = svgTextMeters(el, svg, [text]);
+    return { width: words => measure(words) * 1.04 || String(words).length * 11.5 };
   }
   /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
       `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
@@ -21989,7 +21995,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const baseText = ui('fx.whatif.baseMark') + ' ' + rows.input.look.format(slider.at(slider.baseIndex), rows.input.decimals);
     const measure = chartLabelMeasure(el, 'wi-lab');   // (the left margin and the room of the baseline note are measured, not guessed)
     const left = Math.ceil(Math.max(measure.width(highText), measure.width(lowText))) + 16, baseWidth = measure.width(baseText);
-    measure.done();
     const x = index => left + 12 + (index / slider.count) * (WIDTH - left - 24);
     const y = value => TOP + (high - value) / (high - low) * (BOTTOM - TOP);
     const line = (cls, x1, y1, x2, y2) => svg.appendChild(chartSvg('line', { class: cls, x1, y1, x2, y2 }));
@@ -22276,7 +22281,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const widestNumbers = Math.max(...rows.map(row => row.group ? 0 : (row.estimate.text.length * 17 + 22) + ((row.low.text.length + row.high.text.length) * 14 + 56)));
       const trackWidth = Math.max(300, 1280 - widestLabel - widestNumbers - 48);
       const tickWidth = Math.max(ticksMeasure.width(intervalNumber(Math.min(...values))), ticksMeasure.width(intervalNumber(Math.max(...values)))) + 36;
-      labels.done(); ticksMeasure.done();
       const axis = intervalAxis(values, clamp(Math.floor(trackWidth / tickWidth), 2, 7));
       const at = value => (value - axis.lo) / (axis.hi - axis.lo);
       const tones = ['accent', 'teal', 'rose', 'violet'], steps = [];
@@ -23094,12 +23098,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!scene || !scene.clientHeight || !content) return 491;
     return Math.max(200, Math.min(560, scene.clientHeight - 110 - (content.offsetHeight - title.offsetHeight)));
   }
+  /** Whether a cover title, at its size now, fits its room (its lines' height; no word wider than the column). */
+  function heroTitleFits(title, room = heroTitleRoom(title)) {
+    return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
+  }
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
     title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');
     const room = heroTitleRoom(title);
-    const fits = () => title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;   // (its lines' height; a word wider than the column)
+    const fits = () => heroTitleFits(title, room);
     if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
     let low = HERO_TITLE_FLOOR, high = parseFloat(getComputedStyle(title).fontSize) || 272;
     for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)
@@ -35074,7 +35082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<small>' + formatMinutesSeconds(shown) + (useRehearsals && shown !== own ? ' ' + escapeHtml(ui('fit.planned', { time: formatMinutesSeconds(own) })) : '') + '</small></li>';
       }).join('');
       let html = '<fieldset class="editor-fit"><legend>' + escapeHtml(ui('fit.title')) + '</legend><p class="editor-note">' + escapeHtml(ui('fit.intro')) + '</p>' +
-        '<div class="editor-fit-head"><label class="editor-field"><span>' + escapeHtml(ui('fit.minutes')) + '</span><input type="number" min="1" max="600" step="1" data-fit-field="minutes" value="' + (minutes || '') + '"></label>' +
+        '<div class="editor-fit-head"><label class="editor-field has-number"><span>' + escapeHtml(ui('fit.minutes')) + '</span><input type="number" min="1" max="600" step="1" data-fit-field="minutes" value="' + (minutes || '') + '"></label>' +
         (haveRehearsed ? '<label class="editor-check"><input type="checkbox" data-fit-field="rehearsed"' + (useRehearsals ? ' checked' : '') + '><span>' + escapeHtml(ui('fit.useRehearsals')) + '</span></label>' : '') + '</div>' +
         '<p class="editor-note">' + escapeHtml(ui('fit.optionalNote')) + '</p><ul class="editor-fit-chapters">' + rows + '</ul>' +
         '<div class="editor-buttons"><button type="button" data-fit-act="propose"' + (minutes > 0 ? '' : ' disabled') + '>' + escapeHtml(ui('fit.propose')) + '</button></div>';
@@ -35290,7 +35298,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const time = this.timeText(sum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
         html += '<div class="editor-route-head">' +
           '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
-          '<label class="editor-field"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
+          '<label class="editor-field has-number"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
           '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
           '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
           '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
@@ -37527,7 +37535,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (section && section.hidden && section.previousElementSibling) this.setFolded(section.previousElementSibling, false);
     },
     field(label, inputHtml, note) {
-      return '<label class="editor-field"' + (note ? ' title="' + escapeHtml(note) + '"' : '') + '><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</label>';
+      const number = inputHtml.match(/<input type="number"[^>]*>/), scrubs = number && !/disabled|data-step-by/.test(number[0]);   // (a number's name can be dragged; a stepper's cannot)
+      return '<label class="editor-field' + (scrubs ? ' has-number' : '') + '"' + (note ? ' title="' + escapeHtml(note) + '"' : '') + '><span>' + escapeHtml(ui(label)) + '</span>' + inputHtml + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</label>';
     },
     transitionLabel(value) { return ui('editor.transition' + (value || 'slide').replace(/^./, c => c.toUpperCase())); },
     /** The pane of the slide's transitions: a little demo of each (an old slide A, a new slide B). */
@@ -42678,10 +42687,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           ? { title: (editor.selected.getAttribute('data-title') || '').trim(), heading: modelHeading.textContent.replace(/\s+/g, ' ').trim() } : null;
       }
       editorTools.unmarkSample(target);   // (typed in: no longer the layout's example)
-      if (target && target.closest && target.closest('.hero h1')) fitHeroTitle(target.closest('.hero h1'));   // (a cover title fits as you type)
+      this.typingHero = target && target.closest ? target.closest('.hero h1') : null;
+      if (this.typingHero && !heroTitleFits(this.typingHero)) fitHeroTitle(this.typingHero);   // (a cover title gets smaller as you type when it must; the full fit comes with the pause)
       this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
-      this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
+      this.writeTimer = setTimeout(() => { if (this.typingHero) fitHeroTitle(this.typingHero); this.typingHero = null; this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
       this.drawSelection();
     },
     /** After typing in the heading: the slide's name (the slide list, the chapter bar) becomes the new heading, if the name
@@ -45277,7 +45287,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       show();
       select.hidden = true;
       select.after(group);
-      if (icons) name.after(caption);
+      if (icons) { name.after(caption); field.classList.add('has-current'); }
       group.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (button && this.choose(select, button.dataset.value, this.chosenOf(select), options.some(option => option.value === '')) && select.isConnected) show();
@@ -45310,6 +45320,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const asTime = input.type === 'text', wrap = document.createElement('span');
       const button = (direction, icon, key) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(ui(key)) + '">' + uiIcon(icon) + '</button>';
       wrap.className = 'editor-stepper';
+      input.parentElement.classList.add('has-stepper');   // (the style sheet has no :has(): that would check the whole page on every change)
       input.replaceWith(wrap);
       wrap.append(input);
       wrap.insertAdjacentHTML('beforeend', button(-1, 'minus', 'editor.stepLess') + button(1, 'plus', 'editor.stepMore'));
@@ -48029,22 +48040,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        (CHECK_KINDS, real problems first, example texts last) with a count; Go to selects its first element, a Fix
        button repairs all of that kind on the slide (one undo step). Fixes: shrink (Shrink to fit), split (Split slide),
        colour (the theme's text colour), alt (the Alt text field), remove (example texts). */
-    /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
-        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
-    measureScenes(scenes) {
-      const result = new Map(), todo = [];
-      // the cache: per model slide, its HTML when measured and what was found; all of it goes when the theme, the
-      // custom CSS or the deck's settings change (a redraw of the panel then measures only the slides that changed)
-      const environment = this.measureEnvironment();
+    /** The slides already measured (from the cache: { result, todo }) and those still to measure, as [slide, its HTML]. The cache keeps,
+        per model slide, its HTML when measured and what was found; all of it goes when the theme, the custom CSS or the deck's
+        settings change (a redraw of the panel then measures only the slides that changed). */
+    cachedMeasures(scenes) {
+      const result = new Map(), todo = [], environment = this.measureEnvironment();
       if (!this.measureCache || this.measureCache.environment !== environment) this.measureCache = { environment, slides: new WeakMap() };
-      const cache = this.measureCache.slides;
       scenes.forEach(scene => {
-        const html = scene.outerHTML, kept = cache.get(scene);
+        const html = scene.outerHTML, kept = this.measureCache.slides.get(scene);
         if (kept && kept.html === html && kept.found.every(([model]) => !model || scene.contains(model))) { if (kept.found.length) result.set(scene, kept.found); }
         else todo.push([scene, html]);
       });
+      return { result, todo };
+    },
+    /** Each slide drawn once, off screen, at full size (as the overflow warning of the status bar measures the slide on
+        the canvas): per slide, its texts that do not fit and its texts that are hard to read, as [model element, text, fixes, kind]. */
+    measureScenes(scenes) {
+      const { result, todo } = this.cachedMeasures(scenes);
       if (!todo.length) return result;
-      const assets = editor.modelAssets();
+      const cache = this.measureCache.slides, assets = editor.modelAssets();
       const box = document.createElement('div');
       box.className = 'editor-thumb still-slide';
       box.style.cssText = 'position: fixed; left: -20000px; top: 0; width: 1600px; height: 900px; --thumb-scale: 1; visibility: hidden;';
@@ -48630,8 +48644,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const shown = texts.slice(0, 2).map(text => '"' + (text.length > 28 ? text.slice(0, 26) + '…' : text) + '"').join(', ') + (texts.length > 2 ? ', …' : '');
       return ui('editor.checkGroupSample', { count: items.length, texts: shown });
     },
+    /** Measures the slides 8 at a time in idle moments (typing and clicks stay quick), shows "Checking n of N", then draws the panel. */
+    measureInSteps(pending) {
+      const run = this.checkRun = {};
+      let done = 0;
+      const step = () => {
+        if (this.checkRun !== run || !this.checkOpen || !editor.isOpen()) return;
+        this.measureScenes(pending.slice(done, done + 8));
+        done += 8;
+        const note = editor.element.querySelector('[data-check-progress]');
+        if (done < pending.length) { if (note) note.textContent = ui('editor.checkProgress', { done, total: pending.length }); whenIdle(step); return; }
+        this.checkReady = true;
+        editor.renderPanel();
+      };
+      whenIdle(step);
+    },
     checkHtml() {
       if (!this.checkOpen) return '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkDeck"></button></div>';
+      if (!this.checkReady) {   // (the first run on a big deck: measured a few slides at a time, then drawn)
+        const pending = this.cachedMeasures(editor.modelScenes()).todo.map(([scene]) => scene);
+        if (pending.length > 8) { this.measureInSteps(pending); return '<p class="editor-note" data-check-progress>' + escapeHtml(ui('editor.checkProgress', { done: 0, total: pending.length })) + '</p>'; }
+      }
+      this.checkReady = false;
       const groups = this.checkGroups(this.deckFindings());
       this.checkTargets = groups;
       const deckElement = editor.model.getElementById('deck');
@@ -52396,37 +52430,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The real blocks drawn on the tiles of a pane: each tile is drawn once, when it comes on screen (a small slide holding the block, zoomed so the block fills the tile). */
     mountPreviews(pane) {
       const assets = Object.assign({}, editor.modelAssets(), { 'img/placeholder.svg': PLACEHOLDER_IMAGE });
-      const seen = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        seen.unobserve(entry.target);
-        this.drawPreview(entry.target, assets);
-      }));
+      const seen = new IntersectionObserver(entries => {   // (the tiles that came into view: all copies added first, then all sizes read, then all moved)
+        const boxes = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+        boxes.forEach(box => seen.unobserve(box));
+        this.fitPreviews(boxes.filter(box => this.drawPreview(box, assets)));
+      });
       pane.querySelectorAll('.insert-preview:not(.is-drawn)').forEach(box => seen.observe(box));
     },
-    /** One tile's picture. */
+    /** One tile's picture, not yet placed; true when there is one to place (fitPreviews). */
     drawPreview(box, assets) {
-      if (box.classList.contains('is-drawn')) return;
+      if (box.classList.contains('is-drawn')) return false;
       box.classList.add('is-drawn');
       const html = box.dataset.blockName ? editorBlocks.masterHtml(box.dataset.blockName) : editorCanvas.blockHtml(box.dataset.kind), stage = box.firstElementChild;
-      if (!html) return;
+      if (!html) return false;
       const template = document.createElement('template');
       template.innerHTML = '<section class="scene" data-name="insert-preview">' + (/\bis-free\b/.test(html) ? html : '<div class="content">' + html + '</div>') + '</section>';
       stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
       const root = stage.querySelector('.content > *, .scene > .is-free');
       box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind) || !!(root && root.matches('h1, h2, h3, h4, p, ul, ol, blockquote')));
       if (box.dataset.blockName && root && !box.classList.contains('is-text') && !root.matches('.is-free')) root.style.maxWidth = CONFIG.stage.width / 3 + 'px';   // (a card made reusable: drawn a card wide, not a slide wide, so its words can be read)
-      this.fitPreview(box, stage);
+      return true;
     },
-    /** The stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
-    fitPreview(box, stage) {
-      const block = stage.querySelector('.content > *, .scene > .is-free');
-      const base = box.clientWidth / CONFIG.stage.width, height = box.clientHeight;
-      if (!block || !base) return;
-      stage.style.transform = 'scale(' + base + ')';
-      const at = stage.getBoundingClientRect(), found = block.getBoundingClientRect();
-      const left = (found.left - at.left) / base, top = (found.top - at.top) / base, width = found.width / base, tall = found.height / base;
-      const scale = Math.min(box.clientWidth * .84 / width, height * .74 / tall, .8);
-      stage.style.transform = 'translate(' + (box.clientWidth / 2 - (left + width / 2) * scale) + 'px, ' + (height / 2 - (top + tall / 2) * scale) + 'px) scale(' + scale + ')';
+    /** In each tile the stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
+    fitPreviews(boxes) {
+      const items = boxes.map(box => ({ box, stage: box.firstElementChild, base: box.clientWidth / CONFIG.stage.width }));
+      items.forEach(item => { item.block = item.stage.querySelector('.content > *, .scene > .is-free'); if (item.block && item.base) item.stage.style.transform = 'scale(' + item.base + ')'; });
+      items.forEach(item => { if (item.block && item.base) { item.at = item.stage.getBoundingClientRect(); item.found = item.block.getBoundingClientRect(); } });
+      items.forEach(({ box, stage, base, at, found }) => {
+        if (!at) return;
+        const height = box.clientHeight, left = (found.left - at.left) / base, top = (found.top - at.top) / base, width = found.width / base, tall = found.height / base;
+        const scale = Math.min(box.clientWidth * .84 / width, height * .74 / tall, .8);
+        stage.style.transform = 'translate(' + (box.clientWidth / 2 - (left + width / 2) * scale) + 'px, ' + (height / 2 - (top + tall / 2) * scale) + 'px) scale(' + scale + ')';
+      });
     },
 
     /* ---- Where it will land ---- */
@@ -57810,6 +57845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const label = ui('editor.helpWhat');
       body.querySelectorAll('.editor-field > small').forEach(note => {
         const field = note.parentElement;
+        field.classList.add('has-help');
         field.removeAttribute('title');   // (the pop-up is the explanation now, not the browser's tooltip too)
         field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">i</i>');
       });

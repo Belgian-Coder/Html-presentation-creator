@@ -193,23 +193,15 @@
     part.setAttribute('data-fx-runtime', '');
     return part;
   }
-  /** Measures the words of a chart label with a hidden SVG text inside `el` (the page's own font): { width(words), done() }; where nothing can be measured, an estimate from the letters. */
+  /** Measures the words of a chart label in the font of an SVG text of this class inside `el` (the page's own font): { width(words) }; where nothing can be measured, an estimate from the letters. */
   function chartLabelMeasure(el, className) {
     const svg = chartSvg('svg', { width: 1000, height: 40 });
     svg.setAttribute('style', 'position: absolute; visibility: hidden; pointer-events: none');
     svg.setAttribute('data-fx-runtime', '');
     const text = chartSvg('text', { class: className });
     svg.appendChild(text);
-    el.appendChild(svg);
-    return {
-      width(words) {
-        text.textContent = words;
-        let size = 0;
-        try { size = text.getComputedTextLength(); } catch (error) { size = 0; }
-        return size > 0 ? size * 1.04 : String(words).length * 11.5;
-      },
-      done() { svg.remove(); },
-    };
+    const [measure] = svgTextMeters(el, svg, [text]);
+    return { width: words => measure(words) * 1.04 || String(words).length * 11.5 };
   }
   /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
       `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
@@ -232,7 +224,6 @@
     const baseText = ui('fx.whatif.baseMark') + ' ' + rows.input.look.format(slider.at(slider.baseIndex), rows.input.decimals);
     const measure = chartLabelMeasure(el, 'wi-lab');   // (the left margin and the room of the baseline note are measured, not guessed)
     const left = Math.ceil(Math.max(measure.width(highText), measure.width(lowText))) + 16, baseWidth = measure.width(baseText);
-    measure.done();
     const x = index => left + 12 + (index / slider.count) * (WIDTH - left - 24);
     const y = value => TOP + (high - value) / (high - low) * (BOTTOM - TOP);
     const line = (cls, x1, y1, x2, y2) => svg.appendChild(chartSvg('line', { class: cls, x1, y1, x2, y2 }));
@@ -519,7 +510,6 @@
       const widestNumbers = Math.max(...rows.map(row => row.group ? 0 : (row.estimate.text.length * 17 + 22) + ((row.low.text.length + row.high.text.length) * 14 + 56)));
       const trackWidth = Math.max(300, 1280 - widestLabel - widestNumbers - 48);
       const tickWidth = Math.max(ticksMeasure.width(intervalNumber(Math.min(...values))), ticksMeasure.width(intervalNumber(Math.max(...values)))) + 36;
-      labels.done(); ticksMeasure.done();
       const axis = intervalAxis(values, clamp(Math.floor(trackWidth / tickWidth), 2, 7));
       const at = value => (value - axis.lo) / (axis.hi - axis.lo);
       const tones = ['accent', 'teal', 'rose', 'violet'], steps = [];
