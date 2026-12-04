@@ -41,7 +41,7 @@
         else if (name === 'tour') editorTour.start();
         else this.showCoach(0);
       };
-      layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour, .welcome-start'); if (button) choose(button.dataset.welcome || (button.classList.contains('welcome-tour') ? 'tour' : 'start')); });
+      layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour'); if (button) choose(button.dataset.welcome || 'tour'); });
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
@@ -49,8 +49,10 @@
     },
     /** Takes the start screen away. */
     end() {
+      const hadFocus = this.layer && this.layer.contains(document.activeElement);
       if (this.layer) fadeOut(this.layer);
       this.layer = null;
+      if (hadFocus) { const slide = editor.element.querySelector('.editor-slides .is-selected'); if (slide) slide.focus({ preventScroll: true }); }   // (Esc or a choice: the keyboard goes on from the current slide, not from the page)
     },
 
     /** Coach mark `index`: a ring on the part and a small bubble beside it; a part that is not on screen is skipped. */

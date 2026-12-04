@@ -42,7 +42,8 @@
       list.style.width = side.width - 16 + 'px';
       list.style.left = side.left + 8 + 'px';
       list.style.top = side.top + 8 + 'px';
-      fitMenuOnScreen(list);
+      list.style.boxSizing = 'border-box';
+      list.style.maxHeight = side.height - 16 + 'px';
     },
     /** The preview ends and what it changed is as it was. */
     stopHover() { if (this.endHover) this.endHover(); },

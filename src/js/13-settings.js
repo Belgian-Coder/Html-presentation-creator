@@ -239,6 +239,8 @@
         else root.style.setProperty(token, colors[token]);
       });
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
+      // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour
+      ['accent', 'teal', 'violet', 'rose'].forEach(name => { const fill = colors['--color-' + name]; root.style.setProperty('--ink-on-' + name, hexContrast(colors['--color-text'], fill) > hexContrast(colors['--color-background'], fill) ? colors['--color-text'] : colors['--color-background']); });
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
