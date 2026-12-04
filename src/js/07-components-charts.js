@@ -427,9 +427,11 @@
   }
 
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
+  /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
+  function chartUnitOf(figure, rows) { return rows.some(row => /[%$€£¥]/.test(row.valueText)) ? '' : figure.getAttribute('data-unit') || ''; }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
-    const unit = figure.getAttribute('data-unit') || '';
+    const unit = chartUnitOf(figure, rows);
     const kind = figure.getAttribute('data-chart');
     if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }

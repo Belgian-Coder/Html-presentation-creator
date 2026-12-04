@@ -3485,7 +3485,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
 .presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
-.presenter-tools { display: flex; gap: 6px; flex-wrap: wrap; position: relative; }
+.presenter-tools { display: flex; gap: 4px; flex-wrap: wrap; position: relative; }
 /* round 26B: Hold audience is the strongest button; the setup list sits under More */
 .presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; padding-inline: 12px; }
 .presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
@@ -9577,11 +9577,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.clockTooltip": "Clock",
   "presenter.pause": "Pause",
   "presenter.resume": "Resume",
+  "presenter.start": "Start",
   "presenter.reset": "Reset",
-  "presenter.spotlightButton": "Spotlight (L)",
-  "presenter.spotlightTooltip": "Spotlight follows the mouse over the slide; mouse wheel or + / −: size",
-  "presenter.zoomButton": "Zoom (Z)",
-  "presenter.zoomTooltip": "Zoom follows the mouse over the slide; mouse wheel or + / −: zoom level",
+  "presenter.spotlightButton": "Spotlight",
+  "presenter.spotlightTooltip": "Spotlight (L) follows the mouse over the slide; mouse wheel or + / −: size",
+  "presenter.zoomButton": "Zoom",
+  "presenter.zoomTooltip": "Zoom (Z) follows the mouse over the slide; mouse wheel or + / −: zoom level",
   "presenter.chaptersButton": "Chapters (C)",
   "presenter.chaptersTooltip": "Show or hide the chapter list (or hover over the right edge)",
   "presenter.openAudienceButton": "Open audience window",
@@ -16220,9 +16221,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
+  /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
+  function chartUnitOf(figure, rows) { return rows.some(row => /[%$€£¥]/.test(row.valueText)) ? '' : figure.getAttribute('data-unit') || ''; }
   function drawChart(figure) {
     const rows = chartRowsOf(figure);
-    const unit = figure.getAttribute('data-unit') || '';
+    const unit = chartUnitOf(figure, rows);
     const kind = figure.getAttribute('data-chart');
     if (kind === 'hbar') { drawHorizontalBars(figure, rows, unit); return; }   // (horizontal bars and the ring: their own layouts)
     if (kind === 'pie') { drawRing(figure, rows, unit); return; }
@@ -24644,7 +24647,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Pause button text and timer colour. */
     render() {
       if (!presenter.panel) return;
-      presenter.panel.querySelector('.presenter-pause').textContent = this.paused ? ui('presenter.resume') : ui('presenter.pause');
+      presenter.panel.querySelector('.presenter-pause').textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
       presenter.panel.querySelector('.presenter-timer').classList.toggle('is-paused', this.paused);
     },
   };
@@ -33588,7 +33591,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A chart (figure.chart): its rows as a table, under the kind of chart. */
     chartHtml(figure) {
       const rows = chartRowsOf(figure);
-      const unit = figure.getAttribute('data-unit') || '';
+      const unit = chartUnitOf(figure, rows);
       const kind = figure.getAttribute('data-chart') || 'bar';
       const kindName = ui(kind === 'line' ? 'chart.kindLine' : kind === 'pie' ? 'chart.kindPie' : kind === 'hbar' ? 'chart.kindBarsH' : 'chart.kindBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
@@ -54263,7 +54266,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['draw-path', 'cmd.drawPath', '', () => editorMotion.toggleDrawing(), 'element'], ['morph-pair', 'cmd.morphPair', '', () => editorMotion.openMorphPicker(editor.element.querySelector('.editor-panel-body [data-action="morph-pair"]')), 'element'],
     ['play-slide', 'cmd.playSlide', '', { action: 'play-slide' }], ['record', 'cmd.record', '', () => { editor.panelTab = 'animations'; editor.renderPanel(); editorMotion.toggleRecording(); }],
     ['tab-animations', 'cmd.tabAnimations', '', () => { editor.panelTab = 'animations'; editor.renderPanel(); }], ['tab-layers', 'cmd.tabLayers', '', () => { editor.panelTab = 'layers'; editor.renderPanel(); }],
-    ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['theme-colours', 'cmd.themeColours', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
+    ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['theme-colours', 'cmd.themeColours', '', { action: 'settings' }],   // (as the All slides tab's button: the theme designer) ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', '', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
     ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
@@ -54465,7 +54468,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond',
     'insert-chart': 'chart', 'insert-table': 'table', 'insert-cards': 'deck', 'insert-numbers': 'lineChart', 'insert-steps': 'list', 'insert-roadmap': 'timeline', 'insert-agenda': 'list', 'insert-break': 'timer', 'insert-progress': 'sliders', 'insert-footer': 'footer',
     'style-title': 'heading', 'style-heading': 'heading', 'style-body': 'text', bold: 'bold', accent: 'highlighter', 'align-left': 'alignLeft', 'align-centre': 'alignCenter', 'align-right': 'alignRight', 'list-bullets': 'list', 'list-numbers': 'list',
-    'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',
+    'theme-colours': 'palette', 'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',
     'add-slide': 'plus', 'duplicate-slide': 'copy', 'delete-slide': 'trash', 'change-layout': 'layoutTemplate', 'reset-layout': 'rotateCcw', 'slide-background': 'image', 'slide-notes': 'pen', 'slide-transition': 'next', 'preview-transition': 'play',
     'slide-up': 'arrowUp', 'slide-down': 'arrowDown', 'slide-move-to': 'move', overview: 'deck', 'slide-time': 'clock', narration: 'mic', rehearsals: 'timer', 'slide-skip': 'eyeOff', translations: 'globe', 'language-add': 'globe', 'tab-slide': 'slide',
     'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',

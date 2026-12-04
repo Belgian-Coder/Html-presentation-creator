@@ -277,7 +277,7 @@
     /** A chart (figure.chart): its rows as a table, under the kind of chart. */
     chartHtml(figure) {
       const rows = chartRowsOf(figure);
-      const unit = figure.getAttribute('data-unit') || '';
+      const unit = chartUnitOf(figure, rows);
       const kind = figure.getAttribute('data-chart') || 'bar';
       const kindName = ui(kind === 'line' ? 'chart.kindLine' : kind === 'pie' ? 'chart.kindPie' : kind === 'hbar' ? 'chart.kindBarsH' : 'chart.kindBar');
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
