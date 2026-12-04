@@ -374,7 +374,7 @@
           if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
         }, 0);
       });
-      element.addEventListener('pointerdown', () => { this.escapeAt = 0; this.byKeyboard = false; }, true);   // (a click ends "press Esc again")
+      element.addEventListener('pointerdown', event => { this.escapeAt = 0; this.byKeyboard = false; this.pointedField = event.target.closest('input, textarea, select'); }, true);   // (a click ends "press Esc again")
       // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
       element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
       ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
@@ -666,23 +666,25 @@
     /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn
         again: its kind, its data-* attributes, which of the alike it is, and where it is in the panel. */
     focusSignature(body) {
-      const left = document.activeElement === document.body && this.leftField && body.contains(this.leftField);   // (Tab out of an edited field: the keyboard is nowhere yet)
-      const active = left ? this.leftField : document.activeElement;
+      const nowhere = document.activeElement === document.body;   // (an edited field was left: its change comes before the keyboard lands)
+      const clicked = nowhere && !this.byKeyboard && this.pointedField && body.contains(this.pointedField);   // (a click on another field)
+      const left = nowhere && !clicked && this.leftField && body.contains(this.leftField);   // (Tab out of it)
+      const active = clicked ? this.pointedField : left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
       const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
-      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0 };
+      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0, clicked };
     },
     /** After the redraw (the same tab, the last thing done was a key): the same control gets the keyboard back. */
     restoreFocus(body, signature) {
       // (only for keyboard work: after a click the keyboard goes back to the slide's keys, as it always did)
-      if (!signature || !this.byKeyboard || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
+      if (!signature || (!this.byKeyboard && !signature.clicked) || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
       const matches = signature.hasAttributes ? Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(signature.alike) : [];
       let target = matches[signature.occurrence] || matches[0];
       if (target && signature.step) {   // (it was left with Tab: the next control, Shift+Tab the one before)
         const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(control => !control.disabled && control.offsetParent);
-        target = all[all.indexOf(target) + signature.step] || target;
+        target = all[all.indexOf(target) + signature.step] || (signature.step < 0 ? this.element.querySelector('.editor-tabs .is-selected') : target);   // (before the first: the panel's tab)
       }
       if (target && !target.disabled) target.focus({ preventScroll: true });   // (gone: the keyboard goes back to the slide's keys, as before)
     },

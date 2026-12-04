@@ -407,7 +407,7 @@
       editor.listPictures = null;
       editor.nextLabel = ui('editor.historyLangAdd', { name });
       try { editor.edit(() => this.writeList(this.list().concat([{ code, name }]))); } finally { editor.nextLabel = null; }
-      showToast(ui('editor.langAdded', { name }));
+      if (!this.isOpen()) showToast(ui('editor.langAdded', { name }));   // (the Translations window shows the new language itself)
       return true;
     },
     removeLanguage(code) {

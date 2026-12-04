@@ -36,7 +36,7 @@
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rv-page { scroll-behavior: auto; } }
 .rv-count { margin-top: 0; margin-bottom: .3em; color: var(--rv-link); font: 600 .62em/1.2 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .rv-title { margin-top: 0; margin-bottom: .6em; font: 700 1.75em/1.2 var(--font-display, var(--font-body, system-ui, sans-serif)); letter-spacing: var(--title-tracking, 0); text-wrap: balance; overflow-wrap: anywhere; }
-.rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--color-background); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
+.rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--color-background); color: var(--color-text); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
 .rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(.18625);   /* (298 px inside the 300 px box, border-box) */  pointer-events: none; }
 @media (max-width: 760px) { .rv-slide { display: none; } }
 .rv-page h3 { font-size: 1.15em; line-height: 1.3; margin: 1.4em auto .4em; }
@@ -46,17 +46,17 @@
 .rv-page li { margin: .35em 0; }
 .rv-page a { color: var(--rv-link); }
 .rv-page img { display: block; max-width: 100%; max-height: 60vh; width: auto; height: auto; border-radius: 12px; }
-.rv-page figure { margin: 1em auto; }
+.rv-page figure:not(.rv-slide *) { margin: 1em auto; }
 .rv-page figcaption, .rv-page .effect, .rv-page .drawing, .rv-more, .rv-empty { color: var(--rv-muted); }
 .rv-page figcaption { font-size: .85em; margin-top: .3em; }
 .rv-page .no-description { font-style: italic; }
 .rv-page .effect { font-style: italic; margin-bottom: .2em; }
 .rv-page .rv-table { overflow-x: auto; margin: .6em auto 1.1em; }
-.rv-page table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.rv-page table:not(.rv-slide *) { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .rv-page caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
-.rv-page th, .rv-page td { border: 1px solid var(--rv-line); padding: .3em .6em; text-align: left; vertical-align: top; }
+.rv-page :is(th, td):not(.rv-slide *) { border: 1px solid var(--rv-line); padding: .3em .6em; text-align: left; vertical-align: top; }
 .rv-page thead th, .rv-page tfoot td, .rv-page tfoot th { background: var(--rv-soft); }
-.rv-page blockquote { margin: 1em auto; padding: .1em 1em; border-left: 4px solid var(--rv-link); border-radius: 2px; }
+.rv-page blockquote:not(.rv-slide *) { margin: 1em auto; padding: .1em 1em; border-left: 4px solid var(--rv-link); border-radius: 2px; }
 .rv-page pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--rv-soft); padding: .8em 1em; border-radius: 12px; font-size: .85em; }
 .rv-page .transcript { margin: .8em auto 1.2em; padding: .1em 1em .4em; border-left: 4px solid var(--rv-line); }
 .rv-page .transcript p { margin: .3em 0; }

@@ -3490,7 +3490,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; }
 .presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
 .presenter-tools .presenter-more { position: relative; }
-.presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: 3px; right: 3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); }   /* (a corner badge: it takes no room in the row) */
+.presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); box-shadow: 0 0 0 2px var(--color-presenter-background); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
@@ -4136,7 +4136,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rv-page { scroll-behavior: auto; } }
 .rv-count { margin-top: 0; margin-bottom: .3em; color: var(--rv-link); font: 600 .62em/1.2 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .rv-title { margin-top: 0; margin-bottom: .6em; font: 700 1.75em/1.2 var(--font-display, var(--font-body, system-ui, sans-serif)); letter-spacing: var(--title-tracking, 0); text-wrap: balance; overflow-wrap: anywhere; }
-.rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--color-background); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
+.rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--color-background); color: var(--color-text); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
 .rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(.18625);   /* (298 px inside the 300 px box, border-box) */  pointer-events: none; }
 @media (max-width: 760px) { .rv-slide { display: none; } }
 .rv-page h3 { font-size: 1.15em; line-height: 1.3; margin: 1.4em auto .4em; }
@@ -4146,17 +4146,17 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-page li { margin: .35em 0; }
 .rv-page a { color: var(--rv-link); }
 .rv-page img { display: block; max-width: 100%; max-height: 60vh; width: auto; height: auto; border-radius: 12px; }
-.rv-page figure { margin: 1em auto; }
+.rv-page figure:not(.rv-slide *) { margin: 1em auto; }
 .rv-page figcaption, .rv-page .effect, .rv-page .drawing, .rv-more, .rv-empty { color: var(--rv-muted); }
 .rv-page figcaption { font-size: .85em; margin-top: .3em; }
 .rv-page .no-description { font-style: italic; }
 .rv-page .effect { font-style: italic; margin-bottom: .2em; }
 .rv-page .rv-table { overflow-x: auto; margin: .6em auto 1.1em; }
-.rv-page table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.rv-page table:not(.rv-slide *) { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .rv-page caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
-.rv-page th, .rv-page td { border: 1px solid var(--rv-line); padding: .3em .6em; text-align: left; vertical-align: top; }
+.rv-page :is(th, td):not(.rv-slide *) { border: 1px solid var(--rv-line); padding: .3em .6em; text-align: left; vertical-align: top; }
 .rv-page thead th, .rv-page tfoot td, .rv-page tfoot th { background: var(--rv-soft); }
-.rv-page blockquote { margin: 1em auto; padding: .1em 1em; border-left: 4px solid var(--rv-link); border-radius: 2px; }
+.rv-page blockquote:not(.rv-slide *) { margin: 1em auto; padding: .1em 1em; border-left: 4px solid var(--rv-link); border-radius: 2px; }
 .rv-page pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--rv-soft); padding: .8em 1em; border-radius: 12px; font-size: .85em; }
 .rv-page .transcript { margin: .8em auto 1.2em; padding: .1em 1em .4em; border-left: 4px solid var(--rv-line); }
 .rv-page .transcript p { margin: .3em 0; }
@@ -5310,8 +5310,8 @@ audio.capedit-player { background: none; max-height: none; }
 .trans-progress li.is-current b { color: var(--color-accent-text, var(--color-accent)); }
 .trans-progress meter { width: 100%; height: 10px; }
 .trans-progress span { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.trans-head, .trans-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) minmax(0, 1fr) 8.5em; gap: 8px; align-items: start; }
-.trans-head { font-size: .8rem; color: var(--color-text-muted); padding: 0 8px; }
+.trans-head, .trans-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr) 8.5rem; gap: 8px; align-items: start; }
+.trans-head { font-size: .8rem; color: var(--color-text-muted); padding: 0 22px 0 8px; }   /* (22: the table's scrollbar) */
 .trans-table { display: grid; gap: 12px; max-height: min(52vh, 560px); overflow: auto; padding-right: 4px; }
 .trans-slide { display: grid; gap: 6px; }
 .trans-slide h4 { margin: 0; position: sticky; top: 0; z-index: 1; padding: 4px 8px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); font-size: .9rem; }
@@ -31203,7 +31203,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const chip = event.target.closest('[data-hex]');
         if (chip) this.change(hexToHsv(chip.dataset.hex));
       });
-      byId('colorPopover').addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });   // (Esc closes the pop-over, not Settings)
+      byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab') event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
     },
   };
   /* ===========================================================================
@@ -36718,7 +36718,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
         }, 0);
       });
-      element.addEventListener('pointerdown', () => { this.escapeAt = 0; this.byKeyboard = false; }, true);   // (a click ends "press Esc again")
+      element.addEventListener('pointerdown', event => { this.escapeAt = 0; this.byKeyboard = false; this.pointedField = event.target.closest('input, textarea, select'); }, true);   // (a click ends "press Esc again")
       // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
       element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
       ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
@@ -37010,23 +37010,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn
         again: its kind, its data-* attributes, which of the alike it is, and where it is in the panel. */
     focusSignature(body) {
-      const left = document.activeElement === document.body && this.leftField && body.contains(this.leftField);   // (Tab out of an edited field: the keyboard is nowhere yet)
-      const active = left ? this.leftField : document.activeElement;
+      const nowhere = document.activeElement === document.body;   // (an edited field was left: its change comes before the keyboard lands)
+      const clicked = nowhere && !this.byKeyboard && this.pointedField && body.contains(this.pointedField);   // (a click on another field)
+      const left = nowhere && !clicked && this.leftField && body.contains(this.leftField);   // (Tab out of it)
+      const active = clicked ? this.pointedField : left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
       const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
-      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0 };
+      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0, clicked };
     },
     /** After the redraw (the same tab, the last thing done was a key): the same control gets the keyboard back. */
     restoreFocus(body, signature) {
       // (only for keyboard work: after a click the keyboard goes back to the slide's keys, as it always did)
-      if (!signature || !this.byKeyboard || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
+      if (!signature || (!this.byKeyboard && !signature.clicked) || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
       const matches = signature.hasAttributes ? Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(signature.alike) : [];
       let target = matches[signature.occurrence] || matches[0];
       if (target && signature.step) {   // (it was left with Tab: the next control, Shift+Tab the one before)
         const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(control => !control.disabled && control.offsetParent);
-        target = all[all.indexOf(target) + signature.step] || target;
+        target = all[all.indexOf(target) + signature.step] || (signature.step < 0 ? this.element.querySelector('.editor-tabs .is-selected') : target);   // (before the first: the panel's tab)
       }
       if (target && !target.disabled) target.focus({ preventScroll: true });   // (gone: the keyboard goes back to the slide's keys, as before)
     },
@@ -40396,7 +40398,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.listPictures = null;
       editor.nextLabel = ui('editor.historyLangAdd', { name });
       try { editor.edit(() => this.writeList(this.list().concat([{ code, name }]))); } finally { editor.nextLabel = null; }
-      showToast(ui('editor.langAdded', { name }));
+      if (!this.isOpen()) showToast(ui('editor.langAdded', { name }));   // (the Translations window shows the new language itself)
       return true;
     },
     removeLanguage(code) {
