@@ -228,7 +228,8 @@
       clearFocus(scene);   // Dim the rest on this click: nothing dimmed on the next visit (section 6)
       dropKeptZoom(scene);
       state.resetTimers.delete(scene);
-      quietHiddenSlide(scene);   // (nothing keeps animating in the hidden slide)
+      const quiet = () => { if (!scene.classList.contains('is-active') && !scene.classList.contains('is-leaving')) quietHiddenSlide(scene); };   // (not when it came back meanwhile)
+      if (window.requestIdleCallback) requestIdleCallback(quiet, { timeout: 1500 }); else quiet();   // (nothing keeps animating in the hidden slide; looked for when the browser is idle, as it styles the whole page)
     }, CONFIG.sceneResetAfterLeaveMs * (stage.dataset.transitionSpeed === 'slow' ? CONFIG.slowTransitionFactor : 1)));   // (a slow transition: once its slower fade-out is done)
   }
 

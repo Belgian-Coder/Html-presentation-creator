@@ -6,11 +6,11 @@
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
-      const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name');
+      const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name'), fromScene = this.selected, hadPicks = !!this.slidePicks;
       this.selected = scene || null;
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
-      if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
+      if (this.element && !redrawLater) this.renderAll(hadPicks ? undefined : fromScene);   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
       }
@@ -452,13 +452,14 @@
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
       else if (!editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
-    renderAll() {
+    /** `opened`: the slide that was open until now, when only another slide was opened (the slide list then moves two marks, nothing more). */
+    renderAll(opened) {
       if (!this.element || !this.model) return;
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window (round 25A)
-      this.renderSlideList();
+      if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
       this.renderPanel();
       editorMotion.restoreScrub();   // a redraw after a change keeps the slide at the playhead (section 20b)
@@ -590,14 +591,16 @@
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns();
       this.modelScenes().forEach((scene, index) => {
         const selected = scene === this.selected, picked = !!this.slidePicks && this.slidePicks.has(scene.getAttribute('data-name'));
-        const markup = scene.outerHTML;
         // (kept by the slide's name, not the slide's element: Undo and Redo make every slide a new element, and no picture has to be built again for them; round 30A)
         const pictureKey = scene.getAttribute('data-name') || '', repeated = livePictures.has(pictureKey);   // (two slides with one name: the second gets no kept picture)
         let picture = repeated ? null : this.listPictures.get(pictureKey);
         livePictures.add(pictureKey);
+        const stamp = this.slideChanged.get(scene);   // (the same slide element, not changed since its line was drawn: its HTML is not written out to compare)
+        const markup = picture && picture.node === scene && picture.stamp === stamp ? picture.markup : scene.outerHTML;
         // nothing changed in this slide's line (its slide, its number, selected or picked): the same line stays in the list
         if (picture && picture.item && picture.markup === markup && picture.index === index && picture.selected === selected && picture.picked === picked && picture.chapter === chapters[index].size + chapters[index].text) {
           picture.item.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging', 'is-lifted');   // (marks of a drag that is over)
+          Object.assign(picture, { node: scene, stamp });
           items.push(picture.item);
           return;
         }
@@ -622,7 +625,7 @@
         const pictureStage = item.querySelector('.editor-thumb-stage');
         pictureStage.appendChild(picture.copy);
         freshStages.push(pictureStage);
-        Object.assign(picture, { item, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
+        Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
         items.push(item);
       });
       // the list becomes these lines in this order: lines already in place are not touched (no new layout for them)
@@ -631,10 +634,35 @@
       this.listPictures.forEach((picture, pictureKey) => { if (!livePictures.has(pictureKey)) this.listPictures.delete(pictureKey); });
       applyInterfaceTexts(list);
       scaleSlideList(list, freshStages);
+      this.showOpenLine(list, hadKeyboard);
+    },
+    /** The open slide's line glides into view and keeps the keyboard (Find or the form view went to another slide). */
+    showOpenLine(list, hadKeyboard) {
       const selectedItem = list.querySelector('.is-selected');
-      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });   // (Find or the form view went to another slide: its picture glides into view)
+      if (selectedItem) selectedItem.scrollIntoView({ block: 'nearest', behavior: motion.reduced ? 'auto' : 'smooth' });
       if (hadKeyboard && selectedItem) selectedItem.focus({ preventScroll: true });
       if (editorFilmstrip.active()) runSafely('slide strip', () => editorFilmstrip.render());   // (an upright tablet: the row under the slide follows every change, only the changed slides' pictures are built again; round 26B)
+    },
+    /** Another slide was opened (`from`: the one before): the two lines swap their marks, the other lines stay. False when the list
+        is not as drawn (a slide added, moved or changed since): it must be drawn again. */
+    markOpenLine(from) {
+      const list = this.element.querySelector('.editor-slide-list'), scenes = this.modelScenes();
+      const line = scene => {
+        const index = scenes.indexOf(scene), picture = this.listPictures && this.listPictures.get(scene.getAttribute('data-name') || '');
+        return index >= 0 && picture && picture.item === list.children[index] && picture.node === scene && picture.stamp === this.slideChanged.get(scene) && picture.index === index ? picture : null;
+      };
+      const before = from && line(from), now = this.selected && line(this.selected);
+      if (list.children.length !== scenes.length || this.slidePicks || (from && !before) || !now) return false;
+      const hadKeyboard = list.contains(document.activeElement);
+      [[before, false], [now, true]].forEach(([picture, on]) => {
+        if (!picture) return;
+        Object.assign(picture, { selected: on });
+        picture.item.classList.toggle('is-selected', on);
+        picture.item.setAttribute('aria-selected', String(on));
+        picture.item.tabIndex = on ? 0 : -1;
+      });
+      this.showOpenLine(list, hadKeyboard);
+      return true;
     },
     /** The chapters of the slide list: slides in a row with the same title. Per slide: the length of its chapter and, on the first
         slide of a chapter of two or more, the heading the list shows above it. */

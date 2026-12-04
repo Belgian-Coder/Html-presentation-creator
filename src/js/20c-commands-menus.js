@@ -517,15 +517,16 @@
 
     /* ======== STATUS BAR ======== */
 
-    updateStatus() {
+    updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
       if (!element) return;
-      runSafely('overflow', () => this.checkOverflow());
+      if (!typing) runSafely('overflow', () => this.checkOverflow());
       const scenes = editor.modelScenes();
       const index = scenes.indexOf(editor.selected);
       const slide = element.querySelector('.status-slide');
       if (slide) {
-        slide.innerHTML = index >= 0 ? '<b class="status-position">' + escapeHtml(ui('editor.statusSlide', { number: index + 1, count: scenes.length })) + '</b><span>' + escapeHtml(ui('editor.statusWords', { count: wordCount(editor.selected) })) + '</span>' : '';
+        const html = index >= 0 ? '<b class="status-position">' + escapeHtml(ui('editor.statusSlide', { number: index + 1, count: scenes.length })) + '</b><span>' + escapeHtml(ui('editor.statusWords', { count: wordCount(editor.selected) })) + '</span>' : '';
+        if (slide.dataset.html !== html) { slide.innerHTML = html; slide.dataset.html = html; }   // (written only when the words differ)
         if (!slide.dataset.wordsReady) {   // the words on all slides: counted when the pointer comes over it (its tooltip), not at every change
           slide.dataset.wordsReady = '1';
           slide.addEventListener('pointerenter', () => { slide.title = ui('editor.statusWordsAll', { count: editor.modelScenes().reduce((sum, scene) => sum + wordCount(scene), 0) }); });
@@ -534,12 +535,13 @@
       const status = element.querySelector('.status-selection');
       const selected = editorCanvas.selected;
       if (!status) return;
-      if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { status.textContent = ''; return; }
+      const show = text => { if (status.textContent !== text) status.textContent = text; };
+      if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { show(''); return; }
       const name = editorTools.labelOf(selected);
       if (editorCanvas.isFree(selected)) {
         const value = key => Math.round(editorCanvas.freeValue(selected, key));
         const angle = Math.round(parseFloat(selected.style.rotate) || 0);
-        status.textContent = name + ' · X ' + value('--x') + '  Y ' + value('--y') + '  ' + (value('--w') || Math.round(selected.offsetWidth)) + ' × ' + (value('--h') || Math.round(selected.offsetHeight)) + (angle ? '  ' + angle + '°' : '');
-      } else status.textContent = name;
+        show(name + ' · X ' + value('--x') + '  Y ' + value('--y') + '  ' + (value('--w') || Math.round(selected.offsetWidth)) + ' × ' + (value('--h') || Math.round(selected.offsetHeight)) + (angle ? '  ' + angle + '°' : ''));
+      } else show(name);
     },
 

@@ -277,13 +277,15 @@
       document.addEventListener('dragstart', noNativeDrag, true);
     },
     /** The outline of the selection and its drag handles (free elements only). */
-    drawSelection() {
+    drawSelection(typing) {   // `typing`: words were typed; the rest is drawn again only when the box changed
       const outline = this.stageElement && this.stageElement.querySelector('.editor-selection');
       if (!outline) return;
-      runSafely('effect hints', () => this.drawEffectHints());
-      runSafely('comment pins', () => editorComments.drawPins());
-      runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
-      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
+      const drawHints = () => {
+        runSafely('effect hints', () => this.drawEffectHints());
+        runSafely('comment pins', () => editorComments.drawPins());
+        runSafely('caption preview', () => editorCaptions.drawPreview());   // a long caption at its place (round 22B)
+      };
+      if (!this.selected || !this.scene || !this.scene.contains(this.selected)) { drawHints(); this.typedBox = null; outline.hidden = true; this.arrivedAt = null; editorMotion.drawPath(); editorCommands.placeBar(); return; }
       let box = this.boxInStage(this.selected);
       // a turned element: the outline is its own box, turned the same way (the handles turn with it)
       const angle = parseFloat(this.selected.style.rotate) || 0;
@@ -291,6 +293,10 @@
         const width = this.selected.offsetWidth, height = this.selected.offsetHeight;
         box = { left: box.left + box.width / 2 - width / 2, top: box.top + box.height / 2 - height / 2, width, height };
       }
+      const boxKey = [this.selected, box.left, box.top, box.width, box.height, angle].join();
+      if (typing && boxKey === this.typedBox) return;
+      this.typedBox = boxKey;
+      drawHints();
       outline.hidden = false;
       if (this.arrivedAt !== this.selected) { this.arrivedAt = this.selected; playAgain(outline, 'is-arriving'); }   // (the outline and handles ease in once per selected element, not at every drag step)
       Object.assign(outline.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', rotate: angle ? angle + 'deg' : '' });

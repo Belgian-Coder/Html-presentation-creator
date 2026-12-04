@@ -379,7 +379,7 @@
     /** Typed in: the text (and any text it is part of or holds) is no longer an example. */
     unmarkSample(element) {
       if (!element || element.nodeType !== Node.ELEMENT_NODE) return;
-      [element, ...element.querySelectorAll('[data-sample], .is-sample-text')].forEach(node => { node.removeAttribute('data-sample'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
+      [element, ...element.querySelectorAll('[data-sample], .is-sample-text')].filter(node => node.hasAttribute('data-sample') || node.hasAttribute('data-editor-sample') || node.classList.contains('is-sample-text')).forEach(node => { node.removeAttribute('data-sample'); node.classList.remove('is-sample-text'); node.removeAttribute('data-editor-sample'); });   // (the canvas marks too: the dotted line and the tooltip go at once)
       for (let node = element.parentElement; node && !node.matches('section.scene'); node = node.parentElement) node.removeAttribute('data-sample');
     },
     placeholderPatterns() {
