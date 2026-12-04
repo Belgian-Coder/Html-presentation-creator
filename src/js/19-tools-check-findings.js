@@ -349,7 +349,7 @@
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(this.countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
-      return '<h4 data-ui="editor.checkDeck"></h4>' +
+      return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
         (groups.length ? '<p class="editor-check-summary" tabindex="-1">' + escapeHtml(this.checkSummary(groups)) + '</p><div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-note">' + escapeHtml(ui('editor.checkAllGood')) + '</p>') +
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';

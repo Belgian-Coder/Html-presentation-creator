@@ -717,7 +717,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* Tips (the panel's head): the explanations show only when it is on */
 .editor-dock-tools { display: inline-flex; align-items: center; gap: 4px; }
 .editor .editor-tips-toggle { border: 0; background: none; padding: 1px 9px; font-size: .74rem; letter-spacing: .04em; text-transform: none; color: var(--color-text-muted); border-radius: 999px; }
-.editor .editor-tips-toggle::before { content: "ⓘ "; }
+.editor .editor-tips-toggle::before { content: "ⓘ"; margin-right: .3em; }
 .editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
 .editor-panel-body h4 { margin-top: 14px; }

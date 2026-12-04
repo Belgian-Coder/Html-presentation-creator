@@ -5137,8 +5137,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
-.editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; }   /* (the tabs wrap instead of widening the window) */
-.editor-template-tabs button { position: relative; padding: 6px 12px; border-radius: 999px; }
+.editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; border-radius: 21px; }   /* (the tabs wrap instead of widening the window) */
+.editor-template-tabs button { position: relative; padding: 6px 11px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: the label reads on it in the light theme too) */
 /* the tabs are a segmented control: a track, and one mark that slides to the chosen tab (placeSegmentMark, js/17); without the mark the chosen tab fills itself */
 .editor-segments { position: relative; display: flex; flex: none; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
@@ -6278,7 +6278,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* Tips (the panel's head): the explanations show only when it is on */
 .editor-dock-tools { display: inline-flex; align-items: center; gap: 4px; }
 .editor .editor-tips-toggle { border: 0; background: none; padding: 1px 9px; font-size: .74rem; letter-spacing: .04em; text-transform: none; color: var(--color-text-muted); border-radius: 999px; }
-.editor .editor-tips-toggle::before { content: "ⓘ "; }
+.editor .editor-tips-toggle::before { content: "ⓘ"; margin-right: .3em; }
 .editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
 .editor-panel-body h4 { margin-top: 14px; }
@@ -6549,7 +6549,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button { position: relative; width: 32px; height: 32px; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button::after { content: ""; position: absolute; inset: -6px; }
-.editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
+.editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; box-sizing: border-box; }
 .editor.is-touch :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; font-size: 16px; }   /* (16 px: iOS does not zoom the page into a field) */
 .editor.is-touch textarea { font-size: 16px; }
 .editor.is-touch .code-field :is(textarea, .code-gutter) { font-size: 16px; }   /* (iOS zooms in on focus below 16px) */
@@ -13006,11 +13006,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.pen": "Pen: draw on the slide (again: stop)",
   "keys.highlighter": "Highlighter",
   "keys.wipeInk": "Wipe the drawing on this slide",
-  "toast.penOn": "Pen: draw on the slide. X wipes, Esc stops.",
+  "toast.penOn": "Pen: draw on the slide (Esc stops, X wipes)",
   "toast.inkWipeAction": "Wipe",
-  "toast.highlighterOn": "Highlighter: draw over what matters. X wipes, Esc stops.",
+  "toast.highlighterOn": "Highlighter: draw over what matters (Esc stops, X wipes)",
   "toast.inkOff": "Drawing off (the lines stay on the slide; X wipes them)",
-  "toast.inkOffTouch": "Drawing off (the lines stay on the slide)",
+  "toast.inkOffTouch": "Drawing off",
   "toast.inkWiped": "The drawing on this slide is wiped",
   "cmd.insertSound": "Insert a sound or background music…",
   "editor.blockSound": "Sound…",
@@ -23846,7 +23846,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
       const lines = !this.mode && (this.strokes.get(state.currentIndex) || []).length;   // (a finger has no X key: the message wipes them)
-      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui(lines ? 'toast.inkOffTouch' : 'toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui('toast.inkOffTouch'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -43112,7 +43112,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A block that lies in a layout (not the slide's own column, not the slide itself): it can move to another place there. */
     canReorder(element) {
-      return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes');
+      return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes, td, th');
     },
     /** Drags a block in the layout: a line shows where it goes among the blocks next to it; pulled out of the box that holds
         it (or with Alt) a dashed box shows where it lands, placed freely. Esc cancels; a click (no move) does nothing. */
@@ -43689,7 +43689,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } else if (kind === 'chart') {
         const rows = chartRowsOf(element).map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n');
         html += '<h4 data-ui="editor.sectionChart"></h4>' +
-          field('editor.chartType', '<select data-element-field="chartType">' + option('bar', ui('chart.kindBar'), element.getAttribute('data-chart') || 'bar') + option('hbar', ui('chart.kindBarsH'), element.getAttribute('data-chart')) + option('line', ui('chart.kindLine'), element.getAttribute('data-chart')) + option('pie', ui('chart.kindPie'), element.getAttribute('data-chart')) + '</select>', ['bar', 'line', ''].includes(element.getAttribute('data-chart') || '') && chartColumnLabels(element, chartRowsOf(element)).tight ? ui('editor.chartLabelsTight') : undefined) +
+          field('editor.chartType', '<select data-element-field="chartType">' + option('bar', ui('chart.kindBar'), element.getAttribute('data-chart') || 'bar') + option('hbar', ui('chart.kindBarsH'), element.getAttribute('data-chart')) + option('line', ui('chart.kindLine'), element.getAttribute('data-chart')) + option('pie', ui('chart.kindPie'), element.getAttribute('data-chart')) + '</select>') +
           field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
           field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(rows) + '</textarea>' + editorGrid.buttonHtml({ mode: 'pair', flag: '*', min: 1, max: 12 }), ui('editor.chartRowsNote')) +
           (/^(bar|line)?$/.test(element.getAttribute('data-chart') || '') && chartColumnLabels(element, chartRowsOf(element)).tight ? '<p class="editor-note is-warning">' + escapeHtml(ui('editor.chartLabelsTight')) + '</p>' : '');   // (the labels had to shrink or be cut)
@@ -48539,7 +48539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(this.countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
-      return '<h4 data-ui="editor.checkDeck"></h4>' +
+      return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
         (groups.length ? '<p class="editor-check-summary" tabindex="-1">' + escapeHtml(this.checkSummary(groups)) + '</p><div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-note">' + escapeHtml(ui('editor.checkAllGood')) + '</p>') +
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
@@ -49270,7 +49270,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'check-deck': () => {
           this.checkOpen = true;
           editor.renderPanel();
-          const heading = editor.element.querySelector('.editor-panel-body h4[data-ui="editor.checkDeck"]');   // (the results in view, also from the menu or Ctrl+K)
+          const heading = editor.element.querySelector('.editor-panel-body h4[data-ui="cmd.checkDeck"]');   // (the results in view, also from the menu or Ctrl+K)
           if (heading) heading.scrollIntoView({ block: 'start' });
         }, 'check-go': () => this.checkGo(Number(button.dataset.index)),
         'check-fix': () => this.checkFix(Number(button.dataset.index), button.dataset.fix), 'shrink-to-fit': () => this.shrinkToFit(), 'split-slide': () => this.splitSlide(),
@@ -53038,7 +53038,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) return '<p class="editor-note">' + escapeHtml(ui('editor.quickPick')) + '</p>';
       const current = element.getAttribute('data-animation') || '', action = editorTools.actionOf(element);   // (no own animation: how it comes in with the slide, e.g. "Rises in")
-      return editorGallery.summary(escapeHtml(current ? animationLabel(current) : action !== ui('editor.effectNone') ? action : ui('editor.quickNoneYet')), 'bar-animate', 'editor.chooseAnimation', editorLayers.isLocked(element));
+      return editorGallery.summary(escapeHtml(current ? animationLabel(current) : element.matches('.reveal, [data-reveal-step]') || action !== ui('editor.effectNone') ? action.charAt(0).toUpperCase() + action.slice(1) : ui('editor.quickNoneYet')), 'bar-animate', 'editor.chooseAnimation', editorLayers.isLocked(element));
     },
     /** The list of animations for the selected element (the Animate list; the pointer over one plays it). */
     quickHtml() {

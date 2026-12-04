@@ -191,7 +191,7 @@
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) return '<p class="editor-note">' + escapeHtml(ui('editor.quickPick')) + '</p>';
       const current = element.getAttribute('data-animation') || '', action = editorTools.actionOf(element);   // (no own animation: how it comes in with the slide, e.g. "Rises in")
-      return editorGallery.summary(escapeHtml(current ? animationLabel(current) : action !== ui('editor.effectNone') ? action : ui('editor.quickNoneYet')), 'bar-animate', 'editor.chooseAnimation', editorLayers.isLocked(element));
+      return editorGallery.summary(escapeHtml(current ? animationLabel(current) : element.matches('.reveal, [data-reveal-step]') || action !== ui('editor.effectNone') ? action.charAt(0).toUpperCase() + action.slice(1) : ui('editor.quickNoneYet')), 'bar-animate', 'editor.chooseAnimation', editorLayers.isLocked(element));
     },
     /** The list of animations for the selected element (the Animate list; the pointer over one plays it). */
     quickHtml() {

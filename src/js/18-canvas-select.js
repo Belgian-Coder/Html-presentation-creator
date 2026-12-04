@@ -450,7 +450,7 @@
     },
     /** A block that lies in a layout (not the slide's own column, not the slide itself): it can move to another place there. */
     canReorder(element) {
-      return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes');
+      return !!element && !!element.parentElement && element.parentElement !== this.scene && this.scene.contains(element.parentElement) && !element.matches('.speaker-notes, td, th');
     },
     /** Drags a block in the layout: a line shows where it goes among the blocks next to it; pulled out of the box that holds
         it (or with Alt) a dashed box shows where it lands, placed freely. Esc cancels; a click (no move) does nothing. */

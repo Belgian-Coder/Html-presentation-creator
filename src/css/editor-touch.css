@@ -31,7 +31,7 @@
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) { gap: 12px; }   /* (round colours stay 32 px; the finger's 44 px is an invisible ring around each) */
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button { position: relative; width: 32px; height: 32px; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button::after { content: ""; position: absolute; inset: -6px; }
-.editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; }
+.editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; box-sizing: border-box; }
 .editor.is-touch :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; font-size: 16px; }   /* (16 px: iOS does not zoom the page into a field) */
 .editor.is-touch textarea { font-size: 16px; }
 .editor.is-touch .code-field :is(textarea, .code-gutter) { font-size: 16px; }   /* (iOS zooms in on focus below 16px) */
