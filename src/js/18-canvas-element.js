@@ -236,11 +236,12 @@
           field('editor.agendaUntil', '<select data-element-field="until">' + slideOptions(element.getAttribute('data-until') || '') + '</select>', ui('editor.agendaUntilNote'));
       }
       const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it (round 28B)
-      if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionLesson"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback" placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
-      if (quizAnswer && this.scene.contains(quizAnswer)) {   // the right answer: a switch that moves the click step and the Correct mark to this answer
+      if (quizAnswer && this.scene.contains(quizAnswer)) {   // the quiz answer: first the right-answer switch, then what a narrated copy says: a switch that moves the click step and the Correct mark to this answer
+        html += '<h4 data-ui="editor.sectionLesson"></h4>';
         const isRight = !!quizAnswer.querySelector('.quiz-correct');
         html += '<label class="editor-check"><input type="checkbox" data-element-field="lessonRight"' + (isRight ? ' checked disabled' : '') + '><span>' + escapeHtml(ui('editor.lessonRight')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.lessonRightNote')) + '</p>';
       }
+      if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback" placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
       if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch">' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer: round 33B)
       html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
       html += editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // Data table and Reusable block (round 19B)
@@ -508,8 +509,10 @@
             if (mine === null) old.removeAttribute(name); else old.setAttribute(name, mine);
           }
           const order = answer.style.getPropertyValue('--order');
+          if (answer.classList.contains('reveal')) {   // (an older quiz, each answer appearing on its own: the old right answer takes this one's place in the order)
           answer.classList.remove('reveal'); answer.style.removeProperty('--order'); if (!answer.getAttribute('style')) answer.removeAttribute('style');
           old.classList.add('reveal'); old.style.setProperty('--order', order || '2');
+          }
           answer.append(old.querySelector('.quiz-correct'));
         },
         lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer, round 33B)

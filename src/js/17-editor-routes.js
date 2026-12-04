@@ -246,7 +246,9 @@
       let stillOver = 0;
       if (excess > 0) {
         const anyTicked = chapters.some(chapter => chapter.optional);   // (none ticked: every chapter but the first and the last may go)
-        const candidates = chapters.filter((chapter, at) => (anyTicked ? chapter.optional : at > 0 && at < chapters.length - 1) && chapter.seconds > 0);
+        const middle = (chapters.length - 1) / 2, fromMiddle = chapter => Math.abs(chapters.indexOf(chapter) - middle);
+        const candidates = chapters.filter((chapter, at) => (anyTicked ? chapter.optional : at > 0 && at < chapters.length - 1) && chapter.seconds > 0)
+          .sort((a, b) => anyTicked ? 0 : fromMiddle(b) - fromMiddle(a));   // (none ticked: the middle goes first, the opening and the ending stay)
         const best = new Map([[0, []]]);   // sum of seconds left out -> the chapters that make it (from the last chapter backwards: the later ones win when level)
         candidates.slice().reverse().forEach(chapter => Array.from(best.keys()).forEach(sum => { if (!best.has(sum + chapter.seconds)) best.set(sum + chapter.seconds, best.get(sum).concat([chapter])); }));
         const enough = Array.from(best.keys()).filter(sum => sum >= excess).sort((a, b) => a - b)[0];
