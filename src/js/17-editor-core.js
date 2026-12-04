@@ -184,9 +184,12 @@
       editorCode.onClose();
       editorCanvas.finishTyping();
       this.flushDraft();
+      const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;
       deck.classList.remove('is-editing');
       stage.inert = false;
+      const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
+      if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again

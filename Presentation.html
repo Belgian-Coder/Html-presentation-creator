@@ -3493,7 +3493,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
 .presenter-tools { display: flex; gap: 4px; flex-wrap: wrap; position: relative; }
 /* round 26B: Hold audience is the strongest button; the setup list sits under More */
-.presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; }
+.presenter-tools .presenter-hold { font-weight: 600; }
 .presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
 .presenter-tools .presenter-more { position: relative; }
 .presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); box-shadow: 0 0 0 2px var(--color-presenter-background); }   /* (a corner badge: it takes no room in the row) */
@@ -8392,7 +8392,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · before/after slider: change the two labels and notes; click 1 sweeps the divider, the round handle can be dragged -->
-    <section class="scene" data-name="template-before-after" data-category="compare" data-keywords="before after slider compare photo" data-title="Template: Before/after slider" data-estimate="40">
+    <section class="scene" data-name="template-before-after" data-category="compare" data-keywords="before after slider compare photo image picture" data-title="Template: Before/after slider" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Compare</div>
         <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
@@ -8499,7 +8499,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · phone and laptop: change the title; for real screens swap each .fx-page for a tall <img class="fx-page" data-asset="img/x.png"> -->
-    <section class="scene" data-name="template-device" data-category="media" data-keywords="phone laptop app mockup screen" data-title="Template: Phone and laptop" data-estimate="40">
+    <section class="scene" data-name="template-device" data-category="media" data-keywords="phone laptop app mockup screen image picture" data-title="Template: Phone and laptop" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Product</div>
         <h2 class="reveal" style="--order:1">Same page, <span class="highlight">every screen</span></h2>
@@ -8545,7 +8545,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · browser window: change the web address text; for a real page replace the blocks in .fx-site with <img data-asset="img/x.png" alt=""> -->
-    <section class="scene" data-name="template-browser" data-category="media" data-keywords="browser website web page mockup" data-title="Template: Browser window" data-estimate="40">
+    <section class="scene" data-name="template-browser" data-category="media" data-keywords="browser website web page mockup image picture" data-title="Template: Browser window" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Demo</div>
         <h2 class="reveal" style="--order:1">From address to <span class="highlight">page</span></h2>
@@ -8759,7 +8759,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · photo pile: one photo per click; change the captions; a real picture replaces a .fx-pic div with <img class="fx-pic" data-asset="img/x.jpg" alt=""> -->
-    <section class="scene" data-name="template-photo-pile" data-category="media" data-keywords="photos pictures gallery logo" data-title="Template: Photo pile" data-estimate="40">
+    <section class="scene" data-name="template-photo-pile" data-category="media" data-keywords="photos pictures gallery logo image picture" data-title="Template: Photo pile" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Memories</div>
         <h2 class="reveal" style="--order:1">A pile of <span class="highlight">moments</span></h2>
@@ -11005,8 +11005,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.animationNew": "New animation…",
   "editor.animationShared": "{count} elements use this animation: a change here changes all of them. Make a copy to change only this one.",
   "editor.animTrigger": "Starts",
-  "editor.animWithSlide": "with the slide",
-  "editor.animOnClick": "on its click",
+  "editor.animWithSlide": "With the slide",
+  "editor.animOnClick": "On a click",
   "editor.animEasing": "Speed curve (easing)",
   "editor.animDuration": "Duration (ms)",
   "editor.animDelay": "Delay (ms)",
@@ -12841,7 +12841,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.draftTitle": "Continue your draft",
   "welcome.draftHint": "Your unsaved changes are back",
   "welcome.tour": "Take the 1-minute tour",
-  "welcome.start": "Start editing",
   "welcome.coachLabel": "A tip",
   "welcome.coachAdd": "Add a slide here. Over 70 layouts are waiting.",
   "welcome.coachAddTouch": "Open ▤ Slides and tap + New slide: over 70 layouts are waiting.",
@@ -13007,12 +13006,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.kindText": "a text",
   "cmd.otherKindWhere": "Element › of {kind} (it gets selected)",
   "cmd.otherKindNone": "insert {kind} first (+ Insert)",
-  "cmd.tipPicture": "💡 Picture: drag a corner to size it; ✂ Crop, Look and Frame are in the panel; drop another picture on the slide to add it.",
-  "cmd.tipChart": "💡 Chart: double-click it to type its numbers (one row per line, like “2026: 92”).",
-  "cmd.tipNumber": "💡 Number: double-click it to change it; “How it counts” can make it roll like a counter.",
-  "cmd.tipShape": "💡 Shape: drag to move it, a corner to size it, Ctrl+drag for a copy; Fill and Outline are in the panel.",
-  "cmd.tipList": "💡 List: each point can come on its own click (Appears › On a click, or Its items appear: One per click).",
-  "cmd.tipText": "💡 Text: click to type; select words for bold, colour or a link; Ctrl+K finds any setting in your own words.",
+  "cmd.tipPicture": "Picture: drag a corner to size it; ✂ Crop, Look and Frame are in the panel; drop another picture on the slide to add it.",
+  "cmd.tipChart": "Chart: double-click it to edit its numbers.",
+  "cmd.tipNumber": "Number: double-click it to change it; “How it counts” can make it roll like a counter.",
+  "cmd.tipShape": "Shape: drag to move it, a corner to size it, Ctrl+drag for a copy; Fill and Outline are in the panel.",
+  "cmd.tipList": "List: each point can come on its own click (Appears › On a click, or Its items appear: One per click).",
+  "cmd.tipText": "Text: click to type; select words for bold, colour or a link; Ctrl+K finds any setting in your own words.",
   "cmd.tipsAgain": "Show first-use tips again",
   "cmd.tipsReset": "The tips show again, once for each kind of element.",
   "editor.historySlide": "slide {number}",
@@ -35624,9 +35623,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCode.onClose();
       editorCanvas.finishTyping();
       this.flushDraft();
+      const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;
       deck.classList.remove('is-editing');
       stage.inert = false;
+      const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
+      if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
@@ -42982,6 +42984,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editor.renderPanel();
         editorCommands.openDock('right');
         const field = editor.element.querySelector('.editor-panel-body [data-element-field="' + (data.matches('.chart') ? 'chartRows' : 'countUp') + '"]');
+        const grid = data.matches('.chart') && field && field.closest('.editor-field') && field.closest('.editor-field').querySelector('.editor-grid-open');
+        if (grid) { grid.click(); return; }   // (a chart: its numbers in the grid, not the raw rows)
         if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
         return;
       }
@@ -53920,7 +53924,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const definition = element && editorCanvas.scene && editorCanvas.scene.contains(element) && editor.animations()[element.getAttribute('data-animation')];
       const frames = definition ? sortedKeyframes(definition) : [];
       const moves = frames.some(frame => (frame.x !== undefined && frame.x !== '') || (frame.y !== undefined && frame.y !== ''));
-      if (!moves) { if (svg) svg.remove(); return; }
+      const preset = hasOwn(ANIMATION_PRESETS, (element && element.getAttribute('data-animation') || '').replace(/(-\d+)+$/, ''));   // (a built-in entrance has no path to edit: no dot, and double-click works)
+      if (!moves || preset) { if (svg) svg.remove(); return; }
       if (!svg) {
         svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'editor-motion-path');
@@ -56129,7 +56134,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;
       seen.push(tip[1]);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
-      showToast(keyWords(ui(tip[1])));
+      showToast(keyWords(ui(tip[1])), 'info');
     },
     resetTips() {
       try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* no storage */ }
@@ -57976,7 +57981,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' && draft ? 'welcome.draftTitle' : key)) + '</b><small>' +
           escapeHtml(id === 'continue' ? ui(draft ? 'welcome.draftHint' : 'welcome.continueHint', { title }) : ui('welcome.' + id + 'Hint')) + '</small></button>').join('') + '</div>' +
-        '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button><button type="button" class="welcome-start editor-tour-next">' + escapeHtml(ui('welcome.start')) + '</button></div></section>';
+        '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
         this.end();
         if (name === 'template') editor.openNewDialog();

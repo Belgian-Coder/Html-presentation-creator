@@ -588,7 +588,7 @@
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;
       seen.push(tip[1]);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
-      showToast(keyWords(ui(tip[1])));
+      showToast(keyWords(ui(tip[1])), 'info');
     },
     resetTips() {
       try { localStorage.removeItem(TIPS_KEY); } catch (e) { /* no storage */ }

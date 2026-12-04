@@ -186,6 +186,8 @@
         editor.renderPanel();
         editorCommands.openDock('right');
         const field = editor.element.querySelector('.editor-panel-body [data-element-field="' + (data.matches('.chart') ? 'chartRows' : 'countUp') + '"]');
+        const grid = data.matches('.chart') && field && field.closest('.editor-field') && field.closest('.editor-field').querySelector('.editor-grid-open');
+        if (grid) { grid.click(); return; }   // (a chart: its numbers in the grid, not the raw rows)
         if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
         return;
       }

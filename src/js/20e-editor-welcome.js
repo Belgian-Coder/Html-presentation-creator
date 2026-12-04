@@ -33,7 +33,7 @@
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' && draft ? 'welcome.draftTitle' : key)) + '</b><small>' +
           escapeHtml(id === 'continue' ? ui(draft ? 'welcome.draftHint' : 'welcome.continueHint', { title }) : ui('welcome.' + id + 'Hint')) + '</small></button>').join('') + '</div>' +
-        '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button><button type="button" class="welcome-start editor-tour-next">' + escapeHtml(ui('welcome.start')) + '</button></div></section>';
+        '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
         this.end();
         if (name === 'template') editor.openNewDialog();

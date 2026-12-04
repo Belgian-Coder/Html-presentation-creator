@@ -291,7 +291,8 @@
       const definition = element && editorCanvas.scene && editorCanvas.scene.contains(element) && editor.animations()[element.getAttribute('data-animation')];
       const frames = definition ? sortedKeyframes(definition) : [];
       const moves = frames.some(frame => (frame.x !== undefined && frame.x !== '') || (frame.y !== undefined && frame.y !== ''));
-      if (!moves) { if (svg) svg.remove(); return; }
+      const preset = hasOwn(ANIMATION_PRESETS, (element && element.getAttribute('data-animation') || '').replace(/(-\d+)+$/, ''));   // (a built-in entrance has no path to edit: no dot, and double-click works)
+      if (!moves || preset) { if (svg) svg.remove(); return; }
       if (!svg) {
         svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'editor-motion-path');
