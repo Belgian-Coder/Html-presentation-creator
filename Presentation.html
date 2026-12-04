@@ -2306,14 +2306,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); }
 .fx-poll .poll-percent { grid-column: 3; grid-row: 1; justify-self: end; font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; font-variant-numeric: tabular-nums; }
 .fx-poll .poll-track.is-winner .poll-fill { background: var(--color-accent); box-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 45%, transparent); }
-.fx-poll:has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }
+.fx-poll:is(:not(.fx-live), .is-grown):has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
 .fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1.3s var(--ease-out) calc(var(--i, 0) * 140ms); }
 .fx-poll.fx-live.is-grown .poll-fill { transform: scaleX(var(--w, 0)); }
-.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
-.fx-poll.fx-live.is-grown .poll-percent { opacity: 1; }
+.fx-poll.fx-live :is(.poll-percent, .poll-votes) { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
+.fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
 .fx-poll.fx-live.is-grown:has(> .poll-track.is-winner):not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
@@ -4784,6 +4784,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
 .editor-stage .is-sample-text { text-decoration: underline dotted color-mix(in srgb, var(--color-accent) 75%, transparent); text-decoration-thickness: .06em; text-underline-offset: .18em; }
 .editor-stage [contenteditable="true"]:empty { display: inline-block; min-width: 3em; min-height: 1em; background: color-mix(in srgb, var(--color-teal) 18%, transparent); }   /* an emptied text stays clickable */
+.editor-stage :is(td, th)[contenteditable="true"]:empty { display: table-cell; min-width: 0; }   /* (an empty cell stays a cell: the columns line up) */
 .editor-stage [contenteditable="true"][data-editor-empty]:empty::after { content: attr(data-editor-empty); position: static; display: inline; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; transform: none; opacity: .5; font-style: italic; font-weight: 400; color: var(--color-text); pointer-events: none; }   /* "Type here" (18 makeTextsEditable; never saved) */
 .editor-stage [contenteditable="true"]:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-teal) 60%, transparent); }
 .editor-stage [contenteditable="true"]:focus { box-shadow: 0 0 0 2px var(--color-teal); }
@@ -45208,7 +45209,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const name = select.dataset.toolField || select.dataset.elementField;
         if (SEGMENT_ICONS[name]) this.segments(select, SEGMENT_ICONS[name]);
         else if (name === 'color') this.swatches(select);
-        else if (select.dataset.slideField === 'transitionSpeed') this.segments(select);   // (Slow, Normal, Fast: three buttons)
+        else if (select.dataset.slideField === 'transitionSpeed' || select.dataset.elementField === 'tableStyle') this.segments(select);   // (Slow, Normal, Fast: three buttons)
         else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
@@ -45582,7 +45583,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!found) return '';
       const { host, kind } = found, tables = this.tables(), linked = host.getAttribute('data-from-table') || '';
       const option = (value, text, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(text) + '</option>';
-      const button = (action, label) => '<button data-action="' + action + '"' + (action === 'data-unlink' ? disabled : '') + ' data-ui="' + label + '"></button>';
+      const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
       let html = '<h4 data-ui="data.section"></h4>';
       if (!linked && !tables.length) return html + '<p class="editor-note is-tip" data-ui="data.noTables"></p><div class="editor-buttons">' + button('data-tables', 'cmd.dataTables') + '</div>';
       const table = tables.find(other => other.name === linked);
@@ -45881,7 +45882,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const button = (act, label, extra) => '<button type="button" data-dt-act="' + act + '"' + (extra || '') + '>' + escapeHtml(ui(label)) + '</button>';
       let html = '<p class="editor-note">' + escapeHtml(ui('data.windowNote')) + '</p><div class="data-tabs" role="tablist">' +
         tables.map(other => '<button type="button" role="tab" data-dt-pick="' + escapeHtml(other.name) + '" aria-selected="' + (other === table) + '"><b>' + escapeHtml(other.name) + '</b><small>' +
-          escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length - 1 })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
+          escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
       if (table) {
         const cellInput = (row, column, value) => '<input size="1" data-dt-cell data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(value) + '" aria-label="' + escapeHtml(table.columns[column] + ' ' + (row + 1)) + '">';
         html += '<div class="data-head"><label class="editor-field"><span>' + escapeHtml(ui('data.name')) + '</span><input data-dt-name maxlength="40" value="' + escapeHtml(table.name) + '"></label>' +
@@ -46125,10 +46126,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!cell || !text.includes('\t')) return false;
       const lines = editorTables.parseText(text), rows = Array.from(cell.closest('table').rows), row0 = rows.indexOf(cell.parentElement);
       let cut = false;
-      editorCanvas.change(() => lines.forEach((line, offset) => line.forEach((value, step) => {
+      editorCanvas.change(() => {
+        const body = cell.closest('table').tBodies[0];   // (more lines than rows: rows are added like the last one, empty)
+        while (body && rows.length < row0 + lines.length && body.rows.length) {
+          const copy = body.rows[body.rows.length - 1].cloneNode(true);
+          copy.removeAttribute('data-reveal-step'); copy.classList.remove('is-highlight');
+          Array.from(copy.cells).forEach(each => { each.textContent = ''; });
+          body.appendChild(copy); rows.push(copy);
+        }
+        lines.forEach((line, offset) => line.forEach((value, step) => {
         const target = rows[row0 + offset] && rows[row0 + offset].cells[cell.cellIndex + step];
         if (target) target.textContent = value; else cut = true;
-      })));
+      }));
+      });
       if (cut) showToast(ui('grid.cut'));
       return true;
     },

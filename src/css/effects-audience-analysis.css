@@ -106,14 +106,14 @@
 .fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); }
 .fx-poll .poll-percent { grid-column: 3; grid-row: 1; justify-self: end; font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; font-variant-numeric: tabular-nums; }
 .fx-poll .poll-track.is-winner .poll-fill { background: var(--color-accent); box-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 45%, transparent); }
-.fx-poll:has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }
+.fx-poll:is(:not(.fx-live), .is-grown):has(> .poll-track.is-winner) .poll-label, .fx-poll .poll-percent.is-winner { color: var(--color-accent); }   /* (live: the winner shows once the bars grow) */
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
 .fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1.3s var(--ease-out) calc(var(--i, 0) * 140ms); }
 .fx-poll.fx-live.is-grown .poll-fill { transform: scaleX(var(--w, 0)); }
-.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
-.fx-poll.fx-live.is-grown .poll-percent { opacity: 1; }
+.fx-poll.fx-live :is(.poll-percent, .poll-votes) { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
+.fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
 .fx-poll.fx-live.is-grown:has(> .poll-track.is-winner):not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
 @keyframes fx-poll-win { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }

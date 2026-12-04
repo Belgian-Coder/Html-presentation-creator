@@ -224,7 +224,7 @@
       if (!found) return '';
       const { host, kind } = found, tables = this.tables(), linked = host.getAttribute('data-from-table') || '';
       const option = (value, text, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(text) + '</option>';
-      const button = (action, label) => '<button data-action="' + action + '"' + (action === 'data-unlink' ? disabled : '') + ' data-ui="' + label + '"></button>';
+      const button = (action, label) => '<button data-action="' + action + '" data-ui="' + label + '"></button>';
       let html = '<h4 data-ui="data.section"></h4>';
       if (!linked && !tables.length) return html + '<p class="editor-note is-tip" data-ui="data.noTables"></p><div class="editor-buttons">' + button('data-tables', 'cmd.dataTables') + '</div>';
       const table = tables.find(other => other.name === linked);
@@ -523,7 +523,7 @@
       const button = (act, label, extra) => '<button type="button" data-dt-act="' + act + '"' + (extra || '') + '>' + escapeHtml(ui(label)) + '</button>';
       let html = '<p class="editor-note">' + escapeHtml(ui('data.windowNote')) + '</p><div class="data-tabs" role="tablist">' +
         tables.map(other => '<button type="button" role="tab" data-dt-pick="' + escapeHtml(other.name) + '" aria-selected="' + (other === table) + '"><b>' + escapeHtml(other.name) + '</b><small>' +
-          escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length - 1 })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
+          escapeHtml(ui('data.size', { rows: other.rows.length, columns: other.columns.length })) + '</small></button>').join('') + button('new', 'data.newTable') + '</div>';
       if (table) {
         const cellInput = (row, column, value) => '<input size="1" data-dt-cell data-r="' + row + '" data-c="' + column + '" value="' + escapeHtml(value) + '" aria-label="' + escapeHtml(table.columns[column] + ' ' + (row + 1)) + '">';
         html += '<div class="data-head"><label class="editor-field"><span>' + escapeHtml(ui('data.name')) + '</span><input data-dt-name maxlength="40" value="' + escapeHtml(table.name) + '"></label>' +

@@ -73,10 +73,19 @@
       if (!cell || !text.includes('\t')) return false;
       const lines = editorTables.parseText(text), rows = Array.from(cell.closest('table').rows), row0 = rows.indexOf(cell.parentElement);
       let cut = false;
-      editorCanvas.change(() => lines.forEach((line, offset) => line.forEach((value, step) => {
+      editorCanvas.change(() => {
+        const body = cell.closest('table').tBodies[0];   // (more lines than rows: rows are added like the last one, empty)
+        while (body && rows.length < row0 + lines.length && body.rows.length) {
+          const copy = body.rows[body.rows.length - 1].cloneNode(true);
+          copy.removeAttribute('data-reveal-step'); copy.classList.remove('is-highlight');
+          Array.from(copy.cells).forEach(each => { each.textContent = ''; });
+          body.appendChild(copy); rows.push(copy);
+        }
+        lines.forEach((line, offset) => line.forEach((value, step) => {
         const target = rows[row0 + offset] && rows[row0 + offset].cells[cell.cellIndex + step];
         if (target) target.textContent = value; else cut = true;
-      })));
+      }));
+      });
       if (cut) showToast(ui('grid.cut'));
       return true;
     },

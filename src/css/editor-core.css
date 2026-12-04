@@ -176,6 +176,7 @@
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
 .editor-stage .is-sample-text { text-decoration: underline dotted color-mix(in srgb, var(--color-accent) 75%, transparent); text-decoration-thickness: .06em; text-underline-offset: .18em; }
 .editor-stage [contenteditable="true"]:empty { display: inline-block; min-width: 3em; min-height: 1em; background: color-mix(in srgb, var(--color-teal) 18%, transparent); }   /* an emptied text stays clickable */
+.editor-stage :is(td, th)[contenteditable="true"]:empty { display: table-cell; min-width: 0; }   /* (an empty cell stays a cell: the columns line up) */
 .editor-stage [contenteditable="true"][data-editor-empty]:empty::after { content: attr(data-editor-empty); position: static; display: inline; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; transform: none; opacity: .5; font-style: italic; font-weight: 400; color: var(--color-text); pointer-events: none; }   /* "Type here" (18 makeTextsEditable; never saved) */
 .editor-stage [contenteditable="true"]:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-teal) 60%, transparent); }
 .editor-stage [contenteditable="true"]:focus { box-shadow: 0 0 0 2px var(--color-teal); }
