@@ -4562,7 +4562,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .print-pages.is-handout .print-page { break-after: auto; margin-bottom: 8mm; }   /* (the handout: two slides a page when their notes are short; a page never splits) */
 .print-heading { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: .3mm solid #111; font-family: var(--font-display); font-size: 14pt; font-weight: 700; line-height: 1.2; color: #111; }
 .print-heading b { flex: none; padding: .4mm 2.4mm; border-radius: 1.4mm; background: #111; color: #fff; font-family: var(--font-mono); font-size: 9pt; }
-.print-slide { position: relative; overflow: hidden; width: var(--print-width); height: calc(var(--print-width) * 9 / 16); background: var(--color-background); color: var(--color-text); border-radius: 2mm; box-shadow: 0 0 0 .25mm #c8c9d0; }
+.print-slide { position: relative; overflow: hidden; width: var(--print-width); height: calc(var(--print-width) * 9 / 16); background: var(--color-background); color: var(--color-text); border-radius: 2mm; outline: .25mm solid #c8c9d0; outline-offset: -.25mm; }   /* (an outline, not a shadow: it never prints on the page before) */
 /* zoom (not transform) so the page layout itself is page-sized and the browser never shrinks the whole print */
 .print-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; zoom: var(--print-scale); }
 .print-notes { margin-top: 5mm; padding-left: 4mm; border-left: .8mm solid #c8c9d0; font-size: 11.5pt; line-height: 1.5; }
@@ -51121,7 +51121,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     textStyleOf(element) {
       // (the size as the styles give it: in % of the slide's normal text, give or take 5 % of it; no size of its own: the style without one)
       const holder = editorCanvas.sizeHolderOf(element), own = textSizeOf(holder), percent = own ? parseFloat(getComputedStyle(holder).fontSize) / this.bodyTextPx() * 100 : 0;
-      const fits = (name, value) => name !== 'font-size' ? element.style.getPropertyValue(name).trim() === value : value ? !!own && Math.abs(percent / parseFloat(value) - 1) <= .05 : !own;
+      const onNote = value => (element.matches('.note-box') && /--color-accent/.test(value || '') ? '' : value);   // (a sticky note never takes the accent colour: applyTextStyle)
+      const fits = (name, value) => name !== 'font-size' ? (name === 'line-height' ? holder : element).style.getPropertyValue(name).trim() === (name === 'color' ? onNote(value) : value) : value ? !!own && Math.abs(percent / parseFloat(value) - 1) <= .05 : !own;
       const entry = this.allTextStyles().find(([, , values]) => Object.keys(values).every(name => fits(name, values[name])));
       return entry ? entry[0] : '';
     },
@@ -51131,7 +51132,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = editorCanvas.selected, clean = this.cleanName(name);
       if (!clean || !element) { editor.renderPanel(); return; }
       const values = {};
-      TEXT_STYLE_PROPS.forEach(property => { values[property] = property === 'font-size' ? (textSizeOf(editorCanvas.sizeHolderOf(element)) ? Math.round(parseFloat(getComputedStyle(editorCanvas.sizeHolderOf(element)).fontSize) / this.bodyTextPx() * 100) + '%' : '') : element.style.getPropertyValue(property).trim(); });   // (its size as chosen)
+      TEXT_STYLE_PROPS.forEach(property => { values[property] = property === 'line-height' ? editorCanvas.sizeHolderOf(element).style.getPropertyValue(property).trim() : property === 'font-size' ? (textSizeOf(editorCanvas.sizeHolderOf(element)) ? Math.round(parseFloat(getComputedStyle(editorCanvas.sizeHolderOf(element)).fontSize) / this.bodyTextPx() * 100) + '%' : '') : element.style.getPropertyValue(property).trim(); });   // (its size as chosen)
       if (!Object.values(values).some(Boolean)) { showToast(ui('editor.noOwnStyle')); editor.renderPanel(); return; }
       const styles = editor.textStyles();
       // the same name again: that style is updated; another name gets a key of its own (names without a-z or 0-9 too)
@@ -51173,7 +51174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.change(() => targets.forEach(target => {
         Object.entries(entry[2]).forEach(([name, value]) => {
           const holder = ['font-size', 'line-height'].includes(name) ? editorCanvas.sizeHolderOf(target) : target;   // (a shape's text: on its shape)
-          if (name === 'color' && target.matches('.note-box') && /--color-accent/.test(value || '')) return;   // (a sticky note is accent paper: an accent text would vanish on it)
+          if (name === 'color' && target.matches('.note-box') && /--color-accent/.test(value || '')) value = '';   // (a sticky note is accent paper: an accent text would vanish on it; the colour before goes)
           // (in % of the slide's normal text size, so Title looks the same on any text: turned into % of this text's own size)
           if (name === 'font-size') writeTextSize(holder, value ? Math.max(10, Math.round(parseFloat(value) * this.bodyTextPx() / (designedFontPx(holder) || 16))) + '%' : '');
           else if (value) holder.style.setProperty(name, value); else holder.style.removeProperty(name);

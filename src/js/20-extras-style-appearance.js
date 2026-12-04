@@ -62,7 +62,8 @@
     textStyleOf(element) {
       // (the size as the styles give it: in % of the slide's normal text, give or take 5 % of it; no size of its own: the style without one)
       const holder = editorCanvas.sizeHolderOf(element), own = textSizeOf(holder), percent = own ? parseFloat(getComputedStyle(holder).fontSize) / this.bodyTextPx() * 100 : 0;
-      const fits = (name, value) => name !== 'font-size' ? element.style.getPropertyValue(name).trim() === value : value ? !!own && Math.abs(percent / parseFloat(value) - 1) <= .05 : !own;
+      const onNote = value => (element.matches('.note-box') && /--color-accent/.test(value || '') ? '' : value);   // (a sticky note never takes the accent colour: applyTextStyle)
+      const fits = (name, value) => name !== 'font-size' ? (name === 'line-height' ? holder : element).style.getPropertyValue(name).trim() === (name === 'color' ? onNote(value) : value) : value ? !!own && Math.abs(percent / parseFloat(value) - 1) <= .05 : !own;
       const entry = this.allTextStyles().find(([, , values]) => Object.keys(values).every(name => fits(name, values[name])));
       return entry ? entry[0] : '';
     },
@@ -72,7 +73,7 @@
       const element = editorCanvas.selected, clean = this.cleanName(name);
       if (!clean || !element) { editor.renderPanel(); return; }
       const values = {};
-      TEXT_STYLE_PROPS.forEach(property => { values[property] = property === 'font-size' ? (textSizeOf(editorCanvas.sizeHolderOf(element)) ? Math.round(parseFloat(getComputedStyle(editorCanvas.sizeHolderOf(element)).fontSize) / this.bodyTextPx() * 100) + '%' : '') : element.style.getPropertyValue(property).trim(); });   // (its size as chosen)
+      TEXT_STYLE_PROPS.forEach(property => { values[property] = property === 'line-height' ? editorCanvas.sizeHolderOf(element).style.getPropertyValue(property).trim() : property === 'font-size' ? (textSizeOf(editorCanvas.sizeHolderOf(element)) ? Math.round(parseFloat(getComputedStyle(editorCanvas.sizeHolderOf(element)).fontSize) / this.bodyTextPx() * 100) + '%' : '') : element.style.getPropertyValue(property).trim(); });   // (its size as chosen)
       if (!Object.values(values).some(Boolean)) { showToast(ui('editor.noOwnStyle')); editor.renderPanel(); return; }
       const styles = editor.textStyles();
       // the same name again: that style is updated; another name gets a key of its own (names without a-z or 0-9 too)
@@ -114,7 +115,7 @@
       editorCanvas.change(() => targets.forEach(target => {
         Object.entries(entry[2]).forEach(([name, value]) => {
           const holder = ['font-size', 'line-height'].includes(name) ? editorCanvas.sizeHolderOf(target) : target;   // (a shape's text: on its shape)
-          if (name === 'color' && target.matches('.note-box') && /--color-accent/.test(value || '')) return;   // (a sticky note is accent paper: an accent text would vanish on it)
+          if (name === 'color' && target.matches('.note-box') && /--color-accent/.test(value || '')) value = '';   // (a sticky note is accent paper: an accent text would vanish on it; the colour before goes)
           // (in % of the slide's normal text size, so Title looks the same on any text: turned into % of this text's own size)
           if (name === 'font-size') writeTextSize(holder, value ? Math.max(10, Math.round(parseFloat(value) * this.bodyTextPx() / (designedFontPx(holder) || 16))) + '%' : '');
           else if (value) holder.style.setProperty(name, value); else holder.style.removeProperty(name);

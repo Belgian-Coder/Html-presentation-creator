@@ -43,7 +43,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .print-pages.is-handout .print-page { break-after: auto; margin-bottom: 8mm; }   /* (the handout: two slides a page when their notes are short; a page never splits) */
 .print-heading { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: .3mm solid #111; font-family: var(--font-display); font-size: 14pt; font-weight: 700; line-height: 1.2; color: #111; }
 .print-heading b { flex: none; padding: .4mm 2.4mm; border-radius: 1.4mm; background: #111; color: #fff; font-family: var(--font-mono); font-size: 9pt; }
-.print-slide { position: relative; overflow: hidden; width: var(--print-width); height: calc(var(--print-width) * 9 / 16); background: var(--color-background); color: var(--color-text); border-radius: 2mm; box-shadow: 0 0 0 .25mm #c8c9d0; }
+.print-slide { position: relative; overflow: hidden; width: var(--print-width); height: calc(var(--print-width) * 9 / 16); background: var(--color-background); color: var(--color-text); border-radius: 2mm; outline: .25mm solid #c8c9d0; outline-offset: -.25mm; }   /* (an outline, not a shadow: it never prints on the page before) */
 /* zoom (not transform) so the page layout itself is page-sized and the browser never shrinks the whole print */
 .print-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; zoom: var(--print-scale); }
 .print-notes { margin-top: 5mm; padding-left: 4mm; border-left: .8mm solid #c8c9d0; font-size: 11.5pt; line-height: 1.5; }
