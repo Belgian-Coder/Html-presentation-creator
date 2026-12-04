@@ -298,6 +298,12 @@
     'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
     shortcuts: 'info', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'info', 'tips-again': 'info',
   };
+  /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
+  const SUBMENU_ICONS = {
+    'menu.subCopy': 'copy', 'menu.subPrint': 'printer', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
+    'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subReusable': 'package',
+    'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
+  };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],

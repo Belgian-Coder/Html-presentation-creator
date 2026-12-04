@@ -263,8 +263,8 @@
         '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
         '<button class="editor-edge-tab is-right" data-dock="right" data-ui-title="editor.dockPanelTooltip"><span data-ui="editor.dockPanel"></span></button>' +
         '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
-          '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
-            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></div>' +
+          '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
+            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></div>' +
           '<ol class="editor-slide-list" role="listbox" data-ui-aria-label="editor.slides"></ol>' +
           '<div class="editor-slide-actions">' +
             '<button class="is-primary editor-add-slide" data-action="add-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>' +
@@ -282,8 +282,8 @@
         '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
         '<aside class="editor-panel editor-dock" data-dock="right" data-ui-aria-label="editor.dockPanel">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
-            '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
-            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></span></div>' +
+            '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
+            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></span></div>' +
           '<div class="editor-tabs" role="tablist">' +
             '<button role="tab" data-tab="element" data-ui-title="editor.tabElement">' + uiIcon('element') + '<span class="tab-label" data-ui="editor.tabElement"></span></button>' +
             '<button role="tab" data-tab="layers" data-ui-title="editor.tabLayers">' + uiIcon('layers') + '<span class="tab-label" data-ui="editor.tabLayers"></span></button>' +
@@ -318,9 +318,9 @@
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
           '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui="editor.stripToggle" data-ui-title="editor.stripToggleTooltip"></button>' +   // (an upright tablet only)
           '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
-          '<span class="editor-zoom"><span class="status-group" role="group" data-ui-aria-label="editor.zoomGroup"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">−</button>' +
+          '<span class="editor-zoom"><span class="status-group" role="group" data-ui-aria-label="editor.zoomGroup"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">' + uiIcon('minus') + '</button>' +
           '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
-          '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">+</button></span>' +
+          '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">' + uiIcon('plus') + '</button></span>' +
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.viewGroup">' +
           '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui-title="editor.gridTooltip" data-ui-aria-label="editor.grid">' + uiIcon('grid') + '</button>' +
           '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui-title="editor.snapTooltip" data-ui-aria-label="editor.snap">' + uiIcon('snap') + '</button>' +

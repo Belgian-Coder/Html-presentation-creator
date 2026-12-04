@@ -403,6 +403,20 @@
     },
 
     /* ---- Right-click menu on the slide ---- */
+    /** The one box of the right-click menus, looking like the menus of the menu bar. */
+    contextMenu() {
+      const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu editor-menubar-menu is-context' }));
+      menu.setAttribute('role', 'menu');
+      return menu;
+    },
+    /** One row of a right-click menu: its icon (or a drawn shape), the name and its key, if the text ends in one in brackets, in a <kbd>. */
+    menuItemHtml(action, label, enabled) {
+      const [, name, keys] = /^(.*?) \(((?:Ctrl|Del|Alt)[^)]*)\)$/.exec(ui(label)) || [, ui(label), ''];
+      const kind = action.startsWith('here-') ? action.slice(5) : '';
+      const icons = { front: 'toFront', back: 'toBack', animations: 'animations', layers: 'layers', crop: 'image', 'here-textbox': 'type', 'here-label': 'text', 'here-note': 'file', 'here-icon': 'diamond' };
+      const icon = SHAPES[kind] ? '<svg class="ic is-shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + SHAPES[kind] + '</svg>' : uiIcon(icons[action] || COMMAND_ICONS[action] || 'square');
+      return '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + icon + '<span class="menu-label">' + escapeHtml(name) + '</span><kbd>' + escapeHtml(keys) + '</kbd></button>';
+    },
     openMenu(event) {
       if (!editorCanvas.scene || !editorCanvas.scene.contains(event.target)) return;
       // the text that had the keyboard before this right-click (a right-click focuses the text first); from the keyboard (menu key, Shift+F10): the text that has it now
@@ -417,9 +431,8 @@
       if (!block) return;
       if (!this.group.includes(block)) { this.group = []; this.drawGroup(); if (block !== editorCanvas.selected) editorCanvas.selectElement(block); }
       const free = editorCanvas.isFree(block), locked = editorLayers.isLocked(block);
-      const item = (action, label, enabled) => '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + escapeHtml(ui(label)) + '</button>';
-      const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu' }));
-      menu.setAttribute('role', 'menu');
+      const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
+      const menu = this.contextMenu();
       menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
@@ -429,7 +442,7 @@
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = 220, height = menu.offsetHeight;
+      const width = menu.offsetWidth, height = menu.offsetHeight;
       menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
       menu.style.top = Math.min(event.clientY, window.innerHeight - height - 8) + 'px';
       fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
@@ -479,15 +492,14 @@
       this.group = []; this.drawGroup();
       editorCanvas.selectElement(null);
       this.menuPoint = fromPointer ? editorCanvas.stagePoint(event) : null;   // from the keyboard: in the middle
-      const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu' }));
-      menu.setAttribute('role', 'menu');
-      const item = (action, label, enabled) => '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + escapeHtml(ui(label)) + '</button>';
+      const menu = this.contextMenu();
+      const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
       menu.innerHTML = '<p class="editor-menu-heading">' + escapeHtml(ui('editor.addHere')) + '</p>' +
         FREE_TEXTS.concat(Object.keys(SHAPES)).map(kind => item('here-' + kind, 'editor.block' + kind.replace(/^./, c => c.toUpperCase()))).join('') + '<hr>' +
         item('paste', 'editor.menuPaste', !!this.clipboardItem()) + item('select-all', 'editor.menuSelectAll');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = 220, height = menu.offsetHeight;
+      const width = menu.offsetWidth, height = menu.offsetHeight;
       menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
       menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)) + 'px';
       fitMenuOnScreen(menu);   // (taller than the window: it scrolls)

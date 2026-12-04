@@ -280,12 +280,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-empty-hint ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: .85rem; }
 /* + Insert gallery (js 20 editorInsert): three tabs; a tile is the real block drawn small, a drawn shape or an icon */
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
-.insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
-.editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
+.insert-tabs { flex-wrap: nowrap; margin: 4px 0 8px; }   /* (a segmented row, editor-segments) */
+.editor-menu .insert-tabs button { position: relative; flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
 .editor-insert-menu .gallery-name { white-space: normal; }
 .editor-insert-menu .gallery-group { align-items: stretch; }
 .editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
-.editor-menu .insert-tabs button[aria-selected="true"]:not([disabled]) { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
 .insert-preview { display: block; }
@@ -376,6 +375,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* zoom (section 19): - / the size / +, bottom right of the canvas; Ctrl+wheel and Ctrl+plus / minus / 0 too */
 .editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }
 .editor .editor-zoom button { padding: 2px 9px; font-family: var(--font-mono); font-size: .82rem; }
+.editor .editor-zoom button:has(.ic) { display: inline-grid; place-items: center; }
 .editor-zoom-level { min-width: 4.2em; text-align: center; }
 .anim-ruler-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 6px 8px; }   /* the ruler exactly as wide as the bars under it */
 .anim-ruler-row .anim-record { align-self: flex-start; }
@@ -631,7 +631,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck:has(.editor-menu:not([hidden])) > .toast { visibility: hidden; }
-.editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
+.editor .editor-textbar button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
+.editor .editor-textbar button .ic { width: 15px; height: 15px; }
 .editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor-textbar .is-bold { font-weight: 800; } .editor-textbar .is-italic { font-style: italic; font-family: Georgia, serif; }
 .editor .editor-textbar-link { width: 220px; padding: 3px 8px; font-size: .8rem; }

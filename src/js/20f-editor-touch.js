@@ -388,6 +388,7 @@
 
     /* ---- ⋯: the menus and what does not fit in the compact top bar ---- */
     openMore() {
+      const MORE_ICONS = { redo: 'redo', find: 'search', close: 'close', download: 'download' };
       if (this.closeMore()) return;
       editorCommands.closeMenu();
       const element = editor.element;
@@ -400,7 +401,7 @@
       box.className = 'editor-menu editor-more-menu';
       box.setAttribute('role', 'menu');
       box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
-        escapeHtml(label) + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
+        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
       this.addLanguageRow(box);
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();

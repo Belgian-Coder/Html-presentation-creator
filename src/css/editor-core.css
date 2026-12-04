@@ -23,6 +23,7 @@
 /* a button is at least 24 px (round 29B): just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: .86rem; padding: 4px 10px; }
 .editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: .92rem; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; box-sizing: border-box; width: 100%; }
@@ -44,8 +45,10 @@
 .editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: 6px; color: var(--color-text-muted); transition: color var(--state-transition), background var(--state-transition), scale var(--motion-quick) var(--ease-out); }
 .editor-menubar-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) > .ic { color: var(--color-accent-text, var(--color-accent)); scale: 1.1; }
 .editor-menubar-menu [aria-checked="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
-.editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; }
+.editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; justify-self: center; }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
+.editor-menubar-menu .ic.is-shape { padding: 4px; }
+.editor-menubar-menu .ic.is-shape :is(rect, ellipse, line, polygon, path) { stroke-width: 1.6px; }   /* (the stroke is drawn for a big shape; it does not scale with the box, so it is thinner here) */
 .editor-menubar-menu [aria-disabled="true"] { opacity: var(--disabled-opacity); }
 .editor-menubar-menu [aria-disabled="true"] kbd { color: inherit; }   /* (a muted hint that is also faded would fall under 3:1) */
 /* a submenu: its row folds its rows open under it (with a line at the left); the arrow turns down */
@@ -57,8 +60,10 @@
 :where(.menu-sub-rows:not([hidden])) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 /* the docks: the slide list (left) and the panel (right); not pinned, they hide to a tab at the edge */
 .editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
-.editor .editor-pin { border: 0; background: none; padding: 2px 6px; filter: grayscale(1); opacity: .55; rotate: 45deg; transition: rotate .15s; }
-.editor .editor-pin.is-pinned { filter: none; opacity: 1; rotate: 0deg; }
+.editor .editor-pin { display: inline-grid; place-items: center; border: 0; background: none; padding: 2px 6px; color: var(--color-text-muted); opacity: .7; rotate: 45deg; transition: rotate .15s, color var(--state-transition), opacity var(--state-transition); }
+.editor .editor-pin .ic { width: 15px; height: 15px; }
+.editor .editor-pin.is-pinned { color: var(--color-accent-text, var(--color-accent)); opacity: 1; rotate: 0deg; }
+.editor .editor-pin.is-pinned .ic { fill: currentColor; fill-opacity: .25; }
 .editor .editor-edge-tab { display: none; }   /* (.editor button would show it) only for a dock that hides */
 .editor.left-unpinned { --left-width: var(--tab-width); }
 .editor.right-unpinned { --right-width: var(--tab-width); }
@@ -250,10 +255,10 @@
 .editor-tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); }
 .editor-panel-body { overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
-/* a section heading folds its section (17: foldSections): ▾ open, ▸ folded */
+/* a section heading folds its section (17: foldSections): an arrow down open, right folded */
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }
-.editor-panel-body .editor-section-head::before { content: "▾"; font-size: .9em; width: 1em; transition: rotate .15s; }
-.editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -90deg; }
+.editor-panel-body .editor-section-head::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn arrow, as on the Presentation tab cards) */
+.editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -45deg; }
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */

@@ -113,6 +113,8 @@
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
+.editor .editor-more-menu button { display: flex; align-items: center; gap: 10px; }
+.editor .editor-more-menu button > .ic { width: 20px; height: 20px; color: var(--color-text-muted); }
 .editor.is-compact .editor-more-menu button small { margin-left: auto; color: var(--color-text-muted); }
 /* the bar above the selection and the text bar: one row that scrolls sideways */
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -163,8 +165,9 @@
 .editor .editor-template-grid .layout-preview-pill { right: 5px; bottom: 5px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
   font-size: .78rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
 .editor .layout-preview-pill em { font-style: normal; }
-.editor .layout-preview-pill::before { content: "▶"; font-size: .8em; }
-.editor .is-previewing .layout-preview-pill::before { content: "■"; }
+.editor .layout-preview-pill .ic { width: 13px; height: 13px; }
+.editor .layout-preview-pill .is-stop, .editor .is-previewing .layout-preview-pill .is-play { display: none; }
+.editor .is-previewing .layout-preview-pill .is-stop { display: inline; }
 .editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
 .editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
 .editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
@@ -319,7 +322,8 @@
 .editor-form .help-about { justify-self: start; }
 .editor:not(.show-tips) .editor-form :is(.editor-note.is-tip, .editor-field > small) { display: none; }   /* (the ⓘ says it) */
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
-.editor .editor-form-switch { font-weight: 600; }
+.editor .editor-form-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.editor .editor-form-switch .ic { width: 15px; height: 15px; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
 .editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
