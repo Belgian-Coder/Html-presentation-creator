@@ -3180,7 +3180,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
   box-shadow: 0 12px 36px rgb(0 0 0 / .32), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
   transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out); }
 .controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.controls button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+@media (hover: hover) { .controls button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } }   /* (a tap on a phone leaves no hover colour behind) */
 .controls button:active:not(:disabled) { scale: .92; }
 .controls button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .controls .ic { width: 20px; height: 20px; }
@@ -4990,7 +4990,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .shortcuts-group h4 { margin: 0 0 6px; font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .shortcuts-sheet .keys-drawer-list > div { padding: 6px 8px; border-radius: 8px; transition: var(--state-transition); }
 .shortcuts-sheet .keys-drawer-list > div:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
-.shortcuts-sheet [hidden] { display: none; }
+.shortcuts-sheet [hidden] { display: none !important; }   /* (over the rows' own display: flex) */
 .shortcuts-none, .shortcuts-foot { margin: 0; color: var(--color-text-muted); text-align: center; font-size: .9rem; }
 .help-pop { position: fixed; z-index: 95; max-width: min(280px, calc(100vw - 16px)); padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-line)); border-radius: 10px; background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); font-size: .82rem; line-height: 1.45; pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }
 .help-pop[hidden] { display: none; }
@@ -5137,6 +5137,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
+.editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; }   /* (the tabs wrap instead of widening the window) */
 .editor-template-tabs button { position: relative; padding: 6px 12px; border-radius: 999px; }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: the label reads on it in the light theme too) */
 /* the tabs are a segmented control: a track, and one mark that slides to the chosen tab (placeSegmentMark, js/17); without the mark the chosen tab fills itself */
@@ -13009,6 +13010,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.inkWipeAction": "Wipe",
   "toast.highlighterOn": "Highlighter: draw over what matters. X wipes, Esc stops.",
   "toast.inkOff": "Drawing off (the lines stay on the slide; X wipes them)",
+  "toast.inkOffTouch": "Drawing off (the lines stay on the slide)",
   "toast.inkWiped": "The drawing on this slide is wiped",
   "cmd.insertSound": "Insert a sound or background music…",
   "editor.blockSound": "Sound…",
@@ -23844,7 +23846,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
       const lines = !this.mode && (this.strokes.get(state.currentIndex) || []).length;   // (a finger has no X key: the message wipes them)
-      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui('toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui(lines ? 'toast.inkOffTouch' : 'toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -36946,7 +36948,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.draggable = true;
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(selected));
-        item.setAttribute('aria-label', (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')));   // (rows out of view draw no text: content-visibility)
         item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
         item.classList.toggle('is-selected', selected);
         item.classList.toggle('is-picked', picked);
@@ -36957,6 +36958,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
         item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
+        item.setAttribute('aria-label', [(index + 1) + '. ' + (editorLanguages.titleOf(scene) || scene.getAttribute('data-name'))].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
         const pictureStage = item.querySelector('.editor-thumb-stage');
         pictureStage.appendChild(picture.copy);
         freshStages.push(pictureStage);
@@ -53035,8 +53037,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     summaryHtml() {
       const element = editorCanvas.selected;
       if (!element || !editorCanvas.scene || !editorCanvas.scene.contains(element)) return '<p class="editor-note">' + escapeHtml(ui('editor.quickPick')) + '</p>';
-      const current = element.getAttribute('data-animation') || '';
-      return editorGallery.summary(escapeHtml(current ? animationLabel(current) : ui('editor.quickNoneYet')), 'bar-animate', 'editor.chooseAnimation', editorLayers.isLocked(element));
+      const current = element.getAttribute('data-animation') || '', action = editorTools.actionOf(element);   // (no own animation: how it comes in with the slide, e.g. "Rises in")
+      return editorGallery.summary(escapeHtml(current ? animationLabel(current) : action !== ui('editor.effectNone') ? action : ui('editor.quickNoneYet')), 'bar-animate', 'editor.chooseAnimation', editorLayers.isLocked(element));
     },
     /** The list of animations for the selected element (the Animate list; the pointer over one plays it). */
     quickHtml() {

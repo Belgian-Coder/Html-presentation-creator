@@ -342,7 +342,7 @@
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
       const lines = !this.mode && (this.strokes.get(state.currentIndex) || []).length;   // (a finger has no X key: the message wipes them)
-      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui('toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui(lines ? 'toast.inkOffTouch' : 'toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {

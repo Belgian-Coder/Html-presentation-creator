@@ -40,7 +40,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings.css, 339 lines: Sections 9b-10: still copies, settings panel, clicker, rehearsals, projector check. Defines: 9b. STILL COPIES, 10. SETTINGS PANEL, Clicker set-up, Rehearsals, Rehearsal voice, Projector check, Theme editor
 - css/print.css, 63 lines: Sections 11-12: reduced motion, accessibility baseline, print. Defines: 11. REDUCED MOTION, Accessibility baseline, 12. PRINT
 - css/editor-core.css [editor], 451 lines: Section 13, editor start: opens the EDITOR-ONLY block; top bar, menus, docks, canvas, handles, panel basics. Defines: 13. EDITOR, Speed, Help and learning
-- css/editor-dialogs.css [editor], 519 lines: Section 13: editor dialogs and windows (versions, routes, tables, + Slide, export, captions, languages, narration). Defines: Talk versions, Data tables and reusable blocks, Fit to a time slot, Save slides as pictures, Save a reading version… and Pictures, Edit captions…, Languages of the slides, Narration of a slide, Find and replace bar, Outline, Translations and Talk versi, File › Share and export…
+- css/editor-dialogs.css [editor], 520 lines: Section 13: editor dialogs and windows (versions, routes, tables, + Slide, export, captions, languages, narration). Defines: Talk versions, Data tables and reusable blocks, Fit to a time slot, Save slides as pictures, Save a reading version… and Pictures, Edit captions…, Languages of the slides, Narration of a slide, Find and replace bar, Outline, Translations and Talk versi, File › Share and export…
 - css/editor-panels.css [editor], 844 lines: Section 13: Animations tab, menus, text bar, timeline, record, paths, layers, overview, animation panel, Code tab, check rows, transitions picker. Defines: Animations tab and timeline, The animation panel, Slide, All slides and Layers tabs, The Code tab, The text bar, v216, Interface motion and states, Comments
 - css/editor-element.css [editor], 119 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups. Defines: Element tab, Effect fields
 - css/editor-touch.css [editor], 374 lines: Section 13: calmer panel, icon library, tablets and phones. Closes the EDITOR-ONLY block. Defines: Tablets and phones, Sheets, Tablets and phones, round 6, Upright tablet, Tablets and phones, round 7, Tablets and phones, round 10A, Form view, Accessibility, Form view polish, Phone and tablet polish
@@ -54,7 +54,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 18 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 215 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 179 lines: THEMES JSON block (the 10 themes). Defines: deckThemes
-- data/ui-texts.html, 4226 lines, 251 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text). Defines: deckUiTexts
+- data/ui-texts.html, 4227 lines, 251 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text). Defines: deckUiTexts
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations). Defines: deckAnimations
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles). Defines: deckTextStyles
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks). Defines: deckTables, deckBlocks

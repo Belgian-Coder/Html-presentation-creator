@@ -394,7 +394,7 @@
 .shortcuts-group h4 { margin: 0 0 6px; font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .shortcuts-sheet .keys-drawer-list > div { padding: 6px 8px; border-radius: 8px; transition: var(--state-transition); }
 .shortcuts-sheet .keys-drawer-list > div:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
-.shortcuts-sheet [hidden] { display: none; }
+.shortcuts-sheet [hidden] { display: none !important; }   /* (over the rows' own display: flex) */
 .shortcuts-none, .shortcuts-foot { margin: 0; color: var(--color-text-muted); text-align: center; font-size: .9rem; }
 .help-pop { position: fixed; z-index: 95; max-width: min(280px, calc(100vw - 16px)); padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-line)); border-radius: 10px; background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); font-size: .82rem; line-height: 1.45; pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }
 .help-pop[hidden] { display: none; }

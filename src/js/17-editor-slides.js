@@ -600,7 +600,6 @@
         item.draggable = true;
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(selected));
-        item.setAttribute('aria-label', (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')));   // (rows out of view draw no text: content-visibility)
         item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
         item.classList.toggle('is-selected', selected);
         item.classList.toggle('is-picked', picked);
@@ -611,6 +610,7 @@
           (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
         item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
           '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
+        item.setAttribute('aria-label', [(index + 1) + '. ' + (editorLanguages.titleOf(scene) || scene.getAttribute('data-name'))].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
         const pictureStage = item.querySelector('.editor-thumb-stage');
         pictureStage.appendChild(picture.copy);
         freshStages.push(pictureStage);
