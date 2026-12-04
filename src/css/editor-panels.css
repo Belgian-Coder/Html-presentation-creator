@@ -733,12 +733,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .icon-picker-tabs { display: flex; gap: 6px; }
 .editor-template-grid .icon-picker-tabs button { display: inline-block; padding: 6px 14px; }
 .icon-picker-tabs button[aria-selected="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-.icon-pane { display: grid; gap: 8px; min-width: 0; grid-row: 2; grid-column: 1; align-content: start; }
-.icon-pane[hidden] { display: grid; visibility: hidden; }   /* (both tabs share one place: the window keeps its height when you switch) */
+.icon-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; grid-row: 2; grid-column: 1; }
+.icon-pane[hidden] { display: flex; visibility: hidden; }   /* (both tabs share one place: the window keeps its height when you switch) */
 .icon-picker-bar { display: flex; gap: 10px; align-items: center; }
 .icon-picker-bar input { flex: 1; min-width: 0; }
 .icon-count { color: var(--color-text-muted); font-size: .85rem; white-space: nowrap; }
-.icon-results { position: relative; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; }
+.icon-results { position: relative; flex: 1 0 auto; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 8px; }
 .icon-results.is-online { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 8px; }
 .icon-spacer { position: relative; }
 .editor-template-grid .icon-cell { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 2px; padding: 8px 2px 4px; height: 84px; box-sizing: border-box; border-radius: 8px; overflow: hidden; }

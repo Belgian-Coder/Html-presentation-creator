@@ -112,6 +112,8 @@
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
+.editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: you see the slide you insert into) */
+.editor.is-compact .editor-insert-menu { max-height: 52% !important; }   /* (+ Insert: the slide above it stays in view; js 20f docksChanged) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
 .editor .editor-more-menu button { display: flex; align-items: center; gap: 10px; }
 .editor .editor-more-menu button > .ic { width: 20px; height: 20px; color: var(--color-text-muted); }

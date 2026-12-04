@@ -267,7 +267,8 @@
       const element = editor.element;
       if (!element) return;
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
-      const sheetOpen = this.sheet && open('right');
+      const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
+      const sheetOpen = (this.sheet && open('right')) || !!insertMenu;
       const properties = editorCommands.dockOf('right'), normal = Math.round(clamp(element.clientHeight * 0.55, 240, 640));
       if (!open('right')) properties.classList.remove('is-tall');
       const height = properties.classList.contains('is-tall') ? element.clientHeight : normal;   // (tall: pulled up by its handle; the slide keeps the room of a short sheet)
@@ -276,7 +277,7 @@
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();
-        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - Math.min(normal, box.height - 48))));
+        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - (insertMenu ? insertMenu.offsetHeight : Math.min(normal, box.height - 48)))));
       }
       const changed = element.classList.contains('sheet-open') !== sheetOpen || element.style.getPropertyValue('--sheet-cover') !== cover + 'px';
       // a phone lying down: the properties drawer lies beside the slide, which moves left of it (no shade over it)
@@ -337,7 +338,7 @@
     setUpSheets(element) {
       new MutationObserver(records => {
         records.forEach(record => record.addedNodes.forEach(node => { if (this.compact && node.matches && node.matches('.editor-menu')) this.addGrip(node); }));
-        this.sheetsChanged();
+        this.docksChanged();   // (it calls sheetsChanged)
       }).observe(element, { childList: true });
       new MutationObserver(() => this.sheetsChanged()).observe(element.querySelector('.editor-dialog'), { attributes: true, attributeFilter: ['hidden'] });
       this.dragSheet(editorCommands.dockOf('right').querySelector('.editor-dock-head'), editorCommands.dockOf('right'), () => this.closeDock('right'));

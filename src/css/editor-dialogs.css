@@ -486,7 +486,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-pic.is-stack i:nth-child(3) { left: 0; top: 12px; width: 44px; height: 30px; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: 999px; border-color: transparent; background: none; font-size: .85rem; }
-.editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
+.editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 1px 3px rgb(0 0 0 / .35), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
 .share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: .82rem; color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
 .share-facts .ic { width: 15px; height: 15px; margin-top: 1px; }
