@@ -9,9 +9,9 @@
 .ctl-seg { display: flex; width: auto; }
 :is(.editor-panel-body, .editor-form) .ctl-seg button { flex: 1; height: 28px; padding: 0; color: var(--color-text-muted); }
 .ctl-seg .ic { width: 16px; height: 16px; }
-/* a section head with a picture (data-icon): the name in plain words, a quiet rule under it */
-.editor-panel-body h4[data-icon] { margin-top: 20px; padding: 6px 4px 8px; border-radius: 0; border-bottom: 1px solid var(--color-line); font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-text); }
-.editor-panel-body h4[data-icon] .ic { width: 16px; height: 16px; color: var(--color-teal); }
+/* every section head of the panel (most have a picture, data-icon): the name in plain words, a quiet rule under it */
+.editor-panel-body :is(h4, .anim-pace > summary) { margin-top: 20px; padding: 6px 4px 8px; border-radius: 0; border-bottom: 1px solid var(--color-line); font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-text); }
+.editor-panel-body h4 .ic { width: 16px; height: 16px; color: var(--color-teal); }
 .editor-panel-body h4[data-icon]::before { color: var(--color-text-muted); order: 2; margin: 0 4px 3px auto; }
 .editor-panel-body h4[data-icon]:hover { background: color-mix(in srgb, var(--color-teal) 8%, transparent); }
 .editor-panel-body .editor-subhead { margin: 6px 0 -4px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }

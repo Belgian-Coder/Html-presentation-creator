@@ -197,6 +197,7 @@
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
    demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
 .editor-gallery-menu { width: 520px; max-width: calc(100vw - 16px); }
+.editor-gallery-menu.is-over-panel .gallery-group { --cols: 2 !important; }   /* (over the right-hand panel: the slide stays visible) */
 .gallery-group { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 6px; }
 .gallery-group > span:first-child { grid-column: 1 / -1; margin-top: 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .gallery-group > em { grid-column: 1 / -1; }

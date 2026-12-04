@@ -26,10 +26,23 @@
       editorLayers.openList(button, 'editor-gallery-menu ' + className, html);
       const list = editorLayers.historyList;
       if (!list) return;   // (a second click on the button closed it)
+      if (start) this.keepSlideVisible(list);
       this.playDemos(list);
       if (!start) return;
       // (after openList: the first tile has the focus without a preview; the keyboard moving on does preview)
       this.endHover = watchGalleryPreview(list, start);
+    },
+    /** A pane that previews on the slide must not cover it: when it would, it goes over the right-hand panel instead, in two columns (not on a touch screen: a sheet). */
+    keepSlideVisible(list) {
+      const panel = editor.element.querySelector('.editor-panel'), scene = editorCanvas.scene;
+      if (!panel || !scene || editor.element.classList.contains('is-touch') || getComputedStyle(panel).visibility === 'hidden') return;
+      const box = list.getBoundingClientRect(), slide = scene.getBoundingClientRect(), side = panel.getBoundingClientRect();
+      if (box.right <= slide.left || box.left >= slide.right || box.bottom <= slide.top || box.top >= slide.bottom) return;
+      list.classList.add('is-over-panel');
+      list.style.width = side.width - 16 + 'px';
+      list.style.left = side.left + 8 + 'px';
+      list.style.top = side.top + 8 + 'px';
+      fitMenuOnScreen(list);
     },
     /** The preview ends and what it changed is as it was. */
     stopHover() { if (this.endHover) this.endHover(); },
