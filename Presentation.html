@@ -364,8 +364,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
-.two-columns:has(> .subtitle:first-child + .image-placeholder) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
-.two-columns > .subtitle:first-child:has(+ .image-placeholder) { font-size: 2.2rem; line-height: 1.4; }
+.two-columns:has(> :is(.subtitle, .big-list):first-child + .image-placeholder) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.two-columns > :is(.subtitle, .big-list):first-child:has(+ .image-placeholder) { font-size: 2.2rem; line-height: 1.4; }
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
 .image-frame img { display: block; width: 100%; }
@@ -3827,6 +3827,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+@media (max-height: 760px) { .presenter-view:not(:has(.presenter-hold.is-on)) .presenter-hold-row:not(:focus-within) { display: none; } }   /* (a short window: the message field shows only while Hold is on or being typed in) */
 .presenter-hold-note { flex: 1 1 100%; font-size: .8rem; color: var(--color-accent-text, var(--color-accent)); }
 .presenter-hold-note[hidden] { display: block; visibility: hidden; }   /* (round 26B: its line stays reserved, so the next cue never moves) */
 @media (max-height: 760px) { .presenter-hold-note[hidden] { display: none; } }   /* (a short window needs that line for the notes) */
@@ -7617,12 +7618,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · image and text side by side
          Replace the placeholder with a div of class "image-frame" holding your image
          (put the file in the img folder; the README shows the exact code). -->
-    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot story logo" data-title="Template: image and text" data-estimate="45">
+    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot story logo bullets list points" data-title="Template: image and text" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">Image with a story</h2>
         <div class="two-columns">
-          <p class="subtitle reveal" style="--order:2">Two or three lines that explain what the audience sees on the right.</p>
+          <ul class="big-list reveal" style="--order:2">
+            <li><span>First point about the picture</span></li>
+            <li><span>Second point</span></li>
+            <li><span>Third point</span></li>
+          </ul>
           <div class="image-placeholder reveal" style="--order:3">Your image here</div>
         </div>
       </div>
@@ -13015,6 +13020,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tipChart": "Chart: double-click it to edit its numbers.",
   "cmd.tipNumber": "Number: double-click it to change it; “How it counts” can make it roll like a counter.",
   "cmd.tipShape": "Shape: drag to move it, a corner to size it, Ctrl+drag for a copy; Fill and Outline are in the panel.",
+  "cmd.tipEmptyMedia": "Double-click to choose a file.",
+  "cmd.tipEmptyMediaTouch": "Double-tap to choose a file.",
   "cmd.tipList": "List: each point can come on its own click (Appears › On a click, or Its items appear: One per click).",
   "cmd.tipText": "Text: click to type; select words for bold, colour or a link; Ctrl+K finds any setting in your own words.",
   "cmd.tipTextTouch": "Text: double-tap to type; select words for bold, colour or a link; Find (in the menu) finds any setting in your own words.",
@@ -36455,7 +36462,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const name = freeSlideName(source.getAttribute('data-name'), this.model);
       scene.setAttribute('data-name', name);
       const title = (scene.getAttribute('data-title') || '').replace(/^Template: /, '');
-      scene.setAttribute('data-title', title.charAt(0).toUpperCase() + title.slice(1));
+      const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
+      if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
+      const headingText = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';   // (a slide with a heading is named after it, as followHeading does when you retype it)
+      scene.setAttribute('data-title', headingText || title.charAt(0).toUpperCase() + title.slice(1));
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
@@ -37616,6 +37626,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(editorLanguages.titleOf(scene)) + '">') +
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         this.slideLookHtml(scene) +
+        // In the talk
+        '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
+        this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
+        '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
+        '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
@@ -37625,11 +37640,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
-        // In the talk
-        '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
-        this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
-        '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
-        '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
         editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
@@ -54776,7 +54786,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Tips at the moment of use: the first time an element of a kind is selected (in this browser), one line names the
       most useful thing to do with it; each tip once (Help › Show the tips again). [selector, interface text]. */
   const TIPS = [['img, .image-frame', 'cmd.tipPicture'], ['.chart', 'cmd.tipChart'], ['.count-up, .stat', 'cmd.tipNumber'], ['.shape', 'cmd.tipShape'],
-    ['.big-list, .big-list li', 'cmd.tipList'], ['h1, h2, h3, p, .text-box', 'cmd.tipText']];
+    ['.video-frame:has(> video[data-asset=""]), video[data-asset=""], .image-placeholder', 'cmd.tipEmptyMedia'], ['.big-list, .big-list li', 'cmd.tipList'], ['h1, h2, h3, p, .text-box', 'cmd.tipText']];
   const TIPS_KEY = 'presentation-editor.tips-seen';   // (not the Tips switch's own key)
   /** Layout of the editor (docks pinned or not): one choice for every presentation in this browser. */
   const LAYOUT_KEY = 'presentation-editor.layout';

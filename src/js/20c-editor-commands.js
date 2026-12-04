@@ -338,7 +338,7 @@
   /** Tips at the moment of use: the first time an element of a kind is selected (in this browser), one line names the
       most useful thing to do with it; each tip once (Help › Show the tips again). [selector, interface text]. */
   const TIPS = [['img, .image-frame', 'cmd.tipPicture'], ['.chart', 'cmd.tipChart'], ['.count-up, .stat', 'cmd.tipNumber'], ['.shape', 'cmd.tipShape'],
-    ['.big-list, .big-list li', 'cmd.tipList'], ['h1, h2, h3, p, .text-box', 'cmd.tipText']];
+    ['.video-frame:has(> video[data-asset=""]), video[data-asset=""], .image-placeholder', 'cmd.tipEmptyMedia'], ['.big-list, .big-list li', 'cmd.tipList'], ['h1, h2, h3, p, .text-box', 'cmd.tipText']];
   const TIPS_KEY = 'presentation-editor.tips-seen';   // (not the Tips switch's own key)
   /** Layout of the editor (docks pinned or not): one choice for every presentation in this browser. */
   const LAYOUT_KEY = 'presentation-editor.layout';
