@@ -766,9 +766,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="serif"] .scene { --font-body: Georgia, "Times New Roman", serif; font-family: var(--font-body); }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
 /* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
+.scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); } .scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); } .scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); } .scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); }   /* (the slide's own colour: what its parts' fills and words stand on) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--color-background); --color-text-muted: color-mix(in srgb, var(--color-background) 80%, transparent); }
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--color-text) 16%, transparent); --color-background: color-mix(in srgb, var(--color-text) 16%, transparent); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.check-badge, .plan-ribbon) { background: none; border: 2px solid currentColor; color: var(--color-text); }
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--color-text) 16%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
 .deck-progress { position: absolute; left: 0; height: 6px; width: calc(var(--deck-progress, 0) * 100%); background: var(--color-accent); z-index: 6; pointer-events: none; transition: width .6s var(--ease-out); }
 .deck-progress[hidden] { display: none; }
@@ -5037,6 +5037,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 @media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
 .editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }   /* (Insert stays in view while you scroll the slides) */
+.editor-import-note { grid-column: 1 / -1; margin: 0; }
+.editor.is-phone .editor-import-bar { top: -10px; }
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }
 .editor-template-grid button[data-import-index][aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 .editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--color-background); }
@@ -11804,6 +11806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.hintDoubleClick": "double-click anywhere: a text box there",
   "cmd.hintInsert": "+ Insert (top bar): images, shapes, charts, lists …",
   "cmd.hintFind": "Ctrl+K: find any action",
+  "cmd.hintFindTouch": "Find: any action, in your own words",
   "editor.record": "● Record",
   "editor.quickPick": "Click an element on the slide to animate it.",
   "editor.quickNoneYet": "No animation",
@@ -13012,6 +13015,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.tipShape": "Shape: drag to move it, a corner to size it, Ctrl+drag for a copy; Fill and Outline are in the panel.",
   "cmd.tipList": "List: each point can come on its own click (Appears › On a click, or Its items appear: One per click).",
   "cmd.tipText": "Text: click to type; select words for bold, colour or a link; Ctrl+K finds any setting in your own words.",
+  "cmd.tipTextTouch": "Text: double-tap to type; select words for bold, colour or a link; Find (in the menu) finds any setting in your own words.",
   "cmd.tipsAgain": "Show first-use tips again",
   "cmd.tipsReset": "The tips show again, once for each kind of element.",
   "editor.historySlide": "slide {number}",
@@ -23630,7 +23634,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const buttons = talkRoutes.sequence ? talkRoutes.sequence.map(index => chapterBarButtons()[index]) : chapterBarButtons();   // (a route: its segments, in its order)
     const at = buttons.indexOf(document.activeElement);
     if (at < 0 || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.key === 'Escape') { document.activeElement.blur(); return; }   // (Esc: the keys go back to the slides)
+    if (event.key === 'Escape') { event.stopPropagation(); document.activeElement.blur(); return; }   // (Esc: the keys go back to the slides)
     const target = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
     if (target === undefined) return;
     event.preventDefault();
@@ -37171,9 +37175,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.innerHTML = '';
       const bar = document.createElement('div');
       bar.className = 'editor-import-bar';
-      bar.innerHTML = '<p class="editor-note"></p><button class="editor-import-all"></button><button class="editor-import-go"></button>';
-      bar.querySelector('p').textContent = ui('editor.importNote');
-      grid.appendChild(bar);
+      bar.innerHTML = '<button class="editor-import-all"></button><button class="editor-import-go"></button>';
+      const note = document.createElement('p');   // (the note above the bar: only the buttons stay in view while scrolling)
+      note.className = 'editor-note editor-import-note';
+      note.textContent = ui('editor.importNote');
+      grid.append(note, bar);
       const chosen = new Set();
       const goButton = bar.querySelector('.editor-import-go'), allButton = bar.querySelector('.editor-import-all');
       const update = () => {
@@ -37531,7 +37537,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
-      'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
+      'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
     setFolded(head, folded) {

@@ -49,9 +49,11 @@
       grid.innerHTML = '';
       const bar = document.createElement('div');
       bar.className = 'editor-import-bar';
-      bar.innerHTML = '<p class="editor-note"></p><button class="editor-import-all"></button><button class="editor-import-go"></button>';
-      bar.querySelector('p').textContent = ui('editor.importNote');
-      grid.appendChild(bar);
+      bar.innerHTML = '<button class="editor-import-all"></button><button class="editor-import-go"></button>';
+      const note = document.createElement('p');   // (the note above the bar: only the buttons stay in view while scrolling)
+      note.className = 'editor-note editor-import-note';
+      note.textContent = ui('editor.importNote');
+      grid.append(note, bar);
       const chosen = new Set();
       const goButton = bar.querySelector('.editor-import-go'), allButton = bar.querySelector('.editor-import-all');
       const update = () => {
@@ -409,7 +411,7 @@
       });
     },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
-      'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
+      'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
       'editor.sectionLogo': 'image', 'editor.sectionBackground': 'palette', 'editor.sectionTemplate': 'copy', 'editor.sectionFind': 'search', 'media.section': 'video', 'linkmap.section': 'link', 'data.panelSection': 'table' },
     setFolded(head, folded) {
