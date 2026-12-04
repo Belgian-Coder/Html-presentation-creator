@@ -4312,7 +4312,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 /* a switch: the name and its hint on the left, the switch on the right (settings and the rehearsal options) */
 .check-field, .rehearsal-always { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; cursor: pointer; }
 .check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input { --sw-w: 38px; --sw-h: 22px; appearance: none; -webkit-appearance: none; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin: 0; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 24%, transparent); cursor: pointer; transition: var(--state-transition); }
-:is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input)::before { content: ""; position: absolute; left: 2px; top: 2px; width: calc(var(--sw-h) - 4px); height: calc(var(--sw-h) - 4px); border-radius: 50%; background: var(--color-text); box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
+:is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input)::before { content: ""; position: absolute; left: 2px; top: 2px; width: calc(var(--sw-h) - 4px); height: calc(var(--sw-h) - 4px); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick) var(--ease-out); }
 :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked { background: var(--color-accent); }
 :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked::before { translate: calc(var(--sw-w) - var(--sw-h)) 0; background: var(--color-background); }
 .check-field > input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
@@ -5786,6 +5786,7 @@ audio.capedit-player { background: none; max-height: none; }
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
    demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
 .editor-gallery-menu { width: 520px; max-width: calc(100vw - 16px); }
+.editor-gallery-menu.is-over-panel .gallery-group { --cols: 2 !important; }   /* (over the right-hand panel: the slide stays visible) */
 .gallery-group { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 6px; }
 .gallery-group > span:first-child { grid-column: 1 / -1; margin-top: 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .gallery-group > em { grid-column: 1 / -1; }
@@ -6446,9 +6447,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .ctl-seg { display: flex; width: auto; }
 :is(.editor-panel-body, .editor-form) .ctl-seg button { flex: 1; height: 28px; padding: 0; color: var(--color-text-muted); }
 .ctl-seg .ic { width: 16px; height: 16px; }
-/* a section head with a picture (data-icon): the name in plain words, a quiet rule under it */
-.editor-panel-body h4[data-icon] { margin-top: 20px; padding: 6px 4px 8px; border-radius: 0; border-bottom: 1px solid var(--color-line); font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-text); }
-.editor-panel-body h4[data-icon] .ic { width: 16px; height: 16px; color: var(--color-teal); }
+/* every section head of the panel (most have a picture, data-icon): the name in plain words, a quiet rule under it */
+.editor-panel-body :is(h4, .anim-pace > summary) { margin-top: 20px; padding: 6px 4px 8px; border-radius: 0; border-bottom: 1px solid var(--color-line); font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-text); }
+.editor-panel-body h4 .ic { width: 16px; height: 16px; color: var(--color-teal); }
 .editor-panel-body h4[data-icon]::before { color: var(--color-text-muted); order: 2; margin: 0 4px 3px auto; }
 .editor-panel-body h4[data-icon]:hover { background: color-mix(in srgb, var(--color-teal) 8%, transparent); }
 .editor-panel-body .editor-subhead { margin: 6px 0 -4px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
@@ -52249,10 +52250,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorLayers.openList(button, 'editor-gallery-menu ' + className, html);
       const list = editorLayers.historyList;
       if (!list) return;   // (a second click on the button closed it)
+      if (start) this.keepSlideVisible(list);
       this.playDemos(list);
       if (!start) return;
       // (after openList: the first tile has the focus without a preview; the keyboard moving on does preview)
       this.endHover = watchGalleryPreview(list, start);
+    },
+    /** A pane that previews on the slide must not cover it: when it would, it goes over the right-hand panel instead, in two columns (not on a touch screen: a sheet). */
+    keepSlideVisible(list) {
+      const panel = editor.element.querySelector('.editor-panel'), scene = editorCanvas.scene;
+      if (!panel || !scene || editor.element.classList.contains('is-touch') || getComputedStyle(panel).visibility === 'hidden') return;
+      const box = list.getBoundingClientRect(), slide = scene.getBoundingClientRect(), side = panel.getBoundingClientRect();
+      if (box.right <= slide.left || box.left >= slide.right || box.bottom <= slide.top || box.top >= slide.bottom) return;
+      list.classList.add('is-over-panel');
+      list.style.width = side.width - 16 + 'px';
+      list.style.left = side.left + 8 + 'px';
+      list.style.top = side.top + 8 + 'px';
+      fitMenuOnScreen(list);
     },
     /** The preview ends and what it changed is as it was. */
     stopHover() { if (this.endHover) this.endHover(); },
