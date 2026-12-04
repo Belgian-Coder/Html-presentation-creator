@@ -53,7 +53,8 @@
 /* round 26B: Hold audience is the strongest button; the setup list sits under More */
 .presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; }
 .presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
-.presenter-tools .presenter-more.is-on::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.presenter-tools .presenter-more { position: relative; }
+.presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: 3px; right: 3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }

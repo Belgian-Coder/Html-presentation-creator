@@ -619,6 +619,7 @@
     },
     onPanelChange(event) {
       const input = event.target;
+      this.leftField = input;   // (Tab out of a field: the change comes after the keyboard left it; focusSignature)
       // a number outside what the field takes: it is kept within, and said (not corrected without a word)
       if (input.type === 'number' && input.value !== '' && ((input.min !== '' && Number(input.value) < Number(input.min)) || (input.max !== '' && Number(input.value) > Number(input.max))))
         showToast(ui('editor.numberKeptWithin', { min: input.min || '…', max: input.max || '…' }));

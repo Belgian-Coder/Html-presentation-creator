@@ -3489,7 +3489,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* round 26B: Hold audience is the strongest button; the setup list sits under More */
 .presenter-tools .presenter-hold { border-color: var(--color-accent); font-weight: 600; }
 .presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--color-background); }
-.presenter-tools .presenter-more.is-on::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: 5px; border-radius: 50%; background: var(--color-rose); vertical-align: .05em; }
+.presenter-tools .presenter-more { position: relative; }
+.presenter-tools .presenter-more.is-on::after { content: ""; position: absolute; top: 3px; right: 3px; width: .5em; height: .5em; border-radius: 50%; background: var(--color-rose); }   /* (a corner badge: it takes no room in the row) */
 .presenter-more-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--color-accent); background: var(--color-presenter-background); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
 .presenter-tools button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
@@ -4325,7 +4326,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .estimate-table input.is-invalid { border-color: var(--color-rose); }
 .estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
-@media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
+@media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
 .settings-source { margin: -6px 0 14px; padding: 8px 12px; border-radius: 8px; background: var(--color-background); }
 .estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
 /* A gallery tile (js 3 galleryTileHtml): a demo over its name; it lifts with a glow under the pointer, and the current choice has a ring and a tick.
@@ -5844,6 +5845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
 .insert-preview { display: block; }
+.insert-preview .video-frame { width: 100%; }   /* (an empty frame has no width of its own) */
 .insert-preview .scene > .content { width: 760px; flex: none; }   /* (a narrow slide: the block is drawn larger) */
 .insert-preview.is-text .content > * { width: fit-content; }
 .gallery-demo.insert-shape, .gallery-demo.insert-icon-pick { display: grid; place-items: center; aspect-ratio: 16 / 9; }
@@ -14781,7 +14783,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
 
   /** A keyboard shortcut in brackets, such as " (Esc)" or " (Ctrl+Z)": dropped on a screen without keys. */
-  const SHORTCUT_HINT = /\s*\((?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*\)/g;
+  const SHORTCUT_HINT = /\s*\((?:(?:Ctrl|Shift|Esc|Del|F\d+)(?:[+:]| [a-z−+]|(?=\)))[^()]*|[A-Z])\)/g;
 
   /** The interface text for `key`, with {name} parts filled in from `values`. */
   function ui(key, values) {
@@ -36682,7 +36684,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
       // the panel's tabs: ← → go to the next tab and open it (as tabs do everywhere)
-      element.addEventListener('keydown', () => { this.byKeyboard = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
+      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
       element.querySelector('.editor-tabs').addEventListener('keydown', event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
         const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]'));
@@ -37008,19 +37010,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn
         again: its kind, its data-* attributes, which of the alike it is, and where it is in the panel. */
     focusSignature(body) {
-      const active = document.activeElement;
+      const left = document.activeElement === document.body && this.leftField && body.contains(this.leftField);   // (Tab out of an edited field: the keyboard is nowhere yet)
+      const active = left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
       const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
-      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0 };
+      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0 };
     },
     /** After the redraw (the same tab, the last thing done was a key): the same control gets the keyboard back. */
     restoreFocus(body, signature) {
       // (only for keyboard work: after a click the keyboard goes back to the slide's keys, as it always did)
       if (!signature || !this.byKeyboard || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
       const matches = signature.hasAttributes ? Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(signature.alike) : [];
-      const target = matches[signature.occurrence] || matches[0];
+      let target = matches[signature.occurrence] || matches[0];
+      if (target && signature.step) {   // (it was left with Tab: the next control, Shift+Tab the one before)
+        const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(control => !control.disabled && control.offsetParent);
+        target = all[all.indexOf(target) + signature.step] || target;
+      }
       if (target && !target.disabled) target.focus({ preventScroll: true });   // (gone: the keyboard goes back to the slide's keys, as before)
     },
 
@@ -37641,6 +37648,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     onPanelChange(event) {
       const input = event.target;
+      this.leftField = input;   // (Tab out of a field: the change comes after the keyboard left it; focusSignature)
       // a number outside what the field takes: it is kept within, and said (not corrected without a word)
       if (input.type === 'number' && input.value !== '' && ((input.min !== '' && Number(input.value) < Number(input.min)) || (input.max !== '' && Number(input.value) > Number(input.max))))
         showToast(ui('editor.numberKeptWithin', { min: input.min || '…', max: input.max || '…' }));

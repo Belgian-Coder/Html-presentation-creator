@@ -285,6 +285,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
 .insert-preview { display: block; }
+.insert-preview .video-frame { width: 100%; }   /* (an empty frame has no width of its own) */
 .insert-preview .scene > .content { width: 760px; flex: none; }   /* (a narrow slide: the block is drawn larger) */
 .insert-preview.is-text .content > * { width: fit-content; }
 .gallery-demo.insert-shape, .gallery-demo.insert-icon-pick { display: grid; place-items: center; aspect-ratio: 16 / 9; }

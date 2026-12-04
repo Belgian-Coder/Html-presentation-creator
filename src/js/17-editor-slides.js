@@ -340,7 +340,7 @@
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
       // the panel's tabs: ← → go to the next tab and open it (as tabs do everywhere)
-      element.addEventListener('keydown', () => { this.byKeyboard = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
+      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
       element.querySelector('.editor-tabs').addEventListener('keydown', event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
         const tabs = Array.from(element.querySelectorAll('.editor-tabs button[data-tab]'));
@@ -666,19 +666,24 @@
     /** What has the keyboard in the panel, said so that the same control can be found after the panel is drawn
         again: its kind, its data-* attributes, which of the alike it is, and where it is in the panel. */
     focusSignature(body) {
-      const active = document.activeElement;
+      const left = document.activeElement === document.body && this.leftField && body.contains(this.leftField);   // (Tab out of an edited field: the keyboard is nowhere yet)
+      const active = left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
       const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
-      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0 };
+      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0 };
     },
     /** After the redraw (the same tab, the last thing done was a key): the same control gets the keyboard back. */
     restoreFocus(body, signature) {
       // (only for keyboard work: after a click the keyboard goes back to the slide's keys, as it always did)
       if (!signature || !this.byKeyboard || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
       const matches = signature.hasAttributes ? Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(signature.alike) : [];
-      const target = matches[signature.occurrence] || matches[0];
+      let target = matches[signature.occurrence] || matches[0];
+      if (target && signature.step) {   // (it was left with Tab: the next control, Shift+Tab the one before)
+        const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(control => !control.disabled && control.offsetParent);
+        target = all[all.indexOf(target) + signature.step] || target;
+      }
       if (target && !target.disabled) target.focus({ preventScroll: true });   // (gone: the keyboard goes back to the slide's keys, as before)
     },
 
