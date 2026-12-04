@@ -825,12 +825,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-odometer.fx-live .fx-od-roll { display: flex; }
 /* each digit: a window with a tall strip of digits behind it, soft at the top and bottom like a drum */
 .fx-odometer .fx-od-col {
-  display: block; width: .6em; height: 1.05em; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  display: block; width: 1ch; height: 1.15em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
 }
 .fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
-.fx-odometer .fx-od-sep { display: block; line-height: 1.05; }
+.fx-odometer .fx-od-sep { display: block; line-height: 1.15em; }
+.fx-odometer .fx-od-roll { line-height: 1.15; }
 
 /* ---- fx-donut: a ring chart with a legend beside it ---- */
 .fx-donut { display: grid; align-items: center; row-gap: 14px; }
@@ -1252,7 +1253,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cycle .cy-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .fx-cycle .cy-steps li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
 /* the centre text stays; the list is replaced by the drawn ring */
-.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 300px; flex-basis: auto; transform: translate(-50%, -50%); }
+.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 300px; flex-basis: auto; transform: translate(-50%, -50%); max-height: 2.2em; line-height: 1.1; overflow: hidden; text-wrap: balance; }
 .fx-cycle.fx-drawn > .cy-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .fx-cycle .cy-stage { position: absolute; inset: 0; }
 .fx-cycle .cy-ring { position: absolute; left: 440px; top: 70px; width: 400px; height: 400px; box-sizing: border-box; border: 3px solid var(--color-line); border-radius: 50%; }
@@ -2121,7 +2122,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-notifications .fx-lock span { font-size: 1.8rem; color: var(--color-text-muted); }
 /* the end state without the script: a plain column of all notifications at the right */
 .fx-notifications .fx-note { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; box-sizing: border-box; width: 620px; height: 116px; margin: 0 0 14px auto; padding: 14px 18px; transform-origin: 100% 0;
-  background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 12px 28px rgb(0 0 0 / .28); }
+  background: color-mix(in srgb, color-mix(in srgb, var(--color-text) 8%, var(--color-surface)) calc(100% - var(--note-fade, 0%)), var(--color-background)); border: 1px solid var(--color-line); border-radius: calc(22px * var(--radius-scale)); box-shadow: 0 12px 28px rgb(0 0 0 / .28); }
 .fx-notifications .fx-icon { width: 56px; height: 56px; display: grid; place-items: center; overflow: hidden; border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface)); }
 .fx-notifications .fx-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fx-notifications .fx-icon.b { background: color-mix(in srgb, var(--color-teal) 45%, var(--color-surface)); }
@@ -2137,9 +2138,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   transition: translate .6s var(--ease-out), scale .6s var(--ease-out), opacity .5s var(--ease-out); }
 .fx-notifications.fx-live .fx-note.is-revealed { opacity: 1; animation: fx-notes-arrive 1.1s var(--ease-out) both; }
 /* its age = how many newer notes are on screen */
-.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed) { translate: 0 128px; scale: .96; opacity: .92; }
-.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 256px; scale: .92; opacity: .78; }
-.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 384px; scale: .88; opacity: .62; }
+.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed) { translate: 0 128px; scale: .96; --note-fade: 10%; }
+.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 256px; scale: .92; --note-fade: 30%; }
+.fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 384px; scale: .88; --note-fade: 55%; }
 .fx-notifications.fx-live .fx-note.is-revealed:has(~ .fx-note.is-revealed ~ .fx-note.is-revealed ~ .fx-note.is-revealed ~ .fx-note.is-revealed) { translate: 0 512px; scale: .84; opacity: 0; }
 /* arrival: slides in from the top right, then buzzes */
 @keyframes fx-notes-arrive {
@@ -2216,7 +2217,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-timer .timer-face { position: absolute; inset: 0; display: grid; place-items: center; }
 .fx-timer .timer-clock, .fx-timer .timer-readout { font-family: var(--font-display); font-weight: 800; font-size: 7.5rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: var(--title-tracking); }
 .fx-timer .timer-minutes::after { content: ":00"; }
-.fx-timer .timer-label { position: absolute; left: 0; right: 0; top: calc(50% + 84px); text-align: center; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-timer .timer-label { position: absolute; left: 18%; right: 18%; top: calc(50% + 84px); text-align: center; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-timer .timer-start { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
 /* run-time parts: only while live; the authored ring and clock show the end state */
@@ -2407,7 +2408,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* the title between the hills and the trees */
 .fx-parallax .fx-parallax-text { --depth: 22; --zoom: 1; --lift: -26px; --drift: 6; --drift-y: 8; --drift-time: 9s; }
 .fx-parallax .fx-parallax-text .fx-parallax-drift { display: grid; align-content: center; justify-items: center; gap: 22px; padding-bottom: 110px; text-align: center; }
-.fx-parallax .fx-parallax-title { margin: 0; font-family: var(--font-display); font-size: calc(5.6rem * var(--title-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: var(--title-tracking); color: var(--color-text); text-shadow: 0 2px 28px color-mix(in srgb, var(--color-background) 70%, transparent); }
+.fx-parallax .fx-parallax-title { margin: 0; font-family: var(--font-display); font-size: calc(5.6rem * var(--title-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: var(--title-tracking); max-width: 1100px; text-wrap: balance; color: var(--color-text); text-shadow: 0 2px 28px color-mix(in srgb, var(--color-background) 70%, transparent); }
 .fx-parallax .fx-parallax-subtitle { margin: 0; padding: .2em .9em; border-radius: 999px; font-size: 2.2rem; color: var(--color-text); background: color-mix(in srgb, var(--color-background) 72%, transparent); border: 1px solid var(--color-line); }
 
 /* trees in front: they slide a little apart on the dolly and stay in view */
@@ -2496,7 +2497,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-zoom-detail .zd-spot[data-reveal-step][data-reveal-step] { position: absolute; opacity: 1; transform: none; transition: none; box-sizing: border-box; border: 3px solid var(--color-accent); border-radius: calc(16px * var(--radius-scale)); }
 .fx-zoom-detail .zd-spot::after { content: ""; position: absolute; inset: -3px; border: 3px solid var(--color-accent); border-radius: inherit; opacity: 0; pointer-events: none; }
 .fx-zoom-detail .zd-num { position: absolute; top: -17px; left: -17px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); color: var(--color-background); font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
-.fx-zoom-detail .zd-caption { position: absolute; z-index: 3; width: max-content; max-width: 360px; padding: 12px 20px; border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); font-family: var(--font-body); font-size: 1.5rem; font-weight: 700; line-height: 1.25; transition: opacity .4s var(--ease-out), scale .5s var(--ease-pop); }
+.fx-zoom-detail .zd-caption { position: absolute; z-index: 3; width: max-content; max-width: 360px; padding: 12px 20px; border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); font-family: var(--font-body); font-size: 1.5rem; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; transition: opacity .4s var(--ease-out), scale .5s var(--ease-pop); }
 .fx-zoom-detail .zd-caption::before { content: ""; position: absolute; width: 14px; height: 14px; background: inherit; rotate: 45deg; }
 .fx-zoom-detail .zd-spot[data-side="below"] .zd-caption { top: calc(100% + 16px); left: 0; transform-origin: 30px 0; }
 .fx-zoom-detail .zd-spot[data-side="below"] .zd-caption::before { top: -7px; left: 30px; }
@@ -2738,7 +2739,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-what-if > ol > li, .fx-what-if .wi-chips button { display: inline-flex; align-items: baseline; gap: 12px; padding: 8px 22px; min-height: 48px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: 1.5rem; line-height: 1.2; }
 .fx-what-if > ol > li b, .fx-what-if .wi-chips b { font-family: var(--font-body); font-weight: 600; }
 .fx-what-if > ol > li span, .fx-what-if .wi-chips span { font-family: var(--font-mono); font-size: 1.25rem; color: var(--color-text-muted); }
-.fx-what-if .wi-chips button.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+.fx-what-if .wi-chips button.is-on { background: var(--color-accent-text, var(--color-accent)); border-color: var(--color-accent-text, var(--color-accent)); color: var(--ink-on-accent, var(--color-background)); }
 .fx-what-if .wi-chips button.is-on span { color: inherit; }
 .fx-what-if .wi-chart { grid-area: cht; margin: 0; min-width: 0; }
 .fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }
@@ -3224,7 +3225,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* a phone upright: the chapter bar and the counter on a row of their own, the buttons (44 px, a finger's size) below */
 @media (max-width: 600px) {
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }
-  .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; }
+  .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; min-width: 0; gap: 1px; }
   .controls .slide-counter { order: -1; min-width: 0; }
   .controls > button { width: 44px; height: 44px; flex: none; }
   .controls #btnPen { margin-left: auto; }
@@ -8736,10 +8737,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <h2 class="reveal" style="--order:1">The day starts with <span class="highlight">a buzz</span></h2>
         <div class="fx-notifications reveal" style="--order:2">
           <div class="fx-lock"><b>9:41</b><span>Tuesday, 12 March</span></div>
-          <div class="fx-note" data-reveal-step="1"><span class="fx-icon a">M</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Mail</b><small>now</small></div><p>Your report is ready to read.</p></div></div>
-          <div class="fx-note" data-reveal-step="2"><span class="fx-icon b">C</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Calendar</b><small>2 min ago</small></div><p>Team meeting starts in 15 minutes.</p></div></div>
-          <div class="fx-note" data-reveal-step="3"><span class="fx-icon c">T</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Messages</b><small>5 min ago</small></div><p>Are we still on for lunch at noon?</p></div></div>
-          <div class="fx-note" data-reveal-step="4"><span class="fx-icon d">R</span><div class="fx-note-body"><div class="fx-note-top" data-check-quiet><b>Reminders</b><small>9 min ago</small></div><p>Send the slides before the talk.</p></div></div>
+          <div class="fx-note" data-reveal-step="1"><span class="fx-icon a">M</span><div class="fx-note-body"><div class="fx-note-top"><b>Mail</b><small>9 min ago</small></div><p>Your report is ready to read.</p></div></div>
+          <div class="fx-note" data-reveal-step="2"><span class="fx-icon b">C</span><div class="fx-note-body"><div class="fx-note-top"><b>Calendar</b><small>5 min ago</small></div><p>Team meeting starts in 15 minutes.</p></div></div>
+          <div class="fx-note" data-reveal-step="3"><span class="fx-icon c">T</span><div class="fx-note-body"><div class="fx-note-top"><b>Messages</b><small>2 min ago</small></div><p>Are we still on for lunch at noon?</p></div></div>
+          <div class="fx-note" data-reveal-step="4"><span class="fx-icon d">R</span><div class="fx-note-body"><div class="fx-note-top"><b>Reminders</b><small>now</small></div><p>Send the slides before the talk.</p></div></div>
         </div>
       </div>
       <aside class="speaker-notes">
@@ -22087,8 +22088,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         nowDot.setAttribute('cx', px);
         nowDot.setAttribute('cy', known ? y(value) : BOTTOM);
         nowDot.style.display = known ? '' : 'none';
-        nowLab.setAttribute('x', clamp(px, left + half, WIDTH - half));
-        nowLab.setAttribute('y', known && y(value) < TOP + 6 ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
+        const labelX = clamp(px, left + half, WIDTH - half), below = known && (y(value) < TOP + 6 || (labelX !== px && y(value) + 36 <= BOTTOM + 10));   // (pushed sideways it would sit on the curve above the point: below it instead)
+        nowLab.setAttribute('x', labelX);
+        nowLab.setAttribute('y', below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
         nowLab.textContent = words;
       },
     };
@@ -48262,6 +48264,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const off = rect => rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack;
       return Array.from(content.children).find(block => !block.matches('.speaker-notes') && block.getClientRects().length && off(block.getBoundingClientRect())) || null;
     },
+    /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box).
+        Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, and parts that are hidden from view. */
+    textCutIn(block) {
+      const slack = 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
+      return Array.from(block.querySelectorAll('*')).concat(block).some(box => {
+        if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2) || box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
+        const style = getComputedStyle(box);
+        if (!/hidden|clip/.test(style.overflowX + style.overflowY) || style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath)) return false;
+        const area = box.getBoundingClientRect(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
+        while (walker.nextNode()) {
+          if (!walker.currentNode.nodeValue.trim()) continue;
+          range.selectNodeContents(walker.currentNode);
+          const rect = range.getBoundingClientRect();
+          if (rect.width && (rect.bottom > area.bottom + slack || rect.right > area.right + slack || rect.top < area.top - slack || rect.left < area.left - slack)) return true;
+        }
+        return false;
+      });
+    },
     /** Whether a block's text does not fit: 'box' (more text than its own height holds), 'off' (it runs off the slide) or ''. */
     misfitOf(block) {
       const scene = block && block.closest('section.scene');
@@ -48269,6 +48289,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!block.getClientRects().length || !this.textOf(block)) return '';
       const ownHeight = editorCanvas.isFree(block) && editorCanvas.freeValue(block, '--h') > 0;
       if (ownHeight && block.clientHeight && (block.scrollHeight > block.clientHeight + 2 || block.scrollWidth > block.clientWidth + 2)) return 'box';
+      if (this.textCutIn(block)) return 'box';
       const slide = scene.getBoundingClientRect(), rect = block.getBoundingClientRect(), slack = 2 * slide.width / CONFIG.stage.width;
       // (all four edges: a text moved up or to the left runs off the slide too)
       return rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack ? 'off' : '';

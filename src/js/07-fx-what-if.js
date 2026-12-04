@@ -261,8 +261,9 @@
         nowDot.setAttribute('cx', px);
         nowDot.setAttribute('cy', known ? y(value) : BOTTOM);
         nowDot.style.display = known ? '' : 'none';
-        nowLab.setAttribute('x', clamp(px, left + half, WIDTH - half));
-        nowLab.setAttribute('y', known && y(value) < TOP + 6 ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
+        const labelX = clamp(px, left + half, WIDTH - half), below = known && (y(value) < TOP + 6 || (labelX !== px && y(value) + 36 <= BOTTOM + 10));   // (pushed sideways it would sit on the curve above the point: below it instead)
+        nowLab.setAttribute('x', labelX);
+        nowLab.setAttribute('y', below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
         nowLab.textContent = words;
       },
     };

@@ -37,12 +37,13 @@
 .fx-odometer.fx-live .fx-od-roll { display: flex; }
 /* each digit: a window with a tall strip of digits behind it, soft at the top and bottom like a drum */
 .fx-odometer .fx-od-col {
-  display: block; width: .6em; height: 1.05em; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  display: block; width: 1ch; height: 1.15em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
 }
 .fx-odometer .fx-od-strip { display: block; white-space: pre; text-align: center; }   /* (its will-change is set by the script while the digits spin: the strips are very tall) */
-.fx-odometer .fx-od-sep { display: block; line-height: 1.05; }
+.fx-odometer .fx-od-sep { display: block; line-height: 1.15em; }
+.fx-odometer .fx-od-roll { line-height: 1.15; }
 
 /* ---- fx-donut: a ring chart with a legend beside it ---- */
 .fx-donut { display: grid; align-items: center; row-gap: 14px; }

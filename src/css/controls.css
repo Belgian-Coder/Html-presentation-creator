@@ -47,7 +47,7 @@
 /* a phone upright: the chapter bar and the counter on a row of their own, the buttons (44 px, a finger's size) below */
 @media (max-width: 600px) {
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }
-  .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; }
+  .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; min-width: 0; gap: 1px; }
   .controls .slide-counter { order: -1; min-width: 0; }
   .controls > button { width: 44px; height: 44px; flex: none; }
   .controls #btnPen { margin-left: auto; }

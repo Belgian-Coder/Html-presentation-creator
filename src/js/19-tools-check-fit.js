@@ -95,6 +95,24 @@
       const off = rect => rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack;
       return Array.from(content.children).find(block => !block.matches('.speaker-notes') && block.getClientRects().length && off(block.getBoundingClientRect())) || null;
     },
+    /** Whether a text inside the block is cut by a part that hides its overflow (a diagram's label in a small box).
+        Not counted: screen-reader text (clipped to nothing), a deliberate ellipsis or line clamp, and parts that are hidden from view. */
+    textCutIn(block) {
+      const slack = 2 * block.closest('section.scene').getBoundingClientRect().width / CONFIG.stage.width;
+      return Array.from(block.querySelectorAll('*')).concat(block).some(box => {
+        if (box.clientWidth < 4 || box.clientHeight < 4 || (box.scrollHeight <= box.clientHeight + 2 && box.scrollWidth <= box.clientWidth + 2) || box.closest('[aria-hidden="true"], [data-fx-runtime], .speaker-notes, [hidden]')) return false;
+        const style = getComputedStyle(box);
+        if (!/hidden|clip/.test(style.overflowX + style.overflowY) || style.textOverflow === 'ellipsis' || (style.webkitLineClamp && style.webkitLineClamp !== 'none') || /inset\(50%/.test(style.clipPath)) return false;
+        const area = box.getBoundingClientRect(), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
+        while (walker.nextNode()) {
+          if (!walker.currentNode.nodeValue.trim()) continue;
+          range.selectNodeContents(walker.currentNode);
+          const rect = range.getBoundingClientRect();
+          if (rect.width && (rect.bottom > area.bottom + slack || rect.right > area.right + slack || rect.top < area.top - slack || rect.left < area.left - slack)) return true;
+        }
+        return false;
+      });
+    },
     /** Whether a block's text does not fit: 'box' (more text than its own height holds), 'off' (it runs off the slide) or ''. */
     misfitOf(block) {
       const scene = block && block.closest('section.scene');
@@ -102,6 +120,7 @@
       if (!block.getClientRects().length || !this.textOf(block)) return '';
       const ownHeight = editorCanvas.isFree(block) && editorCanvas.freeValue(block, '--h') > 0;
       if (ownHeight && block.clientHeight && (block.scrollHeight > block.clientHeight + 2 || block.scrollWidth > block.clientWidth + 2)) return 'box';
+      if (this.textCutIn(block)) return 'box';
       const slide = scene.getBoundingClientRect(), rect = block.getBoundingClientRect(), slack = 2 * slide.width / CONFIG.stage.width;
       // (all four edges: a text moved up or to the left runs off the slide too)
       return rect.bottom > slide.bottom + slack || rect.right > slide.right + slack || rect.top < slide.top - slack || rect.left < slide.left - slack ? 'off' : '';
