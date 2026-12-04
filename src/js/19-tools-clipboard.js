@@ -141,7 +141,7 @@
         editorCanvas.placeBlock(frame, anchor);
         editorCanvas.selected = frame;
         runSafely('picture size', () => editorCanvas.fitNewPicture(frame));   // (a big screenshot would run off the slide)
-      }));
+      })).then(() => mediaShrink.offerFor(dataUrl));   // (a phone photo dropped on the slide: Make smaller is offered)
     },
     /** All elements Tab walks through, in the order they are in the slide. */
     selectableElements() {

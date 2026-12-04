@@ -323,7 +323,7 @@
       probe.decode().catch(() => {}).then(() => {
         if (!media.isConnected) return;
         this.applyReplacement(media, file, dataUrl, captions);
-        if (dataUrl.length > CONFIG.editor.largePictureBytes && mediaShrink.mimeOf(dataUrl).match(/png|jpeg|webp/)) showToast(ui('editor.pictureBig', { size: mediaInventory.megabytes(dataUrl.length) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
+        mediaShrink.offerFor(dataUrl);
       });
     },
     applyReplacement(media, file, dataUrl, captions) {

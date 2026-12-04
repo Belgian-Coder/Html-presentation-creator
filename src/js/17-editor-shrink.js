@@ -8,6 +8,10 @@
      a picture that would not get smaller stays. Make smaller re-encodes through a canvas and writes the new files as ONE
      undo step. SVG, animated pictures (GIF, animated PNG or WebP), video and sound are never touched. */
   const mediaShrink = {
+    /** A big new picture (replaced, dropped or pasted): a message offers Make smaller. */
+    offerFor(dataUrl) {
+      if (dataUrl.length > CONFIG.editor.largePictureBytes && this.mimeOf(dataUrl).match(/png|jpeg|webp/)) showToast(ui('editor.pictureBig', { size: mediaInventory.megabytes(dataUrl.length) }), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); this.open(); } });
+    },
     MIN_SIZE: 300 * 1024,
     options: { width: 1920, quality: 80, format: 'webp' },   // the choices (width 0: keep the size)
     results: new Map(),   // picture name -> what the choices make of it: { after, from, to } | { stays } | { animated } | { failed }
@@ -95,7 +99,7 @@
         '<label><span>' + escapeHtml(ui('media.shrinkQuality')) + ': <b class="shrink-quality-value">' + choice.quality + '</b></span><input type="range" min="40" max="95" step="5" value="' + choice.quality + '" data-shrink="quality"></label>' +
         '<label><span>' + escapeHtml(ui('media.shrinkFormat')) + '</span><select data-shrink="format"><option value="webp"' + (choice.format === 'webp' ? ' selected' : '') + '>' + escapeHtml(ui('media.shrinkFormatWebp')) + '</option><option value="jpeg"' + (choice.format === 'jpeg' ? ' selected' : '') + '>' + escapeHtml(ui('media.shrinkFormatJpeg')) + '</option></select></label></div>' +
         (list.length ? '<p class="media-shrink-total" role="status" aria-live="polite"></p><ul class="media-shrink-list">' + list.map(item => '<li data-name="' + escapeHtml(item.name) + '"><b class="media-name">' + escapeHtml(item.name) + '</b><span class="shrink-size"></span><small class="shrink-detail"></small></li>').join('') + '</ul>' : '<p class="editor-note">' + escapeHtml(ui('media.shrinkNone')) + '</p>') +
-        '<div class="editor-buttons"><button type="button" class="shrink-apply" disabled>' + escapeHtml(ui('media.shrinkApply')) + '</button><button type="button" class="shrink-back">' + escapeHtml(ui('media.shrinkBack')) + '</button></div></div>';
+        '<div class="editor-buttons"><button type="button" class="shrink-apply is-primary" disabled>' + escapeHtml(ui('media.shrinkApply')) + '</button><button type="button" class="shrink-back">' + escapeHtml(ui('media.shrinkBack')) + '</button></div></div>';
       const box = mediaInventory.grid.querySelector('.media-shrink-box');
       box.addEventListener('click', event => {
         if (event.target.closest('.shrink-back')) mediaInventory.render();
@@ -176,7 +180,7 @@
         });
         writeAssetsOf(editor.model, assets);
       });
-      showToast(ui('media.shrunk', { count: replaced, size: mediaInventory.megabytes(saved) }));
+      showToast(ui('media.shrunk' + (replaced === 1 ? 'One' : ''), { count: replaced, size: mediaInventory.megabytes(saved) }));
     },
   };
 

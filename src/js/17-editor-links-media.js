@@ -390,7 +390,7 @@
         writeAssetsOf(editor.model, assets);
         return pairs.length;
       });
-      showToast(ui('media.merged', { count: merged }));
+      showToast(ui('media.merged' + (merged === 1 ? 'One' : ''), { count: merged }));
     },
     removeUnused() {
       const removed = this.change(ui('media.historyRemove'), () => {
@@ -400,7 +400,7 @@
         writeAssetsOf(editor.model, assets);
         return names.length;
       });
-      showToast(ui('media.removed', { count: removed }));
+      showToast(ui('media.removed' + (removed === 1 ? 'One' : ''), { count: removed }));
     },
     /** Replace everywhere…: a file of the same kind is chosen; every place that uses this file shows it (one undo step). */
     pickReplacement(name) {
@@ -452,7 +452,7 @@
         writeAssetsOf(editor.model, assets);
         return count;
       });
-      showToast(ui('media.replaced', { name, count: places }));
+      showToast(ui('media.replaced' + (places === 1 ? 'One' : ''), { name, count: places }));
     },
   };
   /* ---- Review copies (round 23B; the reviewer's side is reviewMode, section 22b) ----

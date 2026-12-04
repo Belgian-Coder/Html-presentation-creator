@@ -202,7 +202,8 @@
       this.draftsOff = !!editorStorage.stalledAt;   // (the browser's storage did not answer: no drafts to offer, none kept; the status line says so)
       if (!drafts.length) return;
       const { key, draft } = drafts[0];
-      const choice = await askAboutDraft(formatClockTime(new Date(draft.at)), drafts.length - 1);
+      const at = new Date(draft.at), today = at.toDateString() === new Date().toDateString();
+      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1);   // (not from today: the day too)
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
       if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
       this.model = new DOMParser().parseFromString(draft.html, 'text/html');
