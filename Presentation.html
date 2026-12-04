@@ -364,9 +364,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
-.two-columns:has(> :is(.subtitle, .big-list):first-child + .image-placeholder) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
-.two-columns > :is(.subtitle, .big-list):first-child:has(+ .image-placeholder) { font-size: 2.2rem; line-height: 1.4; }
-.two-columns > .big-list:first-child:has(+ .image-placeholder) li { font-size: 2.2rem; line-height: 1.25; }   /* (the points themselves: .big-list li sets its own size) */
+.two-columns:has(> :is(.subtitle, .big-list):first-child + :is(.image-placeholder, .image-frame)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.two-columns > :is(.subtitle, .big-list):first-child:has(+ :is(.image-placeholder, .image-frame)) { font-size: 2.2rem; line-height: 1.4; }
+.two-columns > .big-list:first-child:has(+ :is(.image-placeholder, .image-frame)) li { font-size: 2.2rem; line-height: 1.25; }   /* (the points themselves: .big-list li sets its own size) */
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
 .image-frame img { display: block; width: 100%; }
@@ -1878,8 +1878,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
 .fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 56px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
 .fx-balance .bal-item { padding: 8px 18px; border: 2px solid var(--color-line); border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
-.fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 24%, var(--color-surface)); border-color: var(--color-teal); }
-.fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 24%, var(--color-surface)); border-color: var(--color-rose); }
+.fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: var(--color-teal); }
+.fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: var(--color-rose); }
 /* an item sits in its pan (end state); while playing it waits above the pan and drops on its click */
 .fx-balance .bal-item[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-190px) rotate(-6deg); }
@@ -3520,7 +3520,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .rehearse-ask button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
 .rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 600; }
 .rehearse-ask button:hover { border-color: var(--color-accent); color: var(--color-text); }
-.rehearse-ask button[data-answer="yes"]:hover { color: var(--color-background); filter: brightness(1.1); }
+.rehearse-ask button[data-answer="yes"]:hover { color: var(--ink-on-accent, var(--color-background)); filter: brightness(1.1); }
 .rehearse-ask button:active { scale: .96; }
 .rehearse-ask button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-label { font-family: var(--font-mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); margin-top: 6px; }
@@ -4116,7 +4116,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .controls, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } .deck.is-presenter :is(.presenter-main, .presenter-side) { bottom: 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } .deck.is-presenter .controls { opacity: 1; } }
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
@@ -4584,7 +4584,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 :where(button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .check-field { min-height: 24px; box-sizing: border-box; }
 .settings-card input[type="range"] { min-height: 24px; }
-button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; box-sizing: border-box; }
+:where(button.notes-smaller, button.notes-bigger) { min-width: 24px; min-height: 24px; box-sizing: border-box; }
 .controls .chapter-bar button:focus-visible, button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
 .settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .projector-check label:has(> input[type="checkbox"], > input[type="radio"]), .tech-check label:has(> input[type="checkbox"], > input[type="radio"]), .second-window label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; }
 /* ===========================================================================
@@ -42421,7 +42421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
-        if (event.key === 'Backspace' && !event.target.textContent.trim() && event.target.closest('li') && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
+        if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
           event.preventDefault();
           const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
           event.target.blur();
@@ -42436,7 +42436,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const point = event.target.closest('li'), text = event.target;
           event.target.blur();
           if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
-          if (!text.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
+          if (!point.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
           this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
           return;
         }
@@ -42583,7 +42583,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The picture's alt text: its file name without the ending (the person can describe it better later). */
     altOfFile(file) {
-      return file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+      const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      return /^(?:(?:image|img|dsc|dscn|pxl|photo|picture|scan|untitled)[\s\d]*|screen ?shot\b.*|[\s\d]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
     /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
         fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a
@@ -42591,8 +42592,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
       if (this.isFree(frame)) { if (frame.matches('.image-frame')) this.liftFreePicture(frame); return; }
+      if (!frame.matches('.image-frame, .video-frame, .qr-block, .progress-ring, .chart, svg, :has(> svg)')) return;   // (a text block only grows taller when narrower)
+      const before = frame.style.width;
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
-      if (!frame.matches('.image-frame')) return;
+      if (!frame.matches('.image-frame')) { if (this.contentOverflows()) frame.style.width = before; return; }
       if (!this.contentOverflows()) return;
       frame.style.width = '30%';
       this.setFree(frame, true);
@@ -58103,7 +58106,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showCoach(index) {
       this.endCoach();
       if (index >= COACH_MARKS.length || !editor.isOpen()) return;
-      if (!index) editorCommands.openDock('left');   // (a folded slide list: opened, so the ring sits on the real "+ Slide" button)
+      if (!index && !editorCommands.dockOf('left')?.classList.contains('is-open')) { editorCommands.openDock('left'); this.openedDock = true; }   // (a folded slide list: opened, so the ring sits on the real "+ Slide" button)
       const target = editorTour.firstVisible(COACH_MARKS[index][0]);
       if (!target) { this.showCoach(index + 1); return; }
       const ring = document.createElement('div'), bubble = document.createElement('div');
@@ -58147,6 +58150,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Takes the coach mark away. */
     endCoach() {
       if (!this.coach) return;
+      if (this.openedDock) { this.openedDock = false; editorCommands.closeDock('left'); }
       if (this.coach.bubble.contains(document.activeElement)) setTimeout(() => { if (!this.coach && !this.layer) this.focusSlide(); });
       window.removeEventListener('resize', this.coach.onResize);
       this.coach.ring.remove();

@@ -240,8 +240,8 @@
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
 .fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 56px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
 .fx-balance .bal-item { padding: 8px 18px; border: 2px solid var(--color-line); border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
-.fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 24%, var(--color-surface)); border-color: var(--color-teal); }
-.fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 24%, var(--color-surface)); border-color: var(--color-rose); }
+.fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: var(--color-teal); }
+.fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: var(--color-rose); }
 /* an item sits in its pan (end state); while playing it waits above the pan and drops on its click */
 .fx-balance .bal-item[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step]:not(.is-revealed) { opacity: 0; transform: translateY(-190px) rotate(-6deg); }

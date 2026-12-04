@@ -73,7 +73,7 @@
 .rehearse-ask button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
 .rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 600; }
 .rehearse-ask button:hover { border-color: var(--color-accent); color: var(--color-text); }
-.rehearse-ask button[data-answer="yes"]:hover { color: var(--color-background); filter: brightness(1.1); }
+.rehearse-ask button[data-answer="yes"]:hover { color: var(--ink-on-accent, var(--color-background)); filter: brightness(1.1); }
 .rehearse-ask button:active { scale: .96; }
 .rehearse-ask button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-label { font-family: var(--font-mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); margin-top: 6px; }
@@ -669,5 +669,5 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .controls, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } .deck.is-presenter :is(.presenter-main, .presenter-side) { bottom: 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } .deck.is-presenter .controls { opacity: 1; } }
 /* PRESENTER-ONLY-END */

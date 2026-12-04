@@ -204,7 +204,7 @@
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
-        if (event.key === 'Backspace' && !event.target.textContent.trim() && event.target.closest('li') && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
+        if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
           event.preventDefault();
           const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
           event.target.blur();
@@ -219,7 +219,7 @@
           const point = event.target.closest('li'), text = event.target;
           event.target.blur();
           if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
-          if (!text.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
+          if (!point.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
           this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
           return;
         }
@@ -366,7 +366,8 @@
     },
     /** The picture's alt text: its file name without the ending (the person can describe it better later). */
     altOfFile(file) {
-      return file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+      const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      return /^(?:(?:image|img|dsc|dscn|pxl|photo|picture|scan|untitled)[\s\d]*|screen ?shot\b.*|[\s\d]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
     /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
         fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a
@@ -374,8 +375,10 @@
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
       if (this.isFree(frame)) { if (frame.matches('.image-frame')) this.liftFreePicture(frame); return; }
+      if (!frame.matches('.image-frame, .video-frame, .qr-block, .progress-ring, .chart, svg, :has(> svg)')) return;   // (a text block only grows taller when narrower)
+      const before = frame.style.width;
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
-      if (!frame.matches('.image-frame')) return;
+      if (!frame.matches('.image-frame')) { if (this.contentOverflows()) frame.style.width = before; return; }
       if (!this.contentOverflows()) return;
       frame.style.width = '30%';
       this.setFree(frame, true);
