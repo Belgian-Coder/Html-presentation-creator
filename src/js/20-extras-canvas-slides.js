@@ -162,6 +162,7 @@
         item.dataset.name = scene.getAttribute('data-name');   // by name: a stale picture can never open or move another slide
         item.draggable = true;
         item.classList.toggle('is-selected', scene === editor.selected);
+        item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
         item.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         item.querySelector('span').textContent = (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '');
         item.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));

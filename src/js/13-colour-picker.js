@@ -62,6 +62,6 @@
         const chip = event.target.closest('[data-hex]');
         if (chip) this.change(hexToHsv(chip.dataset.hex));
       });
-      byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab') event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
+      byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
     },
   };

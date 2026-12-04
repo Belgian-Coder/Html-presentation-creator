@@ -4146,12 +4146,12 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-page li { margin: .35em 0; }
 .rv-page a { color: var(--rv-link); }
 .rv-page img { display: block; max-width: 100%; max-height: 60vh; width: auto; height: auto; border-radius: 12px; }
-.rv-page figure:not(.rv-slide *) { margin: 1em auto; }
+.rv-page figure:not(.rv-slide, .rv-slide *) { margin: 1em auto; }
 .rv-page figcaption, .rv-page .effect, .rv-page .drawing, .rv-more, .rv-empty { color: var(--rv-muted); }
 .rv-page figcaption { font-size: .85em; margin-top: .3em; }
 .rv-page .no-description { font-style: italic; }
 .rv-page .effect { font-style: italic; margin-bottom: .2em; }
-.rv-page .rv-table { overflow-x: auto; margin: .6em auto 1.1em; }
+.rv-page .rv-table { clear: right; overflow-x: auto; margin: .6em auto 1.1em; }
 .rv-page table:not(.rv-slide *) { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .rv-page caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
 .rv-page :is(th, td):not(.rv-slide *) { border: 1px solid var(--rv-line); padding: .3em .6em; text-align: left; vertical-align: top; }
@@ -6237,7 +6237,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* Icon: the symbols to pick from */
 .editor .editor-icons button { font-size: 1.2rem; padding: 4px 6px; min-width: 2.2em; }
 /* Skip this slide (Slide tab, data-skip): faint in the slide list, Next and Back pass over it */
-.editor-slide-list .is-skipped .editor-thumb { opacity: .4; }
+.editor-slide-list .is-skipped .editor-thumb, .editor-template-grid.is-overview .is-skipped .editor-thumb { opacity: .4; }
 /* picked with Ctrl/Shift+click (several slides): a teal edge */
 .editor-slide-list .is-picked .editor-thumb { outline: 3px solid var(--color-teal); outline-offset: 2px; }
 
@@ -13005,7 +13005,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.pen": "Pen: draw on the slide (again: stop)",
   "keys.highlighter": "Highlighter",
   "keys.wipeInk": "Wipe the drawing on this slide",
-  "toast.penOn": "Pen: draw on the slide with the mouse. X wipes, Esc stops.",
+  "toast.penOn": "Pen: draw on the slide. X wipes, Esc stops.",
+  "toast.inkWipeAction": "Wipe",
   "toast.highlighterOn": "Highlighter: draw over what matters. X wipes, Esc stops.",
   "toast.inkOff": "Drawing off (the lines stay on the slide; X wipes them)",
   "toast.inkWiped": "The drawing on this slide is wiped",
@@ -23842,7 +23843,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui('toast.inkOff'));
+      const lines = !this.mode && (this.strokes.get(state.currentIndex) || []).length;   // (a finger has no X key: the message wipes them)
+      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui('toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -31203,7 +31205,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const chip = event.target.closest('[data-hex]');
         if (chip) this.change(hexToHsv(chip.dataset.hex));
       });
-      byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab') event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
+      byId('colorPopover').addEventListener('keydown', event => { if (event.key !== 'Tab' && !event.ctrlKey && !event.metaKey && !['PageDown', 'PageUp', 'F5'].includes(event.key)) event.stopPropagation(); });   // (Esc closes the pop-over, not Settings; arrows move the picker, not the slides)
     },
   };
   /* ===========================================================================
@@ -36718,7 +36720,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
         }, 0);
       });
-      element.addEventListener('pointerdown', event => { this.escapeAt = 0; this.byKeyboard = false; this.pointedField = event.target.closest('input, textarea, select'); }, true);   // (a click ends "press Esc again")
+      element.addEventListener('pointerdown', event => {
+        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
+        this.pointedField = event.target.closest('input, textarea, select');
+        this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
+      }, true);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
       // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
       element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
       ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
@@ -36939,6 +36946,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.draggable = true;
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(selected));
+        item.setAttribute('aria-label', (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')));   // (rows out of view draw no text: content-visibility)
         item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
         item.classList.toggle('is-selected', selected);
         item.classList.toggle('is-picked', picked);
@@ -37011,7 +37019,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         again: its kind, its data-* attributes, which of the alike it is, and where it is in the panel. */
     focusSignature(body) {
       const nowhere = document.activeElement === document.body;   // (an edited field was left: its change comes before the keyboard lands)
-      const clicked = nowhere && !this.byKeyboard && this.pointedField && body.contains(this.pointedField);   // (a click on another field)
+      const clicked = !this.byKeyboard && this.pointedField && body.contains(this.pointedField) && (nowhere || document.activeElement === this.pointedField);   // (a click on another field)
       const left = nowhere && !clicked && this.leftField && body.contains(this.leftField);   // (Tab out of it)
       const active = clicked ? this.pointedField : left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
@@ -37360,7 +37368,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
     renderPanel() {
-      if (this.keepPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
+      if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
       const body = this.element.querySelector('.editor-panel-body');
       const focusBefore = this.focusSignature(body);
       if (this.shownTab === 'deck') this.deckScroll = body.scrollTop;   // (the All slides tab, with the check list, comes back where it was)
@@ -51699,6 +51707,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.dataset.name = scene.getAttribute('data-name');   // by name: a stale picture can never open or move another slide
         item.draggable = true;
         item.classList.toggle('is-selected', scene === editor.selected);
+        item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
         item.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         item.querySelector('span').textContent = (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '');
         item.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));

@@ -374,7 +374,12 @@
           if (!element.querySelector('.editor-panel-body').contains(document.activeElement)) this.renderPanel();   // (another field you went to keeps its place)
         }, 0);
       });
-      element.addEventListener('pointerdown', event => { this.escapeAt = 0; this.byKeyboard = false; this.pointedField = event.target.closest('input, textarea, select'); }, true);   // (a click ends "press Esc again")
+      element.addEventListener('pointerdown', event => {
+        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
+        this.pointedField = event.target.closest('input, textarea, select');
+        this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
+      }, true);
+      ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { if (this.holdPanel) setTimeout(() => { this.holdPanel = false; this.renderPanel(); }); }, true));
       // a field typed in since it got the keyboard or since its value went in: Ctrl+Z undoes its own typing (fieldUndoesItself)
       element.addEventListener('input', event => { if (event.target.matches('input, textarea')) this.fieldsTyped.add(event.target); }, true);
       ['change', 'focusin'].forEach(type => element.addEventListener(type, event => this.fieldsTyped.delete(event.target), true));
@@ -595,6 +600,7 @@
         item.draggable = true;
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(selected));
+        item.setAttribute('aria-label', (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')));   // (rows out of view draw no text: content-visibility)
         item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
         item.classList.toggle('is-selected', selected);
         item.classList.toggle('is-picked', picked);
@@ -667,7 +673,7 @@
         again: its kind, its data-* attributes, which of the alike it is, and where it is in the panel. */
     focusSignature(body) {
       const nowhere = document.activeElement === document.body;   // (an edited field was left: its change comes before the keyboard lands)
-      const clicked = nowhere && !this.byKeyboard && this.pointedField && body.contains(this.pointedField);   // (a click on another field)
+      const clicked = !this.byKeyboard && this.pointedField && body.contains(this.pointedField) && (nowhere || document.activeElement === this.pointedField);   // (a click on another field)
       const left = nowhere && !clicked && this.leftField && body.contains(this.leftField);   // (Tab out of it)
       const active = clicked ? this.pointedField : left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;

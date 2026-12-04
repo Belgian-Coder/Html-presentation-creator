@@ -677,7 +677,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* Icon: the symbols to pick from */
 .editor .editor-icons button { font-size: 1.2rem; padding: 4px 6px; min-width: 2.2em; }
 /* Skip this slide (Slide tab, data-skip): faint in the slide list, Next and Back pass over it */
-.editor-slide-list .is-skipped .editor-thumb { opacity: .4; }
+.editor-slide-list .is-skipped .editor-thumb, .editor-template-grid.is-overview .is-skipped .editor-thumb { opacity: .4; }
 /* picked with Ctrl/Shift+click (several slides): a teal edge */
 .editor-slide-list .is-picked .editor-thumb { outline: 3px solid var(--color-teal); outline-offset: 2px; }
 

@@ -46,12 +46,12 @@
 .rv-page li { margin: .35em 0; }
 .rv-page a { color: var(--rv-link); }
 .rv-page img { display: block; max-width: 100%; max-height: 60vh; width: auto; height: auto; border-radius: 12px; }
-.rv-page figure:not(.rv-slide *) { margin: 1em auto; }
+.rv-page figure:not(.rv-slide, .rv-slide *) { margin: 1em auto; }
 .rv-page figcaption, .rv-page .effect, .rv-page .drawing, .rv-more, .rv-empty { color: var(--rv-muted); }
 .rv-page figcaption { font-size: .85em; margin-top: .3em; }
 .rv-page .no-description { font-style: italic; }
 .rv-page .effect { font-style: italic; margin-bottom: .2em; }
-.rv-page .rv-table { overflow-x: auto; margin: .6em auto 1.1em; }
+.rv-page .rv-table { clear: right; overflow-x: auto; margin: .6em auto 1.1em; }
 .rv-page table:not(.rv-slide *) { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .rv-page caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
 .rv-page :is(th, td):not(.rv-slide *) { border: 1px solid var(--rv-line); padding: .3em .6em; text-align: left; vertical-align: top; }
