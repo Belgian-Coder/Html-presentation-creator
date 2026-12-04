@@ -4630,6 +4630,12 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
   background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }
+/* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
+   :root keeps the deck's own colours as --deck-*; whatever draws a slide or a sample of one gets them back (the rule after this one) */
+:root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); }
+:is(.editor, .deck.is-editing .toast) { --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
+  --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text)); }
+.editor :is(.editor-stage-box, .editor-thumb, .scene, .insert-preview, .gallery-demo, .gallery-text, .gallery-font, .fx-preview-box) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line); --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text); }
 .deck.is-editing .toast { z-index: 90; top: auto; bottom: 64px; }   /* in the editor: low, never over the top bar */
 .deck.is-editing .controls { display: none; }   /* no presenting while editing */
 /* from inside the editor, Settings is for the theme and settings: printing, Save a copy, templates and booth mode work from the presentation */
@@ -4700,7 +4706,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* the status bar */
 .editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: .8rem; color: var(--color-text-muted); user-select: none; }
 .editor-statusbar .editor-status { margin-left: 0; }
-.editor-statusbar .status-selection { flex: 1; font-family: var(--font-mono); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-statusbar .status-selection { flex: 1; font-variant-numeric: tabular-nums; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-statusbar .editor-zoom { position: static; padding: 0; border: 0; background: none; gap: 10px; }
 .editor-statusbar button { padding: 1px 8px !important; font-size: .78rem !important; }
 /* grouped controls (zoom, the slide view, the animation panel; the buttons under the slide list): one frame each, icon buttons, a switch that is on is a lit tile */
@@ -4740,9 +4746,17 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .status-slide { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); }
 .status-position { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-text); font-weight: 600; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }
+/* Undo, its history and Redo: one segmented group */
+.editor .editor-bar-group:has(> [data-action="undo"]) { gap: 0; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > button { border-radius: 0; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > button + button { border-left-width: 0; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > :first-child { border-radius: 8px 0 0 8px; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > :last-child { border-radius: 0 8px 8px 0; }
+.editor-history-button .ic { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
+@media (max-width: 1399px) { .editor { --left-width: 184px; } .editor.left-unpinned .editor-slides { width: 184px; } }   /* (a narrower slide list on a smaller screen) */
 @media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label, .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
@@ -4751,22 +4765,19 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-slides { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-line); }
 .editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; gap: 8px; align-content: start; }
 .editor-slide-list > li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
-/* hover: the line lifts a little; the open slide: a tint, a bar at its edge and its number in a pill; slides of one chapter share a line at the edge */
-.editor-slide-list > li:hover:not(.is-selected) { background: var(--color-surface); translate: 0 -1px; box-shadow: 0 8px 14px -10px rgb(0 0 0 / .7); }
-.editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); }
+/* hover: a neutral tint; the open slide: its picture in an accent ring and its number in a pill; slides of one chapter share a line at the edge */
+.editor-slide-list > li:hover:not(.is-selected) { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
 .editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
-.editor-slide-list > li.is-selected { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); }
-.editor-slide-list > li.is-selected::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--color-accent); animation: marker-in var(--motion-slow) var(--ease-pop); }
-.editor-slide-list > li.is-selected .editor-thumb { border-color: var(--color-accent); }
-@keyframes marker-in { from { scale: 1 0; } }
+.editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
 .editor-slide-list > li.is-dragging { opacity: .35; scale: .97; }
 .editor-slide-list > li.is-drop-before { translate: 0 3px; box-shadow: 0 -5px 0 -1px var(--color-teal), 0 -5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
 .editor-slide-list > li.is-drop-after { translate: 0 -3px; box-shadow: 0 5px 0 -1px var(--color-teal), 0 5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
 .editor-thumb.editor-drag-ghost { position: fixed; left: 0; top: -999px; border: 2px solid var(--color-accent); border-radius: 6px; }
-.editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-mono); color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
+.editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
 .editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
-.editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-family: var(--font-mono); font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
+.editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-variant-numeric: tabular-nums; font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
 .editor-slide-list > li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-slide-list > li.is-selected .editor-slide-title { color: var(--color-text); }   /* (muted on the selected tint falls under 4.5:1 in some themes) */
@@ -4776,6 +4787,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: var(--color-background); border: 1px solid var(--color-line); }
 .editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
 .editor-slide-list .editor-thumb-stage { --thumb-scale: .1125; }
+@media (max-width: 1399px) { .editor-slide-list .editor-thumb-stage { --thumb-scale: .0725; } }
 /* ==== Speed (round 30A): the editor styles and lays out only what is on screen ====
    A line of the slide list that is scrolled out of view is skipped by the browser (it keeps the height of a line, 128 px, until it has been shown once).
    The presenting slides behind the editor are skipped while it is open: any change in the editor would otherwise style all of them again. */
@@ -4783,9 +4795,9 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .deck.is-editing > .stage { content-visibility: hidden; }
 
 /* canvas */
-.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: color-mix(in srgb, var(--color-text) 5%, var(--color-presenter-background)); }
 .editor-canvas-scroll { position: absolute; inset: 0; overflow: auto; display: grid; padding: 16px; box-sizing: border-box; }   /* the zoom bar has the strip below */
-.editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 10px 40px rgba(0, 0, 0, .4); border-radius: 6px; overflow: hidden; background: var(--color-background); }
+.editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), 0 16px 48px rgb(0 0 0 / .35); border-radius: 6px; overflow: hidden; background: var(--color-background); }
 .editor-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; font-size: 1rem; }   /* (as when presenting: the editor's own .95rem never reaches the slide) */
 /* every copy of a slide in the editor (the slide list, the layouts, the overview) in the presentation's text size too */
 .editor .scene { font-size: 1rem; }
@@ -4872,7 +4884,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* panel */
 .editor-panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--color-line); }
 .editor-tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); }
-.editor-panel-body { overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
+.editor-panel-body { scrollbar-gutter: stable; overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 /* a section heading folds its section (17: foldSections): an arrow down open, right folded */
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }
@@ -5024,7 +5036,8 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .help-pop[hidden] { display: none; }
 .editor-panel-body .editor-field { position: relative; }
 .editor-field.has-help > span { padding-right: 22px; }
-.help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--color-line); border-radius: 50%; color: var(--color-text-muted); font: italic 700 .68rem/1 serif; cursor: help; transition: var(--state-transition); }
+.help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: var(--color-text-muted); cursor: help; transition: var(--state-transition); }
+.help-dot .ic { width: 100%; height: 100%; }
 .editor .help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: 999px; background: none; color: var(--color-text-muted); font-size: .8rem; cursor: help; }
 .help-about .ic { width: 15px; height: 15px; }
 .help-dot:hover, .help-dot:focus-visible, .editor .help-about:hover, .editor .help-about:focus-visible { background: color-mix(in srgb, var(--color-accent) 14%, transparent); border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
@@ -5320,8 +5333,8 @@ audio.capedit-player { background: none; max-height: none; }
 /* ==== Languages of the slides (js 17 editorLanguages, round 25A): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
 .editor-lang-select { width: auto; max-width: 11em; font-size: .88rem; padding: 4px 6px; }   /* (the phone's Menu sheet: its own picker) */
 /* the switcher: a chip with the language's short code and its name; the menu lists the languages the same way */
-.editor .editor-lang-button { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 15em; padding: 3px 28px 3px 4px; font-size: .88rem; }
-.lang-chip { display: inline-grid; place-items: center; flex: none; min-width: 28px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; font: 700 .68rem var(--font-mono); font-style: normal; letter-spacing: .04em; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }   /* (the text colour: readable on the tint in every theme) */
+.editor .editor-lang-button { position: relative; min-height: 33px; display: inline-flex; align-items: center; gap: 8px; max-width: 15em; padding: 3px 28px 3px 4px; font-size: .88rem; }
+.lang-chip { display: inline-grid; place-items: center; flex: none; min-width: 28px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; font: 700 .68rem var(--font-body); font-variant-numeric: tabular-nums; font-style: normal; letter-spacing: .04em; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }   /* (the text colour: readable on the tint in every theme) */
 .lang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-lang-button::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
 .editor-lang-button[aria-expanded="true"]::after { rotate: 225deg; translate: 0 -10%; }
@@ -5632,7 +5645,7 @@ audio.capedit-player { background: none; max-height: none; }
 .anim-card { position: relative; margin-top: 10px; padding: 2px 6px 6px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }
 .editor-panel-body .anim-card > h4 { display: flex; align-items: center; gap: 6px; margin: 6px 2px 4px; }
 .anim-card > h4 .ic { width: 14px; height: 14px; }
-.anim-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; text-align: center; font: 600 .68rem var(--font-mono); letter-spacing: 0; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.anim-count { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 999px; text-align: center; font: 600 .68rem var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .anim-card > .editor-note { margin: 4px 2px; }
 /* a row: grip · icon and name (what it does under it) · ▲ ▼ · its number; its timing as a bar under the name */
 .editor .anim-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 1px 4px; align-items: center; padding: 5px 6px 7px 4px; border-radius: 8px; transition: var(--state-transition); }
@@ -5675,7 +5688,7 @@ audio.capedit-player { background: none; max-height: none; }
 .tl-title .ic, .editor .timeline-head button .ic { width: 14px; height: 14px; }
 .editor .timeline-head button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: .78rem; }
 .editor .timeline-head :is([data-tl="zoom-fit"], [data-tl="graph"]).is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-mono); color: var(--color-rose); }
+.tl-time { min-width: 4.4em; margin-left: 6px; font: 600 .76rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-rose); }
 .tl-zoom { display: inline-flex; gap: 2px; margin-left: auto; }   /* (a second line: still at the right) */
 .timeline-body { overflow: auto; position: relative; }
 /* the ruler (labels and ticks) and the rows (a faint line at each label) */
@@ -5685,7 +5698,7 @@ audio.capedit-player { background: none; max-height: none; }
 .tl-ruler { position: relative; height: 24px; cursor: ew-resize; background: linear-gradient(90deg, color-mix(in srgb, var(--color-text-muted) 55%, transparent) 1px, transparent 1px) 0 100% / var(--tl-minor) 5px repeat-x; transition: background-color var(--motion-quick) var(--ease-out); }
 .tl-ruler:not(.is-off):hover { background-color: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .tl-ruler.is-off { cursor: default; opacity: .6; }
-.tl-ruler span { position: absolute; top: 0; bottom: 0; padding: 4px 0 0 4px; white-space: nowrap; font: .68rem var(--font-mono); color: var(--color-text-muted); border-left: 1px solid color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
+.tl-ruler span { position: absolute; top: 0; bottom: 0; padding: 4px 0 0 4px; white-space: nowrap; font: .68rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-text-muted); border-left: 1px solid color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
 .tl-label { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; background: var(--color-presenter-background); border-right: 1px solid var(--color-line); transition: background-color var(--motion-quick) var(--ease-out); }
 .editor .tl-name { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; padding: 2px 4px; border: 0; background: none; font-size: .8rem; text-align: left; }
 .tl-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -5849,7 +5862,7 @@ audio.capedit-player { background: none; max-height: none; }
 .empty-art .float { animation: empty-float 2.4s ease-in-out infinite alternate; }
 @keyframes empty-float { to { transform: translateY(-5px); } }
 /* a transition tile: an old slide A and a new slide B; B comes in from --from-* (tile-in), A goes to --to-* (tile-out); each kind only sets these variables */
-.gallery-transition { perspective: 160px; background: #0b0f14; }
+.gallery-transition { perspective: 160px; background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); }
 .gallery-transition, .gallery-theme { aspect-ratio: 16 / 9; }
 .gallery-transition i { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 9%; box-sizing: border-box; padding: 15% 11% 0; font-style: normal; backface-visibility: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }   /* (a mini slide: a title bar and a few lines, so the motion reads) */
 .gallery-transition i :is(u, s) { display: block; flex: none; border-radius: 2px; background: currentColor; text-decoration: none; }
@@ -5861,9 +5874,9 @@ audio.capedit-player { background: none; max-height: none; }
 .tile-new { background: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 80%, #fff), var(--color-accent)); color: #1a1205; }
 .gallery-transition .tile-new { animation: tile-in 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; }
 .gallery-transition .tile-old { animation: tile-out 1.8s var(--ease-in-out, ease-in-out) -.77s infinite; z-index: var(--old-z, 0); }
-.gallery-tile[data-look] .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused; }   /* (the Slide tab's tile plays only under the pointer or the keyboard) */
-.gallery-tile[data-look]:is(:hover, :focus-visible) .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: running; }
-html.calm-motion .gallery-tile[data-look] .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused !important; }
+.gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused; }   /* (a transition tile plays only under the pointer or the keyboard) */
+.gallery-tile:is(:hover, :focus-visible) .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: running; }
+html.calm-motion .gallery-tile .gallery-transition :is(.tile-new, .tile-old) { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-transition :is(.tile-new, .tile-old) { animation-duration: 1.8s !important; animation-delay: -.77s !important; animation-play-state: paused !important; } }   /* (still: each halfway, so they differ at a glance) */
 /* number labels you can drag */
 .editor-field.has-number > span { cursor: ew-resize; user-select: none; }
@@ -5963,7 +5976,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach > div { display: flex; align-items: center; gap: 8px; }
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: .8rem; }
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
-.editor-coach .coach-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+.editor-coach .coach-next { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); border-color: var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
@@ -5974,7 +5987,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-menu hr { width: 100%; border: 0; border-top: 1px solid var(--color-line); margin: 4px 0; }
 /* zoom (section 19): - / the size / +, bottom right of the canvas; Ctrl+wheel and Ctrl+plus / minus / 0 too */
 .editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }
-.editor .editor-zoom button { padding: 2px 9px; font-family: var(--font-mono); font-size: .82rem; }
+.editor .editor-zoom button { padding: 2px 9px; font-variant-numeric: tabular-nums; font-size: .82rem; }
 .editor .editor-zoom button:has(.ic) { display: inline-grid; place-items: center; }
 .editor-zoom-level { min-width: 4.2em; text-align: center; }
 .anim-ruler-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 6px 8px; }   /* the ruler exactly as wide as the bars under it */
@@ -5982,11 +5995,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .anim-record { padding: 3px 10px; border-radius: 999px; font-size: .78rem; }
 .anim-record.is-on { background: var(--color-rose); border-color: var(--color-rose); color: var(--color-on-rose); }
 .anim-ruler { position: relative; height: 26px; border-bottom: 1px solid var(--color-line); cursor: ew-resize; touch-action: none; }
-.anim-ruler > span:not(.anim-playhead) { position: absolute; bottom: 2px; translate: -50% 0; font: .68rem var(--font-mono); color: var(--color-text-muted); pointer-events: none; }
+.anim-ruler > span:not(.anim-playhead) { position: absolute; bottom: 2px; translate: -50% 0; font: .68rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-text-muted); pointer-events: none; }
 .anim-ruler > span:not(.anim-playhead):first-child { translate: 0 0; }
 .anim-ruler > span { white-space: nowrap; }
 .anim-ruler > span.is-end { translate: -100% 0; }   /* the last second ends at the right edge */
-.anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-mono); white-space: nowrap; }
+.anim-key.is-dragging::after { content: attr(data-at); position: absolute; top: -22px; left: 0; rotate: -45deg; font: .66rem var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor .anim-segment { position: absolute; top: -3px; bottom: -3px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
 .anim-segment:hover, .anim-segment:focus-visible { background: color-mix(in srgb, var(--kind) 40%, transparent); }
 .anim-segment.is-hold { background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--color-text) 35%, transparent) 4px 6px); }
@@ -6046,18 +6059,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a narrow window: the top bar's buttons go to a second row rather than off the edge */
 .editor-bar { flex-wrap: wrap; row-gap: 6px; }
 /* messages in the editor stay over the slide area (left of the settings panel) and never cover the status bar */
-.deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: calc(50% - 160px); bottom: 56px; }
-@media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: calc(50% - 150px); } }   /* (still left of the narrower panel) */
+.deck.is-editing .toast { max-width: min(560px, calc(100vw - 480px)); left: var(--canvas-mid, calc(50% - 160px)); bottom: 56px; }
+@media (max-width: 1100px) { .deck.is-editing .toast { max-width: calc(100vw - 340px); left: var(--canvas-mid, calc(50% - 150px)); } }   /* (still left of the narrower panel) */
 /* ==== Slide, All slides and Layers tabs (round 49C): cards, hints, switches, steppers, layer rows ==== */
 /* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
 .editor-panel-body.is-cards { gap: 12px; }
-.editor-card { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
-.editor-card:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
+.editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
+.editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
 .editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
-.editor-panel-body.is-cards .editor-card > .editor-section-head { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
+.editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }
-.editor-panel-body.is-cards .editor-section-head::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
-.editor-panel-body.is-cards .editor-section-head[aria-expanded="false"]::after { rotate: -45deg; translate: -30% -50%; }
+.editor-panel-body.is-cards :is(.editor-section-head, .anim-pace > summary)::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
+.editor-panel-body.is-cards :is(.editor-section-head[aria-expanded="false"], .anim-pace:not([open]) > summary)::after { rotate: -45deg; translate: -30% -50%; }
 .editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
@@ -6164,7 +6177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .tl-lane-name { font-size: .72rem; color: var(--color-text-muted); }
 .tl-select-box { position: absolute; z-index: 6; border: 1px dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
 .tl-lane.is-graph .tl-label { align-items: flex-start; padding-top: 6px; }
-.tl-lane-name small { display: block; font: .64rem var(--font-mono); color: var(--color-text-muted); }
+.tl-lane-name small { display: block; font: .64rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .tl-curve { position: absolute; left: 0; top: 0; overflow: visible; }
 .tl-curve polyline { fill: none; stroke: var(--color-teal); stroke-width: 2; }
 .tl-dot { position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px; border-radius: 50%; box-sizing: border-box; background: #fff; border: 2px solid var(--color-teal); cursor: move; z-index: 1; }
@@ -6326,8 +6339,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.show-tips .editor-tips-toggle { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor:not(.show-tips) .editor-panel-body :is(.editor-note.is-tip, .editor-field > small) { display: none; }
 .editor-panel-body h4 { margin-top: 14px; }
-.anim-pace > summary { margin-top: 6px; cursor: pointer; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
-.anim-pace[open] > summary { margin-bottom: 10px; }
+.anim-pace > summary { cursor: pointer; list-style: none; }
+.editor-panel-body.is-cards .anim-pace > summary { padding-left: 12px; border-bottom: 0; }   /* (a card head without the picture) */
+.editor-panel-body.is-cards .anim-pace > :not(summary) { margin: 0 12px 12px; }
 /* Icon library window (Insert > Icon from the library, script section 19b) */
 .icon-picker { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .icon-picker-tabs { display: flex; gap: 6px; }
@@ -13550,8 +13564,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.tableHeader": "Header row stands out",
   "editor.sameTransitionAll": "Same transition on every slide",
   "editor.sameTimingAll": "Same auto-advance on every slide",
-  "editor.slideDuplicated": "Slide copied: this is the copy, right after the original. Give it a title of its own in the Slide tab.",
-  "editor.slidesDuplicated": "{count} slides copied: the copies follow the last one, in the same order.",
+  "editor.slideDuplicated": "Slide copied.",
+  "editor.slidesDuplicated": "{count} slides copied.",
   "editor.pinNoRoom": "Pinned: it stays open once the window is wider. In this narrow window it opens from its tab at the edge, so the slide keeps its room.",
   "editor.slideDeleted": "Slide \"{title}\" deleted.",
   "editor.slidesDeleted": "{count} slides deleted.",
@@ -30226,6 +30240,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
+      // the editor's neutral chrome keeps the theme's accent where it reads on it (3:1; small text 4.5:1), else a neutral blue
+      const chrome = isDarkColor(colors['--color-background']) ? ['#16191e', '#6ea8ff'] : ['#f4f5f7', '#1d5fd0'], accentOn = (colour, ratio) => hexContrast(colour, chrome[0]) >= ratio ? colour : chrome[1];
+      root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
+      root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
       const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
@@ -36635,7 +36653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, { render: false });
       this.slidePicks = null;
       this.select(added);
-      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }));   // (the copy is the slide you see now)
+      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy', { label: ui('editor.undo'), run: () => editor.undo() });   // (the copy is the slide you see now)
     },
     deleteSlide() {
       if (!this.selected) return;
@@ -36718,7 +36736,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<nav class="editor-menubar" role="menubar" data-ui-aria-label="editor.menubar"></nav>' +   // filled by section 20c
           '<span class="editor-bar-group">' +
             '<button data-action="undo" data-ui-title="editor.undoTooltip">' + uiIcon('undo') + '<span class="bar-label" data-ui="editor.undo"></span></button>' +
-            '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">▾</button>' +
+            '<button class="editor-history-button" data-action="history" data-ui-title="editor.historyTooltip" data-ui-aria-label="editor.historyTooltip">' + uiIcon('chevron', 'is-down') + '</button>' +
             '<button data-action="redo" data-ui-title="editor.redoTooltip">' + uiIcon('redo') + '<span class="bar-label" data-ui="editor.redo"></span></button>' +
           '</span><span class="editor-bar-group">' +
             '<button class="editor-insert-button" data-action="insert-menu" data-ui-title="editor.insertMenuTooltip">' + uiIcon('plus') + '<span class="bar-label" data-ui="editor.insertMenu"></span></button>' +
@@ -37520,7 +37538,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyInterfaceTexts(body);
       editorHelp.markHelp(body);   // each explanation behind a small ⓘ while Tips are off (section 20e)
       editorGallery.upgradeFields(body);   // (font, border, space inside, shadow, speed: a button with the value that opens a gallery; section 20)
-      body.classList.toggle('is-cards', ['slide', 'deck'].includes(this.panelTab));   // (the Slide and All slides tabs: each section a card)
+      body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)
       if (this.panelTab === 'slide') runSafely('look picture', () => this.mountLookPicture(body));
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
@@ -52338,14 +52356,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The preview ends and what it changed is as it was. */
     stopHover() { if (this.endHover) this.endHover(); },
 
-    /** The animation tiles play their own animation on a small sample, again and again (not with reduced motion). */
+    /** The animation tiles show their sample halfway and play it again and again under the pointer or the keyboard (not with reduced motion). */
     playDemos(list) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       list.querySelectorAll('[data-preset] .gallery-demo i').forEach(sample => {
         const definition = ANIMATION_PRESETS[sample.closest('[data-preset]').dataset.preset];
         if (!definition) return;
         const { keyframes, timing } = webAnimation(definition);
-        sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs }));
+        const animation = sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs })), tile = sample.closest('[data-preset]');
+        const rest = () => { animation.pause(); animation.currentTime = (timing.delay || 0) + timing.duration * 0.45; };
+        rest();
+        ['pointerenter', 'focus'].forEach(name => tile.addEventListener(name, () => animation.play()));
+        ['pointerleave', 'blur'].forEach(name => tile.addEventListener(name, rest));
       });
     },
 
@@ -54811,7 +54833,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
     slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], help: ['info', 'menu.help'],
-    go: ['chevron', 'cmd.groupGo'], settings: ['settings', 'cmd.groupSettings'],
+    go: ['chevron', 'cmd.groupGo'], find: ['search', 'editor.find'], settings: ['settings', 'cmd.groupSettings'],
   };
   /** How well `query` fits a command (0: not at all). `name` counts most, `extra` (everyday words, a setting's place) less. The tiers, best first:
       the whole name, the start of the name, every typed word starts a word of the name, every word is in the name, every word is in the name or
@@ -55103,8 +55125,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings from 1100 px wide, the slide list too from 1400 px (a wide laptop screen); 📌 shows or hides one (remembered)
-    layout: { left: window.innerWidth >= 1400, right: window.innerWidth >= 1100 },
+    // the settings from 1100 px wide, the slide list too from 1200 px (a narrow list from 1400 px down, css/13); 📌 shows or hides one (remembered)
+    layout: { left: window.innerWidth >= 1200, right: window.innerWidth >= 1100 },
 
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
@@ -55575,7 +55597,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         pin.classList.toggle('is-pinned', on);
       });
       editorTouch.docksChanged();
-      if (editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room
+      requestAnimationFrame(() => {
+        const box = element.querySelector('.editor-canvas').getBoundingClientRect();
+        deck.style.setProperty('--canvas-mid', box.left + box.width / 2 + 'px');   // (messages are centred over the slide area)
+        if (editorCanvas.stageElement) editorCanvas.fit();   // the slide gets the room
+      });
     },
     pin(side) {
       this.layout[side] = !this.layout[side];
@@ -55854,13 +55880,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           // best tier first; then one that can run now (a greyed one says what it needs), an action before a setting, the closer fit
           .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0) || b.score - a.score).map(item => item.row);
       }
-      if (query.length >= 2) {   // the words typed, looked for in the slides: the first row (the Find bar opens on them)
-        const saved = editorFind.text;
+      if (query.length >= 2) {   // the words typed, looked for in the slides: the last row (the Find bar opens on them); an open Find bar keeps its own matches
+        const { text, matches, current } = editorFind;
         editorFind.text = query;
         editorFind.scan(false);
         const count = editorFind.matches.length;
-        editorFind.text = saved;
-        rows.unshift({ id: 'find-words', group: 'edit', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+        Object.assign(editorFind, { text, matches, current });
+        rows.push({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
       rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
@@ -58000,7 +58026,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const field = note.parentElement;
         field.classList.add('has-help');
         field.removeAttribute('title');   // (the pop-up is the explanation now, not the browser's tooltip too)
-        field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">i</i>');
+        field.insertAdjacentHTML('beforeend', '<i class="help-dot" role="button" tabindex="0" data-help="' + escapeHtml(note.textContent) + '" aria-label="' + escapeHtml(label) + '">' + uiIcon('info') + '</i>');
       });
       body.querySelectorAll('.editor-note.is-tip').forEach(note => {
         note.insertAdjacentHTML('beforebegin', '<button type="button" class="help-about" data-help="' + escapeHtml(note.textContent) + '">' + uiIcon('info') + '<span>' + escapeHtml(ui('editor.helpAbout')) + '</span></button>');

@@ -12,6 +12,12 @@
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
   background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }
+/* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
+   :root keeps the deck's own colours as --deck-*; whatever draws a slide or a sample of one gets them back (the rule after this one) */
+:root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); }
+:is(.editor, .deck.is-editing .toast) { --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
+  --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text)); }
+.editor :is(.editor-stage-box, .editor-thumb, .scene, .insert-preview, .gallery-demo, .gallery-text, .gallery-font, .fx-preview-box) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line); --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text); }
 .deck.is-editing .toast { z-index: 90; top: auto; bottom: 64px; }   /* in the editor: low, never over the top bar */
 .deck.is-editing .controls { display: none; }   /* no presenting while editing */
 /* from inside the editor, Settings is for the theme and settings: printing, Save a copy, templates and booth mode work from the presentation */
@@ -82,7 +88,7 @@
 /* the status bar */
 .editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: .8rem; color: var(--color-text-muted); user-select: none; }
 .editor-statusbar .editor-status { margin-left: 0; }
-.editor-statusbar .status-selection { flex: 1; font-family: var(--font-mono); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-statusbar .status-selection { flex: 1; font-variant-numeric: tabular-nums; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-statusbar .editor-zoom { position: static; padding: 0; border: 0; background: none; gap: 10px; }
 .editor-statusbar button { padding: 1px 8px !important; font-size: .78rem !important; }
 /* grouped controls (zoom, the slide view, the animation panel; the buttons under the slide list): one frame each, icon buttons, a switch that is on is a lit tile */
@@ -122,9 +128,17 @@
 .status-slide { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); }
 .status-position { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-text); font-weight: 600; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }
+/* Undo, its history and Redo: one segmented group */
+.editor .editor-bar-group:has(> [data-action="undo"]) { gap: 0; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > button { border-radius: 0; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > button + button { border-left-width: 0; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > :first-child { border-radius: 8px 0 0 8px; }
+.editor .editor-bar-group:has(> [data-action="undo"]) > :last-child { border-radius: 0 8px 8px 0; }
+.editor-history-button .ic { width: 14px; height: 14px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
+@media (max-width: 1399px) { .editor { --left-width: 184px; } .editor.left-unpinned .editor-slides { width: 184px; } }   /* (a narrower slide list on a smaller screen) */
 @media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label, .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
@@ -133,22 +147,19 @@
 .editor-slides { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-line); }
 .editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; gap: 8px; align-content: start; }
 .editor-slide-list > li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
-/* hover: the line lifts a little; the open slide: a tint, a bar at its edge and its number in a pill; slides of one chapter share a line at the edge */
-.editor-slide-list > li:hover:not(.is-selected) { background: var(--color-surface); translate: 0 -1px; box-shadow: 0 8px 14px -10px rgb(0 0 0 / .7); }
-.editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); }
+/* hover: a neutral tint; the open slide: its picture in an accent ring and its number in a pill; slides of one chapter share a line at the edge */
+.editor-slide-list > li:hover:not(.is-selected) { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
 .editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
-.editor-slide-list > li.is-selected { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); }
-.editor-slide-list > li.is-selected::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--color-accent); animation: marker-in var(--motion-slow) var(--ease-pop); }
-.editor-slide-list > li.is-selected .editor-thumb { border-color: var(--color-accent); }
-@keyframes marker-in { from { scale: 1 0; } }
+.editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
 .editor-slide-list > li.is-dragging { opacity: .35; scale: .97; }
 .editor-slide-list > li.is-drop-before { translate: 0 3px; box-shadow: 0 -5px 0 -1px var(--color-teal), 0 -5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
 .editor-slide-list > li.is-drop-after { translate: 0 -3px; box-shadow: 0 5px 0 -1px var(--color-teal), 0 5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
 .editor-thumb.editor-drag-ghost { position: fixed; left: 0; top: -999px; border: 2px solid var(--color-accent); border-radius: 6px; }
-.editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-mono); color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
+.editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
 .editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
-.editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-family: var(--font-mono); font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
+.editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-variant-numeric: tabular-nums; font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
 .editor-slide-list > li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-slide-list > li.is-selected .editor-slide-title { color: var(--color-text); }   /* (muted on the selected tint falls under 4.5:1 in some themes) */
@@ -158,6 +169,7 @@
 .editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: var(--color-background); border: 1px solid var(--color-line); }
 .editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
 .editor-slide-list .editor-thumb-stage { --thumb-scale: .1125; }
+@media (max-width: 1399px) { .editor-slide-list .editor-thumb-stage { --thumb-scale: .0725; } }
 /* ==== Speed (round 30A): the editor styles and lays out only what is on screen ====
    A line of the slide list that is scrolled out of view is skipped by the browser (it keeps the height of a line, 128 px, until it has been shown once).
    The presenting slides behind the editor are skipped while it is open: any change in the editor would otherwise style all of them again. */
@@ -165,9 +177,9 @@
 .deck.is-editing > .stage { content-visibility: hidden; }
 
 /* canvas */
-.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: color-mix(in srgb, var(--color-text) 5%, var(--color-presenter-background)); }
 .editor-canvas-scroll { position: absolute; inset: 0; overflow: auto; display: grid; padding: 16px; box-sizing: border-box; }   /* the zoom bar has the strip below */
-.editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 10px 40px rgba(0, 0, 0, .4); border-radius: 6px; overflow: hidden; background: var(--color-background); }
+.editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), 0 16px 48px rgb(0 0 0 / .35); border-radius: 6px; overflow: hidden; background: var(--color-background); }
 .editor-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; font-size: 1rem; }   /* (as when presenting: the editor's own .95rem never reaches the slide) */
 /* every copy of a slide in the editor (the slide list, the layouts, the overview) in the presentation's text size too */
 .editor .scene { font-size: 1rem; }
@@ -254,7 +266,7 @@
 /* panel */
 .editor-panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--color-line); }
 .editor-tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); }
-.editor-panel-body { overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
+.editor-panel-body { scrollbar-gutter: stable; overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 /* a section heading folds its section (17: foldSections): an arrow down open, right folded */
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }
@@ -406,7 +418,8 @@
 .help-pop[hidden] { display: none; }
 .editor-panel-body .editor-field { position: relative; }
 .editor-field.has-help > span { padding-right: 22px; }
-.help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--color-line); border-radius: 50%; color: var(--color-text-muted); font: italic 700 .68rem/1 serif; cursor: help; transition: var(--state-transition); }
+.help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: var(--color-text-muted); cursor: help; transition: var(--state-transition); }
+.help-dot .ic { width: 100%; height: 100%; }
 .editor .help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: 999px; background: none; color: var(--color-text-muted); font-size: .8rem; cursor: help; }
 .help-about .ic { width: 15px; height: 15px; }
 .help-dot:hover, .help-dot:focus-visible, .editor .help-about:hover, .editor .help-about:focus-visible { background: color-mix(in srgb, var(--color-accent) 14%, transparent); border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }

@@ -249,6 +249,10 @@
       });
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
+      // the editor's neutral chrome keeps the theme's accent where it reads on it (3:1; small text 4.5:1), else a neutral blue
+      const chrome = isDarkColor(colors['--color-background']) ? ['#16191e', '#6ea8ff'] : ['#f4f5f7', '#1d5fd0'], accentOn = (colour, ratio) => hexContrast(colour, chrome[0]) >= ratio ? colour : chrome[1];
+      root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
+      root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
       const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);

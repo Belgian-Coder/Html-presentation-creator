@@ -48,14 +48,18 @@
     /** The preview ends and what it changed is as it was. */
     stopHover() { if (this.endHover) this.endHover(); },
 
-    /** The animation tiles play their own animation on a small sample, again and again (not with reduced motion). */
+    /** The animation tiles show their sample halfway and play it again and again under the pointer or the keyboard (not with reduced motion). */
     playDemos(list) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       list.querySelectorAll('[data-preset] .gallery-demo i').forEach(sample => {
         const definition = ANIMATION_PRESETS[sample.closest('[data-preset]').dataset.preset];
         if (!definition) return;
         const { keyframes, timing } = webAnimation(definition);
-        sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs }));
+        const animation = sample.animate(keyframes, Object.assign(timing, { iterations: Infinity, endDelay: CONFIG.editor.previewLoopRestMs })), tile = sample.closest('[data-preset]');
+        const rest = () => { animation.pause(); animation.currentTime = (timing.delay || 0) + timing.duration * 0.45; };
+        rest();
+        ['pointerenter', 'focus'].forEach(name => tile.addEventListener(name, () => animation.play()));
+        ['pointerleave', 'blur'].forEach(name => tile.addEventListener(name, rest));
       });
     },
 

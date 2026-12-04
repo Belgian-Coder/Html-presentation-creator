@@ -246,8 +246,8 @@ audio.capedit-player { background: none; max-height: none; }
 /* ==== Languages of the slides (js 17 editorLanguages, round 25A): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
 .editor-lang-select { width: auto; max-width: 11em; font-size: .88rem; padding: 4px 6px; }   /* (the phone's Menu sheet: its own picker) */
 /* the switcher: a chip with the language's short code and its name; the menu lists the languages the same way */
-.editor .editor-lang-button { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 15em; padding: 3px 28px 3px 4px; font-size: .88rem; }
-.lang-chip { display: inline-grid; place-items: center; flex: none; min-width: 28px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; font: 700 .68rem var(--font-mono); font-style: normal; letter-spacing: .04em; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }   /* (the text colour: readable on the tint in every theme) */
+.editor .editor-lang-button { position: relative; min-height: 33px; display: inline-flex; align-items: center; gap: 8px; max-width: 15em; padding: 3px 28px 3px 4px; font-size: .88rem; }
+.lang-chip { display: inline-grid; place-items: center; flex: none; min-width: 28px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; font: 700 .68rem var(--font-body); font-variant-numeric: tabular-nums; font-style: normal; letter-spacing: .04em; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }   /* (the text colour: readable on the tint in every theme) */
 .lang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-lang-button::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
 .editor-lang-button[aria-expanded="true"]::after { rotate: 225deg; translate: 0 -10%; }

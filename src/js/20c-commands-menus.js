@@ -1,12 +1,12 @@
 //@ Section 20c: editorCommands methods for set-up, text bar, tips, menu bar, spelling, docks, status bar.
-//@ uses: editor, editorCanvas, escapeHtml, state, scenes, editorTouch, editorTools, showToast (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20f-editor-touch, 19-tools-animations)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast (from 17-editor-core, 18-editor-canvas, 03-helpers, 02-state, 20f-editor-touch, 19-tools-animations)
 //@ where: editor-only
   const editorCommands = {
     palette: null,     // the open "find an action" window: { box, input, list, rows, index }
     menu: null,        // the open menu of the menu bar: { id, box, button }
     // pinned docks: shown at first for a new user (the slides and the settings), as far as the window leaves the slide room:
-    // the settings from 1100 px wide, the slide list too from 1400 px (a wide laptop screen); 📌 shows or hides one (remembered)
-    layout: { left: window.innerWidth >= 1400, right: window.innerWidth >= 1100 },
+    // the settings from 1100 px wide, the slide list too from 1200 px (a narrow list from 1400 px down, css/13); 📌 shows or hides one (remembered)
+    layout: { left: window.innerWidth >= 1200, right: window.innerWidth >= 1100 },
 
     /** Once, when the editor is built: the menu bar, the docks, the keys of a desktop program. */
     setUp() {
@@ -477,7 +477,11 @@
         pin.classList.toggle('is-pinned', on);
       });
       editorTouch.docksChanged();
-      if (editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room
+      requestAnimationFrame(() => {
+        const box = element.querySelector('.editor-canvas').getBoundingClientRect();
+        deck.style.setProperty('--canvas-mid', box.left + box.width / 2 + 'px');   // (messages are centred over the slide area)
+        if (editorCanvas.stageElement) editorCanvas.fit();   // the slide gets the room
+      });
     },
     pin(side) {
       this.layout[side] = !this.layout[side];
