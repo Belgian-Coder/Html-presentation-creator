@@ -6632,7 +6632,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the compact top bar: ▤ Slides · (menus) · Undo Redo · + Insert … ▶ Save ⋯ · ⚙ Properties */
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 4px; padding: 4px 6px; }
-.editor.is-compact .editor-bar-group { gap: 4px; }
+.editor.is-compact .editor-bar-group:not(:has(> [data-action="undo"])) { gap: 4px; }
 .editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
 .editor.hides-menubar .editor-menubar { display: none; }
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
@@ -35663,6 +35663,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
+      runSafely('dock layout', () => editorCommands.applyLayout());   // (the window may have another size than when it closed: docks and the message centre follow)
       stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
@@ -42604,7 +42605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The picture's alt text: its file name without the ending (the person can describe it better later). */
     altOfFile(file) {
       const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
-      return /^(?:(?:image|img|dsc|dscn|pxl|photo|picture|scan|untitled)[\s\d]*|screen ?shot\b.*|[\s\d]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
+      return /^(?:(?:image|images|img|dsc|dscn|pxl|photo|picture|scan|untitled|unnamed|download)[\s\d()]*|(?:img \d+ wa\d+|whatsapp image|image from \w+|untitled design|screen ?shot|schermafbeelding|bildschirmfoto|capture d.?écran|captura de pantalla)\b.*|[\s\d()]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
     /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
         fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a
@@ -45429,7 +45430,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', select.parentElement.firstElementChild.textContent);
       row.innerHTML = Array.from(select.options).filter(option => !option.disabled && option.value !== 'custom').map(option =>
-        '<button type="button" class="ctl-swatch' + (option.value ? '' : ' is-none') + '" data-value="' + escapeHtml(option.value) + '" style="--swatch: ' + escapeHtml(option.value || 'transparent') + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '" aria-pressed="' + (option.value === chosen) + '"' + (select.disabled ? ' disabled' : '') + '></button>').join('');
+        '<button type="button" class="ctl-swatch' + (option.value ? '' : ' is-none') + '" data-value="' + escapeHtml(option.value) + '" style="--swatch: ' + escapeHtml(String(option.value || 'transparent').replace(/var\(--color-(accent-text|accent|text-muted|text|background|surface)\)/g, 'var(--deck-$1)')) + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '" aria-pressed="' + (option.value === chosen) + '"' + (select.disabled ? ' disabled' : '') + '></button>').join('');
       if (custom) { custom.classList.toggle('is-chosen', chosen === 'custom'); row.appendChild(custom); }
       select.hidden = true;
       select.after(row);
@@ -55226,7 +55227,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         bar.setAttribute('role', 'toolbar');
         bar.setAttribute('aria-label', ui('cmd.textBarLabel'));
         const button = (action, label, title, cls, icon) => '<button data-action="' + action + '"' + (cls ? ' class="' + cls + '"' : '') + ' title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '">' + (icon ? uiIcon(icon) : '') + (label ? escapeHtml(ui(label)) : '') + '</button>';
-        const swatch = (colour, title) => '<button data-action="text-colour" data-colour="' + colour + '" title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '" style="--swatch: ' + (colour || 'var(--color-text)') + '">' + (colour ? '' : '×') + '</button>';
+        const swatch = (colour, title) => '<button data-action="text-colour" data-colour="' + colour + '" title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '" style="--swatch: ' + String(colour || 'var(--color-text)').replace(/var\(--color-(accent-text|accent|text-muted|text|background|surface)\)/g, 'var(--deck-$1)') + '">' + (colour ? '' : '×') + '</button>';
         bar.innerHTML = button('bold', 'cmd.textB', 'cmd.textBTooltip', 'is-bold') + button('text-italic', 'cmd.textI', 'cmd.textITooltip', 'is-italic') + button('text-strike', 'cmd.textS', 'cmd.textSTooltip', 'is-strike') + button('text-underline', 'cmd.textU', 'cmd.textUTooltip', 'is-underline') +
           button('text-sup', 'cmd.textSup', 'cmd.textSupTooltip') + button('text-sub', 'cmd.textSub', 'cmd.textSubTooltip') +
           button('text-smaller', 'cmd.textSmaller', 'cmd.textSmallerTooltip') + button('text-bigger', 'cmd.textBigger', 'cmd.textBiggerTooltip') + button('text-colours', '', 'cmd.textColourTooltip', '', 'palette') +
@@ -55910,6 +55911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorFind.scan(false);
         const count = editorFind.matches.length;
         Object.assign(editorFind, { text, matches, current });
+        rows.splice(59);   // (the cut to 60 below keeps this row)
         rows.push({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
@@ -58191,8 +58193,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
     focusSlide() {
-      const slide = editor.isOpen() && editor.element.querySelector('.editor-slides .is-selected');
-      if (slide) slide.focus({ preventScroll: true });
+      if (!editor.isOpen()) return;
+      const slide = [editor.element.querySelector('.editor-slides .is-selected'), editor.element.querySelector('.editor-edge-tab.is-left'), editor.element.querySelector('.editor-canvas')].find(part => part && part.offsetParent && part.getClientRects().length);
+      if (slide) slide.focus({ preventScroll: true });   // (a folded slide list: its edge tab, else the canvas)
     },
     /** Takes the coach mark away. */
     endCoach() {

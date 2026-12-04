@@ -367,7 +367,7 @@
     /** The picture's alt text: its file name without the ending (the person can describe it better later). */
     altOfFile(file) {
       const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
-      return /^(?:(?:image|img|dsc|dscn|pxl|photo|picture|scan|untitled)[\s\d]*|screen ?shot\b.*|[\s\d]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
+      return /^(?:(?:image|images|img|dsc|dscn|pxl|photo|picture|scan|untitled|unnamed|download)[\s\d()]*|(?:img \d+ wa\d+|whatsapp image|image from \w+|untitled design|screen ?shot|schermafbeelding|bildschirmfoto|capture d.?écran|captura de pantalla)\b.*|[\s\d()]*)$/i.test(name) ? '' : name;   // (a camera or screenshot name says nothing: empty, so the check asks for a description)
     },
     /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
         fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a

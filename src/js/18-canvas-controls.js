@@ -120,7 +120,7 @@
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', select.parentElement.firstElementChild.textContent);
       row.innerHTML = Array.from(select.options).filter(option => !option.disabled && option.value !== 'custom').map(option =>
-        '<button type="button" class="ctl-swatch' + (option.value ? '' : ' is-none') + '" data-value="' + escapeHtml(option.value) + '" style="--swatch: ' + escapeHtml(option.value || 'transparent') + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '" aria-pressed="' + (option.value === chosen) + '"' + (select.disabled ? ' disabled' : '') + '></button>').join('');
+        '<button type="button" class="ctl-swatch' + (option.value ? '' : ' is-none') + '" data-value="' + escapeHtml(option.value) + '" style="--swatch: ' + escapeHtml(String(option.value || 'transparent').replace(/var\(--color-(accent-text|accent|text-muted|text|background|surface)\)/g, 'var(--deck-$1)')) + '" title="' + escapeHtml(option.text) + '" aria-label="' + escapeHtml(option.text) + '" aria-pressed="' + (option.value === chosen) + '"' + (select.disabled ? ' disabled' : '') + '></button>').join('');
       if (custom) { custom.classList.toggle('is-chosen', chosen === 'custom'); row.appendChild(custom); }
       select.hidden = true;
       select.after(row);

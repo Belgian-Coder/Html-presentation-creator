@@ -226,6 +226,7 @@
         editorFind.scan(false);
         const count = editorFind.matches.length;
         Object.assign(editorFind, { text, matches, current });
+        rows.splice(59);   // (the cut to 60 below keeps this row)
         rows.push({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();

@@ -97,8 +97,9 @@
     },
     /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
     focusSlide() {
-      const slide = editor.isOpen() && editor.element.querySelector('.editor-slides .is-selected');
-      if (slide) slide.focus({ preventScroll: true });
+      if (!editor.isOpen()) return;
+      const slide = [editor.element.querySelector('.editor-slides .is-selected'), editor.element.querySelector('.editor-edge-tab.is-left'), editor.element.querySelector('.editor-canvas')].find(part => part && part.offsetParent && part.getClientRects().length);
+      if (slide) slide.focus({ preventScroll: true });   // (a folded slide list: its edge tab, else the canvas)
     },
     /** Takes the coach mark away. */
     endCoach() {
