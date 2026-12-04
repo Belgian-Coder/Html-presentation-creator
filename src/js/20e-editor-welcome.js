@@ -10,7 +10,7 @@
   /** The start tiles: [id, picture, interface text key of the title]; the hint comes from "welcome.<id>Hint". */
   const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['import', 'upload', 'welcome.importTitle'], ['continue', 'edit', 'welcome.continueTitle']];
   /** The coach marks: [what to point at (the first of these that is on screen), interface text]. */
-  const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
+  const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides, .editor-edge-tab.is-left', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
     ['.editor [data-action="play"]', 'welcome.coachPlay']];
 
   const editorWelcome = {

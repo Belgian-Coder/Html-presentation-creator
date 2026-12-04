@@ -518,10 +518,11 @@
         if (target.free) {
           const dx = (upEvent.clientX - downEvent.clientX) / this.scale, dy = (upEvent.clientY - downEvent.clientY) / this.scale;
           editor.nextLabel = ui('editor.historyPlaceFreely');
+          const unit = element.matches('.image-frame > img, .video-frame > video') ? element.parentElement : element;   // (a framed picture: its frame goes, or the frame would cut it away)
           this.change(() => {
-            this.setFree(element, true);   // where it was, then moved by the drag
-            element.style.setProperty('--x', Math.round(this.freeValue(element, '--x') + dx) + 'px');
-            element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + dy) + 'px');
+            this.setFree(unit, true);   // where it was, then moved by the drag
+            unit.style.setProperty('--x', Math.round(this.freeValue(unit, '--x') + dx) + 'px');
+            unit.style.setProperty('--y', Math.round(this.freeValue(unit, '--y') + dy) + 'px');
           }, { rerender: true });
           editor.nextLabel = null;
           showToast(ui('editor.placedFreelyToast'));

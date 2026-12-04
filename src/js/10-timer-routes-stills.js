@@ -478,10 +478,10 @@
       printStage.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);
-      if (withNotes) {
+      if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
         const notes = document.createElement('div');
         notes.className = 'print-notes';
-        notes.innerHTML = notesOf(scene) || '<p class="notes-empty">' + escapeHtml(ui('print.noNotes')) + '</p>';
+        notes.innerHTML = notesOf(scene);
         page.appendChild(notes);
       }
       pages.appendChild(page);

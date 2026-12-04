@@ -4590,6 +4590,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .print-pages { display: none; }
 .print-page { break-after: page; break-inside: avoid; font-family: var(--font-body); color: #111; }
 .print-page:last-child { break-after: auto; }
+.print-pages:not(.is-handout) > .print-page { height: 189mm; display: flex; align-items: center; }   /* (a slide page: the slide in the middle of the page) */
 .print-pages.is-handout .print-page { break-after: auto; margin-bottom: 8mm; }   /* (the handout: two slides a page when their notes are short; a page never splits) */
 .print-heading { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: .3mm solid #111; font-family: var(--font-display); font-size: 14pt; font-weight: 700; line-height: 1.2; color: #111; }
 .print-heading b { flex: none; padding: .4mm 2.4mm; border-radius: 1.4mm; background: #111; color: #fff; font-family: var(--font-mono); font-size: 9pt; }
@@ -9010,7 +9011,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · fireworks finale: change the big words; fireworks launch on enter and on each of the three clicks -->
-    <section class="scene" data-name="template-fireworks" data-category="special" data-keywords="fireworks finale celebrate thanks wow thank you closing contact" data-title="Template: fireworks finale" data-estimate="40">
+    <section class="scene" data-name="template-fireworks" data-category="special" data-keywords="fireworks finale celebrate thanks wow thank you closing contact questions q&amp;a end" data-title="Template: fireworks finale" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The end</div>
         <h2 class="reveal" style="--order:1">Questions, ideas, <span class="highlight">feedback?</span></h2>
@@ -14072,7 +14073,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { landscapeWidthMm: 277, portraitWidthMm: 190, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
+    print: { landscapeWidthMm: 277, portraitWidthMm: 160, cueThumbnailMm: 30 },  // slide width on an A4 page with 10 mm margins
     toastMs: 7000,
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
@@ -26265,10 +26266,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       printStage.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);
-      if (withNotes) {
+      if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
         const notes = document.createElement('div');
         notes.className = 'print-notes';
-        notes.innerHTML = notesOf(scene) || '<p class="notes-empty">' + escapeHtml(ui('print.noNotes')) + '</p>';
+        notes.innerHTML = notesOf(scene);
         page.appendChild(notes);
       }
       pages.appendChild(page);
@@ -35514,8 +35515,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A slide name that is not used yet, from `base` ("results", "results-2", ...). */
   function freeSlideName(base, model) {
-    const clean = slugOf(String(base || '').replace(/^template-/, '')) || 'slide';
+    let clean = slugOf(String(base || '').replace(/^template-/, '')) || 'slide';
     const used = new Set(Array.from(model.querySelectorAll('#stage section.scene')).map(scene => scene.getAttribute('data-name')));
+    if (used.has(clean.replace(/-\d+$/, ''))) clean = clean.replace(/-\d+$/, '');   // (a copy of title-bullets-2 is title-bullets-3, not title-bullets-2-2)
     let name = clean;
     for (let n = 2; used.has(name); n++) name = clean + '-' + n;
     return name;
@@ -37887,6 +37889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorTools.onMenuKey(event)) return;   // the right-click menu has the keyboard
       if (editorLayers.onHistoryKey(event)) return;   // so has the History list (section 20)
       if (this.element.querySelector('.editor-dialog').hidden && editorTools.onZoomKey(event)) return;
+      if (withModifier && key === 'p' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.exportPdf(); return; }   // Ctrl+P: the slides, not the editor screen
       if (withModifier && key === 's') {
         event.preventDefault();
         if (typing && active.closest('.editor-panel-body')) active.blur();   // what you just typed goes in first
@@ -42421,8 +42424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       resolveAssets(copy, assets);
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
-      copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
-      applyCueState(copy, step, { live: false });   // (step: the state at that click, 0 the state before the first click, for Save slides as pictures › At the start; none: the end state)
+      slideComponents.prepareStill(copy, step);   // (videos still, break timers filled in, the state at click `step` — 0 before the first click, none: the end state)
       copy.inert = true;
       return copy;
     },
@@ -43323,10 +43325,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (target.free) {
           const dx = (upEvent.clientX - downEvent.clientX) / this.scale, dy = (upEvent.clientY - downEvent.clientY) / this.scale;
           editor.nextLabel = ui('editor.historyPlaceFreely');
+          const unit = element.matches('.image-frame > img, .video-frame > video') ? element.parentElement : element;   // (a framed picture: its frame goes, or the frame would cut it away)
           this.change(() => {
-            this.setFree(element, true);   // where it was, then moved by the drag
-            element.style.setProperty('--x', Math.round(this.freeValue(element, '--x') + dx) + 'px');
-            element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + dy) + 'px');
+            this.setFree(unit, true);   // where it was, then moved by the drag
+            unit.style.setProperty('--x', Math.round(this.freeValue(unit, '--x') + dx) + 'px');
+            unit.style.setProperty('--y', Math.round(this.freeValue(unit, '--y') + dy) + 'px');
           }, { rerender: true });
           editor.nextLabel = null;
           showToast(ui('editor.placedFreelyToast'));
@@ -54579,7 +54582,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['slide-move-to', 'cmd.slideMoveTo', '', { action: 'touch-move-to' }],
     ['comment', 'cmd.comment', '', () => editorTools.openComment(editorCanvas.selected), 'element'],
     ['crop-image', 'cmd.crop', '', { action: 'crop-image' }, 'image'],
-    ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorFind.open()], ['export-pdf', 'cmd.exportPdf', '', { action: 'export-pdf' }],
+    ['find-replace', 'cmd.findReplace', 'Ctrl+H', () => editorFind.open()], ['export-pdf', 'cmd.exportPdf', 'Ctrl+P', { action: 'export-pdf' }],
     ['settings', 'cmd.settings', '', { action: 'settings' }], ['shortcuts', 'cmd.shortcuts', '?', { action: 'shortcuts' }], ['close', 'cmd.close', 'Esc', { action: 'close' }],
     // (v190, from a check against PowerPoint and Google Slides: where a basic user looks for these there)
     ['align-left', 'cmd.alignLeft', 'Ctrl+Shift+L', () => editorCommands.applySetting('element', 'data-tool-field', 'textAlign', 'left'), 'text'],
@@ -57978,7 +57981,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The start tiles: [id, picture, interface text key of the title]; the hint comes from "welcome.<id>Hint". */
   const WELCOME_TILES = [['template', 'layoutTemplate', 'welcome.templateTitle'], ['import', 'upload', 'welcome.importTitle'], ['continue', 'edit', 'welcome.continueTitle']];
   /** The coach marks: [what to point at (the first of these that is on screen), interface text]. */
-  const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
+  const COACH_MARKS = [['.editor [data-action="add-slide"], .editor-compact-slides, .editor-edge-tab.is-left', 'welcome.coachAdd'], ['.editor-tabs, .editor-edge-tab.is-right, .editor-compact-panel', 'welcome.coachChange'],
     ['.editor [data-action="play"]', 'welcome.coachPlay']];
 
   const editorWelcome = {
@@ -58077,8 +58080,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const SHARE_CARDS = [
     // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs?, language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
-      ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }],
-      ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },
+      ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
+      ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [['one', '', 'review-copy', { review: true }]] },
     { id: 'elsewhere', icon: 'package', badge: 'ZIP', pic: 'stack', variants: [['one', '', 'show-pack', { withoutEditor: true, cueSheet: true }]] },
     { id: 'selfrunning', icon: 'video', badge: 'HTML', pic: 'slide', needs: () => (editorNarration.hasAny() ? '' : ui('editor.narrationNoneAnywhere')), variants: [['one', '', 'narrated-copy', { narrated: true }]] },

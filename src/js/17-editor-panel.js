@@ -760,6 +760,7 @@
       if (editorTools.onMenuKey(event)) return;   // the right-click menu has the keyboard
       if (editorLayers.onHistoryKey(event)) return;   // so has the History list (section 20)
       if (this.element.querySelector('.editor-dialog').hidden && editorTools.onZoomKey(event)) return;
+      if (withModifier && key === 'p' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.exportPdf(); return; }   // Ctrl+P: the slides, not the editor screen
       if (withModifier && key === 's') {
         event.preventDefault();
         if (typing && active.closest('.editor-panel-body')) active.blur();   // what you just typed goes in first

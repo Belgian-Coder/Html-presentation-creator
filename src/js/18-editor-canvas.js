@@ -245,8 +245,7 @@
       resolveAssets(copy, assets);
       copy.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       copy.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
-      copy.querySelectorAll('video').forEach(video => { video.removeAttribute('autoplay'); video.muted = true; });
-      applyCueState(copy, step, { live: false });   // (step: the state at that click, 0 the state before the first click, for Save slides as pictures › At the start; none: the end state)
+      slideComponents.prepareStill(copy, step);   // (videos still, break timers filled in, the state at click `step` — 0 before the first click, none: the end state)
       copy.inert = true;
       return copy;
     },

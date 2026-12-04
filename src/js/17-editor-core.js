@@ -70,8 +70,9 @@
 
   /** A slide name that is not used yet, from `base` ("results", "results-2", ...). */
   function freeSlideName(base, model) {
-    const clean = slugOf(String(base || '').replace(/^template-/, '')) || 'slide';
+    let clean = slugOf(String(base || '').replace(/^template-/, '')) || 'slide';
     const used = new Set(Array.from(model.querySelectorAll('#stage section.scene')).map(scene => scene.getAttribute('data-name')));
+    if (used.has(clean.replace(/-\d+$/, ''))) clean = clean.replace(/-\d+$/, '');   // (a copy of title-bullets-2 is title-bullets-3, not title-bullets-2-2)
     let name = clean;
     for (let n = 2; used.has(name); n++) name = clean + '-' + n;
     return name;
