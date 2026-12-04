@@ -41,6 +41,7 @@
       this.startedAt = Date.now();
       this.paused = clock.paused;
       this.waitingForFirstAdvance = clock.waiting;
+      this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
     togglePause() {
@@ -61,6 +62,7 @@
       logPresenterEvent('timer', 'reset');   // (the presenter view's log, round 23A)
       putBackRunSkips();   // a new run: what was left out to win time comes back (round 27B)
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
+      this.render();
     },
     onSlideChange(index) {
       if (!this.waitingForFirstAdvance || index === firstSlideOfTalk() || isBackupSlide(index)) return;   // a look at a backup slide does not start the talk

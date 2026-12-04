@@ -70,6 +70,7 @@
       const dismiss = () => this.dismissHint();
       setTimeout(dismiss, CONFIG.viewerHint.shownMs);
       document.addEventListener('keydown', dismiss, { once: true });
+      document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
     },
     /** The hint goes (it fades); a hint not on screen: nothing. */
     dismissHint() {

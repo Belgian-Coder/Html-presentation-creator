@@ -4321,6 +4321,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .estimate-table td:first-child { width: 2.5em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .estimate-table td:nth-child(2) { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .estimate-table th:nth-child(3), .estimate-table td:nth-child(3) { width: 6em; }
+@media (max-width: 599px) { .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: anywhere; } }   /* (a phone: slide names wrap instead of "Ti…") */
 .estimate-table input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
 .estimate-table input.is-invalid { border-color: var(--color-rose); }
 .estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
@@ -11459,9 +11460,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "capEdit.saved": "Captions saved: {count}.",
   "capEdit.none": "This clip has no captions yet. Use Captions… to add a file first.",
   "editor.historyCaptionsEdit": "Edited captions",
-  "hold.button": "Hold audience",
-  "hold.buttonOn": "Release audience",
-  "hold.tooltip": "Show a hold screen to the audience and move on privately (Shift+H). Press again to show them the current slide.",
+  "hold.button": "Hold",
+  "hold.buttonOn": "Release",
+  "hold.tooltip": "Hold audience: show them a hold screen and move on privately (Shift+H). Press again to show them the current slide.",
   "hold.placeholder": "Message for the hold screen (optional)",
   "hold.messageLabel": "Message shown on the audience's hold screen",
   "hold.note": "The audience sees the hold screen. Shift+H shows them the current slide.",
@@ -24614,6 +24615,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.startedAt = Date.now();
       this.paused = clock.paused;
       this.waitingForFirstAdvance = clock.waiting;
+      this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
     togglePause() {
@@ -24634,6 +24636,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       logPresenterEvent('timer', 'reset');   // (the presenter view's log, round 23A)
       putBackRunSkips();   // a new run: what was left out to win time comes back (round 27B)
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
+      this.render();
     },
     onSlideChange(index) {
       if (!this.waitingForFirstAdvance || index === firstSlideOfTalk() || isBackupSlide(index)) return;   // a look at a backup slide does not start the talk
@@ -30720,6 +30723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
       const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
       buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
+      if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
     },
 
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
@@ -54266,7 +54270,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['draw-path', 'cmd.drawPath', '', () => editorMotion.toggleDrawing(), 'element'], ['morph-pair', 'cmd.morphPair', '', () => editorMotion.openMorphPicker(editor.element.querySelector('.editor-panel-body [data-action="morph-pair"]')), 'element'],
     ['play-slide', 'cmd.playSlide', '', { action: 'play-slide' }], ['record', 'cmd.record', '', () => { editor.panelTab = 'animations'; editor.renderPanel(); editorMotion.toggleRecording(); }],
     ['tab-animations', 'cmd.tabAnimations', '', () => { editor.panelTab = 'animations'; editor.renderPanel(); }], ['tab-layers', 'cmd.tabLayers', '', () => { editor.panelTab = 'layers'; editor.renderPanel(); }],
-    ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['theme-colours', 'cmd.themeColours', '', { action: 'settings' }],   // (as the All slides tab's button: the theme designer) ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
+    ['tab-slide', 'cmd.tabSlide', '', () => { editor.panelTab = 'slide'; editor.renderPanel(); }], ['tab-code', 'cmd.tabCode', '', () => { editor.panelTab = 'code'; editor.renderPanel(); }], ['tab-deck', 'cmd.tabDeck', '', () => { editor.panelTab = 'deck'; editor.renderPanel(); }],
     ['add-slide', 'cmd.addSlide', '', { action: 'add-slide' }], ['duplicate-slide', 'cmd.duplicateSlide', '', { action: 'duplicate-slide' }], ['duplicate-glide', 'cmd.duplicateGlide', '', { action: 'duplicate-glide' }], ['delete-slide', 'cmd.deleteSlide', '', { action: 'delete-slide' }],
     ['outline-slides', 'cmd.outlineSlides', '', { action: 'outline-slides' }],
     ['overview', 'cmd.overview', 'O', { action: 'overview' }], ['grid', 'cmd.grid', 'G', { action: 'view-grid' }], ['snap', 'cmd.snap', '', { action: 'view-snap' }], ['tips', 'cmd.tips', '', { action: 'toggle-tips' }],
@@ -54396,6 +54400,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   ];
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [
+    ['theme-colours', 'cmd.themeColours', '', { action: 'settings' }],   // Format > Look: the theme designer, as the All slides tab's button (not twice in Find an action)
     ['slide-up', 'cmd.slideUp', '', { action: 'slide-up' }], ['slide-down', 'cmd.slideDown', '', { action: 'slide-down' }],
     ['line-up-left', 'cmd.lineUpLeft', '', { action: 'line-up-left' }, 'free'], ['line-up-right', 'cmd.lineUpRight', '', { action: 'line-up-right' }, 'free'],
     ['line-up-top', 'cmd.lineUpTop', '', { action: 'line-up-top' }, 'free'], ['line-up-bottom', 'cmd.lineUpBottom', '', { action: 'line-up-bottom' }, 'free'],
@@ -59767,6 +59772,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dismiss = () => this.dismissHint();
       setTimeout(dismiss, CONFIG.viewerHint.shownMs);
       document.addEventListener('keydown', dismiss, { once: true });
+      document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
     },
     /** The hint goes (it fades); a hint not on screen: nothing. */
     dismissHint() {

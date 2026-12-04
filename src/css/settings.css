@@ -122,6 +122,7 @@
 .estimate-table td:first-child { width: 2.5em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .estimate-table td:nth-child(2) { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .estimate-table th:nth-child(3), .estimate-table td:nth-child(3) { width: 6em; }
+@media (max-width: 599px) { .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: anywhere; } }   /* (a phone: slide names wrap instead of "Ti…") */
 .estimate-table input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 3px 6px; }
 .estimate-table input.is-invalid { border-color: var(--color-rose); }
 .estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-teal); }
