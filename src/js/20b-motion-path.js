@@ -66,7 +66,7 @@
       editorCanvas.finishTyping();
       editor.record();
       editor.nextLabel = null;
-      const shared = definition && editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1;
+      const shared = definition && (hasOwn(ANIMATION_PRESETS, name.replace(/(-\d+)+$/, '')) || editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1);   // (a built-in entrance's name is reused by Animations: a recorded move gets its own)
       if (!definition || shared) {   // its own animation (a shared one stays as it is for the others)
         let base = animationName((shared ? name : 'motion') + '-' + (editorTools.labelOf(element) || 'element')) || 'motion';
         let unique = base;

@@ -52,7 +52,7 @@
       const hadFocus = this.layer && this.layer.contains(document.activeElement);
       if (this.layer) fadeOut(this.layer);
       this.layer = null;
-      if (hadFocus) { const slide = editor.element.querySelector('.editor-slides .is-selected'); if (slide) slide.focus({ preventScroll: true }); }   // (Esc or a choice: the keyboard goes on from the current slide, not from the page)
+      if (hadFocus) this.focusSlide();
     },
 
     /** Coach mark `index`: a ring on the part and a small bubble beside it; a part that is not on screen is skipped. */
@@ -87,9 +87,15 @@
       bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';
       bubble.classList.toggle('is-above', !below);
     },
+    /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
+    focusSlide() {
+      const slide = editor.isOpen() && editor.element.querySelector('.editor-slides .is-selected');
+      if (slide) slide.focus({ preventScroll: true });
+    },
     /** Takes the coach mark away. */
     endCoach() {
       if (!this.coach) return;
+      if (this.coach.bubble.contains(document.activeElement)) setTimeout(() => { if (!this.coach && !this.layer) this.focusSlide(); });
       window.removeEventListener('resize', this.coach.onResize);
       this.coach.ring.remove();
       this.coach.bubble.remove();

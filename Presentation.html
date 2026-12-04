@@ -366,6 +366,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
 .two-columns:has(> :is(.subtitle, .big-list):first-child + .image-placeholder) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .two-columns > :is(.subtitle, .big-list):first-child:has(+ .image-placeholder) { font-size: 2.2rem; line-height: 1.4; }
+.two-columns > .big-list:first-child:has(+ .image-placeholder) li { font-size: 2.2rem; line-height: 1.25; }   /* (the points themselves: .big-list li sets its own size) */
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
 .image-frame img { display: block; width: 100%; }
@@ -766,10 +767,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="serif"] .scene { --font-body: Georgia, "Times New Roman", serif; font-family: var(--font-body); }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
 /* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
-.scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); --slide-ink: var(--ink-on-accent, var(--color-background)); } .scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); --slide-ink: var(--ink-on-teal, var(--color-background)); } .scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); --slide-ink: var(--ink-on-violet, var(--color-background)); } .scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); --slide-ink: var(--ink-on-rose, var(--color-background)); }   /* (the slide's own colour: what its parts' fills and words stand on) */
+.scene[style*="background-color: var(--color-accent)"] { --slide-colour: var(--color-accent); --slide-ink: var(--ink-on-accent, var(--color-background)); --slide-paper: var(--paper-on-accent, var(--color-text)); } .scene[style*="background-color: var(--color-teal)"] { --slide-colour: var(--color-teal); --slide-ink: var(--ink-on-teal, var(--color-background)); --slide-paper: var(--paper-on-teal, var(--color-text)); } .scene[style*="background-color: var(--color-violet)"] { --slide-colour: var(--color-violet); --slide-ink: var(--ink-on-violet, var(--color-background)); --slide-paper: var(--paper-on-violet, var(--color-text)); } .scene[style*="background-color: var(--color-rose)"] { --slide-colour: var(--color-rose); --slide-ink: var(--ink-on-rose, var(--color-background)); --slide-paper: var(--paper-on-rose, var(--color-text)); }   /* (the slide's own colour: what its parts' fills and words stand on) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--slide-ink); --color-text-muted: color-mix(in srgb, var(--slide-ink) 85%, transparent); }
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--color-text) 16%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--slide-paper) 25%, transparent); --color-background: var(--slide-colour); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-avatar, .fx-notifications .fx-icon, .gate-badge) { background: var(--color-text); color: var(--slide-colour); }   /* (small badges: the slide's ink as their fill) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.fx-chat .fx-bubble, .fx-chat .me .fx-bubble, .fx-notifications .fx-note) { background: color-mix(in srgb, var(--slide-paper) 25%, transparent); }   /* (bubbles and notifications: the paper colour under the ink, as the cards) */
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
 .deck-progress { position: absolute; left: 0; height: 6px; width: calc(var(--deck-progress, 0) * 100%); background: var(--color-accent); z-index: 6; pointer-events: none; transition: width .6s var(--ease-out); }
 .deck-progress[hidden] { display: none; }
@@ -30200,7 +30202,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       root.style.colorScheme = isDarkColor(colors['--color-background']) ? 'dark' : 'light';
       // a slide on a colour background: its words in whichever of the text and background colours reads better on that colour
-      ['accent', 'teal', 'violet', 'rose'].forEach(name => { const fill = colors['--color-' + name]; root.style.setProperty('--ink-on-' + name, hexContrast(colors['--color-text'], fill) > hexContrast(colors['--color-background'], fill) ? colors['--color-text'] : colors['--color-background']); });
+      ['accent', 'teal', 'violet', 'rose'].forEach(name => { const fill = colors['--color-' + name]; const textReads = hexContrast(colors['--color-text'], fill) > hexContrast(colors['--color-background'], fill); root.style.setProperty('--ink-on-' + name, textReads ? colors['--color-text'] : colors['--color-background']); root.style.setProperty('--paper-on-' + name, textReads ? colors['--color-background'] : colors['--color-text']); });
       const look = this.look();   // the theme's fonts and shapes (a theme without them: the CSS's own)
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
@@ -36468,7 +36470,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
       const headingText = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';   // (a slide with a heading is named after it, as followHeading does when you retype it)
-      scene.setAttribute('data-title', headingText || title.charAt(0).toUpperCase() + title.slice(1));
+      const fromLayout = /^template-/.test(source.getAttribute('data-name') || '');   // (a copy, an import or a split keeps its own title)
+      scene.setAttribute('data-title', (fromLayout && headingText) || title.charAt(0).toUpperCase() + title.slice(1));
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
@@ -37634,6 +37637,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
+        editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
+        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
+        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
         // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +
@@ -37643,9 +37649,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.field('editor.slideTime', '<input data-slide-field="estimate" data-step-by="5" value="' + escapeHtml(secondsToField(scene.getAttribute('data-estimate'))) + '">', ui('editor.slideTimeNote')) +
         this.field('editor.slideAdvance', '<input type="number" min="0" max="' + CONFIG.selfRunningMaxSeconds + '" step="1" data-step-by="5" data-slide-field="advance" placeholder="' + escapeHtml(ui('editor.slideAdvanceOff')) + '" value="' + escapeHtml(scene.getAttribute('data-advance') || '') + '">', ui('editor.slideAdvanceNote')) +
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
-        editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
-        editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
-        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
@@ -53736,7 +53739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       editor.record();
       editor.nextLabel = null;
-      const shared = definition && editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1;
+      const shared = definition && (hasOwn(ANIMATION_PRESETS, name.replace(/(-\d+)+$/, '')) || editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1);   // (a built-in entrance's name is reused by Animations: a recorded move gets its own)
       if (!definition || shared) {   // its own animation (a shared one stays as it is for the others)
         let base = animationName((shared ? name : 'motion') + '-' + (editorTools.labelOf(element) || 'element')) || 'motion';
         let unique = base;
@@ -58038,7 +58041,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const hadFocus = this.layer && this.layer.contains(document.activeElement);
       if (this.layer) fadeOut(this.layer);
       this.layer = null;
-      if (hadFocus) { const slide = editor.element.querySelector('.editor-slides .is-selected'); if (slide) slide.focus({ preventScroll: true }); }   // (Esc or a choice: the keyboard goes on from the current slide, not from the page)
+      if (hadFocus) this.focusSlide();
     },
 
     /** Coach mark `index`: a ring on the part and a small bubble beside it; a part that is not on screen is skipped. */
@@ -58073,9 +58076,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';
       bubble.classList.toggle('is-above', !below);
     },
+    /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
+    focusSlide() {
+      const slide = editor.isOpen() && editor.element.querySelector('.editor-slides .is-selected');
+      if (slide) slide.focus({ preventScroll: true });
+    },
     /** Takes the coach mark away. */
     endCoach() {
       if (!this.coach) return;
+      if (this.coach.bubble.contains(document.activeElement)) setTimeout(() => { if (!this.coach && !this.layer) this.focusSlide(); });
       window.removeEventListener('resize', this.coach.onResize);
       this.coach.ring.remove();
       this.coach.bubble.remove();
