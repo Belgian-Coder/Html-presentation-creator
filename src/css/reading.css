@@ -88,3 +88,16 @@
 .notebook-item-note { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* a phone: the button bar scrolls away with the text (it took a third of the screen) */
 @media (max-width: 599px) { .reading-view { overflow-y: auto; } .rv-page { flex: 1 0 auto; overflow: visible; } .rv-captions { position: sticky; bottom: 0; } }   /* (the captions stay at the screen's bottom) */
+/* Ctrl+P in the reading view: only the text and its slide pictures, dark ink on white, the whole text (no buttons, no window-high cut) */
+@media print {
+  html:has(.deck.is-reading-view):not(.is-printing), html:has(.deck.is-reading-view):not(.is-printing) body { height: auto !important; overflow: visible !important; background: #fff !important; color-scheme: light; }
+  @page { background: #fff; }
+  html:not(.is-printing) .deck.is-reading-view { position: static !important; height: auto !important; overflow: visible !important; background: #fff !important; }
+  html:not(.is-printing) .deck.is-reading-view::before, html:not(.is-printing) .deck.is-reading-view::after { display: none !important; }
+  html:not(.is-printing) .deck.is-reading-view > :not(.reading-view) { display: none !important; }
+  html:not(.is-printing) .reading-view { position: static; display: block; overflow: visible; --rv-bg: #fff; --rv-fg: #111; --rv-muted: #444; --rv-line: #bbb; --rv-soft: #f2f2f2; --rv-link: #0b57d0; }
+  html:not(.is-printing) .reading-view .rv-bar, html:not(.is-printing) .reading-view .rv-captions, html:not(.is-printing) .reading-view button, html:not(.is-printing) .reading-view select { display: none !important; }
+  html:not(.is-printing) .rv-page { overflow: visible; padding: 0; }
+  html:not(.is-printing) .rv-page > * { animation: none !important; }
+  html:not(.is-printing) .rv-slide { break-inside: avoid; }
+}

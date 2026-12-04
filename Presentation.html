@@ -4187,6 +4187,19 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .notebook-item-note { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* a phone: the button bar scrolls away with the text (it took a third of the screen) */
 @media (max-width: 599px) { .reading-view { overflow-y: auto; } .rv-page { flex: 1 0 auto; overflow: visible; } .rv-captions { position: sticky; bottom: 0; } }   /* (the captions stay at the screen's bottom) */
+/* Ctrl+P in the reading view: only the text and its slide pictures, dark ink on white, the whole text (no buttons, no window-high cut) */
+@media print {
+  html:has(.deck.is-reading-view):not(.is-printing), html:has(.deck.is-reading-view):not(.is-printing) body { height: auto !important; overflow: visible !important; background: #fff !important; color-scheme: light; }
+  @page { background: #fff; }
+  html:not(.is-printing) .deck.is-reading-view { position: static !important; height: auto !important; overflow: visible !important; background: #fff !important; }
+  html:not(.is-printing) .deck.is-reading-view::before, html:not(.is-printing) .deck.is-reading-view::after { display: none !important; }
+  html:not(.is-printing) .deck.is-reading-view > :not(.reading-view) { display: none !important; }
+  html:not(.is-printing) .reading-view { position: static; display: block; overflow: visible; --rv-bg: #fff; --rv-fg: #111; --rv-muted: #444; --rv-line: #bbb; --rv-soft: #f2f2f2; --rv-link: #0b57d0; }
+  html:not(.is-printing) .reading-view .rv-bar, html:not(.is-printing) .reading-view .rv-captions, html:not(.is-printing) .reading-view button, html:not(.is-printing) .reading-view select { display: none !important; }
+  html:not(.is-printing) .rv-page { overflow: visible; padding: 0; }
+  html:not(.is-printing) .rv-page > * { animation: none !important; }
+  html:not(.is-printing) .rv-slide { break-inside: avoid; }
+}
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
    A still copy of a slide in its end state: the presenter's next-slide
@@ -16052,10 +16065,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The number in a table cell: "1,234.5", "1.234,5", "1,200" and "42%" all work (other characters are ignored).
       A comma is the decimal sign only when it comes after the last point and is not followed by exactly 3 digits. */
   function parseChartNumber(text) {
+    const scale = { k: 1e3, K: 1e3, M: 1e6, bn: 1e9 }[(String(text).trim().match(/\d\s*(k|K|M|bn)$/) || [])[1]] || 1;   // ("34k", "1.2M", "3bn": thousands, millions, billions)
     let clean = String(text).replace(/\u2212/g, '-').replace(/[^\d.,-]/g, '');   // (the minus sign − is a minus)
     const commaIsDecimal = clean.lastIndexOf(',') > clean.lastIndexOf('.') && !/,\d{3}$/.test(clean);
     clean = commaIsDecimal ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
-    return parseFloat(clean) || 0;
+    return (parseFloat(clean) || 0) * scale;
   }
 
   /** A number written in an effect's text, the way the live effects read it (first number, never below 0); the reading version reads it the same way. */
@@ -36502,21 +36516,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scene.remove();
       return banner;
     },
-    /** Moves a slide to before `target` (or to the end). Its banner comment goes along. */
+    /** Moves a slide (or several, in their order: picked slides) to before `target` (or to the end). Their banner comments go along. */
     moveSlide(scene, target) {
-      if (!scene || scene === target) return;
+      const moving = [].concat(scene).filter(Boolean);
+      if (!moving.length || moving.includes(target) && moving.length === 1) return;
+      if (moving.includes(target)) {   // (dropped on one of the group: before the next slide that is not moving)
+        const all = this.modelScenes();
+        target = all.slice(all.indexOf(target)).find(other => !moving.includes(other)) || null;
+      }
       const named = !this.nextLabel;   // (the undo step says what it takes back; a button names its own)
       if (named) this.nextLabel = ui('editor.historyMoveSlide');
       const tops = this.slideListTops();
       try {
-        this.edit(() => {
-          const banner = this.detachSlide(scene);
+        this.edit(() => moving.forEach(each => {
+          const banner = this.detachSlide(each);
           const anchorNode = target ? (slideBannerOf(target) || target) : this.endOfSlidesMarker();
           // the slide goes before the blank lines that lead to the anchor, so the layout stays tidy
           let anchor = anchorNode;
           while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
-          placeSlide(this.modelStage(), scene, anchor, banner);
-        }, { node: scene });
+          placeSlide(this.modelStage(), each, anchor, banner);
+        }), { node: moving[0] });
         this.glideSlideList(tops);
       } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
     },
@@ -36864,8 +36883,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.preventDefault();
         const all = this.modelScenes();
         const target = spot ? spot.target : null;
-        const staysPut = target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged);
-        if (!staysPut) this.moveSlide(dragged, target);
+        const group = this.pickedSlides(), moving = group && group.includes(dragged) ? group : null;   // (a picked slide dragged: all the picked slides go, in their order)
+        const staysPut = !moving && (target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged));
+        if (!staysPut) this.moveSlide(moving || dragged, target);
         dragged = null;
       });
       list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
@@ -44004,7 +44024,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)
-        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+(-?[\d.,]+\s*%?)$/) || [null, plain]).slice(1);
+        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+([-−]?[$€£¥]?\s?[\d.,]+\s*(?:%|k|K|M|bn)?)$/) || [null, plain]).slice(1);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
         const head = document.createElement('th'), cell = document.createElement('td');

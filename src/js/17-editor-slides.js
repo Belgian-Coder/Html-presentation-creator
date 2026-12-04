@@ -188,21 +188,26 @@
       scene.remove();
       return banner;
     },
-    /** Moves a slide to before `target` (or to the end). Its banner comment goes along. */
+    /** Moves a slide (or several, in their order: picked slides) to before `target` (or to the end). Their banner comments go along. */
     moveSlide(scene, target) {
-      if (!scene || scene === target) return;
+      const moving = [].concat(scene).filter(Boolean);
+      if (!moving.length || moving.includes(target) && moving.length === 1) return;
+      if (moving.includes(target)) {   // (dropped on one of the group: before the next slide that is not moving)
+        const all = this.modelScenes();
+        target = all.slice(all.indexOf(target)).find(other => !moving.includes(other)) || null;
+      }
       const named = !this.nextLabel;   // (the undo step says what it takes back; a button names its own)
       if (named) this.nextLabel = ui('editor.historyMoveSlide');
       const tops = this.slideListTops();
       try {
-        this.edit(() => {
-          const banner = this.detachSlide(scene);
+        this.edit(() => moving.forEach(each => {
+          const banner = this.detachSlide(each);
           const anchorNode = target ? (slideBannerOf(target) || target) : this.endOfSlidesMarker();
           // the slide goes before the blank lines that lead to the anchor, so the layout stays tidy
           let anchor = anchorNode;
           while (anchor && anchor.previousSibling && anchor.previousSibling.nodeType === Node.TEXT_NODE && !anchor.previousSibling.textContent.trim()) anchor = anchor.previousSibling;
-          placeSlide(this.modelStage(), scene, anchor, banner);
-        }, { node: scene });
+          placeSlide(this.modelStage(), each, anchor, banner);
+        }), { node: moving[0] });
         this.glideSlideList(tops);
       } finally { if (named) this.nextLabel = null; }   // (also when the move failed: the next change must not carry this name)
     },
@@ -550,8 +555,9 @@
         event.preventDefault();
         const all = this.modelScenes();
         const target = spot ? spot.target : null;
-        const staysPut = target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged);
-        if (!staysPut) this.moveSlide(dragged, target);
+        const group = this.pickedSlides(), moving = group && group.includes(dragged) ? group : null;   // (a picked slide dragged: all the picked slides go, in their order)
+        const staysPut = !moving && (target === dragged || all[all.indexOf(dragged) + 1] === target || (!target && all[all.length - 1] === dragged));
+        if (!staysPut) this.moveSlide(moving || dragged, target);
         dragged = null;
       });
       list.addEventListener('dragend', () => { dragged = null; clearMarks(); });
