@@ -149,7 +149,7 @@
         if (placeholder.getAttribute('style')) frame.setAttribute('style', placeholder.getAttribute('style'));
         Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name)) frame.setAttribute(attribute.name, attribute.value); });
         frame.innerHTML = '<img alt="">';
-        frame.firstChild.setAttribute('alt', file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
+        frame.firstChild.setAttribute('alt', this.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
         placeholder.replaceWith(frame);

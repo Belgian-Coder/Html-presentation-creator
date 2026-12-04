@@ -347,6 +347,7 @@
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
+        if (fresh && isPicture) media.setAttribute('alt', this.altOfFile(file));
         media.removeAttribute('data-asset-poster');   // the old video's still picture would not match
         media.removeAttribute('poster');
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
@@ -423,7 +424,7 @@
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
           String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
-        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" style="aspect-ratio: auto 1600 / 1000" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
+        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" style="aspect-ratio: auto 1600 / 1000" alt=""></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
         sound: '<div class="sound-badge reveal" style="--order:' + order + '"><span class="sound-icon" aria-hidden="true">🔊</span><span class="sound-name">' + escapeHtml(ui('editor.blockSound').replace(/…$/, '')) + '</span><audio class="slide-audio" data-asset="" preload="auto"></audio></div>',
@@ -673,7 +674,7 @@
           resolveAssets(block, editor.modelAssets());
           this.selected = block;
           if (words) block.textContent = words;
-          if (kind === 'image') runSafely('picture size', () => this.fitNewPicture(block));
+          runSafely('block size', () => this.fitNewPicture(block));
         }
       }, { rerender: true });
       if (this.selected && editor.panelTab !== 'element') { editor.panelTab = 'element'; editor.renderPanel(); }   // the new element's settings

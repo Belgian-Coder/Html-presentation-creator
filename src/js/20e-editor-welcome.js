@@ -59,6 +59,7 @@
     showCoach(index) {
       this.endCoach();
       if (index >= COACH_MARKS.length || !editor.isOpen()) return;
+      if (!index) editorCommands.openDock('left');   // (a folded slide list: opened, so the ring sits on the real "+ Slide" button)
       const target = editorTour.firstVisible(COACH_MARKS[index][0]);
       if (!target) { this.showCoach(index + 1); return; }
       const ring = document.createElement('div'), bubble = document.createElement('div');
@@ -72,16 +73,23 @@
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
       editor.element.append(ring, bubble);
-      const onResize = () => this.placeCoach(target, ring, bubble);
+      const onResize = () => this.placeCoach(editorTour.firstVisible(COACH_MARKS[index][0]) || target, ring, bubble);   // (the part is looked up again: the slide list is open a moment later)
       window.addEventListener('resize', onResize);
+      if (!index) setTimeout(onResize, 400);   // (the slide list slides open first)
       this.coach = { ring, bubble, onResize };
       onResize();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
-    /** The ring on the part, the bubble beside it (below a part in the top half, else above), inside the window. */
+    /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window. */
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
       Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
+        bubble.style.left = clamp(box.right - area.left + gap, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
+        bubble.style.top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12)) + 'px';
+        bubble.classList.remove('is-above');
+        return;
+      }
       const below = box.top + box.height / 2 < area.top + area.height / 2;   // (a part in the top half: the bubble goes under it)
       bubble.style.left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
       bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';

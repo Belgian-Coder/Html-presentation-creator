@@ -185,11 +185,13 @@
         if (!document.hasFocus()) return;   // (another window or tab: the new point waits)
         const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
         this.freshPoint = null;
-        if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.removePoint(fresh);
+        if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.dropFreshPoint(fresh);
       });
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
         const cell = event.target.closest && event.target.closest('table.data-table :is(td, th)');
         if (cell && cell.isContentEditable && cell !== this.selected && this.scene && this.scene.contains(cell)) this.selectElement(cell);
+        const text = event.target;   // example text: all of it is selected, so the first typing replaces it (a second click puts a normal caret)
+        if (text.isContentEditable && text.matches('[data-sample], .is-sample-text')) setTimeout(() => { if (document.activeElement === text) document.getSelection().selectAllChildren(text); });
       });
       canvas.addEventListener('paste', event => {   // only plain text comes in
         if (!event.target.closest || !event.target.closest('[contenteditable="true"]')) return;
@@ -202,6 +204,16 @@
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
+        if (event.key === 'Backspace' && !event.target.textContent.trim() && event.target.closest('li') && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
+          event.preventDefault();
+          const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
+          event.target.blur();
+          if (point.isConnected) this.removePoint(point);   // (a fresh point already went when the focus left)
+          const above = hadAbove && this.selected;   // (the point above, selected by removePoint; the slide was drawn again)
+          const text = above && above.matches('li') && (above.matches('[contenteditable="true"]') ? above : above.querySelector('[contenteditable="true"]'));
+          if (text) { text.focus(); document.getSelection().selectAllChildren(text); document.getSelection().collapseToEnd(); }
+          return;
+        }
         if (event.key === 'Enter' && !event.shiftKey) {
           event.preventDefault();
           const point = event.target.closest('li'), text = event.target;
@@ -352,13 +364,18 @@
       editorCommands.applySetting('element', 'data-anim-field', 'delay', String(Math.round(end / 50) * 50));
       showToast(ui('editor.animAfterPreviousDone', { seconds: (Math.round(end / 50) * 50 / 1000).toFixed(2).replace(/0$/, '') }));
     },
-    /** A new or newly chosen picture in the layout: its width, or smaller until the slide's content fits again (a big picture pushed
-        the texts below it off the slide). Never under a fifth: a slide with no room even then gets the picture placed freely, a third
-        wide, lifted onto the slide (it can be dragged where it should go). */
+    /** The picture's alt text: its file name without the ending (the person can describe it better later). */
+    altOfFile(file) {
+      return file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+    },
+    /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
+        fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a
+        picture placed freely, a third wide, lifted onto the slide (it can be dragged where it should go). */
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
-      if (this.isFree(frame)) { this.liftFreePicture(frame); return; }
+      if (this.isFree(frame)) { if (frame.matches('.image-frame')) this.liftFreePicture(frame); return; }
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
+      if (!frame.matches('.image-frame')) return;
       if (!this.contentOverflows()) return;
       frame.style.width = '30%';
       this.setFree(frame, true);
@@ -594,6 +611,12 @@
       this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
       this.freshPoint = copy;
       text.focus();
+    },
+    /** A fresh point left empty goes. When the last undo step is the one that made it, that step goes too (Ctrl+Z would show an empty point). */
+    dropFreshPoint(point) {
+      const last = editor.history[editor.history.length - 1], madeIt = last && last.label === ui('editor.historyNewPoint');
+      this.removePoint(point);
+      if (madeIt && editor.history.length > 1) editor.history.splice(-2);   // (the new-point step and the Delete just made: the slide is as it was before both)
     },
     /** An empty point goes; the point above it (if any) is selected, so the keyboard keeps its place. */
     removePoint(point) {

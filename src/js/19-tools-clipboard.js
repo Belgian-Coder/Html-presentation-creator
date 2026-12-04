@@ -131,7 +131,8 @@
         writeAssetsOf(editor.model, assets);
         const frame = document.createElement('div');
         frame.className = 'image-frame';
-        frame.innerHTML = '<img alt="' + escapeHtml(ui('editor.newImageAlt')) + '">';
+        frame.innerHTML = '<img alt="">';
+        frame.firstChild.setAttribute('alt', editorCanvas.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
         let anchor = editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;

@@ -11947,7 +11947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.withSlide": "With the slide",
   "editor.nothingHere": "Nothing appears with the slide: everything is there at once.",
   "editor.clicksHeading": "On a click",
-  "editor.noClicks": "Nothing waits for a click. Choose \"On a click\" under How it appears (Element tab).",
+  "editor.noClicks": "Nothing waits for a click. Open the Animations tab and press \"Choose animation…\": it has With the slide and On a click.",
   "editor.sectionStyle": "Style",
   "editor.textSize": "Text size",
   "editor.colour": "Colour",
@@ -12795,6 +12795,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.imageLookDuotoneNote": "A duotone image cannot blur or glow on its own click, its own animations with a filter (blur, brightness) jump, and it dims at once (Dim the rest). Put those on its frame instead.",
   "cmd.settingLocked": "locked: unlock it first",
   "cmd.settingGone": "That setting is not there now.",
+  "cmd.findWords": "Find \"{text}\" in the slides ({count})",
   "cmd.selectForSettings": "Select an element on the slide to find its settings here too.",
   "editor.partSlide": "Slide",
   "editor.partTitle": "Title",
@@ -42380,11 +42381,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!document.hasFocus()) return;   // (another window or tab: the new point waits)
         const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
         this.freshPoint = null;
-        if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.removePoint(fresh);
+        if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.dropFreshPoint(fresh);
       });
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
         const cell = event.target.closest && event.target.closest('table.data-table :is(td, th)');
         if (cell && cell.isContentEditable && cell !== this.selected && this.scene && this.scene.contains(cell)) this.selectElement(cell);
+        const text = event.target;   // example text: all of it is selected, so the first typing replaces it (a second click puts a normal caret)
+        if (text.isContentEditable && text.matches('[data-sample], .is-sample-text')) setTimeout(() => { if (document.activeElement === text) document.getSelection().selectAllChildren(text); });
       });
       canvas.addEventListener('paste', event => {   // only plain text comes in
         if (!event.target.closest || !event.target.closest('[contenteditable="true"]')) return;
@@ -42397,6 +42400,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
+        if (event.key === 'Backspace' && !event.target.textContent.trim() && event.target.closest('li') && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
+          event.preventDefault();
+          const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
+          event.target.blur();
+          if (point.isConnected) this.removePoint(point);   // (a fresh point already went when the focus left)
+          const above = hadAbove && this.selected;   // (the point above, selected by removePoint; the slide was drawn again)
+          const text = above && above.matches('li') && (above.matches('[contenteditable="true"]') ? above : above.querySelector('[contenteditable="true"]'));
+          if (text) { text.focus(); document.getSelection().selectAllChildren(text); document.getSelection().collapseToEnd(); }
+          return;
+        }
         if (event.key === 'Enter' && !event.shiftKey) {
           event.preventDefault();
           const point = event.target.closest('li'), text = event.target;
@@ -42547,13 +42560,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCommands.applySetting('element', 'data-anim-field', 'delay', String(Math.round(end / 50) * 50));
       showToast(ui('editor.animAfterPreviousDone', { seconds: (Math.round(end / 50) * 50 / 1000).toFixed(2).replace(/0$/, '') }));
     },
-    /** A new or newly chosen picture in the layout: its width, or smaller until the slide's content fits again (a big picture pushed
-        the texts below it off the slide). Never under a fifth: a slide with no room even then gets the picture placed freely, a third
-        wide, lifted onto the slide (it can be dragged where it should go). */
+    /** The picture's alt text: its file name without the ending (the person can describe it better later). */
+    altOfFile(file) {
+      return file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+    },
+    /** A new block (a picture, a chart ...) or a newly chosen picture in the layout: its width, or smaller until the slide's content
+        fits again (a big one pushed the texts below it off the slide). Never under a fifth: a slide with no room even then gets a
+        picture placed freely, a third wide, lifted onto the slide (it can be dragged where it should go). */
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
-      if (this.isFree(frame)) { this.liftFreePicture(frame); return; }
+      if (this.isFree(frame)) { if (frame.matches('.image-frame')) this.liftFreePicture(frame); return; }
       for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
+      if (!frame.matches('.image-frame')) return;
       if (!this.contentOverflows()) return;
       frame.style.width = '30%';
       this.setFree(frame, true);
@@ -42790,6 +42808,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.freshPoint = copy;
       text.focus();
     },
+    /** A fresh point left empty goes. When the last undo step is the one that made it, that step goes too (Ctrl+Z would show an empty point). */
+    dropFreshPoint(point) {
+      const last = editor.history[editor.history.length - 1], madeIt = last && last.label === ui('editor.historyNewPoint');
+      this.removePoint(point);
+      if (madeIt && editor.history.length > 1) editor.history.splice(-2);   // (the new-point step and the Delete just made: the slide is as it was before both)
+    },
     /** An empty point goes; the point above it (if any) is selected, so the keyboard keeps its place. */
     removePoint(point) {
       const before = point.previousElementSibling, path = before && this.pathOf(before);
@@ -42972,7 +42996,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (placeholder.getAttribute('style')) frame.setAttribute('style', placeholder.getAttribute('style'));
         Array.from(placeholder.attributes).forEach(attribute => { if (/^data-/.test(attribute.name)) frame.setAttribute(attribute.name, attribute.value); });
         frame.innerHTML = '<img alt="">';
-        frame.firstChild.setAttribute('alt', file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
+        frame.firstChild.setAttribute('alt', this.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
         placeholder.replaceWith(frame);
@@ -43828,7 +43852,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (kind === 'image') {
         const image = element.matches('img') ? element : element.querySelector('img');
         html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button><button data-action="image-circle" data-ui="editor.imageCircle"></button></div>' +
-          field('editor.altText', '<input data-element-field="alt" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
+          field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
           editorTools.imageFitHtml(image);
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
@@ -44700,6 +44724,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
+        if (fresh && isPicture) media.setAttribute('alt', this.altOfFile(file));
         media.removeAttribute('data-asset-poster');   // the old video's still picture would not match
         media.removeAttribute('poster');
         if (captions && captions.mode === 'clear') media.querySelectorAll(':scope > track').forEach(old => old.remove());
@@ -44776,7 +44801,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
           String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
-        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" style="aspect-ratio: auto 1600 / 1000" alt="' + escapeHtml(ui('editor.newImageAlt')) + '"></div>',
+        image: '<div class="image-frame reveal" style="--order:' + order + '; width: 50%"><img data-asset="img/placeholder.svg" style="aspect-ratio: auto 1600 / 1000" alt=""></div>',
         video: '<div class="video-frame reveal" style="--order:' + order + '" data-hint="' + escapeHtml(ui('editor.newVideoHint')) + '"><video class="slide-video" data-asset="" muted playsinline preload="auto"></video></div>',   // (data-hint: the words under the play button)
         // a sound: a speaker with its name (the file's name, can be typed over); it plays with the slide or on a click (section 7)
         sound: '<div class="sound-badge reveal" style="--order:' + order + '"><span class="sound-icon" aria-hidden="true">🔊</span><span class="sound-name">' + escapeHtml(ui('editor.blockSound').replace(/…$/, '')) + '</span><audio class="slide-audio" data-asset="" preload="auto"></audio></div>',
@@ -45026,7 +45051,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           resolveAssets(block, editor.modelAssets());
           this.selected = block;
           if (words) block.textContent = words;
-          if (kind === 'image') runSafely('picture size', () => this.fitNewPicture(block));
+          runSafely('block size', () => this.fitNewPicture(block));
         }
       }, { rerender: true });
       if (this.selected && editor.panelTab !== 'element') { editor.panelTab = 'element'; editor.renderPanel(); }   // the new element's settings
@@ -49777,7 +49802,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         writeAssetsOf(editor.model, assets);
         const frame = document.createElement('div');
         frame.className = 'image-frame';
-        frame.innerHTML = '<img alt="' + escapeHtml(ui('editor.newImageAlt')) + '">';
+        frame.innerHTML = '<img alt="">';
+        frame.firstChild.setAttribute('alt', editorCanvas.altOfFile(file));
         frame.firstChild.setAttribute('data-asset', name);
         frame.firstChild.setAttribute('src', dataUrl);
         let anchor = editorCanvas.selected && editorCanvas.selected.parentElement !== editorCanvas.scene ? editorCanvas.selected : null;
@@ -55807,6 +55833,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           // best tier first; then one that can run now (a greyed one says what it needs), an action before a setting, the closer fit
           .sort((a, b) => Math.floor(b.score / 100) - Math.floor(a.score / 100) || (a.row.reason ? 1 : 0) - (b.row.reason ? 1 : 0) || (a.row.setting ? 1 : 0) - (b.row.setting ? 1 : 0) || b.score - a.score).map(item => item.row);
       }
+      if (query.length >= 2) {   // the words typed, looked for in the slides: the first row (the Find bar opens on them)
+        const saved = editorFind.text;
+        editorFind.text = query;
+        editorFind.scan(false);
+        const count = editorFind.matches.length;
+        editorFind.text = saved;
+        rows.unshift({ id: 'find-words', group: 'edit', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+      }
       const groups = new Map();
       rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));
       state.rows = [...groups.values()].flat();
@@ -55855,7 +55889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (row.reason) { showToast(row.reason); return; }
       this.closePalette(true);   // the keyboard and the selected words where they were (Bold, Accent use them)
       this.remember(row.id);
-      if (row.id.startsWith('go-') || row.setting) { runSafely('editor command: ' + row.id, row.run); return; }
+      if (row.id.startsWith('go-') || row.id === 'find-words' || row.setting) { runSafely('editor command: ' + row.id, row.run); return; }
       this.runCommand(row.id);
     },
     /** True when it was open. restore: the keyboard and the selected words back where they were. */
@@ -58048,6 +58082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showCoach(index) {
       this.endCoach();
       if (index >= COACH_MARKS.length || !editor.isOpen()) return;
+      if (!index) editorCommands.openDock('left');   // (a folded slide list: opened, so the ring sits on the real "+ Slide" button)
       const target = editorTour.firstVisible(COACH_MARKS[index][0]);
       if (!target) { this.showCoach(index + 1); return; }
       const ring = document.createElement('div'), bubble = document.createElement('div');
@@ -58061,16 +58096,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bubble.addEventListener('click', event => { const button = event.target.closest('button'); if (button) this.showCoach(button.classList.contains('coach-next') ? index + 1 : COACH_MARKS.length); });
       bubble.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.endCoach(); } });
       editor.element.append(ring, bubble);
-      const onResize = () => this.placeCoach(target, ring, bubble);
+      const onResize = () => this.placeCoach(editorTour.firstVisible(COACH_MARKS[index][0]) || target, ring, bubble);   // (the part is looked up again: the slide list is open a moment later)
       window.addEventListener('resize', onResize);
+      if (!index) setTimeout(onResize, 400);   // (the slide list slides open first)
       this.coach = { ring, bubble, onResize };
       onResize();
       bubble.querySelector('.coach-next').focus({ preventScroll: true });
     },
-    /** The ring on the part, the bubble beside it (below a part in the top half, else above), inside the window. */
+    /** The ring on the part, the bubble beside it (below a part in the top half, else above; to the right of one taller than half the window), inside the window. */
     placeCoach(target, ring, bubble) {
       const area = editor.element.getBoundingClientRect(), box = target.getBoundingClientRect(), gap = 12;
       Object.assign(ring.style, { left: box.left - area.left - 4 + 'px', top: box.top - area.top - 4 + 'px', width: box.width + 8 + 'px', height: box.height + 8 + 'px' });
+      if (box.height > area.height / 2) {   // (a tall part, such as a folded list: the bubble goes to its right, centred)
+        bubble.style.left = clamp(box.right - area.left + gap, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
+        bubble.style.top = clamp(box.top - area.top + (box.height - bubble.offsetHeight) / 2, 12, Math.max(12, area.height - bubble.offsetHeight - 12)) + 'px';
+        bubble.classList.remove('is-above');
+        return;
+      }
       const below = box.top + box.height / 2 < area.top + area.height / 2;   // (a part in the top half: the bubble goes under it)
       bubble.style.left = clamp(box.left - area.left, 12, Math.max(12, area.width - bubble.offsetWidth - 12)) + 'px';
       bubble.style.top = (below ? box.bottom - area.top + gap : Math.max(12, box.top - area.top - bubble.offsetHeight - gap)) + 'px';
