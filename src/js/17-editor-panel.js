@@ -518,10 +518,11 @@
     },
     /** The Theme line of the All slides tab: the theme in use and the button of the pane with all of them. */
     themeGalleryHtml() {
-      if (!themeLibrary.usableNames().length) return '';
+      if (!themeLibrary.usableNames().length) return '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>';   // (no themes: Theme and colours… still here)
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
-        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>';
+        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +
+        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>';   // (Theme and colours…: under the theme, where its note points)
     },
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
@@ -571,7 +572,6 @@
         }).join('') + '</div>' +
         // the text of every slide bigger, for a large room (css/05: the slides' layout grows with it)
         this.field('editor.textScale', '<select data-deck-field="textScale">' + ['', 'bigger', 'biggest'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-text-scale') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.textScale_' + (value || 'normal'))) + '</option>').join('') + '</select>', ui('editor.textScaleNote')) +
-        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>' +
         // (the theme first, as people look for it here; then the footer, timing and progress line of all slides)
         '<h4 data-ui="editor.sectionDeckPlay"></h4>' +
         this.field('editor.deckStagger', '<input type="number" min="0" max="2000" step="10" data-step-by="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger', 130) + '">', ui('editor.deckStaggerNote')) +
@@ -793,7 +793,7 @@
       }
       if (typing || event.defaultPrevented) return;   // (defaultPrevented: the canvas already used the key, e.g. Tab out of a text)
       if (!this.element.querySelector('.editor-dialog').hidden) return;
-      if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey)) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
+      if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey) && !((event.key === 'Enter' || event.key === ' ') && active && active.matches('button'))) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
       const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
       // Shift+F10 or the menu key: the right-click menu of the selected element (nothing selected: of the slide), at its middle
       if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !withModifier)) && editorCanvas.scene) {

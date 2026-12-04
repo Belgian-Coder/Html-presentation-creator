@@ -53,7 +53,7 @@
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); transition: var(--state-transition); }
+.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
 .settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
@@ -75,7 +75,7 @@
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone) */
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); transition: var(--state-transition); }
+.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface); transition: var(--state-transition); }
 .swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
 .swatch > span { font-size: .9rem; line-height: 1.2; }
 .swatch output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
@@ -333,9 +333,10 @@
 .cp-hue::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: hsl(var(--cp-hue, 0) 100% 50%); }
 .color-popover .text-field { width: 100%; box-sizing: border-box; font-family: var(--font-mono); text-transform: lowercase; }
 .cp-theme { display: flex; flex-wrap: wrap; gap: 6px; }
-.settings-card .cp-theme button { width: 20px; height: 20px; padding: 0; border-radius: 50%; }
+.settings-card .cp-theme button { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; }
 @media (max-width: 760px) {
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
   .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
 }
-@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } }   /* (a finger: 44 px buttons) */
+@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } }   /* (a finger: 44 px buttons) */
+#fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */

@@ -227,7 +227,7 @@
 .gallery-look img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gallery-sample > i { display: block; width: 44%; height: 50%; max-width: 100%; max-height: 100%; box-sizing: border-box; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 12%, transparent); font-style: normal; }
 .gallery-font { align-content: center; gap: 1px; background: var(--color-background); color: var(--color-text); text-align: center; }
-.gallery-font b { font-size: 2rem; font-weight: 400; line-height: 1; }
+.gallery-font b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2rem; font-weight: 400; line-height: 1; }   /* (not the animation sample's moving square) */
 .gallery-font small { font-size: .7rem; opacity: .75; white-space: nowrap; }
 .gallery-padding > i { display: grid; width: auto; height: auto; font-size: 10px; overflow: hidden; outline: 1px dashed color-mix(in srgb, var(--color-text) 35%, transparent); outline-offset: -1px; }   /* (em padding in a 10 px box) */
 .gallery-padding u { display: block; width: 34px; height: 10px; border-radius: 3px; background: var(--color-accent); }
@@ -282,7 +282,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
 .insert-tabs { flex-wrap: nowrap; margin: 4px 0 8px; }   /* (a segmented row, editor-segments) */
 .editor-menu .insert-tabs button { position: relative; flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
-.editor-insert-menu .gallery-name { white-space: normal; }
+:is(.editor-insert-menu, .editor-pick-menu) .gallery-name { white-space: normal; }
 .editor-insert-menu .gallery-group { align-items: stretch; }
 .editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
 .insert-pane[hidden] { display: none; }

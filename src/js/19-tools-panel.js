@@ -226,7 +226,7 @@
       editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
     },
     slideSectionHtml(scene) {
-      const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(scene).backgroundColor) : '';   // (a theme colour, var(…), shows as its colour)
+      const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(editorCanvas.scene || scene).backgroundColor) : '';   // (the drawn copy: the model's slide is never drawn)   // (a theme colour, var(…), shows as its colour)
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
       const gradient = scene.style.getPropertyValue('--background-gradient').trim();
       // no colour of its own: the picker shows the theme's background (not black)
@@ -273,7 +273,7 @@
       const input = event.target;
       const field = input.dataset.toolField;
       if (!field) return false;
-      if (field === 'newTextStyle') { editorLayers.saveTextStyle(input.value); return true; }   // "+ Save as style" (section 20)
+      if (field === 'newTextStyle') { if (editorLayers.namingStyle) editorLayers.saveTextStyle(input.value); return true; }   // (Enter saved it already: no second step)   // "+ Save as style" (section 20)
       if (field === 'arrangeGap') { this.arrangeGap = clamp(parseInt(input.value, 10) || 0, 0, 400); return true; }   // the gap of In a row / In a column / grid (no change to the file yet)
       if (field === 'staggerStep') { this.staggerStep = clamp(parseInt(input.value, 10) || 0, 0, 5000); return true; }   // the stagger's time apart (no change to the file yet)
       if (field === 'slidePace') { this.setSlidePace(input.value.trim()); return true; }

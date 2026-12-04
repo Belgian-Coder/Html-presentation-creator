@@ -532,7 +532,8 @@
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)
       editorCode.stepOnCanvas(this.playStep);   // ▶ with scripts: their onStep (section 20e)
       editor.renderPanel();
-      if (document.activeElement === document.body) { const stop = editor.element.querySelector('[data-action="play-stop"]'); if (stop) stop.focus({ preventScroll: true }); }   // (Next click is off at the end: the keyboard goes to Stop)
+      const next = editor.element.querySelector('[data-action="play-click"]');
+      if (next && next.disabled && document.activeElement === document.body) { const stop = editor.element.querySelector('[data-action="play-stop"]'); if (stop) stop.focus({ preventScroll: true }); }   // (Next click is off at the end: the keyboard goes to Stop)
     },
     stopPlaying() {
       editorMotion.stopScrub();   // a still canvas again: no playhead, no Record

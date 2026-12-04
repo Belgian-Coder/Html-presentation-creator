@@ -73,7 +73,7 @@
       Array.from(select.options).filter(option => !option.disabled).forEach(option => {
         const heading = pick.group ? ui(pick.group(option.value)) : select.parentElement.firstElementChild.textContent.trim();
         if (!groups.has(heading)) groups.set(heading, []);
-        groups.get(heading).push(this.tile({ attrs: 'data-action="pick-field" data-value="' + escapeHtml(option.value) + '"', name: option.text, current: option.value === chosen,
+        groups.get(heading).push(this.tile({ attrs: 'data-action="pick-field" data-value="' + escapeHtml(option.value) + '"', name: option.value === '' && Array.from(select.options).some(other => other.value !== '' && other.text === option.text) ? ui('editor.asItIs') : option.text, current: option.value === chosen,
           preview: pick.preview ? 'v:' + option.value : '', demo: pick.demo(option.value, select) }));
       });
       const columns = groups.size === 1 && groups.values().next().value.length === 4 ? 4 : 0;

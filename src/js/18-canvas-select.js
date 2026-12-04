@@ -22,7 +22,8 @@
       for (const index of path || []) { element = element && element.children[index]; }
       return element && element !== this.scene ? element : null;
     },
-    selectElement(element) {
+    /** `quiet`: the panel and the selection are not drawn now (the caller draws everything right after). */
+    selectElement(element, quiet) {
       if (this.previewRun && element !== this.selected) this.stopPreview();   // a preview belongs to the element it plays on
       if (editorMotion.drawing && element !== this.selected) editorMotion.setDrawing(false);   // Draw a path was for the element before
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
@@ -34,8 +35,7 @@
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
-        editor.renderPanel();
-        this.drawSelection();
+        if (!quiet) { editor.renderPanel(); this.drawSelection(); }
       }
     },
     onPointerDown(event) {

@@ -410,6 +410,9 @@
       let name = element.getAttribute('data-animation');
       if (!definitions[name] || definitions[name].trigger === trigger) return;
       const users = scope => scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length;   // (the slide on the canvas may not be written back yet)
+      const same = (a, b) => JSON.stringify(Object.assign({}, a, { trigger: '' })) === JSON.stringify(Object.assign({}, b, { trigger: '' }));
+      const twin = Object.keys(definitions).find(other => other.startsWith(name + '-') && definitions[other].trigger === trigger && same(definitions[other], definitions[name]));   // (a copy made before: used again, no rise-3, rise-4…)
+      if (twin) { this.chooseAnimation(element, twin); return; }
       if (users(editor.model) - users(editor.selected) + users(this.scene) > 1) {
         let copy = name + '-2';
         for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;

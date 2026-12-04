@@ -9,7 +9,7 @@
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name');
       this.selected = scene || null;
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
-      editorCanvas.selectElement(null);
+      editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
@@ -366,7 +366,7 @@
       editorCode.setUp();   // the Code tab (section 20e)
       // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
       // Esc, or leaving it empty, closes it
-      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"], .editor-bar [data-action="undo"]')) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
+      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]') || (event.target.closest('.editor-bar [data-action="undo"]') && document.activeElement && document.activeElement.isContentEditable)) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
       element.addEventListener('focusout', event => {
         if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
         setTimeout(() => {

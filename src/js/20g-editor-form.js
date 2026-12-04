@@ -52,6 +52,7 @@
       this.addButton = document.createElement('button');   // (+ New slide, after the last card: the same window as the slide list's)
       this.addButton.className = 'editor-form-new-slide';
       this.addButton.dataset.action = 'add-slide';
+      this.addButton.addEventListener('click', () => { const list = editor.modelScenes(); if (list.length) editor.select(list[list.length - 1]); });   // (it sits after the last card: the new slide goes at the end)
       this.addButton.innerHTML = uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span>';
       applyInterfaceTexts(this.addButton);
       Object.assign(this, { cards: [], names: '', currentName: '' });
@@ -640,8 +641,9 @@
     chartRowsText(figure) { return chartRowsOf(figure).map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n'); },
     /** The rows field of a chart was changed (typed, or by the grid window): the chart is redrawn, one undo step. */
     onChartRows(input) {
+      this.activate(input.closest('.editor-form-card'));   // its own slide first (a touch on another card made that one current)
       const figure = this.on && this.atPath(input.dataset.formChart);
-      if (figure) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
+      if (figure && figure.matches('figure.chart')) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
     },
 
     /* ---- The points of a list ---- */

@@ -765,6 +765,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="mono"] .scene { --font-body: var(--font-theme-mono); font-family: var(--font-body); }
 #deck[data-font-text="serif"] .scene { --font-body: Georgia, "Times New Roman", serif; font-family: var(--font-body); }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
+/* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { --color-text: var(--color-background); --color-text-muted: color-mix(in srgb, var(--color-background) 80%, transparent); --color-accent: var(--color-background); --color-accent-text: var(--color-background); }
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
 .deck-progress { position: absolute; left: 0; height: 6px; width: calc(var(--deck-progress, 0) * 100%); background: var(--color-accent); z-index: 6; pointer-events: none; transition: width .6s var(--ease-out); }
 .deck-progress[hidden] { display: none; }
@@ -3999,7 +4001,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .tech-caption-frame { position: relative; width: 360px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; }
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
-@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button { min-height: 44px; display: inline-flex; align-items: center; } }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button { box-sizing: border-box; min-height: 44px; display: inline-flex; align-items: center; } }
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }
@@ -4258,7 +4260,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); transition: var(--state-transition); }
+.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
 .settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
@@ -4280,7 +4282,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone) */
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); transition: var(--state-transition); }
+.swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface); transition: var(--state-transition); }
 .swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
 .swatch > span { font-size: .9rem; line-height: 1.2; }
 .swatch output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
@@ -4538,12 +4540,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .cp-hue::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: hsl(var(--cp-hue, 0) 100% 50%); }
 .color-popover .text-field { width: 100%; box-sizing: border-box; font-family: var(--font-mono); text-transform: lowercase; }
 .cp-theme { display: flex; flex-wrap: wrap; gap: 6px; }
-.settings-card .cp-theme button { width: 20px; height: 20px; padding: 0; border-radius: 50%; }
+.settings-card .cp-theme button { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; }
 @media (max-width: 760px) {
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
   .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
 }
-@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } }   /* (a finger: 44 px buttons) */
+@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } }   /* (a finger: 44 px buttons) */
+#fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state.
@@ -5179,7 +5182,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .layout-category-pick select { flex: 1 1 auto; min-width: 0; max-width: 320px; min-height: 40px; font-size: 1rem; }
 .editor.is-narrow .layout-category-pick { display: flex; }
 .editor.is-narrow .layout-finder .editor-template-tabs { display: none; }
-@media (max-height: 500px) { .editor .layout-category-pick { display: flex; } .editor .layout-finder .editor-template-tabs { display: none; } }   /* (a phone held sideways: the list too, the layouts get the room) */   /* (a narrow screen: the list instead of a cut-off row) */
+@media (max-height: 500px) and (pointer: coarse) { .editor .layout-category-pick { display: flex; } .editor .layout-finder .editor-template-tabs { display: none; } }   /* (a phone held sideways: the list too, the layouts get the room) */   /* (a narrow screen: the list instead of a cut-off row) */
 /* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
 .layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }
 .layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
@@ -5806,7 +5809,7 @@ audio.capedit-player { background: none; max-height: none; }
 .gallery-look img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gallery-sample > i { display: block; width: 44%; height: 50%; max-width: 100%; max-height: 100%; box-sizing: border-box; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 12%, transparent); font-style: normal; }
 .gallery-font { align-content: center; gap: 1px; background: var(--color-background); color: var(--color-text); text-align: center; }
-.gallery-font b { font-size: 2rem; font-weight: 400; line-height: 1; }
+.gallery-font b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2rem; font-weight: 400; line-height: 1; }   /* (not the animation sample's moving square) */
 .gallery-font small { font-size: .7rem; opacity: .75; white-space: nowrap; }
 .gallery-padding > i { display: grid; width: auto; height: auto; font-size: 10px; overflow: hidden; outline: 1px dashed color-mix(in srgb, var(--color-text) 35%, transparent); outline-offset: -1px; }   /* (em padding in a 10 px box) */
 .gallery-padding u { display: block; width: 34px; height: 10px; border-radius: 3px; background: var(--color-accent); }
@@ -5861,7 +5864,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
 .insert-tabs { flex-wrap: nowrap; margin: 4px 0 8px; }   /* (a segmented row, editor-segments) */
 .editor-menu .insert-tabs button { position: relative; flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
-.editor-insert-menu .gallery-name { white-space: normal; }
+:is(.editor-insert-menu, .editor-pick-menu) .gallery-name { white-space: normal; }
 .editor-insert-menu .gallery-group { align-items: stretch; }
 .editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
 .insert-pane[hidden] { display: none; }
@@ -11927,7 +11930,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.textSize": "Text size",
   "editor.colour": "Colour",
   "editor.colourDefault": "Keep current",
-  "editor.colourAccent": "Highlight colour (amber)",
+  "editor.colourAccent": "Highlight colour",
   "editor.colourTeal": "Teal",
   "editor.colourRose": "Rose",
   "editor.colourViolet": "Violet",
@@ -12640,7 +12643,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.transitionSpeed_normal": "Normal",
   "editor.transitionSpeed_fast": "Fast",
   "editor.transitionSpeed_slow": "Slow",
-  "editor.progressLine": "Progress line at the bottom (how far the talk is)",
+  "editor.progressLine": "Progress line (how far the talk is)",
   "editor.progressLine_none": "None",
   "editor.progressLine_top": "At the top",
   "editor.progressLine_bottom": "At the bottom",
@@ -36405,7 +36408,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name');
       this.selected = scene || null;
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
-      editorCanvas.selectElement(null);
+      editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
@@ -36762,7 +36765,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCode.setUp();   // the Code tab (section 20e)
       // the name field of "+ Save as style" (section 20): Cancel keeps the keyboard in it (its change would save the name);
       // Esc, or leaving it empty, closes it
-      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"], .editor-bar [data-action="undo"]')) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
+      element.addEventListener('mousedown', event => { if (event.target.closest('[data-action="text-style-cancel"]') || (event.target.closest('.editor-bar [data-action="undo"]') && document.activeElement && document.activeElement.isContentEditable)) event.preventDefault(); });   // (Undo keeps the typing where it is: a new empty point is undone, not deleted first)
       element.addEventListener('focusout', event => {
         if (!event.target.matches('[data-tool-field="newTextStyle"]') || event.target.value.trim()) return;
         setTimeout(() => {
@@ -37608,10 +37611,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The Theme line of the All slides tab: the theme in use and the button of the pane with all of them. */
     themeGalleryHtml() {
-      if (!themeLibrary.usableNames().length) return '';
+      if (!themeLibrary.usableNames().length) return '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>';   // (no themes: Theme and colours… still here)
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
-        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>';
+        '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +
+        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>';   // (Theme and colours…: under the theme, where its note points)
     },
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
@@ -37661,7 +37665,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }).join('') + '</div>' +
         // the text of every slide bigger, for a large room (css/05: the slides' layout grows with it)
         this.field('editor.textScale', '<select data-deck-field="textScale">' + ['', 'bigger', 'biggest'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-text-scale') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.textScale_' + (value || 'normal'))) + '</option>').join('') + '</select>', ui('editor.textScaleNote')) +
-        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>' +
         // (the theme first, as people look for it here; then the footer, timing and progress line of all slides)
         '<h4 data-ui="editor.sectionDeckPlay"></h4>' +
         this.field('editor.deckStagger', '<input type="number" min="0" max="2000" step="10" data-step-by="10" data-deck-field="stagger" value="' + valueOf('--reveal-stagger', 130) + '">', ui('editor.deckStaggerNote')) +
@@ -37883,7 +37886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (typing || event.defaultPrevented) return;   // (defaultPrevented: the canvas already used the key, e.g. Tab out of a text)
       if (!this.element.querySelector('.editor-dialog').hidden) return;
-      if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey)) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
+      if (editorTools.playStep >= 0 && !['Shift', 'Control', 'Alt', 'Meta', 'PageUp', 'PageDown', '?'].includes(event.key) && !(event.key === ' ' && editorLayers.canPan()) && !(key === 'g' && !withModifier && !event.altKey && !event.shiftKey) && !((event.key === 'Enter' || event.key === ' ') && active && active.matches('button'))) editorTools.stopPlaying();   // see runAction (Space: pans; G: the grid)
       const onSlide = !active || active === document.body || active === this.element || this.element.querySelector('.editor-canvas').contains(active);
       // Shift+F10 or the menu key: the right-click menu of the selected element (nothing selected: of the slide), at its middle
       if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !withModifier)) && editorCanvas.scene) {
@@ -42778,7 +42781,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       for (const index of path || []) { element = element && element.children[index]; }
       return element && element !== this.scene ? element : null;
     },
-    selectElement(element) {
+    /** `quiet`: the panel and the selection are not drawn now (the caller draws everything right after). */
+    selectElement(element, quiet) {
       if (this.previewRun && element !== this.selected) this.stopPreview();   // a preview belongs to the element it plays on
       if (editorMotion.drawing && element !== this.selected) editorMotion.setDrawing(false);   // Draw a path was for the element before
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
@@ -42790,8 +42794,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
-        editor.renderPanel();
-        this.drawSelection();
+        if (!quiet) { editor.renderPanel(); this.drawSelection(); }
       }
     },
     onPointerDown(event) {
@@ -43974,6 +43977,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let name = element.getAttribute('data-animation');
       if (!definitions[name] || definitions[name].trigger === trigger) return;
       const users = scope => scope.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length;   // (the slide on the canvas may not be written back yet)
+      const same = (a, b) => JSON.stringify(Object.assign({}, a, { trigger: '' })) === JSON.stringify(Object.assign({}, b, { trigger: '' }));
+      const twin = Object.keys(definitions).find(other => other.startsWith(name + '-') && definitions[other].trigger === trigger && same(definitions[other], definitions[name]));   // (a copy made before: used again, no rise-3, rise-4…)
+      if (twin) { this.chooseAnimation(element, twin); return; }
       if (users(editor.model) - users(editor.selected) + users(this.scene) > 1) {
         let copy = name + '-2';
         for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
@@ -47581,7 +47587,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('zoom', () => zoomOnStep(scene, this.playStep, editorCanvas.stageElement));   // Zoom in on this click (css/13)
       editorCode.stepOnCanvas(this.playStep);   // ▶ with scripts: their onStep (section 20e)
       editor.renderPanel();
-      if (document.activeElement === document.body) { const stop = editor.element.querySelector('[data-action="play-stop"]'); if (stop) stop.focus({ preventScroll: true }); }   // (Next click is off at the end: the keyboard goes to Stop)
+      const next = editor.element.querySelector('[data-action="play-click"]');
+      if (next && next.disabled && document.activeElement === document.body) { const stop = editor.element.querySelector('[data-action="play-stop"]'); if (stop) stop.focus({ preventScroll: true }); }   // (Next click is off at the end: the keyboard goes to Stop)
     },
     stopPlaying() {
       editorMotion.stopScrub();   // a still canvas again: no playhead, no Record
@@ -49063,7 +49070,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.edit(() => { if (value) scene.style.setProperty('--background-gradient', value); else { scene.style.removeProperty('--background-gradient'); scene.removeAttribute('data-background-drift'); } if (!scene.getAttribute('style')) scene.removeAttribute('style'); }, { node: scene });
     },
     slideSectionHtml(scene) {
-      const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(scene).backgroundColor) : '';   // (a theme colour, var(…), shows as its colour)
+      const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(editorCanvas.scene || scene).backgroundColor) : '';   // (the drawn copy: the model's slide is never drawn)   // (a theme colour, var(…), shows as its colour)
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
       const gradient = scene.style.getPropertyValue('--background-gradient').trim();
       // no colour of its own: the picker shows the theme's background (not black)
@@ -49110,7 +49117,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const input = event.target;
       const field = input.dataset.toolField;
       if (!field) return false;
-      if (field === 'newTextStyle') { editorLayers.saveTextStyle(input.value); return true; }   // "+ Save as style" (section 20)
+      if (field === 'newTextStyle') { if (editorLayers.namingStyle) editorLayers.saveTextStyle(input.value); return true; }   // (Enter saved it already: no second step)   // "+ Save as style" (section 20)
       if (field === 'arrangeGap') { this.arrangeGap = clamp(parseInt(input.value, 10) || 0, 0, 400); return true; }   // the gap of In a row / In a column / grid (no change to the file yet)
       if (field === 'staggerStep') { this.staggerStep = clamp(parseInt(input.value, 10) || 0, 0, 5000); return true; }   // the stagger's time apart (no change to the file yet)
       if (field === 'slidePace') { this.setSlidePace(input.value.trim()); return true; }
@@ -52205,7 +52212,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Array.from(select.options).filter(option => !option.disabled).forEach(option => {
         const heading = pick.group ? ui(pick.group(option.value)) : select.parentElement.firstElementChild.textContent.trim();
         if (!groups.has(heading)) groups.set(heading, []);
-        groups.get(heading).push(this.tile({ attrs: 'data-action="pick-field" data-value="' + escapeHtml(option.value) + '"', name: option.text, current: option.value === chosen,
+        groups.get(heading).push(this.tile({ attrs: 'data-action="pick-field" data-value="' + escapeHtml(option.value) + '"', name: option.value === '' && Array.from(select.options).some(other => other.value !== '' && other.text === option.text) ? ui('editor.asItIs') : option.text, current: option.value === chosen,
           preview: pick.preview ? 'v:' + option.value : '', demo: pick.demo(option.value, select) }));
       });
       const columns = groups.size === 1 && groups.values().next().value.length === 4 ? 4 : 0;
@@ -59040,6 +59047,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.addButton = document.createElement('button');   // (+ New slide, after the last card: the same window as the slide list's)
       this.addButton.className = 'editor-form-new-slide';
       this.addButton.dataset.action = 'add-slide';
+      this.addButton.addEventListener('click', () => { const list = editor.modelScenes(); if (list.length) editor.select(list[list.length - 1]); });   // (it sits after the last card: the new slide goes at the end)
       this.addButton.innerHTML = uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span>';
       applyInterfaceTexts(this.addButton);
       Object.assign(this, { cards: [], names: '', currentName: '' });
@@ -59628,8 +59636,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chartRowsText(figure) { return chartRowsOf(figure).map(row => (row.highlight ? '*' : '') + row.label + ': ' + row.valueText).join('\n'); },
     /** The rows field of a chart was changed (typed, or by the grid window): the chart is redrawn, one undo step. */
     onChartRows(input) {
+      this.activate(input.closest('.editor-form-card'));   // its own slide first (a touch on another card made that one current)
       const figure = this.on && this.atPath(input.dataset.formChart);
-      if (figure) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
+      if (figure && figure.matches('figure.chart')) this.pointChange(historyLabel(ui('editor.chartRows')), () => editorCanvas.writeChartRows(figure, input.value));
     },
 
     /* ---- The points of a list ---- */
