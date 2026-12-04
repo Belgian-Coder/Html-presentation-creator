@@ -767,7 +767,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 #deck[data-font-text="system"] .scene { --font-body: "Segoe UI", system-ui, sans-serif; font-family: var(--font-body); }
 /* a slide on a colour background (Slide tab tiles): its words in the background colour, readable on it */
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { color: var(--color-text); --color-text: var(--color-background); --color-text-muted: color-mix(in srgb, var(--color-background) 80%, transparent); }
-.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-background); --color-accent-text: var(--color-background); --color-teal: var(--color-background); --color-surface: color-mix(in srgb, var(--color-background) 16%, transparent); }   /* (on the parts, not the slide: its own background keeps the colour) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) > * { --color-accent: var(--color-text); --color-accent-text: var(--color-text); --color-teal: var(--color-text); --color-violet: var(--color-text); --color-rose: var(--color-text); --color-surface: color-mix(in srgb, var(--color-text) 16%, transparent); --color-background: color-mix(in srgb, var(--color-text) 16%, transparent); }   /* (on the parts, not the slide: its own background keeps the colour; every colour of the parts reads on it) */
+.scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) :is(.check-badge, .plan-ribbon) { background: none; border: 2px solid currentColor; color: var(--color-text); }
 /* the progress line (Presentation tab: data-progress-line on the deck): it grows with every slide of the talk */
 .deck-progress { position: absolute; left: 0; height: 6px; width: calc(var(--deck-progress, 0) * 100%); background: var(--color-accent); z-index: 6; pointer-events: none; transition: width .6s var(--ease-out); }
 .deck-progress[hidden] { display: none; }
@@ -3201,7 +3202,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); transition: background var(--duration-fast) ease, height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) ease; }
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
-@media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
+@media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
 .chapter-bar button:hover::before, .chapter-bar button:focus-visible::before { height: 8px; background: var(--color-text); }
 .chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
   background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 12px 30px rgb(0 0 0 / .35); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; border-radius: 12px;
@@ -5035,7 +5036,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); }
 @media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
-.editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }   /* (Insert stays in view while you scroll the slides) */
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }
 .editor-template-grid button[data-import-index][aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 .editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--color-background); }
@@ -5215,7 +5216,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .outline-preview { position: relative; min-width: 0; max-height: min(52vh, 460px); overflow-y: auto; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); }
 .outline-summary { margin: 0 0 6px; font-weight: 700; }
 .outline-warn[hidden] { display: none; }
-.outline-actions { justify-content: flex-end; }
+.outline-actions { justify-content: flex-end; position: sticky; bottom: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
 .editor.is-narrow .outline-text { min-height: 34vh; }
 /* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory; round 12A) ==== */
@@ -5901,8 +5902,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-card.is-stepping :is(h3, p) { animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-tour-card h3 { margin: 0 0 6px; font-size: 1.15rem; color: var(--color-accent-text, var(--color-accent)); }
 .editor-tour-card p { margin: 0 0 16px; line-height: 1.5; }
-.editor-tour-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-@media (max-width: 480px) { .editor-tour-dots { flex: 1 0 100%; margin-bottom: 6px; } }   /* (a phone: the dots on their own line, the buttons whole) */
+.editor-tour-foot { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .editor-tour-foot { flex-wrap: wrap; } .editor-tour-dots { flex: 1 0 100%; margin-bottom: 6px; } }   /* (a phone: the dots on their own line, the buttons whole) */
 .editor-tour-dots { display: flex; gap: 5px; margin-right: auto; }
 .editor-tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 22%, transparent); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .editor-tour-dots i.is-done { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }
@@ -10534,12 +10535,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.formHistoryMove": "Move point",
   "cmd.viewForm": "Form view (texts as simple fields)",
   "editor.historyMoveSlide": "Move slide",
-  "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → ☰ Menu › Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap | or click → or tap",
-  "cmd.tourWelcomeTouch": "A short tour of the main parts: ten steps, under a minute. Tap Next, or Skip the tour. ☰ Menu › Help › Welcome screen and tour brings it back.",
+  "editor.touchWords": "Ctrl+Z → ↶ Undo | Ctrl+Y → Redo | Ctrl+K → Find | Ctrl+V pastes → hold the slide and choose Paste | Esc or closing that tab → Closing that tab | Double-click → Double-tap | double-click → double-tap | Right-click → Hold | right-click → hold | Click Next → Tap Next | Click anything → Tap anything | Click an element → Tap an element | Click a text → Tap a text | click any element → tap any element | Click to select → Tap to select | click a name → tap a name | click it to choose it → tap it to choose it | Point at a picture to see that transition; tap → Tap | or click → or tap",
+  "cmd.tourWelcomeTouch": "A short tour of the main parts: ten steps, under a minute. Tap Next, or Skip the tour. Help › Welcome screen and tour brings it back.",
   "cmd.tourSlidesTouch": "▤ Slides shows your slides: tap one to edit it. Hold a slide, then drag it to change the order.",
   "cmd.tourCanvasTouch": "Tap anything to select it. Double-tap a text to type. Drag to move it, a corner to resize it. Two fingers zoom.",
   "cmd.tourAnimateTouch": "Make things appear with the slide or on a click: the Animations tab under Properties (top right).",
-  "cmd.tourFindTouch": "☰ Menu › Find: type what you want in your own words: \"shadow\", \"new slide\", \"go to 5\".",
+  "cmd.tourFindTouch": "Find: type what you want in your own words: \"shadow\", \"new slide\", \"go to 5\".",
   "cmd.tourPlayTouch": "Play the presentation from this slide, as the audience will see it.",
   "cmd.tourSaveTouch": "Save keeps your work (on a phone or tablet it downloads the updated file). ↶ Undo takes back anything. That's it: have fun!",
   "fx.wheelSpinning": "Spinning…",
@@ -13362,12 +13363,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.openCopyConfirm": "Edit {file} here with every font, icon and tool? Its {count} slides and its theme replace the slides of this file (Undo brings them back). Then use Save as to keep it as a file of its own.",
   "editor.importNote": "Click the slides you want (again: not), then Insert. They keep their texts, pictures, sounds and animations. Code written in that file (slide scripts, its own look for its slides) does not come along, so a slide may look a little different here.",
   "editor.importGo": "Insert {count} slides after this one",
+  "editor.importGoOne": "Insert 1 slide after this one",
   "editor.importAll": "Choose all",
   "editor.importClear": "Choose none",
   "editor.importNone": "{file} has no slides made with this program.",
   "editor.importUnreadable": "That file could not be read.",
   "editor.historyImport": "Slides from another file ({count})",
   "editor.imported": "{count} slides inserted (Ctrl+Z takes them out again)",
+  "editor.importedOne": "1 slide inserted (Ctrl+Z takes it out again)",
+  "editor.pasteCut": "Only the first 2,000 characters were pasted.",
   "cmd.resetLayout": "Reset the layout (moved parts and their order back in place)",
   "editor.resetNothing": "Nothing to reset: every part of the layout is in its place and order (text boxes and shapes stay where you put them).",
   "editor.resetDone": "The layout is as it was ({count} put back; Ctrl+Z undoes it)",
@@ -23626,6 +23630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const buttons = talkRoutes.sequence ? talkRoutes.sequence.map(index => chapterBarButtons()[index]) : chapterBarButtons();   // (a route: its segments, in its order)
     const at = buttons.indexOf(document.activeElement);
     if (at < 0 || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === 'Escape') { document.activeElement.blur(); return; }   // (Esc: the keys go back to the slides)
     const target = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
     if (target === undefined) return;
     event.preventDefault();
@@ -37166,7 +37171,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const chosen = new Set();
       const goButton = bar.querySelector('.editor-import-go'), allButton = bar.querySelector('.editor-import-all');
       const update = () => {
-        goButton.textContent = ui('editor.importGo', { count: chosen.size });
+        goButton.textContent = ui(chosen.size === 1 ? 'editor.importGoOne' : 'editor.importGo', { count: chosen.size });
         goButton.disabled = !chosen.size;
         allButton.textContent = ui(chosen.size === scenes.length ? 'editor.importClear' : 'editor.importAll');
         grid.querySelectorAll('[data-import-index]').forEach(button => button.setAttribute('aria-pressed', String(chosen.has(Number(button.dataset.importIndex)))));
@@ -37263,7 +37268,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, { render: false });
       this.nextLabel = null;
       this.select(first);
-      showToast(ui('editor.imported', { count: picked.length }));
+      showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },
     openTemplateDialog(changing) {
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
@@ -38447,7 +38452,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
         '<div class="outline-edit"><textarea class="outline-text" spellcheck="true"></textarea><p class="editor-note outline-keys"></p></div>' +
-        '<div class="outline-preview"><p class="outline-summary" role="status"></p><ol class="outline-list"></ol><p class="editor-note is-warning outline-warn" hidden></p></div></div>' +
+        '<div class="outline-preview"><p class="outline-summary" role="status"></p><p class="editor-note is-warning outline-warn" hidden></p><ol class="outline-list"></ol></div></div>' +
         '<div class="editor-buttons outline-actions"><button type="button" class="is-primary outline-insert"></button></div></div>';
       const box = grid.querySelector('.outline-box'), textarea = box.querySelector('textarea'), go = box.querySelector('.outline-insert');
       box.querySelector('.outline-intro').textContent = ui('editor.outlineIntro');
@@ -38655,7 +38660,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.dataset.index = String(list.children.length);
         item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
-        item.querySelector('span:not(.outline-grip)').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
+        const line = item.querySelector('span:not(.outline-grip)'), title = document.createElement('bdi');   // (a right-to-left title keeps its place)
+        title.textContent = this.titleOf(slide);
+        line.append(title, (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : ''));
         const content = this.contentOf(slide);   // what goes on the slide, so a line read the wrong way shows before Insert
         if (content) { const words = document.createElement('small'); words.className = 'outline-content'; words.textContent = content; item.appendChild(words); }
         list.appendChild(item);
@@ -49864,7 +49871,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const box = template.content.firstElementChild;
         box.removeAttribute('data-fit-text');   // pasted text: its box grows with it (a new empty text box shrinks instead)
         box.style.removeProperty('--h');
-        box.textContent = text.replace(/\s+/g, ' ').trim().slice(0, 2000);
+        const clean = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+        box.innerHTML = escapeHtml(clean.slice(0, 2000)).replace(/\n/g, '<br>');   // (its lines stay lines)
+        if (clean.length > 2000) showToast(ui('editor.pasteCut'));
         editorCanvas.placeBlock(box, null);
         this.fitPastedBox(box);
         this.moveOffOthers(box);
@@ -56031,6 +56040,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpDropping(canvas) {
       if (!canvas) return;
       const hasFiles = event => Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes('Files');
+      if (!this.windowGuarded) {   // a file dropped beside the slide (the list, the panel, the bar) never opens in place of the editor
+        this.windowGuarded = true;
+        ['dragover', 'drop'].forEach(type => window.addEventListener(type, event => { if (hasFiles(event)) event.preventDefault(); }));
+      }
       // the kind of media under the pointer: its picture, video or sound element, the file type it takes and its drop label
       const KINDS = [['img', /^image\//, 'editor.dropReplace'], ['video', /^video\/(mp4|webm)$/, 'editor.dropReplaceVideo'], ['audio', /^audio\//, 'editor.dropReplaceSound']];
       const mediaOf = target => {

@@ -55,7 +55,7 @@
       const chosen = new Set();
       const goButton = bar.querySelector('.editor-import-go'), allButton = bar.querySelector('.editor-import-all');
       const update = () => {
-        goButton.textContent = ui('editor.importGo', { count: chosen.size });
+        goButton.textContent = ui(chosen.size === 1 ? 'editor.importGoOne' : 'editor.importGo', { count: chosen.size });
         goButton.disabled = !chosen.size;
         allButton.textContent = ui(chosen.size === scenes.length ? 'editor.importClear' : 'editor.importAll');
         grid.querySelectorAll('[data-import-index]').forEach(button => button.setAttribute('aria-pressed', String(chosen.has(Number(button.dataset.importIndex)))));
@@ -152,7 +152,7 @@
       }, { render: false });
       this.nextLabel = null;
       this.select(first);
-      showToast(ui('editor.imported', { count: picked.length }));
+      showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },
     openTemplateDialog(changing) {
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)

@@ -503,6 +503,10 @@
     setUpDropping(canvas) {
       if (!canvas) return;
       const hasFiles = event => Array.from((event.dataTransfer && event.dataTransfer.types) || []).includes('Files');
+      if (!this.windowGuarded) {   // a file dropped beside the slide (the list, the panel, the bar) never opens in place of the editor
+        this.windowGuarded = true;
+        ['dragover', 'drop'].forEach(type => window.addEventListener(type, event => { if (hasFiles(event)) event.preventDefault(); }));
+      }
       // the kind of media under the pointer: its picture, video or sound element, the file type it takes and its drop label
       const KINDS = [['img', /^image\//, 'editor.dropReplace'], ['video', /^video\/(mp4|webm)$/, 'editor.dropReplaceVideo'], ['audio', /^audio\//, 'editor.dropReplaceSound']];
       const mediaOf = target => {

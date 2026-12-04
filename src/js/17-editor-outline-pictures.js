@@ -21,7 +21,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="outline-box"><p class="editor-note is-tip outline-intro"></p><div class="outline-columns">' +
         '<div class="outline-edit"><textarea class="outline-text" spellcheck="true"></textarea><p class="editor-note outline-keys"></p></div>' +
-        '<div class="outline-preview"><p class="outline-summary" role="status"></p><ol class="outline-list"></ol><p class="editor-note is-warning outline-warn" hidden></p></div></div>' +
+        '<div class="outline-preview"><p class="outline-summary" role="status"></p><p class="editor-note is-warning outline-warn" hidden></p><ol class="outline-list"></ol></div></div>' +
         '<div class="editor-buttons outline-actions"><button type="button" class="is-primary outline-insert"></button></div></div>';
       const box = grid.querySelector('.outline-box'), textarea = box.querySelector('textarea'), go = box.querySelector('.outline-insert');
       box.querySelector('.outline-intro').textContent = ui('editor.outlineIntro');
@@ -229,7 +229,9 @@
         item.dataset.index = String(list.children.length);
         item.innerHTML = '<span class="outline-grip" aria-hidden="true" title="' + escapeHtml(ui('editor.dragReorder')) + '">' + uiIcon('grip') + '</span><b></b> <span></span>';
         item.querySelector('b').textContent = ui('editor.outlineKind.' + slide.kind);
-        item.querySelector('span:not(.outline-grip)').textContent = this.titleOf(slide) + (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : '');
+        const line = item.querySelector('span:not(.outline-grip)'), title = document.createElement('bdi');   // (a right-to-left title keeps its place)
+        title.textContent = this.titleOf(slide);
+        line.append(title, (extra ? ' + ' + extra : '') + (slide.notes.length ? ' · ' + ui('editor.outlineNotes') : ''));
         const content = this.contentOf(slide);   // what goes on the slide, so a line read the wrong way shows before Insert
         if (content) { const words = document.createElement('small'); words.className = 'outline-content'; words.textContent = content; item.appendChild(words); }
         list.appendChild(item);

@@ -259,7 +259,9 @@
         const box = template.content.firstElementChild;
         box.removeAttribute('data-fit-text');   // pasted text: its box grows with it (a new empty text box shrinks instead)
         box.style.removeProperty('--h');
-        box.textContent = text.replace(/\s+/g, ' ').trim().slice(0, 2000);
+        const clean = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+        box.innerHTML = escapeHtml(clean.slice(0, 2000)).replace(/\n/g, '<br>');   // (its lines stay lines)
+        if (clean.length > 2000) showToast(ui('editor.pasteCut'));
         editorCanvas.placeBlock(box, null);
         this.fitPastedBox(box);
         this.moveOffOthers(box);
