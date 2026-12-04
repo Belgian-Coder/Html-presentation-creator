@@ -159,6 +159,10 @@
     onDoubleClick(event) {
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
       if (placeholder) { event.preventDefault(); if (placeholder !== this.selected) this.selectElement(placeholder); this.fillPlaceholder(placeholder); return; }
+      const emptyVideo = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.video-frame');
+      if (emptyVideo && !(emptyVideo.querySelector('video').getAttribute('data-asset') || '').trim()) {   // an empty video asks for a file
+        event.preventDefault(); if (emptyVideo !== this.selected) this.selectElement(emptyVideo); this.runAction('replace-video'); return;
+      }
       // a picture: crop it on the slide (the placeholder picture asks for a file instead)
       const picture = event.button === 0 && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && event.target.closest('img');
       if (picture && !editorLayers.isLocked(picture)) {
