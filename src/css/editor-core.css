@@ -348,7 +348,7 @@
 .editor-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .editor-row { display: flex; gap: 8px; align-items: end; }
 .editor-row > * { flex: 1; min-width: 0; }
-.editor-row > .editor-field:has(> .editor-stepper) { min-width: max-content; }   /* (a −/+ number never squeezed off the panel: the row wraps) */
+.editor-row > .editor-field.has-stepper { min-width: max-content; }   /* (a −/+ number never squeezed off the panel: the row wraps) */
 .editor-row:not(:has(> :not(.editor-field))) { flex-wrap: wrap; }   /* (rows of settings only; a row with buttons stays as it is) */
 .editor-row:not(:has(> :not(.editor-field))) > .editor-field { flex: 1 1 150px; }   /* (in a 300 px panel: one per line, nothing cut short) */
 .editor-path { margin: 0; font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
@@ -405,7 +405,7 @@
 .help-pop { position: fixed; z-index: 95; max-width: min(280px, calc(100vw - 16px)); padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-line)); border-radius: 10px; background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); font-size: .82rem; line-height: 1.45; pointer-events: none; animation: ui-fade var(--motion-quick) var(--ease-out); }
 .help-pop[hidden] { display: none; }
 .editor-panel-body .editor-field { position: relative; }
-.editor-field:has(> .help-dot) > span { padding-right: 22px; }
+.editor-field.has-help > span { padding-right: 22px; }
 .help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--color-line); border-radius: 50%; color: var(--color-text-muted); font: italic 700 .68rem/1 serif; cursor: help; transition: var(--state-transition); }
 .editor .help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: 999px; background: none; color: var(--color-text-muted); font-size: .8rem; cursor: help; }
 .help-about .ic { width: 15px; height: 15px; }

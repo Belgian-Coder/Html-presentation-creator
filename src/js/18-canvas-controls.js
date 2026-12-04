@@ -105,7 +105,7 @@
       show();
       select.hidden = true;
       select.after(group);
-      if (icons) name.after(caption);
+      if (icons) { name.after(caption); field.classList.add('has-current'); }
       group.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (button && this.choose(select, button.dataset.value, this.chosenOf(select), options.some(option => option.value === '')) && select.isConnected) show();
@@ -138,6 +138,7 @@
       const asTime = input.type === 'text', wrap = document.createElement('span');
       const button = (direction, icon, key) => '<button type="button" data-step="' + direction + '" title="' + escapeHtml(ui(key)) + '" aria-label="' + escapeHtml(ui(key)) + '">' + uiIcon(icon) + '</button>';
       wrap.className = 'editor-stepper';
+      input.parentElement.classList.add('has-stepper');   // (the style sheet has no :has(): that would check the whole page on every change)
       input.replaceWith(wrap);
       wrap.append(input);
       wrap.insertAdjacentHTML('beforeend', button(-1, 'minus', 'editor.stepLess') + button(1, 'plus', 'editor.stepMore'));

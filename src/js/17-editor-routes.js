@@ -290,7 +290,7 @@
           '<small>' + formatMinutesSeconds(shown) + (useRehearsals && shown !== own ? ' ' + escapeHtml(ui('fit.planned', { time: formatMinutesSeconds(own) })) : '') + '</small></li>';
       }).join('');
       let html = '<fieldset class="editor-fit"><legend>' + escapeHtml(ui('fit.title')) + '</legend><p class="editor-note">' + escapeHtml(ui('fit.intro')) + '</p>' +
-        '<div class="editor-fit-head"><label class="editor-field"><span>' + escapeHtml(ui('fit.minutes')) + '</span><input type="number" min="1" max="600" step="1" data-fit-field="minutes" value="' + (minutes || '') + '"></label>' +
+        '<div class="editor-fit-head"><label class="editor-field has-number"><span>' + escapeHtml(ui('fit.minutes')) + '</span><input type="number" min="1" max="600" step="1" data-fit-field="minutes" value="' + (minutes || '') + '"></label>' +
         (haveRehearsed ? '<label class="editor-check"><input type="checkbox" data-fit-field="rehearsed"' + (useRehearsals ? ' checked' : '') + '><span>' + escapeHtml(ui('fit.useRehearsals')) + '</span></label>' : '') + '</div>' +
         '<p class="editor-note">' + escapeHtml(ui('fit.optionalNote')) + '</p><ul class="editor-fit-chapters">' + rows + '</ul>' +
         '<div class="editor-buttons"><button type="button" data-fit-act="propose"' + (minutes > 0 ? '' : ' disabled') + '>' + escapeHtml(ui('fit.propose')) + '</button></div>';
@@ -506,7 +506,7 @@
         const time = this.timeText(sum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
         html += '<div class="editor-route-head">' +
           '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
-          '<label class="editor-field"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
+          '<label class="editor-field has-number"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
           '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
           '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
           '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +

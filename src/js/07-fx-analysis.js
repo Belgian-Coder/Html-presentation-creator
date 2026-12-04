@@ -390,21 +390,17 @@
     links.forEach(link => { link.thick = link.value * scale; });
     return { nodes, links, columns, scale };
   }
-  /** Measures the words of sankey labels with a hidden copy of the plot inside `el` (the page's own fonts): { name(text), value(text), done() }.
+  /** Measures the words of sankey labels with a hidden copy of the plot inside `el` (the page's own fonts): { name(text), value(text) }.
       Where nothing can be measured (the slide is not on a screen) a length is estimated from the letters. */
   function sankeyMeasurer(el) {
     const svg = chartSvg('svg', { class: 'fx-sankey-plot', width: 1280, height: 40 });
     svg.setAttribute('style', 'position: absolute; visibility: hidden; pointer-events: none');
-    const text = chartSvg('text', { class: 'lab' });
+    const text = chartSvg('text', { class: 'lab' }), number = chartSvg('tspan', { class: 'v' });
+    text.appendChild(number);
     svg.appendChild(text);
-    el.appendChild(svg);
-    const length = (words, className, perLetter) => {
-      text.replaceChildren(chartSvg('tspan', className ? { class: className } : {}, words));
-      let size = 0;
-      try { size = text.getComputedTextLength(); } catch (error) { size = 0; }
-      return size > 0 ? size * 1.04 : words.length * perLetter;   // (a little room for a font that was not ready)
-    };
-    return { name: words => length(words, '', 12.4), value: words => length(words, 'v', 12), done: () => svg.remove() };
+    const [nameWidth, valueWidth] = svgTextMeters(el, svg, [text, number]);
+    const length = (words, width, perLetter) => width(words) * 1.04 || words.length * perLetter;   // (a little room for a font that was not ready)
+    return { name: words => length(words, nameWidth, 12.4), value: words => length(words, valueWidth, 12) };
   }
   /** The room the labels of a probe layout need: { left, right (the margins), lines: Map(node name -> its name cut into lines) }.
       A name wider than the room (at most 380 each side) is cut at spaces into up to three lines; an extra long one ends with …. */
@@ -462,7 +458,6 @@
       }
       lines.set(node.name, rows);
     });
-    measure.done();
     return { left, right, lines, middleWidth };
   }
   /** The Element tab's note for a sankey whose traced shares are partly estimated ([] when every share is counted). */
