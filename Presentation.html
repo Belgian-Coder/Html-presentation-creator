@@ -4332,6 +4332,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .calm-preview > i:nth-child(2) { animation-delay: -.7s; background: var(--color-teal, var(--color-accent)); }
 .calm-preview > i:nth-child(3) { animation-delay: -1.4s; background: var(--color-rose, var(--color-accent)); }
 .calm-motion .calm-preview > i { animation: none; }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .calm-preview > i { animation: none; } }
 @keyframes calm-demo { 50% { translate: 0 -12px; } }
 .estimate-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); }
 .estimate-table { width: 100%; min-width: 340px; border-collapse: collapse; }
@@ -4353,7 +4354,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 :is(.editor-gallery-menu, .settings-card) .gallery-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; text-align: center; font-size: .78rem; line-height: 1.2; transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s, background-color .2s; }
 :is(.editor-gallery-menu, .settings-card) .gallery-tile:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 9%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-accent) 26%, transparent); }
 :is(.editor-gallery-menu, .settings-card) .gallery-tile.is-current { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); box-shadow: 0 0 0 1px var(--color-accent); }
-.gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-background, #000); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.gallery-tile.is-current::after { content: "\2713"; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background, #000)); font-size: 11px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
 :is(.editor-gallery-menu, .settings-card) .gallery-tile:disabled { opacity: var(--disabled-opacity); }
 .gallery-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
@@ -4539,7 +4540,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .theme-mini .tm-card u:nth-child(1) { height: 100%; background: var(--color-teal); }
 .theme-mini .tm-card u:nth-child(2) { height: 60%; background: var(--color-rose); }
 .theme-mini .tm-card u:nth-child(3) { height: 80%; background: var(--color-violet); }
-.theme-mini em { flex: none; font: normal 700 .68rem var(--font-theme-body); padding: 4px 10px; border-radius: calc(99px * min(var(--radius-scale), 1)); background: var(--color-accent); color: var(--color-background); }
+.theme-mini em { flex: none; font: normal 700 .68rem var(--font-theme-body); padding: 4px 10px; border-radius: calc(99px * min(var(--radius-scale), 1)); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 /* the colour picker: a browser pop-over under the chip */
 .color-popover { position: fixed; inset: auto; margin: 0; width: 244px; box-sizing: border-box; padding: 12px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 18px 48px rgb(0 0 0 / .45); }
 .color-popover:popover-open { display: grid; gap: 10px; animation: ui-in var(--motion-base) var(--ease-out); }
@@ -4588,6 +4589,16 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 :where(button.notes-smaller, button.notes-bigger) { min-width: 24px; min-height: 24px; box-sizing: border-box; }
 .controls .chapter-bar button:focus-visible, button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
 .settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .projector-check label:has(> input[type="checkbox"], > input[type="radio"]), .tech-check label:has(> input[type="checkbox"], > input[type="radio"]), .second-window label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; }
+/* forced colours (high contrast): switches, chosen items and sample previews keep what they mean in system colours */
+@media (forced-colors: active) {
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input) { forced-color-adjust: none; background: Canvas; outline: 1px solid CanvasText; outline-offset: -1px; }
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input)::before { background: CanvasText; box-shadow: none; }
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked { background: Highlight; }
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked::before { background: HighlightText; }
+  :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) { background: Highlight !important; color: HighlightText !important; }
+  :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) > :is(span, .gallery-name) { forced-color-adjust: none; color: HighlightText; }   /* (the browser's text backplate would hide the words on the Highlight colour) */
+  :is(.swatch-chip, .gallery-demo, .theme-mini, .cp-area, .cp-hue, .cp-theme button) { forced-color-adjust: none; }
+}
 /* ===========================================================================
    12. PRINT: SLIDES AND HANDOUT (settings panel → Print or save as PDF)
    The script builds .print-pages (a still copy of every slide, in its end
@@ -4634,13 +4645,13 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
    :root keeps the deck's own colours as --deck-*; whatever draws a slide or a sample of one gets them back (the rule after this one) */
 :root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); }
-:is(.editor, .deck.is-editing .toast) { --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
+:is(.editor, .deck.is-editing :is(.toast, .settings-card)) { color-scheme: var(--chrome-scheme, light dark); --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
   --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text)); }
-.editor :is(.editor-stage-box, .editor-thumb, .scene, .insert-preview, .gallery-demo, .gallery-text, .gallery-font, .fx-preview-box) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line); --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text); }
+:is(.editor, .deck.is-editing .settings-card) :is(.editor-stage-box, .editor-thumb, .scene, .insert-preview, .gallery-demo, .gallery-text, .gallery-font, .fx-preview-box, .theme-mini) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line); --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text); }
 .deck.is-editing .toast { z-index: 90; top: auto; bottom: 64px; }   /* in the editor: low, never over the top bar */
 .deck.is-editing .controls { display: none; }   /* no presenting while editing */
-/* from inside the editor, Settings is for the theme and settings: printing, Save a copy, templates and booth mode work from the presentation */
-.deck.is-editing :is(#btnSaveCopy, #btnPrintSlides, #btnPrintHandout, #btnStartBooth, #btnShowTemplates) { display: none !important; }
+/* from inside the editor, Settings is for the theme and settings: the Presentation file card (Save a copy, templates), booth mode work from the presentation; printing runs the editor's PDF */
+.deck.is-editing #settingsSections > section:has(#btnSaveCopy), .deck.is-editing #btnStartBooth { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
@@ -4764,7 +4775,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 
 /* slide list */
 .editor-slides { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-line); }
-.editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; gap: 8px; align-content: start; }
+.editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
 .editor-slide-list > li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
 /* hover: a neutral tint; the open slide: its picture in an accent ring and its number in a pill; slides of one chapter share a line at the edge */
 .editor-slide-list > li:hover:not(.is-selected) { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
@@ -5351,7 +5362,7 @@ audio.capedit-player { background: none; max-height: none; }
 .trans { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .trans .editor-note { margin: 0; }
 .trans-bar, .trans-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
-.trans-add[hidden] { display: none; }
+.trans :is(.trans-add, .trans-head, .trans-buttons, .trans-only, [data-trans="remove"])[hidden] { display: none; }
 .trans-pick { display: grid; gap: 2px; font-size: .8rem; color: var(--color-text-muted); }
 .trans-pick select, .trans-pick input { width: auto; min-width: 12em; }
 .trans-only { margin: 0; align-self: center; }
@@ -6067,6 +6078,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-panel-body.is-cards { gap: 12px; }
 .editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
 .editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
+.editor-panel-body.is-cards .editor-card button:where(:not(.is-primary, [aria-pressed="true"], .is-current)) { background: var(--color-background); border-color: var(--color-line); }   /* (a button on a card: the page colour, so it shows on the card tint in the light editor too) */
 .editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
 .editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }
@@ -9262,7 +9274,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-sections" id="settingsSections">
       <section data-group="look">
         <h3 data-ui="settings.themeHeading"></h3>
-        <p class="settings-note" data-ui="settings.themeNote"></p>
+        <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
         <div class="theme-pane" id="themePane" role="group" data-ui-aria-label="settings.themeHeading"></div>
         <div class="settings-actions">
           <span class="theme-current" id="themeCurrent"></span>
@@ -10359,6 +10371,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.calmNote": "Stops the decorative movement that never ends (floating, drifting, glowing, flowing colours). Things still appear one after the other.",
   "settings.calmOn": "Calm motion",
   "settings.calmHint": "For the whole presentation, in this browser.",
+  "settings.calmSystem": "On because your system asks for less motion.",
+  "settings.themeNoteEditor": "Pick a theme, or change single colours. Changes apply at once; Save writes them into the file.",
+  "toast.themeUndo": "Undo",
   "editor.narrationTitle": "Narration of this slide",
   "editor.narrationIntro": "Record your voice for this slide. While you speak, press Next click (or the Right arrow key) when a click step should appear.",
   "editor.narrationNone": "No recording yet. Press the red button and speak.",
@@ -30215,9 +30230,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     look() {
       const theme = themeLibrary.colorsOf(this.activeThemeName()) || {}, picked = this.overrides();
       const darker = ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(picked, token));   // (an accent, background or surface picked in Settings: the theme's darker accent no longer matches)
-      const look = {};
+      const look = {}, now = this.current();
       THEME_STYLE_TOKENS.forEach(token => {
-        const value = hasOwn(picked, token) ? picked[token] : token === '--color-accent-text' && darker ? null : theme[token];
+        const value = hasOwn(picked, token) ? picked[token] : token === '--color-accent-text' && darker ? readableOn([now['--color-background'], now['--color-surface']], 4.5, ...hexToHsv(now['--color-accent'])) : theme[token];
         if (isStyleValue(token, value)) look[token] = value;
       });
       return look;
@@ -30244,8 +30259,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // the editor's neutral chrome keeps the theme's accent where it reads on it (3:1; small text 4.5:1), else a neutral blue
       const chrome = isDarkColor(colors['--color-background']) ? ['#16191e', '#6ea8ff'] : ['#f4f5f7', '#1d5fd0'], accentOn = (colour, ratio) => hexContrast(colour, chrome[0]) >= ratio ? colour : chrome[1];
-      root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
-      root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
+      if (!this.trial) {
+        root.style.setProperty('--chrome-scheme', root.style.colorScheme);
+        root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
+        root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
+      }
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
       const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
@@ -30262,7 +30280,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
       const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors], before = keys.map(key => storage.read(key));
+      this.trial = true;   // (a try-out leaves the editor's own colours alone: apply skips the --chrome-* ones)
       if (typeof values === 'string') this.useTheme(values); else this.set(values);
+      this.trial = false;
       return () => { keys.forEach((key, at) => storage.write(key, before[at])); this.apply(); };
     },
     useTheme(name) {
@@ -30748,10 +30768,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onClick('btnDeleteTheme', () => {
         const name = colorSettings.activeThemeName();
         if (!themeLibrary.isInBrowser(name)) return;
+        const colours = themeLibrary.colorsOf(name);
         themeLibrary.remove(name);
         colorSettings.reset();
-        showToast(ui('toast.themeDeleted', { name }));
+        showToast(ui('toast.themeDeleted', { name }), undefined, { label: ui('toast.themeUndo'), run: () => { themeLibrary.save(name, colours); colorSettings.useTheme(name); } });
       });
+      byId('themeName').addEventListener('keydown', event => { if (event.key === 'Enter') byId('btnSaveTheme').click(); });
       onClick('btnSaveTheme', () => {
         const typed = byId('themeName').value.trim();
         if (!typed) { showToast(ui('toast.themeNameNeeded')); return; }
@@ -30799,8 +30821,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
 
       // presentation file
-      onClick('btnPrintSlides', () => printSlides(false));
-      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printSlides(true));
+      const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
+      onClick('btnPrintSlides', () => printFrom(false));
+      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
       if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
@@ -31036,6 +31059,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
+      byId('settingsThemeNote').textContent = ui(editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote');
       byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
         : ui('source.file');
@@ -31070,7 +31094,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language, round 25A)
       byId('captionsLanguage').value = liveCaptions.language();
       byId('captionsOn').checked = liveCaptions.on;
-      byId('calmMotion').checked = calmMotion.isOn();
+      const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
+      byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
+      byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
     },
@@ -37488,10 +37514,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
       dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
-      dialog.querySelector('.editor-dialog-card').scrollTop = 0;
-      dialog.querySelector('.editor-template-grid').scrollTop = 0;
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
+      dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
+      dialog.querySelector('.editor-template-grid').scrollTop = 0;
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
@@ -40654,6 +40680,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.list();
       if (!list.some(entry => entry.code === this.target)) this.target = list.length ? list[0].code : '';
       ['remove', 'csv', 'xliff', 'import', 'copy-empty'].forEach(name => { box.querySelector('[data-trans="' + name + '"]').disabled = !this.target; });
+      box.querySelectorAll('.trans-head, .trans-buttons, .trans-only, [data-trans="remove"]').forEach(element => { element.hidden = !list.length; });   // (one language: nothing to translate yet)
       const rows = this.rowList = this.rows();
       this.signature = this.signatureOf(rows, list);
       const table = box.querySelector('.trans-table');
@@ -58007,7 +58034,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let shown = 0;
         grid.querySelectorAll('.shortcuts-group').forEach(group => {
           const rows = Array.from(group.querySelectorAll('.keys-drawer-list > div'));
-          rows.forEach(row => { const text = row.dataset.find || row.textContent.toLowerCase(); row.hidden = !words.every(word => text.includes(word)); });
+          rows.forEach(row => { const text = row.dataset.find || row.textContent.toLowerCase(); row.hidden = !words.every(word => text.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word))); });
           group.hidden = rows.every(row => row.hidden);
           shown += rows.filter(row => !row.hidden).length;
         });

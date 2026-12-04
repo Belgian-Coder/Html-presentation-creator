@@ -30,6 +30,16 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 :where(button.notes-smaller, button.notes-bigger) { min-width: 24px; min-height: 24px; box-sizing: border-box; }
 .controls .chapter-bar button:focus-visible, button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
 .settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .projector-check label:has(> input[type="checkbox"], > input[type="radio"]), .tech-check label:has(> input[type="checkbox"], > input[type="radio"]), .second-window label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; }
+/* forced colours (high contrast): switches, chosen items and sample previews keep what they mean in system colours */
+@media (forced-colors: active) {
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input) { forced-color-adjust: none; background: Canvas; outline: 1px solid CanvasText; outline-offset: -1px; }
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input)::before { background: CanvasText; box-shadow: none; }
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked { background: Highlight; }
+  :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked::before { background: HighlightText; }
+  :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) { background: Highlight !important; color: HighlightText !important; }
+  :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) > :is(span, .gallery-name) { forced-color-adjust: none; color: HighlightText; }   /* (the browser's text backplate would hide the words on the Highlight colour) */
+  :is(.swatch-chip, .gallery-demo, .theme-mini, .cp-area, .cp-hue, .cp-theme button) { forced-color-adjust: none; }
+}
 /* ===========================================================================
    12. PRINT: SLIDES AND HANDOUT (settings panel → Print or save as PDF)
    The script builds .print-pages (a still copy of every slide, in its end

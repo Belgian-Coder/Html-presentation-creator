@@ -300,10 +300,10 @@
       dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
       dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
-      dialog.querySelector('.editor-dialog-card').scrollTop = 0;
-      dialog.querySelector('.editor-template-grid').scrollTop = 0;
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
+      dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
+      dialog.querySelector('.editor-template-grid').scrollTop = 0;
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;

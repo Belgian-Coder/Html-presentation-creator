@@ -222,9 +222,9 @@
     look() {
       const theme = themeLibrary.colorsOf(this.activeThemeName()) || {}, picked = this.overrides();
       const darker = ['--color-accent', '--color-background', '--color-surface'].some(token => hasOwn(picked, token));   // (an accent, background or surface picked in Settings: the theme's darker accent no longer matches)
-      const look = {};
+      const look = {}, now = this.current();
       THEME_STYLE_TOKENS.forEach(token => {
-        const value = hasOwn(picked, token) ? picked[token] : token === '--color-accent-text' && darker ? null : theme[token];
+        const value = hasOwn(picked, token) ? picked[token] : token === '--color-accent-text' && darker ? readableOn([now['--color-background'], now['--color-surface']], 4.5, ...hexToHsv(now['--color-accent'])) : theme[token];
         if (isStyleValue(token, value)) look[token] = value;
       });
       return look;
@@ -251,8 +251,11 @@
       THEME_STYLE_TOKENS.forEach(token => { if (hasOwn(look, token)) root.style.setProperty(token, look[token]); else root.style.removeProperty(token); });
       // the editor's neutral chrome keeps the theme's accent where it reads on it (3:1; small text 4.5:1), else a neutral blue
       const chrome = isDarkColor(colors['--color-background']) ? ['#16191e', '#6ea8ff'] : ['#f4f5f7', '#1d5fd0'], accentOn = (colour, ratio) => hexContrast(colour, chrome[0]) >= ratio ? colour : chrome[1];
-      root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
-      root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
+      if (!this.trial) {
+        root.style.setProperty('--chrome-scheme', root.style.colorScheme);
+        root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
+        root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
+      }
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
       const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
@@ -269,7 +272,9 @@
     /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
       const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors], before = keys.map(key => storage.read(key));
+      this.trial = true;   // (a try-out leaves the editor's own colours alone: apply skips the --chrome-* ones)
       if (typeof values === 'string') this.useTheme(values); else this.set(values);
+      this.trial = false;
       return () => { keys.forEach((key, at) => storage.write(key, before[at])); this.apply(); };
     },
     useTheme(name) {
