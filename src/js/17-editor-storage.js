@@ -26,9 +26,18 @@
   const editorStorage = { stalledAt: 0 };
   /** A small key-value store in the browser database, per deck: the draft and the file to save into. */
   function editorStore(storeName) {
-    const work = async (mode, action) => {
+    // only OPENING the database is given up on after a few seconds (the answer is "nothing", and for half a minute the next calls give up
+    // at once); a big write that is still running is waited for
+    const open = () => {
+      let timer;
+      const giveUp = new Promise(resolve => { timer = setTimeout(() => resolve(null), CONFIG.editor.storageWaitMs); });
+      return Promise.race([openIdb('deck-editor', 1, { drafts: undefined, files: undefined }), giveUp]).finally(() => clearTimeout(timer));
+    };
+    const run = async (mode, action) => {
+      if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return undefined;
       try {
-        const database = await openIdb('deck-editor', 1, { drafts: undefined, files: undefined });
+        const database = await open();
+        if (!database) { editorStorage.stalledAt = Date.now(); return undefined; }
         let result;
         try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }
         editorStorage.stalledAt = 0;   // it answers (again)
@@ -36,14 +45,6 @@
       } catch (error) {
         return undefined;   // the browser blocks its database: no draft, the file is asked again
       }
-    };
-    // a database that never answers must not hold the editor: after a few seconds the call gives up (the answer is "nothing"),
-    // and for half a minute the next calls give up at once
-    const run = (mode, action) => {
-      if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return Promise.resolve(undefined);
-      let timer;
-      const giveUp = new Promise(resolve => { timer = setTimeout(() => { editorStorage.stalledAt = Date.now(); resolve(undefined); }, CONFIG.editor.storageWaitMs); });
-      return Promise.race([work(mode, action), giveUp]).finally(() => clearTimeout(timer));
     };
     return {
       get: key => run('readonly', store => store.get(key)),
@@ -99,6 +100,9 @@
       return !!page && this.isOpen(page, draft && draft.at);
     },
   };
+  /** A draft's HTML text: drafts are kept as a Blob (a big file is not one huge string for the database); older ones are a string. */
+  function draftText(draft) { return typeof draft.html === 'string' ? Promise.resolve(draft.html) : draft.html.text(); }
+  function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
     const own = 'draft-' + fileFingerprint();
@@ -106,7 +110,7 @@
     for (const key of (await editorDrafts.keys()) || []) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
       const draft = await editorDrafts.get(key);
-      if (!draft || typeof draft.html !== 'string') continue;
+      if (!isDraft(draft)) continue;
       if (livePages.ownerOpen(key, draft) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
       if (key === 'draft' && draft.base !== fileFingerprint()) continue;   // (the old shared draft: only when it is of this version)
       found.push({ key, draft });

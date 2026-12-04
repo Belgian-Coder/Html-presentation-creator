@@ -81,29 +81,46 @@
     async fileCheck(handle) {
       if (!handle || handle.name !== currentFileName()) return 'none';
       if (!(await this.allowWriting(handle))) return 'none';   // a new session asks permission first (one click)
-      const text = await this.readHandle(handle);
-      if (text === null) return 'none';
-      return (await this.isThisPage(text)) ? 'same' : 'changed';
+      const file = await this.readHandle(handle);
+      if (!file) return 'none';
+      return (await this.isThisPage(file)) ? 'same' : 'changed';
     },
-    /** The text in a file, or null when it cannot be read. */
+    /** The file behind a handle (its text is read only when needed), or null when it cannot be read. */
     async readHandle(handle) {
       try {
-        return await (await handle.getFile()).text();
+        return await handle.getFile();
       } catch (error) {
         return null;
       }
     },
-    /** Whether `text` (a file's content) is the version this page shows. */
-    async isThisPage(text) {
-      // a write that was cancelled and may have landed anyway: that text is this page's own work
-      if (saves.maybeLanded.has(textFingerprint(text))) return true;
-      // what Save wrote there last time, when this page is that save (its stamp): the exact text
+    /** Whether `file` (a File: the content on disk) is the version this page shows. Cheap first: the file this tab's last Save
+        wrote, with the size and time it had, is not read at all. */
+    async isThisPage(file) {
       const record = await editorFiles.get('fileSaved');
       const stamp = deck.getAttribute('data-saved-at');
-      if (record && stamp && record.savedAt === stamp && record.print === textFingerprint(text)) return true;
-      // else: the file read the way this page was read (parsed), against the page as it was loaded
-      const parsed = new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML;
-      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(originalHtml()));
+      const mine = !!record && !!stamp && record.savedAt === stamp;   // (this page is that save)
+      if (mine && record.size === file.size && record.modified === file.lastModified) return true;
+      const text = await file.text();
+      if (mine || saves.maybeLanded.size) {   // (a fingerprint of megabytes only when it can match something)
+        const print = textFingerprint(text);
+        if (saves.maybeLanded.has(print) || (mine && record.print === print)) return true;   // (a write that was cancelled and may have landed anyway is this page's own work)
+      }
+      return this.sameAsLoaded(text);
+    },
+    /** Whether `text` is the file this page was loaded from: the page as it was parsed, but the big blocks (pictures, fonts) are
+        compared as they are and left out of the parsing: parsing and printing megabytes of pictures is what makes this slow. */
+    sameAsLoaded(text) {
+      if (text.includes('\r')) text = text.replace(/\r\n?/g, '\n');   // (the parser reads line ends this way)
+      const clone = originalTree.cloneNode(true);
+      for (const id of ['deckAssets', 'deckFonts']) {
+        const mine = clone.querySelector('#' + id), at = text.indexOf('id="' + id + '"');
+        const from = at < 0 ? -1 : text.indexOf('>', at) + 1, to = from > 0 && mine ? text.indexOf('</' + mine.localName + '>', from) : -1;   // (a script or a style)
+        if (!mine || to < 0) { if (mine || at >= 0) return false; continue; }
+        if (text.slice(from, to) !== mine.textContent) return false;
+        mine.textContent = '';
+        text = text.slice(0, from) + text.slice(to);
+      }
+      return pageText(new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML) === pageText(clone.outerHTML);
     },
     async allowWriting(handle) {
       try {
@@ -233,10 +250,10 @@
         return;
       }
       const intoFile = async inSave => {
-        const text = await this.readHandle(handle);
-        if (text === null || !text.trim()) { await this.saveCopyInto(handle, inSave); return; }
+        const file = await this.readHandle(handle);
+        if (!file || !file.size) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
-        const identical = await this.isThisPage(text);   // (the same text: nothing to lose, the system already asked to replace it)
+        const identical = await this.isThisPage(file);   // (the same text: nothing to lose, the system already asked to replace it)
         if (!identical && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
         await this.saveInto(handle, inSave);
       };
@@ -305,19 +322,21 @@
       if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return; }
       this.fileHandle = handle;
       await editorFiles.set('file', handle);
-      await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml) });   // (the next Save checks the file against this)
-      await editorVersions.keepSaved(savedHtml, savedAt);   // Earlier versions: once the file is written (before the page reloads)
-      await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed)
+      const written = await this.readHandle(handle);   // (its size and time: the next Save knows the file is untouched without reading it)
+      await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified });   // (the next Save checks the file against this)
+      await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed; Earlier versions keeps the file once the page is back: finishSaveAfterReload)
     },
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
         page carries this save's stamp are the browser's own copies of settings and the draft cleared
         (finishSaveAfterReload, at start-up): if Save wrote into another file of the same name, nothing is lost. */
     async reloadAfterSave(savedAt, savedRevision) {
-      await this.flushDraft();   // kept until the reloaded page proves it is the saved file, then removed (only the work it holds)
+      // the draft is kept until the reloaded page proves it is the saved file, then removed (only the work it holds); a draft that
+      // already holds all the work is not written again (for a big file that is a long write)
+      if (this.draftPending || this.draftFailed || !this.wroteDraft) await this.flushDraft(); else await this.lastDraftWrite;
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
       } catch (e) { /* no session storage */ }
       location.reload();
     },

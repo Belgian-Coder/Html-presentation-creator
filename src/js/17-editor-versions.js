@@ -33,7 +33,7 @@
       return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
     },
     /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
-    async keep(html, kind, savedAt) {
+    async keep(html, kind, savedAt, parent = fileLineage()) {
       let database = null;
       try {
         database = await this.openDatabase();
@@ -41,7 +41,7 @@
         const scenes = editor.model ? editor.modelScenes() : [];
         const now = Date.now();
         // its place in the file's line of saves (ofThisFile): a save is the file it wrote (its stamp), made from this one
-        const line = kind === 'save' && savedAt ? { self: savedAt, parent: fileLineage() } : { self: fileLineage(), parent: null };
+        const line = kind === 'save' && savedAt ? { self: savedAt, parent } : { self: fileLineage(), parent: null };
         const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
         const write = () => idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });

@@ -13,5 +13,6 @@
   originalTree.style.removeProperty('--color-background');   // (set by the first-paint script of the stage: not part of the file)
   if (!originalTree.getAttribute('style')) originalTree.removeAttribute('style');
   let originalText = null;
-  function originalHtml() { return originalText || (originalText = originalTree.outerHTML); }
+  /** The page as it was loaded. `keep` false (a fingerprint only): the text is not kept, so a big file does not stay in memory twice. */
+  function originalHtml(keep = true) { return originalText || (keep ? (originalText = originalTree.outerHTML) : originalTree.outerHTML); }
 

@@ -17,7 +17,7 @@
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
   function fileFingerprint() {
-    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml());
+    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value). */
@@ -211,7 +211,13 @@
       const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1);   // (not from today: the day too)
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
       if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
-      this.model = new DOMParser().parseFromString(draft.html, 'text/html');
+      const model = new DOMParser().parseFromString(await draftText(draft), 'text/html');
+      if (!['deck', 'stage', 'deckAssets'].every(id => model.getElementById(id))) {   // a cut-off or damaged draft: said so, removed, the file opens
+        showToast(ui('editor.draftUnreadable'));
+        await editorDrafts.remove(key);
+        return;
+      }
+      this.model = model;
       this.dirty = true;
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
       if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
@@ -368,10 +374,13 @@
       }
       this.dirty = true;
       this.revision = (this.revision || 0) + 1;   // (which work a draft holds: a save clears only the drafts it covers)
+      if (!this.draftPending) this.draftSince = Date.now();
       this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)
       this.renderStatus();
       clearTimeout(this.draftTimer);
-      this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), Math.min(CONFIG.editor.draftMaxMs, Math.max(CONFIG.editor.draftAfterMs, 4 * (this.draftCostMs || 0))));
+      // (the wait restarts with every change, but a draft is written at the latest draftForceMs after the first change it holds)
+      const wait = Math.min(CONFIG.editor.draftMaxMs, Math.max(CONFIG.editor.draftAfterMs, 4 * (this.draftCostMs || 0)));
+      this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), Math.max(0, Math.min(wait, this.draftSince + CONFIG.editor.draftForceMs - Date.now())));
     },
     /** The draft is written in a free moment of the page (typing, dragging and the redraw come first); a hidden or closing page writes it at once (flushDraft). */
     flushDraftWhenIdle() {
@@ -401,7 +410,7 @@
       this.wroteDraft = true;
       livePages.start();   // (from the first draft on, other pages see that this one is open)
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
-      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
+      return this.lastDraftWrite = editorDrafts.set(draftKey(), { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
     },
     /** Every few seconds: when this page has unsaved work and its draft is gone from the browser's storage, it is written again. */
     async keepOwnDraft() {

@@ -11807,6 +11807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fileChangedOverwrite": "Replace it with my work",
   "editor.fileChangedSaveAs": "Save as new file…",
   "editor.draftFailed": "Your changes could not be kept as a draft in this browser (its storage is blocked or full). Save soon so nothing is lost.",
+  "editor.draftUnreadable": "The saved draft could not be read (it was cut off or damaged), so it was removed. The file opens as it was last saved.",
   "editor.statusDraftFailed": "Not saved yet, and no draft could be kept in this browser: save soon",
   "editor.checkByEye": "\"{text}\" is over a picture: check by eye that it reads well",
   "editor.checkGroupEye": "{count} texts over a picture: check by eye that they read well",
@@ -14025,7 +14026,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   originalTree.style.removeProperty('--color-background');   // (set by the first-paint script of the stage: not part of the file)
   if (!originalTree.getAttribute('style')) originalTree.removeAttribute('style');
   let originalText = null;
-  function originalHtml() { return originalText || (originalText = originalTree.outerHTML); }
+  /** The page as it was loaded. `keep` false (a fingerprint only): the text is not kept, so a big file does not stay in memory twice. */
+  function originalHtml(keep = true) { return originalText || (keep ? (originalText = originalTree.outerHTML) : originalTree.outerHTML); }
 
   /* ===========================================================================
      1. CONFIG
@@ -14074,6 +14076,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       liveBeatMs: 10000,                              // a page that keeps a draft says "still here" this often (another page then leaves its draft alone)
       draftAfterMs: 500,                              // a draft is kept in this browser this long after the last change (longer for a big file: 4 times what the last draft took, at most draftMaxMs)
       draftMaxMs: 3000,
+      draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
@@ -31906,6 +31909,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Adds a file (a data: URL) to `assets` under a free name like "img/edited-1.png"; returns that name. */
   function addAsset(assets, dataUrl, nameHint) {
+    const same = Object.keys(assets).find(key => assets[key] === dataUrl);   // (the same picture twice: one entry)
+    if (same) return same;
     const extension = ((dataUrl.match(/^data:[a-z]+\/([a-z0-9.+-]+)/i) || [])[1] || 'bin').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
     const base = 'img/' + String(nameHint || 'edited').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     let name = base + '.' + extension;
@@ -34301,9 +34306,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const editorStorage = { stalledAt: 0 };
   /** A small key-value store in the browser database, per deck: the draft and the file to save into. */
   function editorStore(storeName) {
-    const work = async (mode, action) => {
+    // only OPENING the database is given up on after a few seconds (the answer is "nothing", and for half a minute the next calls give up
+    // at once); a big write that is still running is waited for
+    const open = () => {
+      let timer;
+      const giveUp = new Promise(resolve => { timer = setTimeout(() => resolve(null), CONFIG.editor.storageWaitMs); });
+      return Promise.race([openIdb('deck-editor', 1, { drafts: undefined, files: undefined }), giveUp]).finally(() => clearTimeout(timer));
+    };
+    const run = async (mode, action) => {
+      if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return undefined;
       try {
-        const database = await openIdb('deck-editor', 1, { drafts: undefined, files: undefined });
+        const database = await open();
+        if (!database) { editorStorage.stalledAt = Date.now(); return undefined; }
         let result;
         try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }
         editorStorage.stalledAt = 0;   // it answers (again)
@@ -34311,14 +34325,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } catch (error) {
         return undefined;   // the browser blocks its database: no draft, the file is asked again
       }
-    };
-    // a database that never answers must not hold the editor: after a few seconds the call gives up (the answer is "nothing"),
-    // and for half a minute the next calls give up at once
-    const run = (mode, action) => {
-      if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return Promise.resolve(undefined);
-      let timer;
-      const giveUp = new Promise(resolve => { timer = setTimeout(() => { editorStorage.stalledAt = Date.now(); resolve(undefined); }, CONFIG.editor.storageWaitMs); });
-      return Promise.race([work(mode, action), giveUp]).finally(() => clearTimeout(timer));
     };
     return {
       get: key => run('readonly', store => store.get(key)),
@@ -34374,6 +34380,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return !!page && this.isOpen(page, draft && draft.at);
     },
   };
+  /** A draft's HTML text: drafts are kept as a Blob (a big file is not one huge string for the database); older ones are a string. */
+  function draftText(draft) { return typeof draft.html === 'string' ? Promise.resolve(draft.html) : draft.html.text(); }
+  function isDraft(draft) { return !!draft && (typeof draft.html === 'string' || draft.html instanceof Blob); }
   /** This file version's drafts (of every tab, and of older editors), newest first: [{ key, draft }]. */
   async function readDrafts() {
     const own = 'draft-' + fileFingerprint();
@@ -34381,7 +34390,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     for (const key of (await editorDrafts.keys()) || []) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
       const draft = await editorDrafts.get(key);
-      if (!draft || typeof draft.html !== 'string') continue;
+      if (!isDraft(draft)) continue;
       if (livePages.ownerOpen(key, draft) && key !== draftKey()) continue;   // (the work of a tab that is still open is not left over)
       if (key === 'draft' && draft.base !== fileFingerprint()) continue;   // (the old shared draft: only when it is of this version)
       found.push({ key, draft });
@@ -34547,7 +34556,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
     },
     /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
-    async keep(html, kind, savedAt) {
+    async keep(html, kind, savedAt, parent = fileLineage()) {
       let database = null;
       try {
         database = await this.openDatabase();
@@ -34555,7 +34564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const scenes = editor.model ? editor.modelScenes() : [];
         const now = Date.now();
         // its place in the file's line of saves (ofThisFile): a save is the file it wrote (its stamp), made from this one
-        const line = kind === 'save' && savedAt ? { self: savedAt, parent: fileLineage() } : { self: fileLineage(), parent: null };
+        const line = kind === 'save' && savedAt ? { self: savedAt, parent } : { self: fileLineage(), parent: null };
         const meta = { id: kind === 'opened' ? 'opened:' + line.self : now, kind, at: now, self: line.self, parent: line.parent, file: currentFileName(), slides: scenes.length, title: scenes[0] ? (scenes[0].getAttribute('data-title') || scenes[0].getAttribute('data-name') || '') : '', gzip: packed.gzip,
           marks: scenes.map(scene => [scene.getAttribute('data-name') || '', scene.getAttribute('data-title') || '', this.hashOf(scene.outerHTML)]) };   // (what changed since the version before: changeText)
         const write = () => idbRun(database, ['meta', 'data'], 'readwrite', (metaStore, dataStore) => { metaStore.put(meta); dataStore.put(packed.bytes, meta.id); });
@@ -35560,7 +35569,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function fileLineage() { return deck.getAttribute('data-saved-at') || 'print:' + fileFingerprint(); }
   /** A short fingerprint of this file as it was opened, so a draft is only offered for the same file version. */
   function fileFingerprint() {
-    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml());
+    if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value). */
@@ -35754,7 +35763,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1);   // (not from today: the day too)
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
       if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
-      this.model = new DOMParser().parseFromString(draft.html, 'text/html');
+      const model = new DOMParser().parseFromString(await draftText(draft), 'text/html');
+      if (!['deck', 'stage', 'deckAssets'].every(id => model.getElementById(id))) {   // a cut-off or damaged draft: said so, removed, the file opens
+        showToast(ui('editor.draftUnreadable'));
+        await editorDrafts.remove(key);
+        return;
+      }
+      this.model = model;
       this.dirty = true;
       // the file as it was opened when the draft was made (its fingerprint): work brought back to it is no change
       if (typeof draft.clean === 'string') this.cleanPrint = draft.clean;
@@ -35911,10 +35926,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       this.dirty = true;
       this.revision = (this.revision || 0) + 1;   // (which work a draft holds: a save clears only the drafts it covers)
+      if (!this.draftPending) this.draftSince = Date.now();
       this.draftPending = true;   // (written after the short wait, or at once when the page is hidden or left)
       this.renderStatus();
       clearTimeout(this.draftTimer);
-      this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), Math.min(CONFIG.editor.draftMaxMs, Math.max(CONFIG.editor.draftAfterMs, 4 * (this.draftCostMs || 0))));
+      // (the wait restarts with every change, but a draft is written at the latest draftForceMs after the first change it holds)
+      const wait = Math.min(CONFIG.editor.draftMaxMs, Math.max(CONFIG.editor.draftAfterMs, 4 * (this.draftCostMs || 0)));
+      this.draftTimer = setTimeout(() => this.flushDraftWhenIdle(), Math.max(0, Math.min(wait, this.draftSince + CONFIG.editor.draftForceMs - Date.now())));
     },
     /** The draft is written in a free moment of the page (typing, dragging and the redraw come first); a hidden or closing page writes it at once (flushDraft). */
     flushDraftWhenIdle() {
@@ -35944,7 +35962,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.wroteDraft = true;
       livePages.start();   // (from the first draft on, other pages see that this one is open)
       this.draftWrites = (this.draftWrites || 0) + 1;   // (a write still running: leaving the page now asks first)
-      return editorDrafts.set(draftKey(), { html, at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
+      return this.lastDraftWrite = editorDrafts.set(draftKey(), { html: new Blob([html]), at: Date.now(), base: fileFingerprint(), clean: this.cleanPrint, rev: this.revision || 0 }).then(result => { this.draftWrites--; this.draftCostMs = performance.now() - started; this.draftWritten(result !== undefined); if (result !== undefined) this.dropDeclinedDrafts(); });
     },
     /** Every few seconds: when this page has unsaved work and its draft is gone from the browser's storage, it is written again. */
     async keepOwnDraft() {
@@ -36053,29 +36071,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async fileCheck(handle) {
       if (!handle || handle.name !== currentFileName()) return 'none';
       if (!(await this.allowWriting(handle))) return 'none';   // a new session asks permission first (one click)
-      const text = await this.readHandle(handle);
-      if (text === null) return 'none';
-      return (await this.isThisPage(text)) ? 'same' : 'changed';
+      const file = await this.readHandle(handle);
+      if (!file) return 'none';
+      return (await this.isThisPage(file)) ? 'same' : 'changed';
     },
-    /** The text in a file, or null when it cannot be read. */
+    /** The file behind a handle (its text is read only when needed), or null when it cannot be read. */
     async readHandle(handle) {
       try {
-        return await (await handle.getFile()).text();
+        return await handle.getFile();
       } catch (error) {
         return null;
       }
     },
-    /** Whether `text` (a file's content) is the version this page shows. */
-    async isThisPage(text) {
-      // a write that was cancelled and may have landed anyway: that text is this page's own work
-      if (saves.maybeLanded.has(textFingerprint(text))) return true;
-      // what Save wrote there last time, when this page is that save (its stamp): the exact text
+    /** Whether `file` (a File: the content on disk) is the version this page shows. Cheap first: the file this tab's last Save
+        wrote, with the size and time it had, is not read at all. */
+    async isThisPage(file) {
       const record = await editorFiles.get('fileSaved');
       const stamp = deck.getAttribute('data-saved-at');
-      if (record && stamp && record.savedAt === stamp && record.print === textFingerprint(text)) return true;
-      // else: the file read the way this page was read (parsed), against the page as it was loaded
-      const parsed = new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML;
-      return textFingerprint(pageText(parsed)) === textFingerprint(pageText(originalHtml()));
+      const mine = !!record && !!stamp && record.savedAt === stamp;   // (this page is that save)
+      if (mine && record.size === file.size && record.modified === file.lastModified) return true;
+      const text = await file.text();
+      if (mine || saves.maybeLanded.size) {   // (a fingerprint of megabytes only when it can match something)
+        const print = textFingerprint(text);
+        if (saves.maybeLanded.has(print) || (mine && record.print === print)) return true;   // (a write that was cancelled and may have landed anyway is this page's own work)
+      }
+      return this.sameAsLoaded(text);
+    },
+    /** Whether `text` is the file this page was loaded from: the page as it was parsed, but the big blocks (pictures, fonts) are
+        compared as they are and left out of the parsing: parsing and printing megabytes of pictures is what makes this slow. */
+    sameAsLoaded(text) {
+      if (text.includes('\r')) text = text.replace(/\r\n?/g, '\n');   // (the parser reads line ends this way)
+      const clone = originalTree.cloneNode(true);
+      for (const id of ['deckAssets', 'deckFonts']) {
+        const mine = clone.querySelector('#' + id), at = text.indexOf('id="' + id + '"');
+        const from = at < 0 ? -1 : text.indexOf('>', at) + 1, to = from > 0 && mine ? text.indexOf('</' + mine.localName + '>', from) : -1;   // (a script or a style)
+        if (!mine || to < 0) { if (mine || at >= 0) return false; continue; }
+        if (text.slice(from, to) !== mine.textContent) return false;
+        mine.textContent = '';
+        text = text.slice(0, from) + text.slice(to);
+      }
+      return pageText(new DOMParser().parseFromString(text, 'text/html').documentElement.outerHTML) === pageText(clone.outerHTML);
     },
     async allowWriting(handle) {
       try {
@@ -36205,10 +36240,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       const intoFile = async inSave => {
-        const text = await this.readHandle(handle);
-        if (text === null || !text.trim()) { await this.saveCopyInto(handle, inSave); return; }
+        const file = await this.readHandle(handle);
+        if (!file || !file.size) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
-        const identical = await this.isThisPage(text);   // (the same text: nothing to lose, the system already asked to replace it)
+        const identical = await this.isThisPage(file);   // (the same text: nothing to lose, the system already asked to replace it)
         if (!identical && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
         await this.saveInto(handle, inSave);
       };
@@ -36277,19 +36312,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (handle.name !== currentFileName()) { showToast(ui('editor.savedElsewhere', { file: handle.name })); return; }
       this.fileHandle = handle;
       await editorFiles.set('file', handle);
-      await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml) });   // (the next Save checks the file against this)
-      await editorVersions.keepSaved(savedHtml, savedAt);   // Earlier versions: once the file is written (before the page reloads)
-      await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed)
+      const written = await this.readHandle(handle);   // (its size and time: the next Save knows the file is untouched without reading it)
+      await editorFiles.set('fileSaved', { savedAt, print: textFingerprint(savedHtml), size: written && written.size, modified: written && written.lastModified });   // (the next Save checks the file against this)
+      await this.reloadAfterSave(savedAt, save.revision);   // (only after the write is confirmed; Earlier versions keeps the file once the page is back: finishSaveAfterReload)
     },
     /** The page opens the saved file again (the editor comes back on the same slide). Only when the reloaded
         page carries this save's stamp are the browser's own copies of settings and the draft cleared
         (finishSaveAfterReload, at start-up): if Save wrote into another file of the same name, nothing is lost. */
     async reloadAfterSave(savedAt, savedRevision) {
-      await this.flushDraft();   // kept until the reloaded page proves it is the saved file, then removed (only the work it holds)
+      // the draft is kept until the reloaded page proves it is the saved file, then removed (only the work it holds); a draft that
+      // already holds all the work is not written again (for a big file that is a long write)
+      if (this.draftPending || this.draftFailed || !this.wroteDraft) await this.flushDraft(); else await this.lastDraftWrite;
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
       } catch (e) { /* no session storage */ }
       location.reload();
     },
@@ -60682,8 +60719,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return;
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
-    // (looked for 6 s after the first slide is shown, in two free moments: writing out the whole file is one long task, so it waits until the first slides have played; rounds 30A, 50B)
-    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); })); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
+    // (looked for 6 s after the first slide is shown, in free moments, and only when the browser holds a draft at all: finding which drafts are this file's means reading the whole file once)
+    if (hasEditor()) setTimeout(() => whenIdle(() => { editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); }))); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
@@ -60706,12 +60743,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (reopen.draftKey) {   // the draft of the page before the save (another fingerprint)
       // it is removed when the save holds all of it; work it has beyond the save is kept as a draft of the saved file (offered)
       const left = await editorDrafts.get(reopen.draftKey);
-      const newer = !!left && typeof left.html === 'string' && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
+      const newer = !!left && isDraft(left) && Number.isFinite(left.rev) && Number.isFinite(reopen.savedRevision) && left.rev > reopen.savedRevision;
       if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
       await editorDrafts.remove(reopen.draftKey);
     }
     editorLanguages.chosen = reopen.language || null;
     await editor.open(reopen.slide);
+    whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
     showToast([ui('editor.saved', { file: currentFileName() }), editorHeldImports.afterReload(true)].filter(Boolean).join(' '));   // (a file chosen while it saved goes in now)
   }
 

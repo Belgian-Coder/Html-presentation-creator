@@ -49,6 +49,8 @@
 
   /** Adds a file (a data: URL) to `assets` under a free name like "img/edited-1.png"; returns that name. */
   function addAsset(assets, dataUrl, nameHint) {
+    const same = Object.keys(assets).find(key => assets[key] === dataUrl);   // (the same picture twice: one entry)
+    if (same) return same;
     const extension = ((dataUrl.match(/^data:[a-z]+\/([a-z0-9.+-]+)/i) || [])[1] || 'bin').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
     const base = 'img/' + String(nameHint || 'edited').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     let name = base + '.' + extension;
