@@ -198,7 +198,8 @@
         event.preventDefault();
         if (editorGrid.pasteIntoTable(event)) return;   // (cells from Excel into a table: the grid fills from this cell)
         const text = (event.clipboardData || window.clipboardData).getData('text/plain').replace(/\s*\r?\n\s*/g, ' ');   // one line: a new paragraph would break the layout
-        document.execCommand('insertText', false, text);
+        if (text.length > 2000) showToast(ui('editor.pasteCut'));   // (as for a slide: the first 2,000 characters)
+        document.execCommand('insertText', false, text.slice(0, 2000));
       });
       canvas.addEventListener('keydown', event => {   // Enter finishes the text; Shift+Enter makes a new line
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
@@ -570,8 +571,8 @@
       if (this.typingHero && !heroTitleFits(this.typingHero)) fitHeroTitle(this.typingHero);   // (a cover title gets smaller as you type when it must; the full fit comes with the pause)
       this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
-      this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); }, CONFIG.editor.writeBackAfterMs);
-      this.drawSelection();
+      this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); this.drawSelection(); }, CONFIG.editor.writeBackAfterMs);
+      if (!this.typingFrame) this.typingFrame = requestAnimationFrame(() => { this.typingFrame = 0; this.drawSelection(true); editorCommands.updateStatus(true); });   // (once a frame at most; the bar and the status bar are not placed again while the box stays the same)
     },
     /** After typing in the heading: the slide's name (the slide list, the chapter bar) becomes the new heading, if the name
         was the layout's ("Title and bullet points") or the old heading itself. Part of the same undo step. */

@@ -20,6 +20,12 @@
   }
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
+    const waiting = title.closest('.scene:not(.is-active):not(.is-leaving)');   // (a waiting slide is not laid out: it is shown while the title is measured)
+    if (!waiting || waiting.style.contentVisibility) return fitHeroTitleNow(title);
+    waiting.style.contentVisibility = 'visible';
+    try { fitHeroTitleNow(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
+  }
+  function fitHeroTitleNow(title) {
     title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');
     const room = heroTitleRoom(title);
