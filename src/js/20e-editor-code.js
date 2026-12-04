@@ -90,6 +90,10 @@
   };
   const codeHints = {
     box: null, field: null, items: [], index: 0, from: 0, property: false,
+    /** Common properties first in the suggestions ("ma": max-width before mask). */
+    COMMON: ['background', 'border', 'border-radius', 'box-shadow', 'color', 'display', 'filter', 'flex', 'font-size', 'font-weight', 'gap', 'grid', 'height', 'justify-content', 'align-items', 'left', 'letter-spacing',
+      'line-height', 'margin', 'max-width', 'opacity', 'overflow', 'padding', 'position', 'text-align', 'top', 'transform', 'transition', 'width', 'z-index'],
+    rank(name) { const at = this.COMMON.indexOf(name); return at < 0 ? 1 : 0; },
     properties() {
       if (!this.list) {
         const style = getComputedStyle(document.documentElement), names = new Set(['--x', '--y', '--w', '--h', '--order', '--shape-fill', '--shape-stroke',
@@ -112,7 +116,7 @@
       if (colon < 0 || /[&.#\[]/.test(statement.slice(0, colon))) {   // a property name (not a selector like &:hover)
         const word = (statement.match(/^\s*(-?[a-z-]*)$/) || [])[1];
         if (word === undefined || (!forced && word.length < 2)) return null;
-        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).sort((a, b) => a.length - b.length || a.localeCompare(b)).slice(0, 40), property: true };
+        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).sort((a, b) => this.rank(a) - this.rank(b) || a.length - b.length || a.localeCompare(b)).slice(0, 40), property: true };
       }
       const property = statement.slice(0, colon).trim().toLowerCase();
       const word = (statement.slice(colon + 1).match(/[-\w(]*$/) || [''])[0];

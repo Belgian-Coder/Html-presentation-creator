@@ -6,9 +6,9 @@
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
-      const from = this.selectedIndex();
+      const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name');
       this.selected = scene || null;
-      if (this.slidePicks && !(scene && this.slidePicks.has(scene.getAttribute('data-name')))) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
+      if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
@@ -472,6 +472,8 @@
       let dragged = null;
       // a click on a slide gives the keyboard back to the editor's keys (as before); only F6 puts it in the list
       list.addEventListener('click', event => { if (event.detail && list.contains(document.activeElement)) document.activeElement.blur(); }, true);
+      // picked slides are "in hand" (Delete deletes them) until you click or type anywhere outside the list
+      ['pointerdown', 'focusin'].forEach(type => this.element.addEventListener(type, event => { if (!list.contains(event.target)) this.picksInHand = false; }, true));
       // with the keyboard in the list (F6): ↑ ↓ Home End choose a slide, Enter goes to that slide
       list.addEventListener('keydown', event => {
         if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
@@ -493,6 +495,7 @@
         const scene = this.modelScenes()[Number(item.dataset.index)];
         // Ctrl+click or Shift+click: several slides picked (with the open one), for "Use on the selected slides"
         if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
+          editorCanvas.selectElement(null);   // (Delete is for the picked slides now, not an element)
           this.picksInHand = true;   // (Delete now deletes the picks: js 17-editor-panel)
           this.slidePicks = this.slidePicks || new Set();
           if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));

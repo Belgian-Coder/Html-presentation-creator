@@ -35547,6 +35547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (snapshot.blocks[at] !== null) put(snapshot.blocks[at]); else if (this.model.getElementById(id)) put(empty);
       });
       editorCode.afterRestore();
+      runSafely('narration', () => { if (editorNarration.box && editorNarration.box.isConnected) editorNarration.draw(); });   // (an open Narration window shows the take undo brought back)
       const scenesNow = this.modelScenes();
       const keepPath = this.selected && this.selected.getAttribute('data-name') === snapshot.selectedName ? (snapshot.selectedPath !== undefined ? snapshot.selectedPath : editorCanvas.selectedPath) : null;
       const tabBefore = this.panelTab;
@@ -36261,9 +36262,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
-      const from = this.selectedIndex();
+      const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name');
       this.selected = scene || null;
-      if (this.slidePicks && !(scene && this.slidePicks.has(scene.getAttribute('data-name')))) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
+      if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
@@ -36727,6 +36728,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let dragged = null;
       // a click on a slide gives the keyboard back to the editor's keys (as before); only F6 puts it in the list
       list.addEventListener('click', event => { if (event.detail && list.contains(document.activeElement)) document.activeElement.blur(); }, true);
+      // picked slides are "in hand" (Delete deletes them) until you click or type anywhere outside the list
+      ['pointerdown', 'focusin'].forEach(type => this.element.addEventListener(type, event => { if (!list.contains(event.target)) this.picksInHand = false; }, true));
       // with the keyboard in the list (F6): ↑ ↓ Home End choose a slide, Enter goes to that slide
       list.addEventListener('keydown', event => {
         if (event.ctrlKey || event.metaKey || event.altKey || !event.target.matches('li[data-index]')) return;
@@ -36748,6 +36751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const scene = this.modelScenes()[Number(item.dataset.index)];
         // Ctrl+click or Shift+click: several slides picked (with the open one), for "Use on the selected slides"
         if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
+          editorCanvas.selectElement(null);   // (Delete is for the picked slides now, not an element)
           this.picksInHand = true;   // (Delete now deletes the picks: js 17-editor-panel)
           this.slidePicks = this.slidePicks || new Set();
           if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
@@ -56701,6 +56705,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   const codeHints = {
     box: null, field: null, items: [], index: 0, from: 0, property: false,
+    /** Common properties first in the suggestions ("ma": max-width before mask). */
+    COMMON: ['background', 'border', 'border-radius', 'box-shadow', 'color', 'display', 'filter', 'flex', 'font-size', 'font-weight', 'gap', 'grid', 'height', 'justify-content', 'align-items', 'left', 'letter-spacing',
+      'line-height', 'margin', 'max-width', 'opacity', 'overflow', 'padding', 'position', 'text-align', 'top', 'transform', 'transition', 'width', 'z-index'],
+    rank(name) { const at = this.COMMON.indexOf(name); return at < 0 ? 1 : 0; },
     properties() {
       if (!this.list) {
         const style = getComputedStyle(document.documentElement), names = new Set(['--x', '--y', '--w', '--h', '--order', '--shape-fill', '--shape-stroke',
@@ -56723,7 +56731,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (colon < 0 || /[&.#\[]/.test(statement.slice(0, colon))) {   // a property name (not a selector like &:hover)
         const word = (statement.match(/^\s*(-?[a-z-]*)$/) || [])[1];
         if (word === undefined || (!forced && word.length < 2)) return null;
-        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).sort((a, b) => a.length - b.length || a.localeCompare(b)).slice(0, 40), property: true };
+        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).sort((a, b) => this.rank(a) - this.rank(b) || a.length - b.length || a.localeCompare(b)).slice(0, 40), property: true };
       }
       const property = statement.slice(0, colon).trim().toLowerCase();
       const word = (statement.slice(colon + 1).match(/[-\w(]*$/) || [''])[0];
