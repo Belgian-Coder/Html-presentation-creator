@@ -542,8 +542,16 @@
           if (file) editorCanvas.replaceMedia(target.media, file); else showToast(ui('editor.dropWrongKind'));
           return;
         }
+        const page = files.find(file => /\.html?$/i.test(file.name));   // (another presentation: the import window)
+        const media = files.find(file => /^video\/(mp4|webm)$/.test(file.type) || /^audio\//.test(file.type));
         const images = files.filter(file => /^image\//.test(file.type)).slice(0, 8);
-        if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
+        if (page) { page.text().then(html => editor.openImportDialog(html, page.name)).catch(() => showToast(ui('editor.importUnreadable'))); return; }
+        if (!images.length && !media) { showToast(ui('cmd.dropOnlyImages')); return; }
+        if (!images.length) {   // a video or sound: a new block holding it
+          const kind = media.type.startsWith('video') ? 'video' : 'sound';
+          editorCanvas.readFile(media, dataUrl => editorCanvas.insertMediaFile(kind, media, dataUrl, () => editorCanvas.newBlock(kind)), { kind: 'insert-media', slide: editor.selected.getAttribute('data-name'), media: kind });
+          return;
+        }
         const holder = event.target.closest && event.target.closest('.image-placeholder');   // ("Your image here": the first picture fills it)
         if (holder) editorCanvas.fillPlaceholder(holder, images.shift());
         images.forEach(file => editorTools.pasteImage(file));

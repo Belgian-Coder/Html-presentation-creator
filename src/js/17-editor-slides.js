@@ -143,6 +143,7 @@
     duplicateSlide(glide) {
       if (!this.selected) return;
       let added = null, named = 0;
+      const sources = (!glide && this.pickedSlides()) || [this.selected];   // (slides picked in the list are all copied, in their order)
       this.edit(() => {
         if (glide) {
           const used = new Set(Array.from(this.model.querySelectorAll('[data-morph]')).map(element => element.getAttribute('data-morph')));
@@ -159,10 +160,12 @@
           });
           this.changedNodes.add(this.selected);
         }
-        added = this.insertSlide(this.selected, this.selected);
+        let after = sources[sources.length - 1];
+        sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; });   // (each copy after the one before it)
       }, { render: false });
+      this.slidePicks = null;
       this.select(added);
-      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui('editor.slideDuplicated'));   // (the copy is the slide you see now)
+      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }));   // (the copy is the slide you see now)
     },
     deleteSlide() {
       if (!this.selected) return;

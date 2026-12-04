@@ -12449,7 +12449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.bgGroupPictures": "Pictures in this presentation",
   "editor.bgThemeBackground": "Theme background",
   "editor.bgThemeSurface": "Theme surface",
-  "editor.dropAdd": "Drop to add the picture",
+  "editor.dropAdd": "Drop to add",
   "editor.dropReplace": "Drop to replace this picture",
   "editor.lookGroupFilters": "Filters",
   "editor.lookGroupDuotone": "Duotone (two theme colours)",
@@ -12805,7 +12805,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.sameHeight": "Same height as the first selected",
   "cmd.arrangeGrid": "Arrange the selected in a grid",
   "cmd.needsSeveral": "Shift+click two or more elements first",
-  "cmd.dropOnlyImages": "Only pictures can be dropped on the slide.",
+  "cmd.dropOnlyImages": "Drop pictures, videos, sounds or a presentation (.html) on the slide.",
   "cmd.hintDrop": "or drag a picture from your computer onto the slide",
   "cmd.overflow": "⚠ Content runs off the slide",
   "cmd.overflowTooltip": "Something on this slide goes below its bottom edge and will not be seen. Make a text shorter, remove a block, or Place it freely.",
@@ -13524,6 +13524,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sameTransitionAll": "Same transition on every slide",
   "editor.sameTimingAll": "Same auto-advance on every slide",
   "editor.slideDuplicated": "Slide copied: this is the copy, right after the original. Give it a title of its own in the Slide tab.",
+  "editor.slidesDuplicated": "{count} slides copied: the copies follow the last one, in the same order.",
   "editor.pinNoRoom": "Pinned: it stays open once the window is wider. In this narrow window it opens from its tab at the edge, so the slide keeps its room.",
   "editor.slideDeleted": "Slide \"{title}\" deleted.",
   "editor.slidesDeleted": "{count} slides deleted.",
@@ -36565,6 +36566,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     duplicateSlide(glide) {
       if (!this.selected) return;
       let added = null, named = 0;
+      const sources = (!glide && this.pickedSlides()) || [this.selected];   // (slides picked in the list are all copied, in their order)
       this.edit(() => {
         if (glide) {
           const used = new Set(Array.from(this.model.querySelectorAll('[data-morph]')).map(element => element.getAttribute('data-morph')));
@@ -36581,10 +36583,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           });
           this.changedNodes.add(this.selected);
         }
-        added = this.insertSlide(this.selected, this.selected);
+        let after = sources[sources.length - 1];
+        sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; });   // (each copy after the one before it)
       }, { render: false });
+      this.slidePicks = null;
       this.select(added);
-      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui('editor.slideDuplicated'));   // (the copy is the slide you see now)
+      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }));   // (the copy is the slide you see now)
     },
     deleteSlide() {
       if (!this.selected) return;
@@ -56079,8 +56083,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (file) editorCanvas.replaceMedia(target.media, file); else showToast(ui('editor.dropWrongKind'));
           return;
         }
+        const page = files.find(file => /\.html?$/i.test(file.name));   // (another presentation: the import window)
+        const media = files.find(file => /^video\/(mp4|webm)$/.test(file.type) || /^audio\//.test(file.type));
         const images = files.filter(file => /^image\//.test(file.type)).slice(0, 8);
-        if (!images.length) { showToast(ui('cmd.dropOnlyImages')); return; }
+        if (page) { page.text().then(html => editor.openImportDialog(html, page.name)).catch(() => showToast(ui('editor.importUnreadable'))); return; }
+        if (!images.length && !media) { showToast(ui('cmd.dropOnlyImages')); return; }
+        if (!images.length) {   // a video or sound: a new block holding it
+          const kind = media.type.startsWith('video') ? 'video' : 'sound';
+          editorCanvas.readFile(media, dataUrl => editorCanvas.insertMediaFile(kind, media, dataUrl, () => editorCanvas.newBlock(kind)), { kind: 'insert-media', slide: editor.selected.getAttribute('data-name'), media: kind });
+          return;
+        }
         const holder = event.target.closest && event.target.closest('.image-placeholder');   // ("Your image here": the first picture fills it)
         if (holder) editorCanvas.fillPlaceholder(holder, images.shift());
         images.forEach(file => editorTools.pasteImage(file));
