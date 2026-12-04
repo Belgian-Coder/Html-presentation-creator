@@ -8,6 +8,7 @@
 //
 //   node cue_parity.mjs <file.html> [--templates] [--slide a,b] [--fast] [--json out.json] [--width 1600 --height 900]
 //   --templates: the slide templates (+ Slide layouts) too (?templates=1)   --slide a,b: only those slides   --fast: shorter waits
+//   --shard i/n: only every n-th slide from i (0-based), so n checks can run side by side
 //
 //   Documented exceptions (not compared): a slide without clicks plays by itself, so only its click items are compared;
 //   at the end the still copy (a handout) shows nothing dimmed and the written items of an effect that draws itself live
@@ -30,6 +31,7 @@ const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : fallback; };
 const onlySlide = flag('--slide', null);
 const onlySlides = onlySlide ? new Set(onlySlide.split(',')) : null;
+const shardArg = flag('--shard', null), shard = shardArg ? { i: Number(shardArg.split('/')[0]), n: Number(shardArg.split('/')[1]) } : null;   // --shard i/n: every n-th slide from i (n checks run side by side)
 const jsonOut = flag('--json', null);
 const fast = args.includes('--fast'); if (fast) args.splice(args.indexOf('--fast'), 1);
 const wait = ms => sleep(fast ? Math.round(ms * .5) : ms);
@@ -61,9 +63,9 @@ function compare(slide, step, total, path, live, still) {
 
 try {
   await call('Page.navigate', { url: pathToFileURL(page).href + (withTemplates ? '?templates=1' : '') });
-  if (!await waitFor(`document.readyState === 'complete' && !!${ACTIVE}`)) throw new Error('the presentation did not start (no active slide after 15 s)');
+  if (!await waitFor(`document.readyState === 'complete' && !!${ACTIVE}`, 60000)) throw new Error('the presentation did not start (no active slide after 60 s)');
   if (!await evaluate(`!!window.__deckCue`)) throw new Error('this file has no window.__deckCue (an older version of the presentation)');
-  const names = (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(scene => scene.dataset.name)`)).filter(name => !onlySlides || onlySlides.has(name));
+  const names = (await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(scene => scene.dataset.name)`)).filter((name, index) => (!onlySlides || onlySlides.has(name)) && (!shard || index % shard.n === shard.i));
   const live = new Map();   // slide name -> { total, states: { step: state } }
   // phase A: each slide played with Next presses, and the page's still copy (print, thumbnails, preview) at the start, a middle click and the end
   for (const name of names) {

@@ -11,6 +11,7 @@
 //   node render_check.mjs <file.html> [outDir] [--slide NAME] [--templates] [--width 1600 --height 900]
 //   --templates: the slide templates (+ Slide layouts) are checked too, after the slides (?templates=1)
 //   --slide a,b: only those slides (names, comma-separated)   --fast: shorter waits, no walk with Next (quick check while working)
+//   --shard i/n: only every n-th slide from i (0-based), so n checks can run side by side; the editor check runs in shard 0
 //
 // Node 22+ (built-in WebSocket), Chrome or Edge installed (CHROME_PATH to choose). Nothing else, no npm packages.
 // Writes <outDir>/NN-name.png and <outDir>/report.json; prints a summary; exit code 1 when there are problems.
@@ -29,6 +30,7 @@ const args = process.argv.slice(2);
 const flag = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : fallback; };
 const onlySlide = flag('--slide', null);
 const onlySlides = onlySlide ? new Set(onlySlide.split(',')) : null;   // --slide a,b,c: only these
+const shardArg = flag('--shard', null), shard = shardArg ? { i: Number(shardArg.split('/')[0]), n: Number(shardArg.split('/')[1]) } : null;   // --shard i/n: every n-th slide from i (n checks run side by side)
 const fast = args.includes('--fast'); if (fast) args.splice(args.indexOf('--fast'), 1);   // shorter waits; skips the walk with Next
 const wait = ms => sleep(fast ? Math.round(ms * .45) : ms);
 const withTemplates = args.includes('--templates'); if (withTemplates) args.splice(args.indexOf('--templates'), 1);
@@ -37,7 +39,7 @@ const [file, outArg] = args;
 if (!file) { console.log('node render_check.mjs <file.html> [outDir] [--slide NAME] [--width W --height H]'); process.exit(2); }
 const page = resolve(file);
 // (one folder per checked file: two checks of two copies at the same time never share or clean up each other's folder)
-const out = resolve(outArg || join(tmpdir(), 'deck-render-check-' + createHash('sha1').update(page).digest('hex').slice(0, 8)));
+const out = resolve(outArg || join(tmpdir(), 'deck-render-check-' + createHash('sha1').update(page).digest('hex').slice(0, 8) + (shard ? '-' + shard.i : '')));
 mkdirSync(out, { recursive: true });
 
 const { call, evaluate, waitFor, key, errors, close } = await launch({ width, height });
@@ -45,7 +47,7 @@ const { call, evaluate, waitFor, key, errors, close } = await launch({ width, he
 const report = { file: page, size: { width, height }, slides: [], errors: [], editor: null, problems: [] };
 try {
   await call('Page.navigate', { url: pathToFileURL(page).href + (withTemplates ? '?templates=1' : '') });
-  if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`)) report.problems.push('the presentation did not start (no active slide after 15 s)');
+  if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) report.problems.push('the presentation did not start (no active slide after 60 s)');
   // (fresh browser storage: no remembered theme, draft or settings play a part)
   const slides = await evaluate(`[...document.querySelectorAll('#stage > section.scene')].map(s => ({ name: s.dataset.name, title: s.dataset.title || '', steps: Math.max(Number(s.dataset.steps || 0), ...[...s.querySelectorAll('[data-reveal-step]')].map(e => Number(e.dataset.revealStep) || 0)), skip: s.hasAttribute('data-skip'), backup: s.hasAttribute('data-backup') }))`) || [];
   report.slideCount = slides.length;
@@ -70,7 +72,7 @@ try {
   // (endless ones never do). A box caught half-way would look cut off (code-diff folds its red lines away).
   const SETTLED = `(() => { if (typeof window.__deckSettled === 'function') return window.__deckSettled(); const scene = document.querySelector('#stage > section.scene.is-active'); return !scene || !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && scene.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime)); })()`;
   for (const [index, slide] of slides.entries()) {
-    if (onlySlides && !onlySlides.has(slide.name)) continue;
+    if ((onlySlides && !onlySlides.has(slide.name)) || (shard && index % shard.n !== shard.i)) continue;
     const before = errors.length;
     await evaluate(`location.hash = ${JSON.stringify(slide.name)}; true`);
     const shown = await waitFor(`document.querySelector('#stage > section.scene.is-active')?.dataset.name === ${JSON.stringify(slide.name)}`, 5000);
@@ -98,7 +100,7 @@ try {
   }
   // presenting from the first slide with Next only: which slides the audience sees, in which order (skipped and backup
   // slides are passed over), and that the talk reaches its last slide
-  if (!onlySlide && !fast && slides.length) {
+  if (!onlySlide && !shard && !fast && slides.length) {
     await evaluate(`location.hash = ${JSON.stringify(slides[0].name)}; true`); await sleep(1200);
     // (some slides hold Next while they play, so a press that changes nothing is tried again after a pause; the walk
     //  ends when ten presses in a row change nothing, i.e. at the end of the talk, or after 3 minutes)
@@ -118,7 +120,7 @@ try {
     report.notShownWhenPresenting = skipped;
   }
   // the editor opens (E) without errors, and shows the slides
-  if (!onlySlide) {
+  if (!onlySlide && (!shard || shard.i === 0)) {
     const before = errors.length;
     await evaluate(`location.hash = ${JSON.stringify(slides[0]?.name || '')}; true`); await sleep(500);
     await key('e', 'KeyE', 69);
