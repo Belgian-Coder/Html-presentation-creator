@@ -79,7 +79,9 @@
         const colours = themeLibrary.colorsOf(name);
         themeLibrary.remove(name);
         colorSettings.reset();
-        showToast(ui('toast.themeDeleted', { name }), undefined, { label: ui('toast.themeUndo'), run: () => { themeLibrary.save(name, colours); colorSettings.useTheme(name); } });
+        showToast(ui('toast.themeDeleted', { name }), undefined, { label: ui('toast.themeUndo'), run: () => { themeLibrary.save(name, colours); colorSettings.useTheme(name); this.render(); updatePresenterView(); } });
+        const undo = document.querySelector('.toast button');
+        if (undo) undo.focus({ preventScroll: true });   // (Delete is greyed now: the keyboard goes on from Undo)
       });
       byId('themeName').addEventListener('keydown', event => { if (event.key === 'Enter') byId('btnSaveTheme').click(); });
       onClick('btnSaveTheme', () => {
@@ -404,6 +406,7 @@
       byId('captionsOn').checked = liveCaptions.on;
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
+      byId('calmMotion').disabled = systemCalm;
       byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();

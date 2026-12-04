@@ -50,7 +50,7 @@
         let shown = 0;
         grid.querySelectorAll('.shortcuts-group').forEach(group => {
           const rows = Array.from(group.querySelectorAll('.keys-drawer-list > div'));
-          rows.forEach(row => { const text = row.dataset.find || row.textContent.toLowerCase(); row.hidden = !words.every(word => text.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word))); });
+          rows.forEach(row => { const text = row.dataset.find || row.textContent.toLowerCase(); row.hidden = !words.every(word => /[^\p{L}\p{N}]/u.test(word) ? text.includes(word) : text.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word))); });
           group.hidden = rows.every(row => row.hidden);
           shown += rows.filter(row => !row.hidden).length;
         });

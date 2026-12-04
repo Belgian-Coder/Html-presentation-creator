@@ -261,9 +261,11 @@
         nowDot.setAttribute('cx', px);
         nowDot.setAttribute('cy', known ? y(value) : BOTTOM);
         nowDot.style.display = known ? '' : 'none';
-        const labelX = clamp(px, left + half, WIDTH - half), below = known && (y(value) < TOP + 6 || (labelX !== px && y(value) + 36 <= BOTTOM + 10));   // (pushed sideways it would sit on the curve above the point: below it instead)
-        nowLab.setAttribute('x', labelX);
-        nowLab.setAttribute('y', below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
+        const labelX = clamp(px, left + half, WIDTH - half), beside = known && labelX !== px, below = known && !beside && y(value) < TOP + 6;   // (pushed sideways it would sit on the curve: beside the dot instead, away from the edge)
+        const toLeft = px > WIDTH / 2;
+        nowLab.setAttribute('text-anchor', beside ? (toLeft ? 'end' : 'start') : 'middle');
+        nowLab.setAttribute('x', beside ? px + (toLeft ? -14 : 14) : labelX);
+        nowLab.setAttribute('y', beside ? y(value) + 6 : below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
         nowLab.textContent = words;
       },
     };

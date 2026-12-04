@@ -38,7 +38,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
   :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked::before { background: HighlightText; }
   :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) { background: Highlight !important; color: HighlightText !important; }
   :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) > :is(span, .gallery-name) { forced-color-adjust: none; color: HighlightText; }   /* (the browser's text backplate would hide the words on the Highlight colour) */
-  :is(.swatch-chip, .gallery-demo, .theme-mini, .cp-area, .cp-hue, .cp-theme button) { forced-color-adjust: none; }
+  :is(.swatch-chip, .gallery-demo, .theme-mini, .cp-area, .cp-hue, .cp-theme button, .calm-preview, .spot-preview) { forced-color-adjust: none; }
 }
 /* ===========================================================================
    12. PRINT: SLIDES AND HANDOUT (settings panel → Print or save as PDF)

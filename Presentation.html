@@ -2497,7 +2497,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-zoom-detail .zd-spot[data-reveal-step][data-reveal-step] { position: absolute; opacity: 1; transform: none; transition: none; box-sizing: border-box; border: 3px solid var(--color-accent); border-radius: calc(16px * var(--radius-scale)); }
 .fx-zoom-detail .zd-spot::after { content: ""; position: absolute; inset: -3px; border: 3px solid var(--color-accent); border-radius: inherit; opacity: 0; pointer-events: none; }
 .fx-zoom-detail .zd-num { position: absolute; top: -17px; left: -17px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); color: var(--color-background); font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
-.fx-zoom-detail .zd-caption { position: absolute; z-index: 3; width: max-content; max-width: 360px; padding: 12px 20px; border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); font-family: var(--font-body); font-size: 1.5rem; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; transition: opacity .4s var(--ease-out), scale .5s var(--ease-pop); }
+.fx-zoom-detail .zd-caption { position: absolute; z-index: 3; width: max-content; max-width: 360px; padding: 12px 20px; border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); font-family: var(--font-body); font-size: 1.5rem; font-weight: 700; line-height: 1.25; transition: opacity .4s var(--ease-out), scale .5s var(--ease-pop); }
 .fx-zoom-detail .zd-caption::before { content: ""; position: absolute; width: 14px; height: 14px; background: inherit; rotate: 45deg; }
 .fx-zoom-detail .zd-spot[data-side="below"] .zd-caption { top: calc(100% + 16px); left: 0; transform-origin: 30px 0; }
 .fx-zoom-detail .zd-spot[data-side="below"] .zd-caption::before { top: -7px; left: 30px; }
@@ -2739,7 +2739,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-what-if > ol > li, .fx-what-if .wi-chips button { display: inline-flex; align-items: baseline; gap: 12px; padding: 8px 22px; min-height: 48px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: 1.5rem; line-height: 1.2; }
 .fx-what-if > ol > li b, .fx-what-if .wi-chips b { font-family: var(--font-body); font-weight: 600; }
 .fx-what-if > ol > li span, .fx-what-if .wi-chips span { font-family: var(--font-mono); font-size: 1.25rem; color: var(--color-text-muted); }
-.fx-what-if .wi-chips button.is-on { background: var(--color-accent-text, var(--color-accent)); border-color: var(--color-accent-text, var(--color-accent)); color: var(--ink-on-accent, var(--color-background)); }
+.fx-what-if .wi-chips button.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 .fx-what-if .wi-chips button.is-on span { color: inherit; }
 .fx-what-if .wi-chart { grid-area: cht; margin: 0; min-width: 0; }
 .fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }
@@ -4597,7 +4597,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
   :is(.check-field > input[type="checkbox"], .rehearsal-always > input[type="checkbox"], .editor-panel-body.is-cards .editor-check input):checked::before { background: HighlightText; }
   :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) { background: Highlight !important; color: HighlightText !important; }
   :is(.settings-card, .editor, .editor-template-grid) :is([aria-pressed="true"], .is-current) > :is(span, .gallery-name) { forced-color-adjust: none; color: HighlightText; }   /* (the browser's text backplate would hide the words on the Highlight colour) */
-  :is(.swatch-chip, .gallery-demo, .theme-mini, .cp-area, .cp-hue, .cp-theme button) { forced-color-adjust: none; }
+  :is(.swatch-chip, .gallery-demo, .theme-mini, .cp-area, .cp-hue, .cp-theme button, .calm-preview, .spot-preview) { forced-color-adjust: none; }
 }
 /* ===========================================================================
    12. PRINT: SLIDES AND HANDOUT (settings panel → Print or save as PDF)
@@ -4645,7 +4645,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
    :root keeps the deck's own colours as --deck-*; whatever draws a slide or a sample of one gets them back (the rule after this one) */
 :root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); }
-:is(.editor, .deck.is-editing :is(.toast, .settings-card)) { color-scheme: var(--chrome-scheme, light dark); --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
+:is(.editor, .deck.is-editing :is(.toast, .settings-card)) { color-scheme: var(--chrome-scheme, light dark); color: var(--color-text); --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
   --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text)); }
 :is(.editor, .deck.is-editing .settings-card) :is(.editor-stage-box, .editor-thumb, .scene, .insert-preview, .gallery-demo, .gallery-text, .gallery-font, .fx-preview-box, .theme-mini) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line); --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text); }
 .deck.is-editing .toast { z-index: 90; top: auto; bottom: 64px; }   /* in the editor: low, never over the top bar */
@@ -6078,7 +6078,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-panel-body.is-cards { gap: 12px; }
 .editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
 .editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
-.editor-panel-body.is-cards .editor-card button:where(:not(.is-primary, [aria-pressed="true"], .is-current)) { background: var(--color-background); border-color: var(--color-line); }   /* (a button on a card: the page colour, so it shows on the card tint in the light editor too) */
+.editor-panel-body.is-cards .editor-card button:where(:not(.is-primary, [aria-pressed="true"], .is-current, .ctl-swatch, .ctl-custom)) { background: var(--color-background); border-color: var(--color-line); }   /* (a button on a card: the page colour, so it shows on the card tint in the light editor too) */
 .editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
 .editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }
@@ -22103,9 +22103,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         nowDot.setAttribute('cx', px);
         nowDot.setAttribute('cy', known ? y(value) : BOTTOM);
         nowDot.style.display = known ? '' : 'none';
-        const labelX = clamp(px, left + half, WIDTH - half), below = known && (y(value) < TOP + 6 || (labelX !== px && y(value) + 36 <= BOTTOM + 10));   // (pushed sideways it would sit on the curve above the point: below it instead)
-        nowLab.setAttribute('x', labelX);
-        nowLab.setAttribute('y', below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
+        const labelX = clamp(px, left + half, WIDTH - half), beside = known && labelX !== px, below = known && !beside && y(value) < TOP + 6;   // (pushed sideways it would sit on the curve: beside the dot instead, away from the edge)
+        const toLeft = px > WIDTH / 2;
+        nowLab.setAttribute('text-anchor', beside ? (toLeft ? 'end' : 'start') : 'middle');
+        nowLab.setAttribute('x', beside ? px + (toLeft ? -14 : 14) : labelX);
+        nowLab.setAttribute('y', beside ? y(value) + 6 : below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
         nowLab.textContent = words;
       },
     };
@@ -30771,7 +30773,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const colours = themeLibrary.colorsOf(name);
         themeLibrary.remove(name);
         colorSettings.reset();
-        showToast(ui('toast.themeDeleted', { name }), undefined, { label: ui('toast.themeUndo'), run: () => { themeLibrary.save(name, colours); colorSettings.useTheme(name); } });
+        showToast(ui('toast.themeDeleted', { name }), undefined, { label: ui('toast.themeUndo'), run: () => { themeLibrary.save(name, colours); colorSettings.useTheme(name); this.render(); updatePresenterView(); } });
+        const undo = document.querySelector('.toast button');
+        if (undo) undo.focus({ preventScroll: true });   // (Delete is greyed now: the keyboard goes on from Undo)
       });
       byId('themeName').addEventListener('keydown', event => { if (event.key === 'Enter') byId('btnSaveTheme').click(); });
       onClick('btnSaveTheme', () => {
@@ -31096,6 +31100,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsOn').checked = liveCaptions.on;
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
+      byId('calmMotion').disabled = systemCalm;
       byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
@@ -58034,7 +58039,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let shown = 0;
         grid.querySelectorAll('.shortcuts-group').forEach(group => {
           const rows = Array.from(group.querySelectorAll('.keys-drawer-list > div'));
-          rows.forEach(row => { const text = row.dataset.find || row.textContent.toLowerCase(); row.hidden = !words.every(word => text.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word))); });
+          rows.forEach(row => { const text = row.dataset.find || row.textContent.toLowerCase(); row.hidden = !words.every(word => /[^\p{L}\p{N}]/u.test(word) ? text.includes(word) : text.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word))); });
           group.hidden = rows.every(row => row.hidden);
           shown += rows.filter(row => !row.hidden).length;
         });
@@ -58221,7 +58226,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
     focusSlide() {
       if (!editor.isOpen()) return;
-      const slide = [editor.element.querySelector('.editor-slides .is-selected'), editor.element.querySelector('.editor-edge-tab.is-left'), editor.element.querySelector('.editor-canvas')].find(part => part && part.offsetParent && part.getClientRects().length);
+      const slide = [editor.element.querySelector('.editor-slides .is-selected'), editor.element.querySelector('.editor-edge-tab.is-left'), editor.element.querySelector('.editor-canvas')].find(part => part && part.getClientRects().length && (!part.checkVisibility || part.checkVisibility({ visibilityProperty: true })));
       if (slide) slide.focus({ preventScroll: true });   // (a folded slide list: its edge tab, else the canvas)
     },
     /** Takes the coach mark away. */
