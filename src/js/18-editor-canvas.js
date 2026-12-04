@@ -543,6 +543,13 @@
       const watch = this.titleWatch, scene = editor.selected;
       this.titleWatch = null;
       if (editorLanguages.code()) return;   // (another language shown: the slide's name stays the original's, round 25A)
+      // a new presentation (blank or a starter) is named after its first slide's title, in the same undo step
+      if (watch && scene && scene === editor.modelScenes()[0] && (editor.model.title || '').trim() === ui('editor.newTitle')) {
+        const first = scene.querySelector('h1, h2'), copy = first ? first.cloneNode(true) : null;
+        if (copy) copy.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
+        const name = copy ? copy.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+        if (name) { editor.model.title = name; editor.changed(scene); }
+      }
       if (!watch || !scene || (scene.getAttribute('data-title') || '').trim() !== watch.title) return;
       const layoutNames = editor.templateScenes().map(template => (template.getAttribute('data-title') || '').replace(/^Template: /, '').trim().toLowerCase());
       if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start)
@@ -552,7 +559,6 @@
       if (text && text !== watch.title) {
         scene.setAttribute('data-title', text);
         if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
-        if (scene === editor.modelScenes()[0] && (editor.model.title || '').trim() === ui('editor.newTitle')) editor.model.title = text;   // (a new presentation is named after its first title, in the same undo step)
         editor.changed(scene);
       }
     },

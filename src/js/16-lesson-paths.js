@@ -313,6 +313,7 @@
     choose(index) {
       const scene = currentScene(), quiz = this.quizOf(scene);
       if (!this.on || !quiz || this.answerFor(scene) || !quiz.cards[index] || cueAccess.hidden(quiz.cards[index])) return;   // (a choice that is not on the slide yet cannot be chosen: by key, pointer or Enter)
+      deck.querySelectorAll('.toast').forEach(toast => fadeOut(toast));   // ("Choose an answer…" is answered)
       const answer = { choice: index, right: index === quiz.rightIndex };
       answer.print = this.printOf(scene);
       this.progress.answers[scene.dataset.name] = answer;

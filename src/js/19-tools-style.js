@@ -359,7 +359,7 @@
       if (!this.samples || this.samples.model !== editor.model) {
         const layoutTexts = new Set();
         editor.templateScenes().forEach(scene => scene.querySelectorAll('*').forEach(element => {
-          if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
+          if (element.children.length || element.closest('.speaker-notes, svg, script, style, .quiz-correct')) return;   // (a quiz's ✓ Correct mark is no example text)
           const words = element.textContent.trim();
           if (words.length >= 3 && !/^[\d\s.,:%+-]+$/.test(words)) layoutTexts.add(words);   // (not a bare number: real numbers look like that)
         }));
@@ -371,7 +371,7 @@
     markLayoutSamples(scene) {
       let marked = false;
       scene.querySelectorAll('*').forEach(element => {
-        if (element.children.length || element.closest('.speaker-notes, svg, script, style')) return;
+        if (element.children.length || element.closest('.speaker-notes, svg, script, style, .quiz-correct')) return;   // (a quiz's ✓ Correct mark is no example text)
         if (this.isSampleText(element.textContent)) { element.setAttribute('data-sample', ''); marked = true; }
       });
       if (marked) scene.setAttribute('data-samples', '');   // (the slide knows it came with examples: what is typed in later is never matched by its words)
