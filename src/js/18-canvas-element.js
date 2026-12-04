@@ -237,6 +237,10 @@
       }
       const quizAnswer = element.closest('.quiz-answers > *');   // a quiz answer: what a narrated copy says when the viewer chooses it (round 28B)
       if (quizAnswer && this.scene.contains(quizAnswer)) html += '<h4 data-ui="editor.sectionLesson"></h4>' + field('editor.lessonFeedback', '<textarea rows="3" maxlength="600" data-element-field="lessonFeedback" placeholder="' + escapeHtml(ui('editor.lessonFeedbackPlaceholder')) + '">' + escapeHtml(quizAnswer.getAttribute('data-feedback') || '') + '</textarea>', ui('editor.lessonFeedbackNote'));
+      if (quizAnswer && this.scene.contains(quizAnswer)) {   // the right answer: a switch that moves the click step and the Correct mark to this answer
+        const isRight = !!quizAnswer.querySelector('.quiz-correct');
+        html += '<label class="editor-check"><input type="checkbox" data-element-field="lessonRight"' + (isRight ? ' checked disabled' : '') + '><span>' + escapeHtml(ui('editor.lessonRight')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.lessonRightNote')) + '</p>';
+      }
       if (quizAnswer && this.scene.contains(quizAnswer)) html += field('editor.lessonBranch', '<select data-element-field="lessonBranch">' + editorLesson.branchOptionsHtml(quizAnswer) + '</select>', ui('editor.lessonBranchNote'));   // (extra help after this answer: round 33B)
       html += editorEffects.sectionHtml(element);   // an effect's own fields (Effect section)
       html += editorTables.sectionHtml(element) + editorBlocks.sectionHtml(element);   // Data table and Reusable block (round 19B)
@@ -494,6 +498,19 @@
           const answer = element.closest('.quiz-answers > *'), text = String(value).replace(/\s+/g, ' ').trim().slice(0, 600);
           if (!answer) return;
           if (text) answer.setAttribute('data-feedback', text); else answer.removeAttribute('data-feedback');
+        },
+        lessonRight: () => {   // this answer becomes the right one: it takes the click step, its look and the Correct mark of the old right answer, which takes this answer's place in the appearing order
+          const answer = element.closest('.quiz-answers > *'), old = answer && Array.from(answer.parentElement.children).find(card => card.querySelector('.quiz-correct'));
+          if (!value || !old || old === answer) return;
+          for (const name of ['data-reveal-step', 'data-reveal-effect', 'data-focus', 'data-confetti']) {
+            const mine = answer.getAttribute(name), theirs = old.getAttribute(name);
+            if (theirs === null) answer.removeAttribute(name); else answer.setAttribute(name, theirs);
+            if (mine === null) old.removeAttribute(name); else old.setAttribute(name, mine);
+          }
+          const order = answer.style.getPropertyValue('--order');
+          answer.classList.remove('reveal'); answer.style.removeProperty('--order'); if (!answer.getAttribute('style')) answer.removeAttribute('style');
+          old.classList.add('reveal'); old.style.setProperty('--order', order || '2');
+          answer.append(old.querySelector('.quiz-correct'));
         },
         lessonBranch: () => {   // the slide a quiz answer sends the learner to (data-branch on the answer, round 33B)
           const answer = element.closest('.quiz-answers > *');
