@@ -173,7 +173,7 @@
 .editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
 .editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
 .editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
-.editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-child { display: none; }
+.editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-of-type { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 /* + Slide on every screen (round 32A): one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
@@ -190,7 +190,7 @@
 .editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .editor.is-touch.is-narrow .layout-tile-tools { justify-content: flex-end; }
 .editor.is-touch.is-narrow .layout-preview-pill em { display: inline !important; }   /* (one column: room for "Preview") */
-.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-child { display: none !important; }
+.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-of-type { display: none !important; }
 .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em + em { display: inline !important; }
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }

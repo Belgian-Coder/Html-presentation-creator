@@ -260,6 +260,7 @@
     },
     /** A short name for an element in the list: its text, or what it is. */
     labelOf(element) {
+      if (element.matches('audio') && element.closest('.sound-badge')) return this.labelOf(element.closest('.sound-badge'));   // (a sound: the badge it plays from)
       const name = editorLayers.cleanName(element.getAttribute('data-editor-name'));
       if (name) return '“' + name + '”';   // its name (Layers tab, section 20)
       if (element.matches('.quiz-answers')) return editorCanvas.partNameOf(element);   // ("Answers", not all their words)
@@ -351,7 +352,7 @@
       const idle = this.playStep < 0;
       const button = (action, icon, key, extra) => '<button data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '"' + (extra || '') + '>' + uiIcon(icon) + '</button>';
       return '<button class="is-primary" data-action="play-slide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '<span data-ui="editor.playSlide"></span></button>' +
-        button('play-click', 'next', 'editor.playClick', idle ? ' disabled' : '') +
+        button('play-click', 'next', 'editor.playClick', idle || this.playStep >= stepsOf(editorCanvas.scene) ? ' disabled' : '') +
         button('play-pause', this.paused ? 'play' : 'pause', this.paused ? 'editor.playResume' : 'editor.playPause', (idle ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '"') +
         button('play-stop', 'stop', 'editor.playStopTooltip', idle ? ' disabled' : '');
     },
@@ -484,6 +485,7 @@
 
     /* ---- Play the slide on the canvas ---- */
     playSlide() {
+      if (editorForm.on) editorForm.setView(false);   // (the form view hides the slide: it plays where you can see it)
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // no path drawn on the playing copy (section 20b)
       if (!editorMotion.scrubbing) editorMotion.stopScrub();   // playing is not paused: no playhead, no Record (section 20b)
       editorLayers.stopPreview();   // the whole slide plays now

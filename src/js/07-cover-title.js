@@ -65,6 +65,7 @@
     },
     /** A step (click) of the slide's videos; also called right after enter with its first step. */
     step(scene, step) {
+      if (revealStepsBehaviour.showingEnd) scene.querySelectorAll(MEDIA_PLAYED).forEach(media => { if (playStepOf(media)) media.playRequested = true; });   // (Back onto the slide: its click media do not start again)
       runSafely('video', () => updateVideos(scene, step));   // (the effects' step is part of the cue state: applyCueState)
     },
     effectsEntered: new WeakSet(),   // slides whose effects had their enter (the first step comes before enter)

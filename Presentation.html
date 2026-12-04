@@ -6712,7 +6712,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
 .editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
 .editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
-.editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-child { display: none; }
+.editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-of-type { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 /* + Slide on every screen (round 32A): one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
@@ -6729,7 +6729,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .editor.is-touch.is-narrow .layout-tile-tools { justify-content: flex-end; }
 .editor.is-touch.is-narrow .layout-preview-pill em { display: inline !important; }   /* (one column: room for "Preview") */
-.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-child { display: none !important; }
+.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-of-type { display: none !important; }
 .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em + em { display: inline !important; }
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
@@ -12364,8 +12364,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.blockHexagon": "Hexagon",
   "editor.blockHeart": "Heart",
   "editor.blockChevron": "Chevron (step)",
-  "editor.blockCheck": "Check mark ✓",
-  "editor.blockCross": "Cross ✗",
+  "editor.blockCheck": "Check mark",
+  "editor.blockCross": "Cross",
   "cmd.insertDiamond": "Insert a diamond (shape)",
   "cmd.insertHexagon": "Insert a hexagon (shape)",
   "cmd.insertHeart": "Insert a heart (shape)",
@@ -12878,7 +12878,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.badgeCommentsTooltip": "This slide has comments (listed in its Slide tab)",
   "editor.cropButton": "✂ Crop…",
   "editor.cropTooltip": "Choose which part of the picture shows",
-  "editor.menuCrop": "✂ Crop the picture…",
+  "editor.menuCrop": "Crop the picture…",
   "cmd.crop": "Crop the picture…",
   "editor.cropNote": "Crop: drag the picture to move it, a corner to resize the frame. Enter applies, Esc cancels.",
   "editor.cropCancel": "Cancel crop",
@@ -23135,6 +23135,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A step (click) of the slide's videos; also called right after enter with its first step. */
     step(scene, step) {
+      if (revealStepsBehaviour.showingEnd) scene.querySelectorAll(MEDIA_PLAYED).forEach(media => { if (playStepOf(media)) media.playRequested = true; });   // (Back onto the slide: its click media do not start again)
       runSafely('video', () => updateVideos(scene, step));   // (the effects' step is part of the cue state: applyCueState)
     },
     effectsEntered: new WeakSet(),   // slides whose effects had their enter (the first step comes before enter)
@@ -35728,6 +35729,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     undo() {
       if (!this.history.length) return;
+      editorCanvas.freshPoint = null;   // (Ctrl+Z in a new empty point: Undo takes it away, no Delete step first)
       editorCanvas.finishTyping();
       editorLayers.closeHistory();
       const step = this.history.pop();
@@ -42302,8 +42304,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       canvas.addEventListener('focusout', event => {
         if (!event.target.isContentEditable) return;
         this.finishTyping();
+        if (!document.hasFocus()) return;   // (another window or tab: the new point waits)
         const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
         this.freshPoint = null;
+        if (event.relatedTarget && event.relatedTarget.closest('[data-action="undo"]')) return;   // (Undo takes the new point away itself)
         if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.removePoint(fresh);
       });
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
@@ -43958,6 +43962,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<option value="' + n + '"' + (n === playStepOf(media) ? ' selected' : '') + '>' + escapeHtml(ui('editor.onClick', { number: n })) + '</option>').join('') + '</select>') : '';
       return '<div class="media-toggles" role="group" aria-label="' + escapeHtml(ui('editor.mediaToggles')) + '">' + chips + '</div>' + clicks;
     },
+    /** Its own animation plays with the slide or on a click (an animation that others use too gets a copy of its own). */
+    setAnimationTrigger(element, trigger) {
+      const definitions = editor.animations();
+      let name = element.getAttribute('data-animation');
+      if (!definitions[name] || definitions[name].trigger === trigger) return;
+      if (editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1) {
+        let copy = name + '-2';
+        for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
+        definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));
+        name = copy;
+      }
+      definitions[name].trigger = trigger;
+      editor.saveAnimations(definitions);
+      this.chooseAnimation(element, name);   // (its click is added or taken away there)
+    },
     onPanelChange(event) {
       const input = event.target;
       if (input.matches('[data-anim-add-property]')) {   // + property: stretch or slant in every keyframe at its normal value
@@ -44012,21 +44031,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartType: () => element.setAttribute('data-chart', ['bar', 'hbar', 'line', 'pie'].includes(value) ? value : 'bar'),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
         chartRows: () => this.writeChartRows(element, value),
-        animTrigger: () => {   // its own animation: with the slide or on a click (an animation that others use too gets a copy of its own)
-          const definitions = editor.animations();
-          let name = element.getAttribute('data-animation');
-          const trigger = value === 'click' ? 'click' : 'slide';
-          if (!definitions[name] || definitions[name].trigger === trigger) return;
-          if (editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1) {
-            let copy = name + '-2';
-            for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
-            definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));
-            name = copy;
-          }
-          definitions[name].trigger = trigger;
-          editor.saveAnimations(definitions);
-          this.chooseAnimation(element, name);   // (its click is added or taken away there)
-        },
+        animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';
           element.setAttribute('data-qr', value.trim());
@@ -47297,6 +47302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A short name for an element in the list: its text, or what it is. */
     labelOf(element) {
+      if (element.matches('audio') && element.closest('.sound-badge')) return this.labelOf(element.closest('.sound-badge'));   // (a sound: the badge it plays from)
       const name = editorLayers.cleanName(element.getAttribute('data-editor-name'));
       if (name) return '“' + name + '”';   // its name (Layers tab, section 20)
       if (element.matches('.quiz-answers')) return editorCanvas.partNameOf(element);   // ("Answers", not all their words)
@@ -47388,7 +47394,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const idle = this.playStep < 0;
       const button = (action, icon, key, extra) => '<button data-action="' + action + '" data-ui-title="' + key + '" data-ui-aria-label="' + key + '"' + (extra || '') + '>' + uiIcon(icon) + '</button>';
       return '<button class="is-primary" data-action="play-slide" data-ui-aria-label="editor.playSlide">' + uiIcon('play') + '<span data-ui="editor.playSlide"></span></button>' +
-        button('play-click', 'next', 'editor.playClick', idle ? ' disabled' : '') +
+        button('play-click', 'next', 'editor.playClick', idle || this.playStep >= stepsOf(editorCanvas.scene) ? ' disabled' : '') +
         button('play-pause', this.paused ? 'play' : 'pause', this.paused ? 'editor.playResume' : 'editor.playPause', (idle ? ' disabled' : '') + ' aria-pressed="' + !!this.paused + '"') +
         button('play-stop', 'stop', 'editor.playStopTooltip', idle ? ' disabled' : '');
     },
@@ -47521,6 +47527,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- Play the slide on the canvas ---- */
     playSlide() {
+      if (editorForm.on) editorForm.setView(false);   // (the form view hides the slide: it plays where you can see it)
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // no path drawn on the playing copy (section 20b)
       if (!editorMotion.scrubbing) editorMotion.stopScrub();   // playing is not paused: no playhead, no Record (section 20b)
       editorLayers.stopPreview();   // the whole slide plays now
@@ -53306,11 +53313,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = editorCanvas.selected;
       if (!element || editorLayers.refuses([element])) return;
       const before = element.getAttribute('data-animation') || '';   // (one animation per element: say which one it replaces)
+      const wasClick = element.hasAttribute('data-reveal-step');   // (an item on a click keeps its click: the new animation plays then)
       if (name) this.rememberQuick(name);   // (the Recent row, at the top: before the panel is drawn again)
       editor.nextLabel = ui('editor.historyQuick');
       editorCanvas.change(() => {
         // an animation of that name that is already in the file (perhaps changed, perhaps used by others) stays as it is
-        if (name) editorCanvas.chooseAnimation(element, hasOwn(editor.animations(), name) ? name : 'preset:' + name);
+        if (name) { editorCanvas.chooseAnimation(element, hasOwn(editor.animations(), name) ? name : 'preset:' + name); if (wasClick) editorCanvas.setAnimationTrigger(element, 'click'); }
         else {
           editorCanvas.chooseAnimation(element, '');
           if (element.hasAttribute('data-editor-step-added')) { element.removeAttribute('data-reveal-step'); element.removeAttribute('data-editor-step-added'); }   // the click it got with the animation
@@ -54619,7 +54627,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
-    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], help: ['search', 'menu.help'],
+    slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], help: ['info', 'menu.help'],
     go: ['chevron', 'cmd.groupGo'], settings: ['settings', 'cmd.groupSettings'],
   };
   /** How well `query` fits a command (0: not at all). `name` counts most, `extra` (everyday words, a setting's place) less. The tiers, best first:
@@ -56177,7 +56185,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the ruler: a label every ~80 px
       const step = [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000;
       let ticks = '';
-      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? (ms / 1000).toFixed(step % 1000 ? 1 : 0) + ' s' : ms + ' ms') + '</span>';
+      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? +(ms / 1000).toFixed(2) + ' s' : ms + ' ms') + '</span>';
       const now = editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs;   // (the red line: where it was put, or where the playing slide is)
       const playhead = kind === 'slide' && now !== null && now !== undefined ? '<div class="tl-playhead" style="left:' + (label + now * px).toFixed(1) + 'px" data-time="' + (now / 1000).toFixed(2) + ' s"></div>' : '';
       let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; --tl-major:' + (step * px).toFixed(2) + 'px; --tl-minor:' + (step * px / 5).toFixed(2) + 'px; width:' + (label + width) + 'px">' +

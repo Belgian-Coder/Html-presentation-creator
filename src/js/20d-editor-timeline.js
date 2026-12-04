@@ -136,7 +136,7 @@
       // the ruler: a label every ~80 px
       const step = [20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(candidate => candidate * px >= 70) || 10000;
       let ticks = '';
-      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? (ms / 1000).toFixed(step % 1000 ? 1 : 0) + ' s' : ms + ' ms') + '</span>';
+      for (let ms = 0; ms <= total; ms += step) ticks += '<span style="left:' + x(ms) + 'px">' + (ms >= 1000 || step >= 1000 ? +(ms / 1000).toFixed(2) + ' s' : ms + ' ms') + '</span>';
       const now = editorMotion.playhead !== null ? editorMotion.playhead : this.liveMs;   // (the red line: where it was put, or where the playing slide is)
       const playhead = kind === 'slide' && now !== null && now !== undefined ? '<div class="tl-playhead" style="left:' + (label + now * px).toFixed(1) + 'px" data-time="' + (now / 1000).toFixed(2) + ' s"></div>' : '';
       let html = '<div class="tl-grid" style="--tl-label:' + label + 'px; --tl-major:' + (step * px).toFixed(2) + 'px; --tl-minor:' + (step * px / 5).toFixed(2) + 'px; width:' + (label + width) + 'px">' +

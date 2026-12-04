@@ -322,6 +322,7 @@
     },
     undo() {
       if (!this.history.length) return;
+      editorCanvas.freshPoint = null;   // (Ctrl+Z in a new empty point: Undo takes it away, no Delete step first)
       editorCanvas.finishTyping();
       editorLayers.closeHistory();
       const step = this.history.pop();

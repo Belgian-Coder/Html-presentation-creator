@@ -404,6 +404,21 @@
         '<option value="' + n + '"' + (n === playStepOf(media) ? ' selected' : '') + '>' + escapeHtml(ui('editor.onClick', { number: n })) + '</option>').join('') + '</select>') : '';
       return '<div class="media-toggles" role="group" aria-label="' + escapeHtml(ui('editor.mediaToggles')) + '">' + chips + '</div>' + clicks;
     },
+    /** Its own animation plays with the slide or on a click (an animation that others use too gets a copy of its own). */
+    setAnimationTrigger(element, trigger) {
+      const definitions = editor.animations();
+      let name = element.getAttribute('data-animation');
+      if (!definitions[name] || definitions[name].trigger === trigger) return;
+      if (editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1) {
+        let copy = name + '-2';
+        for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
+        definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));
+        name = copy;
+      }
+      definitions[name].trigger = trigger;
+      editor.saveAnimations(definitions);
+      this.chooseAnimation(element, name);   // (its click is added or taken away there)
+    },
     onPanelChange(event) {
       const input = event.target;
       if (input.matches('[data-anim-add-property]')) {   // + property: stretch or slant in every keyframe at its normal value
@@ -458,21 +473,7 @@
         chartType: () => element.setAttribute('data-chart', ['bar', 'hbar', 'line', 'pie'].includes(value) ? value : 'bar'),
         chartUnit: () => { if (value) element.setAttribute('data-unit', value); else element.removeAttribute('data-unit'); },
         chartRows: () => this.writeChartRows(element, value),
-        animTrigger: () => {   // its own animation: with the slide or on a click (an animation that others use too gets a copy of its own)
-          const definitions = editor.animations();
-          let name = element.getAttribute('data-animation');
-          const trigger = value === 'click' ? 'click' : 'slide';
-          if (!definitions[name] || definitions[name].trigger === trigger) return;
-          if (editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1) {
-            let copy = name + '-2';
-            for (let n = 3; hasOwn(definitions, copy); n++) copy = name + '-' + n;
-            definitions[copy] = JSON.parse(JSON.stringify(definitions[name]));
-            name = copy;
-          }
-          definitions[name].trigger = trigger;
-          editor.saveAnimations(definitions);
-          this.chooseAnimation(element, name);   // (its click is added or taken away there)
-        },
+        animTrigger: () => this.setAnimationTrigger(element, value === 'click' ? 'click' : 'slide'),
         qr: () => {   // the address of the code; the link written beside it follows while it still shows what the old address gave (round 32A)
           const old = element.getAttribute('data-qr') || '';
           element.setAttribute('data-qr', value.trim());
