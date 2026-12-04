@@ -393,7 +393,11 @@
 
     /* ---- Languages: add and remove ---- */
     addLanguage(codeText, nameText) {
-      const code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
+      let code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
+      if (!deckLanguages.PATTERN.test(code)) {   // a name typed ("German", "Deutsch"): its code
+        const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
+        code = Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
+      }
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
       if (code === this.originalCode() || this.list().some(entry => entry.code === code)) { showToast(ui('editor.langExists')); return false; }
       const name = String(nameText || '').replace(/\s+/g, ' ').trim().slice(0, 40) || LANGUAGE_NAMES[code] || code;

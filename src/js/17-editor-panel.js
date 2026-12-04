@@ -494,13 +494,13 @@
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
+        this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
         editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
-        this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
     },

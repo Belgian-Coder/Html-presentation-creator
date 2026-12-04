@@ -780,7 +780,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* pressed: a button gives a little; a row (menu item, tab, slide line) darkens instead */
 .editor button:where(:not(.scene *)):active:not(:disabled) { scale: .96; }
 .editor :is(.editor-menu, .editor-menubar, .editor-tabs) button:active:not(:disabled) { scale: 1; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
-.editor-slide-list li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.editor-slide-list > li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
 /* the line under the open tab slides to the next one (placeTabLine, js/17); without it the open tab keeps its own underline */
 .editor .editor-tabs { position: relative; }
 .editor .editor-tabs::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; width: var(--line-w, 0px); translate: var(--line-x, 0px) var(--line-y, 0px); background: var(--color-accent); border-radius: 2px; opacity: 0; pointer-events: none; }

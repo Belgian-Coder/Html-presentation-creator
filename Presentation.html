@@ -4706,26 +4706,26 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* slide list */
 .editor-slides { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-line); }
 .editor-slide-list { list-style: none; margin: 0; padding: 10px; overflow: auto; flex: 1; display: grid; gap: 8px; align-content: start; }
-.editor-slide-list li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
+.editor-slide-list > li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 6px; padding: 6px 6px 6px 9px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
 /* hover: the line lifts a little; the open slide: a tint, a bar at its edge and its number in a pill; slides of one chapter share a line at the edge */
-.editor-slide-list li:hover:not(.is-selected) { background: var(--color-surface); translate: 0 -1px; box-shadow: 0 8px 14px -10px rgb(0 0 0 / .7); }
-.editor-slide-list li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); }
-.editor-slide-list li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
-.editor-slide-list li.is-selected { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); }
-.editor-slide-list li.is-selected::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--color-accent); animation: marker-in var(--motion-slow) var(--ease-pop); }
-.editor-slide-list li.is-selected .editor-thumb { border-color: var(--color-accent); }
+.editor-slide-list > li:hover:not(.is-selected) { background: var(--color-surface); translate: 0 -1px; box-shadow: 0 8px 14px -10px rgb(0 0 0 / .7); }
+.editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); }
+.editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+.editor-slide-list > li.is-selected { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); }
+.editor-slide-list > li.is-selected::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--color-accent); animation: marker-in var(--motion-slow) var(--ease-pop); }
+.editor-slide-list > li.is-selected .editor-thumb { border-color: var(--color-accent); }
 @keyframes marker-in { from { scale: 1 0; } }
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
-.editor-slide-list li.is-dragging { opacity: .35; scale: .97; }
-.editor-slide-list li.is-drop-before { translate: 0 3px; box-shadow: 0 -5px 0 -1px var(--color-teal), 0 -5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
-.editor-slide-list li.is-drop-after { translate: 0 -3px; box-shadow: 0 5px 0 -1px var(--color-teal), 0 5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
+.editor-slide-list > li.is-dragging { opacity: .35; scale: .97; }
+.editor-slide-list > li.is-drop-before { translate: 0 3px; box-shadow: 0 -5px 0 -1px var(--color-teal), 0 -5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
+.editor-slide-list > li.is-drop-after { translate: 0 -3px; box-shadow: 0 5px 0 -1px var(--color-teal), 0 5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }
 .editor-thumb.editor-drag-ghost { position: fixed; left: 0; top: -999px; border: 2px solid var(--color-accent); border-radius: 6px; }
 .editor-drag-ghost::after { content: attr(data-number); position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; font: 700 .72rem var(--font-mono); color: var(--color-accent-text, var(--color-accent)); background: var(--color-presenter-background); }
 .editor-chapter-label { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-slide-number { align-self: start; height: 20px; line-height: 20px; border-radius: 6px; text-align: center; font-family: var(--font-mono); font-size: .78rem; color: var(--color-accent-text, var(--color-accent)); transition: var(--state-transition); }
-.editor-slide-list li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.editor-slide-list > li.is-selected .editor-slide-number { font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-slide-title { grid-column: 2; font-size: .85rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-slide-list li.is-selected .editor-slide-title { color: var(--color-text); }   /* (muted on the selected tint falls under 4.5:1 in some themes) */
+.editor-slide-list > li.is-selected .editor-slide-title { color: var(--color-text); }   /* (muted on the selected tint falls under 4.5:1 in some themes) */
 .editor-badge { grid-column: 2; justify-self: start; font-size: .7rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
 /* small pictures of slides: a 1600 x 900 slide scaled to the width of its box */
@@ -4836,7 +4836,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
-.editor :is(button, .editor-slide-list li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* the one focus ring of the editor */
+.editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* the one focus ring of the editor */
 .editor .editor-canvas:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -3px; }
 .editor-panel-body .editor-section { display: grid; gap: inherit; }
 .editor-panel-body .editor-section[hidden] { display: none; }
@@ -6322,7 +6322,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* pressed: a button gives a little; a row (menu item, tab, slide line) darkens instead */
 .editor button:where(:not(.scene *)):active:not(:disabled) { scale: .96; }
 .editor :is(.editor-menu, .editor-menubar, .editor-tabs) button:active:not(:disabled) { scale: 1; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
-.editor-slide-list li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+.editor-slide-list > li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
 /* the line under the open tab slides to the next one (placeTabLine, js/17); without it the open tab keeps its own underline */
 .editor .editor-tabs { position: relative; }
 .editor .editor-tabs::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; width: var(--line-w, 0px); translate: var(--line-x, 0px) var(--line-y, 0px); background: var(--color-accent); border-radius: 2px; opacity: 0; pointer-events: none; }
@@ -6532,8 +6532,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch input[type="range"] { min-height: 36px; }
 .editor.is-touch :is(.editor-check, label:has(> input[type="checkbox"], > input[type="radio"])) { align-items: center; }
 .editor.is-touch .editor-check input { width: 22px; height: 22px; margin: 0; flex: none; }
-.editor.is-touch .editor-slide-list li { padding: 8px; }
-.editor.is-touch .editor-slide-list li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
+.editor.is-touch .editor-slide-list > li { padding: 8px; }
+.editor.is-touch .editor-slide-list > li.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
 .editor.is-touch :is(.layer-toggle, .anim-row > .anim-move) { opacity: 1; }   /* (no hover to show them) */
 .editor.is-touch .editor-panel-body.is-cards .editor-check input { --sw-w: 46px; --sw-h: 28px; width: var(--sw-w); height: var(--sw-h); }   /* (a switch of 44 px with room around it) */
 .editor.is-touch :is(.editor-stepper button, .layer-act, .layer-toggle) { min-width: 44px; min-height: 44px; }
@@ -6726,11 +6726,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
 /* the slide list on a phone: a small picture with its title beside it */
 .editor.is-touch.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
-.editor.is-touch.is-phone .editor-slide-list li { grid-template-columns: 22px 112px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 6px; }
-.editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-number, .editor-thumb) { grid-row: 1 / span 3; }
-.editor.is-touch.is-phone .editor-slide-list li > .editor-chapter-label { grid-row: 1; }
-.editor.is-touch.is-phone .editor-slide-list li > .editor-chapter-label ~ :is(.editor-slide-number, .editor-thumb) { grid-row: 2 / span 3; }
-.editor.is-touch.is-phone .editor-slide-list li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
+.editor.is-touch.is-phone .editor-slide-list > li { grid-template-columns: 22px 112px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 6px; }
+.editor.is-touch.is-phone .editor-slide-list > li > :is(.editor-slide-number, .editor-thumb) { grid-row: 1 / span 3; }
+.editor.is-touch.is-phone .editor-slide-list > li > .editor-chapter-label { grid-row: 1; }
+.editor.is-touch.is-phone .editor-slide-list > li > .editor-chapter-label ~ :is(.editor-slide-number, .editor-thumb) { grid-row: 2 / span 3; }
+.editor.is-touch.is-phone .editor-slide-list > li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
 .editor.is-touch.is-phone .editor-slide-list .editor-slide-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; color: var(--color-text); }
 /* the selection bar scrolls sideways: an arrow and a fade where more is hidden (js 20f updateCues) */
 .editor.is-compact .editor-quickbar.is-cut-right [data-action="bar-more"]::before { content: "›"; position: absolute; right: 100%; top: 0; bottom: 0; width: 28px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 700;
@@ -11337,7 +11337,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.langNote": "{name}: typing changes this language only. Greyed texts are not translated yet and show the original.",
   "editor.langBadCode": "Use a language code like nl, fr or pt-br.",
   "editor.langExists": "That language is already in this presentation.",
-  "editor.langAdded": "Added {name}. Type over the greyed texts, or use Translations….",
+  "editor.langAdded": "Added {name}. Type over the greyed texts, or use Translations…",
   "editor.historyLangAdd": "Add language {name}",
   "editor.historyLangRemove": "Remove language {name}",
   "editor.historyTranslation": "Translation",
@@ -37449,13 +37449,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="editor-buttons"><button data-action="advance-all" title="' + escapeHtml(ui('editor.advanceAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTimingPicked', { count: this.pickedSlides().length }) : ui('editor.sameTimingAll')) + '</button></div>' +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
+        this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter (round 27B)
         editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker (round 34B)
         editorLesson.slideFieldHtml(scene) +   // Where extra help ends (round 33B)
-        this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
         editorTools.slideSectionHtml(scene) +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.slideHint')) + '</p>';
     },
@@ -40307,7 +40307,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- Languages: add and remove ---- */
     addLanguage(codeText, nameText) {
-      const code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
+      let code = String(codeText).trim().toLowerCase().replace(/_/g, '-');
+      if (!deckLanguages.PATTERN.test(code)) {   // a name typed ("German", "Deutsch"): its code
+        const english = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'language' }) : null;
+        code = Object.keys(LANGUAGE_NAMES).find(known => LANGUAGE_NAMES[known].toLowerCase() === code || (english && (english.of(known) || '').toLowerCase() === code)) || code;
+      }
       if (!deckLanguages.PATTERN.test(code)) { showToast(ui('editor.langBadCode')); return false; }
       if (code === this.originalCode() || this.list().some(entry => entry.code === code)) { showToast(ui('editor.langExists')); return false; }
       const name = String(nameText || '').replace(/\s+/g, ' ').trim().slice(0, 40) || LANGUAGE_NAMES[code] || code;
