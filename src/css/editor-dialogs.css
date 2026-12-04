@@ -383,7 +383,7 @@ audio.capedit-player { background: none; max-height: none; }
 .is-starters .starter-name { font-weight: 700; font-size: 1.02rem; }
 .is-starters .starter-tile .editor-starter-info { font-size: .8rem; color: var(--color-text-muted); opacity: 1; }
 /* ==== Find and replace bar (js 20 editorFind): floats over the top right of the slide area; the matches are lit on the slide ==== */
-.editor .editor-find { grid-row: 2; grid-column: 2; justify-self: end; align-self: start; z-index: 8; display: flex; align-items: flex-start; gap: 2px; margin: 10px 16px 0 0; padding: 6px; max-width: calc(100% - 32px); box-sizing: border-box;
+.editor .editor-find { grid-row: 2; grid-column: 2; justify-self: end; align-self: start; z-index: 41; display: flex; align-items: flex-start; gap: 2px; margin: 10px 16px 0 0; padding: 6px; max-width: calc(100% - 32px); box-sizing: border-box;
   border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 10px 30px rgb(0 0 0 / .38), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }
 .editor .editor-find[hidden] { display: none; }
