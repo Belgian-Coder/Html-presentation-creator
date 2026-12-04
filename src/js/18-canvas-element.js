@@ -566,7 +566,7 @@
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
       table.innerHTML = '';
-      String(text).split('\n').map(line => line.trim()).filter(Boolean).filter(line => !(line.includes('\t') && !/\d/.test(line.split('\t')[1] || ''))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
+      String(text).split('\n').map(line => line.trim()).filter(Boolean).filter((line, at) => !(at === 0 && line.includes('\t') && (/\p{L}/u.test(line.split('\t')[1] || '') || !/\d/.test(line.split('\t')[1] || '')))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)

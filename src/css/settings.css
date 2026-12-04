@@ -139,7 +139,7 @@
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
 .gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .gallery-demo.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; aspect-ratio: 16 / 9; }   /* a theme: a small slide in its colours and fonts */
-.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
+.gallery-demo.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
 .gallery-theme > u { width: 38%; height: 4px; border-radius: 2px; }
 .gallery-theme > s { width: 80%; height: 3px; border-radius: 2px; opacity: .4; text-decoration: none; }
 .gallery-theme > s + s { width: 55%; }
@@ -301,7 +301,7 @@
 .settings-card .pill-group button { border: 0; border-radius: 99px; background: none; color: var(--color-text-muted); }
 .settings-card .pill-group button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-text); }
 .gallery-demo.gallery-fonts { display: grid; align-content: center; gap: 2px; padding: 0 12px; aspect-ratio: 16 / 8; text-align: left; background: var(--color-background); color: var(--color-text); }
-.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
+.gallery-demo.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
 .gallery-fonts > small { font-size: .72rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .font-pane { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 #palettePane { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }

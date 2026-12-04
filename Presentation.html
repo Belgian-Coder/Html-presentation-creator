@@ -4323,7 +4323,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .gallery-tile { transition: none; transform: none !important; } }
 .gallery-demo { position: relative; display: block; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .gallery-demo.gallery-theme { display: grid; align-content: center; gap: 4px; padding: 0 10px; aspect-ratio: 16 / 9; }   /* a theme: a small slide in its colours and fonts */
-.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
+.gallery-demo.gallery-theme > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 1.35rem; line-height: 1.1; }
 .gallery-theme > u { width: 38%; height: 4px; border-radius: 2px; }
 .gallery-theme > s { width: 80%; height: 3px; border-radius: 2px; opacity: .4; text-decoration: none; }
 .gallery-theme > s + s { width: 55%; }
@@ -4485,7 +4485,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .pill-group button { border: 0; border-radius: 99px; background: none; color: var(--color-text-muted); }
 .settings-card .pill-group button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-text); }
 .gallery-demo.gallery-fonts { display: grid; align-content: center; gap: 2px; padding: 0 12px; aspect-ratio: 16 / 8; text-align: left; background: var(--color-background); color: var(--color-text); }
-.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
+.gallery-demo.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
 .gallery-fonts > small { font-size: .72rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .font-pane { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 #palettePane { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
@@ -12854,7 +12854,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.historyPicture": "Picture",
   "cmd.insertDate": "Today's date",
   "editor.useOnPicked": "Use on the {count} selected slides",
-  "editor.slidesPicked": "{count} slides selected: “Use on the selected slides” (Slide tab) and Delete act on all of them. A plain click ends it.",
+  "editor.slidesPicked": "{count} slides selected: the Slide tab's “selected slides” buttons and Delete act on all of them. A plain click or Esc ends it.",
   "editor.quickHeading": "Animate the selected element",
   "cmd.insertBreak": "Insert a break timer",
   "cmd.insertIconLibrary": "Icon from the library…",
@@ -36757,7 +36757,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
           this.renderSlideList();
           this.renderPanel();
-          showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));
+          if (this.slidePicks.size === 2 || event.shiftKey) showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));   // (said once, not on every Ctrl+click)
           return;
         }
         this.slidePicks = null;
@@ -37709,6 +37709,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (editorTools.playStep >= 0) editorTools.stopPlaying();
         else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); }   // Esc in the style name: no style
         else if (editorCanvas.selected) editorCanvas.selectElement(null);
+        else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
         else if (escapeArmed) this.close();
         else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
         return;
@@ -37750,7 +37751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (editorTools.group.length > 1) editorTools.deleteGroup(); else editorCanvas.runAction('delete');
         return;
       }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && this.pickedSlides()) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && this.element.querySelector('.editor-slide-list').contains(active)) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
       const grouped = editorTools.group.length > 1;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
       if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {
@@ -43858,7 +43859,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
       table.innerHTML = '';
-      String(text).split('\n').map(line => line.trim()).filter(Boolean).filter(line => !(line.includes('\t') && !/\d/.test(line.split('\t')[1] || ''))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
+      String(text).split('\n').map(line => line.trim()).filter(Boolean).filter((line, at) => !(at === 0 && line.includes('\t') && (/\p{L}/u.test(line.split('\t')[1] || '') || !/\d/.test(line.split('\t')[1] || '')))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)

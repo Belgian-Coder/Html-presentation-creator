@@ -785,6 +785,7 @@
         else if (editorTools.playStep >= 0) editorTools.stopPlaying();
         else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); }   // Esc in the style name: no style
         else if (editorCanvas.selected) editorCanvas.selectElement(null);
+        else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
         else if (escapeArmed) this.close();
         else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
         return;
@@ -826,7 +827,7 @@
         if (editorTools.group.length > 1) editorTools.deleteGroup(); else editorCanvas.runAction('delete');
         return;
       }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && this.pickedSlides()) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && this.element.querySelector('.editor-slide-list').contains(active)) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
       const grouped = editorTools.group.length > 1;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
       if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {

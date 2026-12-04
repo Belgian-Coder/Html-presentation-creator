@@ -502,7 +502,7 @@
           } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
           this.renderSlideList();
           this.renderPanel();
-          showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));
+          if (this.slidePicks.size === 2 || event.shiftKey) showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));   // (said once, not on every Ctrl+click)
           return;
         }
         this.slidePicks = null;
