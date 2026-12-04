@@ -6036,6 +6036,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .layer-row.is-selected { background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .layer-row.is-grouped { box-shadow: inset 0 0 0 1px var(--color-accent); }
 .layer-row.is-hidden .layer-label { opacity: .5; text-decoration: line-through; }
+.editor .layer-toggle.is-inherited { opacity: .45; color: var(--color-text-muted); cursor: default; }
+.editor .layer-toggle.is-inherited:hover { background: none; }
 .layer-grip { display: grid; place-items: center; color: var(--color-text-muted); opacity: 0; cursor: grab; touch-action: none; transition: opacity var(--motion-quick) var(--ease-out); }
 .layer-row:is(:hover, :focus-within) .layer-grip { opacity: .8; }
 .layer-kind { color: var(--color-text-muted); }
@@ -13564,6 +13566,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.layerShow": "Show again",
   "editor.layerLock": "Lock: no clicking, dragging, moving or deleting",
   "editor.layerUnlock": "Unlock",
+  "editor.layerLockedByBox": "Locked by the box around it",
+  "editor.layerHiddenByBox": "Hidden by the box around it",
   "editor.layerHidden": "Hidden while you edit (presenting still shows it)",
   "editor.layerShown": "Shown again",
   "editor.layerLocked": "Locked: unlock it in the Layers tab",
@@ -14375,6 +14379,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
     grip: '<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',
     minus: '<path d="M5 12h14"/>',
+    frame: '<path d="M22 6H2"/><path d="M22 18H2"/><path d="M6 2v20"/><path d="M18 2v20"/>',
     square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
     text: '<path d="M17 6H3"/><path d="M21 12H3"/><path d="M15 18H3"/>',
     heading: '<path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/>',
@@ -47086,12 +47091,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('video, .video-frame')) return ui('editor.sectionVideo');
       if (element.matches('.shape')) return ui('editor.blockShape');
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
-      return element.tagName.toLowerCase();
+      return element.querySelector('svg') ? ui('editor.iconArtName') : editorCanvas.partNameOf(element);   // (never the tag name: "div")
     },
     /** The small picture before an element's name in the lists (Layers, the animation list, the timeline): what it is (the first selector that fits; a box when none does). */
     iconOf(element) {
       const kind = ELEMENT_ICONS.find(([selector]) => element.matches(selector));
-      return kind ? kind[1] : 'square';
+      if (kind) return kind[1];
+      return !element.children.length && this.textOf(element) ? 'text' : 'frame';   // (an empty square looks like a tick box)
     },
     /** Its text with a space between the texts of different elements ("49 stories delivered", not "49stories delivered"). */
     textOf(element) {
@@ -50862,7 +50868,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return true;
       };
       return Array.from(scene.querySelectorAll('*')).filter(element =>
-        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') &&
+        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') && !(element.matches('tbody, tr, td, th') && element.closest('.chart')) &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
     /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
@@ -50877,17 +50883,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         for (let node = element.parentElement; node && node !== scene; node = node.parentElement) if (listed.has(node)) depth++;
         const path = editorCanvas.pathOf(element).join('/');
         const hidden = element.hasAttribute('data-editor-hidden'), locked = element.hasAttribute('data-editor-locked');
-        const button = (action, icon, label, on) => '<button class="layer-' + (on === undefined ? 'act' : 'toggle' + (on ? ' is-on' : '')) + '" data-layer-action="' + action + '" data-path="' + path + '"' + (on === undefined ? '' : ' aria-pressed="' + on + '"') +
+        const parentHidden = !hidden && !!element.closest('[data-editor-hidden]'), parentLocked = !locked && !!element.closest('[data-editor-locked]');   // (a box around it has the state)
+        const button = (action, icon, label, on, inherited) => inherited
+          ? '<button class="layer-toggle is-inherited" disabled title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + uiIcon(icon) + '</button>'
+          : '<button class="layer-' + (on === undefined ? 'act' : 'toggle' + (on ? ' is-on' : '')) + '" data-layer-action="' + action + '" data-path="' + path + '"' + (on === undefined ? '' : ' aria-pressed="' + on + '"') +
           ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + uiIcon(icon) + '</button>';   // (a toggle has a state: on or off; an action has none)
         const find = (this.cleanName(element.getAttribute('data-editor-name')) + ' ' + editorTools.textOf(element)).toLowerCase();   // what the find field looks in
         return '<li data-find="' + escapeHtml(find) + '" class="layer-row' + (element === editorCanvas.selected ? ' is-selected' : '') + (editorTools.group.includes(element) ? ' is-grouped' : '') +
-          (hidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '') + '" style="--depth: ' + Math.min(depth, 8) + '">' +
+          (hidden || parentHidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '') + '" style="--depth: ' + Math.min(depth, 8) + '">' +
           '<span class="layer-grip" aria-hidden="true">' + uiIcon('grip') + '</span>' + uiIcon(editorTools.iconOf(element), 'layer-kind') +
           '<button class="layer-label" data-layer-action="select" data-path="' + path + '" title="' + escapeHtml(editorTools.textOf(element).slice(0, 120)) + '">' + escapeHtml(this.layerName(element)) +
           (editorCanvas.isFree(element) ? ' <small>' + escapeHtml(ui('editor.layerFree')) + '</small>' : '') + '</button>' +
           button('rename', 'edit', 'editor.layerRename') +
-          button('hide', hidden ? 'eyeOff' : 'eye', hidden ? 'editor.layerShow' : 'editor.layerHide', hidden) +
-          button('lock', locked ? 'lock' : 'lockOpen', locked ? 'editor.layerUnlock' : 'editor.layerLock', locked) + '</li>';
+          button('hide', hidden || parentHidden ? 'eyeOff' : 'eye', parentHidden ? 'editor.layerHiddenByBox' : hidden ? 'editor.layerShow' : 'editor.layerHide', hidden, parentHidden) +
+          button('lock', locked || parentLocked ? 'lock' : 'lockOpen', parentLocked ? 'editor.layerLockedByBox' : locked ? 'editor.layerUnlock' : 'editor.layerLock', locked, parentLocked) + '</li>';
       });
       return '<p class="editor-note is-tip" data-ui="editor.layersHint"></p>' +
         '<input type="search" class="layer-filter" value="' + escapeHtml(this.layerFilter) + '" placeholder="' + escapeHtml(ui('editor.layerFilter')) + '" aria-label="' + escapeHtml(ui('editor.layerFilter')) + '">' +
@@ -50965,8 +50974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const other = element && (direction < 0 ? element.previousElementSibling : element.nextElementSibling);
       if (!other) return;
       this.moveRow(element, direction < 0 ? other : other.nextElementSibling);
-      const row = editor.element.querySelector('.editor-panel-body .layer-label[data-path="' + editorCanvas.pathOf(element).join('/') + '"]');
-      if (row) row.focus();
+      this.focusRow(element);
     },
     /** An outline on the slide around the element whose row the pointer is over. */
     showHover(element) {
@@ -50997,6 +51005,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (done) return;
         done = true;
         if (keep) this.setName(element, field.value); else editor.renderPanel();
+        this.focusRow(element);
       };
       field.addEventListener('keydown', event => {
         if (event.key === 'Enter' || event.key === 'Escape') {   // its own Enter and Esc (Esc must not reach the editor: that would keep the name)
@@ -51023,6 +51032,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         document.addEventListener('pointerup', () => setTimeout(refresh, 0), { once: true, capture: true });
         setTimeout(refresh, 600);   // left with the keyboard (Tab): no pointerup comes
       });
+    },
+    /** The row's name button gets the keyboard back after a redraw. */
+    focusRow(element) {
+      const label = editor.element.querySelector('.editor-panel-body .layer-label[data-path="' + editorCanvas.pathOf(element).join('/') + '"]');
+      if (label) label.focus();
     },
     /** '' removes the name. */
     setName(element, name) {

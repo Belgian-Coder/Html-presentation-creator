@@ -268,12 +268,13 @@
       if (element.matches('video, .video-frame')) return ui('editor.sectionVideo');
       if (element.matches('.shape')) return ui('editor.blockShape');
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
-      return element.tagName.toLowerCase();
+      return element.querySelector('svg') ? ui('editor.iconArtName') : editorCanvas.partNameOf(element);   // (never the tag name: "div")
     },
     /** The small picture before an element's name in the lists (Layers, the animation list, the timeline): what it is (the first selector that fits; a box when none does). */
     iconOf(element) {
       const kind = ELEMENT_ICONS.find(([selector]) => element.matches(selector));
-      return kind ? kind[1] : 'square';
+      if (kind) return kind[1];
+      return !element.children.length && this.textOf(element) ? 'text' : 'frame';   // (an empty square looks like a tick box)
     },
     /** Its text with a space between the texts of different elements ("49 stories delivered", not "49stories delivered"). */
     textOf(element) {

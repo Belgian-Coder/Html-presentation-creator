@@ -297,7 +297,7 @@
         return true;
       };
       return Array.from(scene.querySelectorAll('*')).filter(element =>
-        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') &&
+        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') && !(element.matches('tbody, tr, td, th') && element.closest('.chart')) &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
     /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
@@ -312,17 +312,20 @@
         for (let node = element.parentElement; node && node !== scene; node = node.parentElement) if (listed.has(node)) depth++;
         const path = editorCanvas.pathOf(element).join('/');
         const hidden = element.hasAttribute('data-editor-hidden'), locked = element.hasAttribute('data-editor-locked');
-        const button = (action, icon, label, on) => '<button class="layer-' + (on === undefined ? 'act' : 'toggle' + (on ? ' is-on' : '')) + '" data-layer-action="' + action + '" data-path="' + path + '"' + (on === undefined ? '' : ' aria-pressed="' + on + '"') +
+        const parentHidden = !hidden && !!element.closest('[data-editor-hidden]'), parentLocked = !locked && !!element.closest('[data-editor-locked]');   // (a box around it has the state)
+        const button = (action, icon, label, on, inherited) => inherited
+          ? '<button class="layer-toggle is-inherited" disabled title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + uiIcon(icon) + '</button>'
+          : '<button class="layer-' + (on === undefined ? 'act' : 'toggle' + (on ? ' is-on' : '')) + '" data-layer-action="' + action + '" data-path="' + path + '"' + (on === undefined ? '' : ' aria-pressed="' + on + '"') +
           ' title="' + escapeHtml(ui(label)) + '" aria-label="' + escapeHtml(ui(label)) + '">' + uiIcon(icon) + '</button>';   // (a toggle has a state: on or off; an action has none)
         const find = (this.cleanName(element.getAttribute('data-editor-name')) + ' ' + editorTools.textOf(element)).toLowerCase();   // what the find field looks in
         return '<li data-find="' + escapeHtml(find) + '" class="layer-row' + (element === editorCanvas.selected ? ' is-selected' : '') + (editorTools.group.includes(element) ? ' is-grouped' : '') +
-          (hidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '') + '" style="--depth: ' + Math.min(depth, 8) + '">' +
+          (hidden || parentHidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '') + '" style="--depth: ' + Math.min(depth, 8) + '">' +
           '<span class="layer-grip" aria-hidden="true">' + uiIcon('grip') + '</span>' + uiIcon(editorTools.iconOf(element), 'layer-kind') +
           '<button class="layer-label" data-layer-action="select" data-path="' + path + '" title="' + escapeHtml(editorTools.textOf(element).slice(0, 120)) + '">' + escapeHtml(this.layerName(element)) +
           (editorCanvas.isFree(element) ? ' <small>' + escapeHtml(ui('editor.layerFree')) + '</small>' : '') + '</button>' +
           button('rename', 'edit', 'editor.layerRename') +
-          button('hide', hidden ? 'eyeOff' : 'eye', hidden ? 'editor.layerShow' : 'editor.layerHide', hidden) +
-          button('lock', locked ? 'lock' : 'lockOpen', locked ? 'editor.layerUnlock' : 'editor.layerLock', locked) + '</li>';
+          button('hide', hidden || parentHidden ? 'eyeOff' : 'eye', parentHidden ? 'editor.layerHiddenByBox' : hidden ? 'editor.layerShow' : 'editor.layerHide', hidden, parentHidden) +
+          button('lock', locked || parentLocked ? 'lock' : 'lockOpen', parentLocked ? 'editor.layerLockedByBox' : locked ? 'editor.layerUnlock' : 'editor.layerLock', locked, parentLocked) + '</li>';
       });
       return '<p class="editor-note is-tip" data-ui="editor.layersHint"></p>' +
         '<input type="search" class="layer-filter" value="' + escapeHtml(this.layerFilter) + '" placeholder="' + escapeHtml(ui('editor.layerFilter')) + '" aria-label="' + escapeHtml(ui('editor.layerFilter')) + '">' +
@@ -400,8 +403,7 @@
       const other = element && (direction < 0 ? element.previousElementSibling : element.nextElementSibling);
       if (!other) return;
       this.moveRow(element, direction < 0 ? other : other.nextElementSibling);
-      const row = editor.element.querySelector('.editor-panel-body .layer-label[data-path="' + editorCanvas.pathOf(element).join('/') + '"]');
-      if (row) row.focus();
+      this.focusRow(element);
     },
     /** An outline on the slide around the element whose row the pointer is over. */
     showHover(element) {
@@ -432,6 +434,7 @@
         if (done) return;
         done = true;
         if (keep) this.setName(element, field.value); else editor.renderPanel();
+        this.focusRow(element);
       };
       field.addEventListener('keydown', event => {
         if (event.key === 'Enter' || event.key === 'Escape') {   // its own Enter and Esc (Esc must not reach the editor: that would keep the name)
@@ -458,6 +461,11 @@
         document.addEventListener('pointerup', () => setTimeout(refresh, 0), { once: true, capture: true });
         setTimeout(refresh, 600);   // left with the keyboard (Tab): no pointerup comes
       });
+    },
+    /** The row's name button gets the keyboard back after a redraw. */
+    focusRow(element) {
+      const label = editor.element.querySelector('.editor-panel-body .layer-label[data-path="' + editorCanvas.pathOf(element).join('/') + '"]');
+      if (label) label.focus();
     },
     /** '' removes the name. */
     setName(element, name) {
