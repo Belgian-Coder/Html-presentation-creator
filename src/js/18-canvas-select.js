@@ -35,7 +35,7 @@
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
-        if (!quiet) { editor.renderPanel(); this.drawSelection(); }
+        if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.renderPanel(); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
       }
     },
     onPointerDown(event) {
@@ -117,8 +117,20 @@
       if (block !== this.selected) this.selectElement(block);
       // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
-      // a block in the layout that is no text (an image, a chart): a drag moves it to another place in the layout, or out of it
-      else if (block && !typingHere && !isText(block) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+      // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
+      else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** The numbers of a chart, a counting number or a table: its fields in the Element tab, ready to type (a chart: its grid). A double-click, or the touch bar's Numbers button. */
+    openNumbers(block) {
+      if (block !== this.selected) this.selectElement(block);
+      editor.panelTab = 'element';
+      editor.renderPanel();
+      editorCommands.openDock('right');
+      if (block.matches('table')) return;
+      const field = editor.element.querySelector('.editor-panel-body [data-element-field="' + (block.matches('.chart') ? 'chartRows' : 'countUp') + '"]');
+      const grid = block.matches('.chart') && field && field.closest('.editor-field') && field.closest('.editor-field').querySelector('.editor-grid-open');
+      if (grid) { grid.click(); return; }   // (a chart: its numbers in the grid, not the raw rows)
+      if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
     },
     /** A double-click on an empty spot of the slide: a text box there, ready to type in. */
     /** A picture placeholder (the "image and text" layout): a picture chosen for it takes its place (same place in the
@@ -180,15 +192,7 @@
       const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && event.target.closest('.count-up, .chart');   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
       if (data) {
         event.preventDefault();
-        const block = data.matches('.chart') ? data : (data.closest('.stat') || data);
-        if (block !== this.selected) this.selectElement(block);
-        editor.panelTab = 'element';
-        editor.renderPanel();
-        editorCommands.openDock('right');
-        const field = editor.element.querySelector('.editor-panel-body [data-element-field="' + (data.matches('.chart') ? 'chartRows' : 'countUp') + '"]');
-        const grid = data.matches('.chart') && field && field.closest('.editor-field') && field.closest('.editor-field').querySelector('.editor-grid-open');
-        if (grid) { grid.click(); return; }   // (a chart: its numbers in the grid, not the raw rows)
-        if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
+        this.openNumbers(data.matches('.chart') ? data : (data.closest('.stat') || data));
         return;
       }
       if (event.button !== 0 || event.shiftKey || editorTools.playStep >= 0 || !this.isEmptySpot(event.target)) return;

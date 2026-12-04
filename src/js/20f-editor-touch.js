@@ -87,6 +87,7 @@
         items.push(line.item);
       });
       this.kept.forEach((line, name) => { if (!live.has(name)) { this.kept.delete(name); this.pending.delete(line.item); } });   // (a slide that is gone: its entry goes at once)
+      cells.push(this.addCell || (this.addCell = this.makeAddCell()));
       cells.forEach((cell, position) => { if (strip.children[position] !== cell) strip.insertBefore(cell, strip.children[position] || null); });
       while (strip.children.length > cells.length) strip.lastElementChild.remove();
       items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
@@ -99,11 +100,20 @@
           if (scene && scene !== editor.selected) editor.select(scene);
         });
         strip.addEventListener('keydown', event => this.onKey(event, strip));
+        editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
         strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
       }
       this.rove(strip, strip.contains(document.activeElement) ? document.activeElement.closest('.film-item') : null);
       const open = strip.querySelector('.is-selected');
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
+    },
+    /** The last cell of the row: a button that adds a slide (the same look as the others). */
+    makeAddCell() {
+      const cell = document.createElement('li');
+      cell.className = 'film-cell';
+      cell.innerHTML = '<button type="button" class="film-add" data-action="add-slide" data-ui-aria-label="cmd.addSlide" data-ui-title="cmd.addSlide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>';
+      applyInterfaceTexts(cell);
+      return cell;
     },
     /** One Tab stop for the whole row (roving tabindex): the slide with the focus, else the open slide, else the first. */
     rove(strip, preferred) {
@@ -215,6 +225,8 @@
 
     /* ---- Drawers ---- */
     /** True when this side shows as a drawer now (folded to the edge, opened over the slide). */
+    /** The properties drawer is folded and closed: a selection does not draw the panel now (it is drawn when the drawer opens). */
+    panelHidden() { return this.on && this.isFolded('right') && !editorCommands.dockOf('right').classList.contains('is-open'); },
     isFolded(side) { return editor.element.classList.contains(side + '-unpinned'); },
     /** ▤ Slides / ⚙ Properties: a drawer opens or closes; a side docked beside the slide hides or comes back (📌). */
     toggleDock(side) {
@@ -453,6 +465,7 @@
       else if (action === 'touch-more') this.openMore();
       else if (action === 'touch-close-dock') this.hideDock(button && button.closest('.editor-dock') ? button.closest('.editor-dock').dataset.dock : 'left');
       else if (action === 'touch-edit-text') this.editSelectedText();
+      else if (action === 'touch-numbers') editorCanvas.openNumbers(editorCanvas.selected);
       else if (action === 'touch-done') this.doneTyping();
       else if (action === 'touch-pan') this.setPanning(!this.panning);
       else if (action === 'toggle-filmstrip') editorFilmstrip.toggle();
@@ -853,8 +866,25 @@
       return '<div class="editor-more-file" role="presentation"><b>' + escapeHtml(currentFileName()) + '</b><span>' + escapeHtml(draft) + '</span></div>';
     },
 
-    /* ---- The slide list: hold a slide, then drag it to another place ---- */
-    setUpSlideList(list) {
+    /** The menu of a held slide in the tablet's row: duplicate, skip or delete (the slide opens first; the actions work on the open slide). */
+    openSlideMenu(item) {
+      const scene = editor.modelScenes()[Number(item.dataset.index)];
+      if (!scene) return;
+      if (scene !== editor.selected) editor.select(scene);
+      const menu = editorTools.contextMenu(), row = (action, label) => editorTools.menuItemHtml(action, label);
+      menu.innerHTML = row('duplicate-slide', 'editor.duplicateSlide') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
+      editor.element.appendChild(menu);
+      menu.hidden = false;
+      const box = item.getBoundingClientRect();
+      menu.style.left = clamp(box.left, 8, window.innerWidth - menu.offsetWidth - 8) + 'px';
+      menu.style.top = Math.max(8, box.top - menu.offsetHeight - 6) + 'px';
+      const first = menu.querySelector('button:not([disabled])');
+      if (first) first.focus();
+    },
+    /* ---- The slide list and the slide row: hold a slide, then drag it to another place ---- */
+    /** Hold-lift-drop for a list of slides: axis 'y' (the drawer's list) or 'x' (the tablet's row, where a hold without moving opens openMenu(item)). */
+    setUpSlideList(list, axis = 'y', openMenu = null) {
+      const across = axis === 'x', point = event => (across ? event.clientX : event.clientY), start = box => (across ? box.left : box.top), end = box => (across ? box.right : box.bottom), slideItem = across ? '.film-item' : 'li[data-index]';   // (a slide's picture can hold data-index of its own)
       let hold = null, skipClick = false;
       const clear = () => {
         if (!hold) return;
@@ -865,10 +895,10 @@
         hold = null;
       };
       list.addEventListener('pointerdown', event => {
-        const item = event.pointerType === 'touch' && event.target.closest('li[data-index]');
+        const item = event.pointerType === 'touch' && event.target.closest(slideItem);
         clear();
         if (!item) return;
-        const current = hold = { item, x: event.clientX, y: event.clientY, lifted: false, before: undefined };
+        const current = hold = { item, x: event.clientX, y: event.clientY, pos: point(event), lifted: false, moved: false, before: undefined };
         current.timer = setTimeout(() => {
           if (hold !== current) return;
           current.lifted = true;
@@ -878,16 +908,18 @@
       });
       list.addEventListener('pointermove', event => {
         if (!hold) return;
-        if (!hold.lifted) { if (Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10) clear(); return; }   // (a swipe: the list scrolls)
+        const far = Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10;
+        if (!hold.lifted) { if (far) clear(); return; }   // (a swipe: the list scrolls)
+        if (far) hold.moved = true;
         const box = list.getBoundingClientRect(), edge = 56;
-        hold.y = event.clientY;
+        hold.pos = point(event);
         // near an edge the list scrolls along, the faster the closer, while the finger stays there (a timer, not only on moves)
-        hold.speed = event.clientY < box.top + edge ? -Math.ceil((box.top + edge - event.clientY) / 4) : event.clientY > box.bottom - edge ? Math.ceil((event.clientY - box.bottom + edge) / 4) : 0;
+        hold.speed = hold.pos < start(box) + edge ? -Math.ceil((start(box) + edge - hold.pos) / 4) : hold.pos > end(box) - edge ? Math.ceil((hold.pos - end(box) + edge) / 4) : 0;
         if (hold.speed && !hold.scroller) {
           const current = hold;
           current.scroller = setInterval(() => {
             if (hold !== current || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
-            list.scrollTop += current.speed;
+            list[across ? 'scrollLeft' : 'scrollTop'] += current.speed;
             markDrop(current);
           }, 30);
         }
@@ -896,26 +928,29 @@
       /** The slide the lifted one goes before, under the finger (marked with a line). */
       const markDrop = current => {
         const box = list.getBoundingClientRect();
-        const over = document.elementFromPoint(box.left + box.width / 2, clamp(current.y, box.top + 1, box.bottom - 1));
-        const item = over && over.closest && over.closest('li[data-index]');
+        const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
+        const over = document.elementFromPoint(across ? along : middle, across ? middle : along);
+        const item = over && over.closest && over.closest(slideItem);
         list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
         if (item && list.contains(item)) item.classList.add('is-drop-before');
-        current.before = item && list.contains(item) ? Number(item.dataset.index) : (current.y > box.top + 40 ? null : undefined);   // below the last: to the end
+        current.before = item && list.contains(item) ? Number(item.dataset.index) : (current.pos > start(box) + 40 ? null : undefined);   // past the last: to the end
       };
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
       list.addEventListener('pointerup', () => {
         if (!hold) return;
-        const { lifted, item, before } = hold;
+        const { lifted, moved, item, before } = hold;
         clear();
         if (!lifted) return;
         skipClick = true;
         setTimeout(() => { skipClick = false; }, 400);
+        if (!moved && openMenu) { this.swallowClicksUntil = Date.now() + 400; openMenu(item); return; }   // (held without moving: the slide's menu; the lift is no click on the scrim that comes up)
         const all = editor.modelScenes(), scene = all[Number(item.dataset.index)];
         const target = before === null ? null : before === undefined ? undefined : all[before];
         if (!scene || target === undefined || target === scene || all[all.indexOf(scene) + 1] === target || (target === null && all[all.length - 1] === scene)) return;   // stays where it is
         editor.moveSlide(scene, target);
       });
       list.addEventListener('pointercancel', clear);
+      if (openMenu) list.addEventListener('contextmenu', event => event.preventDefault());   // (a long press is the editor's menu, not the browser's)
       list.addEventListener('click', event => {
         if (skipClick) { event.preventDefault(); event.stopImmediatePropagation(); return; }   // (the drop is no click)
         if (this.compact && this.isFolded('left') && event.target.closest('li[data-index]') && !(event.ctrlKey || event.metaKey || event.shiftKey)) setTimeout(() => this.closeDock('left'), 120);   // a slide picked on a phone: the drawer goes, the slide shows

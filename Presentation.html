@@ -6141,6 +6141,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .layer-rename { min-width: 0; padding: 3px 6px; font: inherit; grid-column: 3 / -1; }
 .editor .layer-filter { width: 100%; box-sizing: border-box; }
 .layer-row[hidden] { display: none; }
+@media (hover: none) { .gallery-own > .gallery-remove { opacity: 1; }
+  .gallery-own > .gallery-remove::after { content: ""; position: absolute; inset: -11px; } }   /* (no hover: always there, with a 44 px hit area) */
 @media (hover: none) { .layer-grip, .editor :is(.layer-toggle, .layer-act) { opacity: 1; } }   /* (no pointer to hover with: the controls are always there) */
 /* dragging a list row (Layers, the animation list; editorTools.dragRow): the row dims, a copy lifts and follows the pointer, a line shows where it lands, the copy settles into the line */
 :is(.layer-row, .anim-row).is-lifted { opacity: .35; }
@@ -6667,7 +6669,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
 .editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-compact .editor-statusbar .status-slide { flex: 1; }
-.editor.is-narrow .editor-statusbar .editor-status { display: none; }   /* (a phone: no room; the Save button shows the "not saved" dot) */
+.editor:is(.is-narrow, .is-sheet) .editor-statusbar .editor-status { display: none; }   /* (a phone: no room; the Save button shows the "not saved" dot) */
 .editor.is-compact .editor-timeline { display: none !important; }   /* (the timeline needs a wide screen: Animations tab instead) */
 /* the drawers: the slide list from the left, the properties from the right (lying) or the bottom (upright) */
 .editor.is-compact .editor-edge-tab { display: none !important; }
@@ -6760,8 +6762,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .layout-preview-pill .is-stop, .editor .is-previewing .layout-preview-pill .is-play { display: none; }
 .editor .is-previewing .layout-preview-pill .is-stop { display: inline; }
 .editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
-.editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
-.editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
+.editor:is(.is-narrow, .is-sheet) .editor-template-grid .layout-preview-pill { padding: 0; }
+.editor.is-sheet.is-touch .editor-template-grid .layout-preview-pill { min-width: 44px; min-height: 44px; }
+.editor:is(.is-narrow, .is-sheet) .layout-preview-pill em { display: none !important; }   /* (small tiles: only ▶ or ■ on the picture; + Add keeps the row) */
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-of-type { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
@@ -6788,12 +6791,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
 .editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
+.editor-statusbar .editor-quickbar { order: -1; overflow-x: auto; }   /* (a phone lying down: the selection's bar replaces the status words) */
+.editor-statusbar:has(.editor-quickbar:not([hidden])) :is(.editor-status, .status-slide) { display: none; }
 .editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
-.editor-bottom-bar .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
+:is(.editor-bottom-bar, .editor-statusbar) .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
 .editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; text-align: left; }
+.editor .film-add { display: grid; place-items: center; align-content: center; gap: 4px; width: 96px; height: 100%; min-height: 96px; padding: 4px; border-radius: 10px; border: 2px dashed var(--color-line); background: none; color: var(--color-text-muted); font-size: .85rem; }
+.editor .film-add .ic { width: 22px; height: 22px; }
+.editor .film-item.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
+.editor .film-item.is-drop-before { box-shadow: -6px 0 0 -1px var(--color-teal); }
 .editor .film-item .film-caption { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
 .editor .film-item .film-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--color-text); }   /* (a short title under the picture; the whole one is in the button's name) */
 .editor .film-item .editor-thumb { display: block; }
@@ -6972,7 +6981,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch :is(.palette-foot, .palette-keys) { display: none; }   /* (the key hints mean nothing to a finger) */
 .editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */
-.editor.is-narrow .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor.is-compact .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-touch .editor-menu > .sheet-handle { height: 36px; }
 .editor.is-touch .editor-menu > .sheet-handle::before { top: 13px; }
 /* EDITOR-ONLY-END */
@@ -12760,6 +12769,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cue.pulses": "pulses {what}",
   "cue.jumps": "makes {what} jump",
   "editor.slideSkip": "Hide this slide (skipped when presenting; it stays in the slide list)",
+  "editor.touchNumbers": "Numbers",
+  "editor.touchNumbersTooltip": "Edit the numbers of this chart, number or table",
+  "editor.menuSkipSlide": "Skip this slide",
+  "editor.menuUnskipSlide": "Show this slide again",
   "editor.badgeSkipped": "skipped",
   "editor.chapterLabel": "{title} · {count} slides",
   "editor.effectCircled": "Gets circled",
@@ -37551,6 +37564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
     renderPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
+      this.panelStale = false;
       const body = this.element.querySelector('.editor-panel-body');
       const focusBefore = this.focusSignature(body);
       if (this.shownTab === 'deck') this.deckScroll = body.scrollTop;   // (the All slides tab, with the check list, comes back where it was)
@@ -42959,7 +42973,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
-        if (!quiet) { editor.renderPanel(); this.drawSelection(); }
+        if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.renderPanel(); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
       }
     },
     onPointerDown(event) {
@@ -43041,8 +43055,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (block !== this.selected) this.selectElement(block);
       // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
-      // a block in the layout that is no text (an image, a chart): a drag moves it to another place in the layout, or out of it
-      else if (block && !typingHere && !isText(block) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+      // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
+      else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** The numbers of a chart, a counting number or a table: its fields in the Element tab, ready to type (a chart: its grid). A double-click, or the touch bar's Numbers button. */
+    openNumbers(block) {
+      if (block !== this.selected) this.selectElement(block);
+      editor.panelTab = 'element';
+      editor.renderPanel();
+      editorCommands.openDock('right');
+      if (block.matches('table')) return;
+      const field = editor.element.querySelector('.editor-panel-body [data-element-field="' + (block.matches('.chart') ? 'chartRows' : 'countUp') + '"]');
+      const grid = block.matches('.chart') && field && field.closest('.editor-field') && field.closest('.editor-field').querySelector('.editor-grid-open');
+      if (grid) { grid.click(); return; }   // (a chart: its numbers in the grid, not the raw rows)
+      if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
     },
     /** A double-click on an empty spot of the slide: a text box there, ready to type in. */
     /** A picture placeholder (the "image and text" layout): a picture chosen for it takes its place (same place in the
@@ -43104,15 +43130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const data = event.button === 0 && !event.target.closest('figcaption, .chart-caption') && editorTools.playStep < 0 && this.scene && this.scene.contains(event.target) && !this.stageElement.querySelector('.editor-motion-path') && event.target.closest('.count-up, .chart');   // (not while a motion path shows: a double-click there adds a point)   // (its caption: a text to type in, not its rows)
       if (data) {
         event.preventDefault();
-        const block = data.matches('.chart') ? data : (data.closest('.stat') || data);
-        if (block !== this.selected) this.selectElement(block);
-        editor.panelTab = 'element';
-        editor.renderPanel();
-        editorCommands.openDock('right');
-        const field = editor.element.querySelector('.editor-panel-body [data-element-field="' + (data.matches('.chart') ? 'chartRows' : 'countUp') + '"]');
-        const grid = data.matches('.chart') && field && field.closest('.editor-field') && field.closest('.editor-field').querySelector('.editor-grid-open');
-        if (grid) { grid.click(); return; }   // (a chart: its numbers in the grid, not the raw rows)
-        if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
+        this.openNumbers(data.matches('.chart') ? data : (data.closest('.stat') || data));
         return;
       }
       if (event.button !== 0 || event.shiftKey || editorTools.playStep >= 0 || !this.isEmptySpot(event.target)) return;
@@ -51043,6 +51061,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         comment: () => this.openComment(element),
         crop: () => this.runAction('crop-image'),
         'copy-style': () => editorLayers.copyStyle(), 'paste-style': () => editorLayers.pasteStyle(),
+        'duplicate-slide': () => editor.duplicateSlide(), 'delete-slide': () => editor.deleteSlide(),
+        'skip-slide': () => { editor.edit(() => editor.selected.toggleAttribute('data-skip'), { node: editor.selected }); editor.renderAll(); },
         lock: () => { if (element) editorLayers.toggle(element, 'data-editor-locked'); },   // unlock: in the Layers tab (a locked element takes no clicks)
       };
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);
@@ -54873,7 +54893,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'insert-chart': 'chart', 'insert-table': 'table', 'insert-cards': 'deck', 'insert-numbers': 'lineChart', 'insert-steps': 'list', 'insert-roadmap': 'timeline', 'insert-agenda': 'list', 'insert-break': 'timer', 'insert-progress': 'sliders', 'insert-footer': 'footer',
     'style-title': 'heading', 'style-heading': 'heading', 'style-body': 'text', bold: 'bold', accent: 'highlighter', 'align-left': 'alignLeft', 'align-centre': 'alignCenter', 'align-right': 'alignRight', 'list-bullets': 'list', 'list-numbers': 'list',
     'theme-colours': 'palette', 'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',
-    'add-slide': 'plus', 'duplicate-slide': 'copy', 'delete-slide': 'trash', 'change-layout': 'layoutTemplate', 'reset-layout': 'rotateCcw', 'slide-background': 'image', 'slide-notes': 'pen', 'slide-transition': 'next', 'preview-transition': 'play',
+    'add-slide': 'plus', 'skip-slide': 'eyeOff', 'duplicate-slide': 'copy', 'delete-slide': 'trash', 'change-layout': 'layoutTemplate', 'reset-layout': 'rotateCcw', 'slide-background': 'image', 'slide-notes': 'pen', 'slide-transition': 'next', 'preview-transition': 'play',
     'slide-up': 'arrowUp', 'slide-down': 'arrowDown', 'slide-move-to': 'move', overview: 'deck', 'slide-time': 'clock', narration: 'mic', rehearsals: 'timer', 'slide-skip': 'eyeOff', translations: 'globe', 'language-add': 'globe', 'tab-slide': 'slide',
     'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
     group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
@@ -55672,6 +55692,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!editor.element.classList.contains(side + '-unpinned')) return;   // shown beside the slide (pinned, and there is room)
       const dock = this.dockOf(side);
       if (dock) dock.classList.add('is-open');
+      if (editor.panelStale && side === 'right') editor.renderPanel();   // (a selection made while it was closed: touch, js 18)
       editorTouch.docksChanged();
     },
     closeDock(side) {
@@ -56043,8 +56064,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         bar.addEventListener('pointerdown', event => event.preventDefault());   // a text keeps its selected words (Bold, Accent)
         editor.element.appendChild(bar);
       }
-      const docked = editorFilmstrip.active();   // (an upright tablet: the bar sits in the room under the slide, not on it)
-      const slot = editor.element.querySelector('.editor-bottom-bar');
+      // an upright tablet: the bar sits in the room under the slide, not on it; a phone lying down: in the status bar's row
+      const lying = !editorFilmstrip.active() && editorTouch.on && window.innerHeight < 500, docked = editorFilmstrip.active() || lying;
+      const slot = editor.element.querySelector(lying ? '.editor-statusbar' : '.editor-bottom-bar');
       if (slot && bar.parentElement !== (docked ? slot : editor.element)) (docked ? slot : editor.element).appendChild(bar);
       const textOf = item => item.isContentEditable || !!item.querySelector('[contenteditable="true"]');
       const isText = textOf(element);
@@ -56058,7 +56080,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
           button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
-        : (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
+        : (editorTouch.on && element.matches('.chart, .count-up, .stat, table') ? button('touch-numbers', 'editor.touchNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
         (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
@@ -58451,6 +58473,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         items.push(line.item);
       });
       this.kept.forEach((line, name) => { if (!live.has(name)) { this.kept.delete(name); this.pending.delete(line.item); } });   // (a slide that is gone: its entry goes at once)
+      cells.push(this.addCell || (this.addCell = this.makeAddCell()));
       cells.forEach((cell, position) => { if (strip.children[position] !== cell) strip.insertBefore(cell, strip.children[position] || null); });
       while (strip.children.length > cells.length) strip.lastElementChild.remove();
       items.forEach(item => { if (item.querySelector('.editor-thumb-stage > *')) this.pending.delete(item); else if (this.watch) this.watch.observe(item); else this.mount(item); });
@@ -58463,11 +58486,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (scene && scene !== editor.selected) editor.select(scene);
         });
         strip.addEventListener('keydown', event => this.onKey(event, strip));
+        editorTouch.setUpSlideList(strip, 'x', item => editorTouch.openSlideMenu(item));
         strip.addEventListener('focusin', event => { const item = event.target.closest && event.target.closest('.film-item'); if (item) this.rove(strip, item); });
       }
       this.rove(strip, strip.contains(document.activeElement) ? document.activeElement.closest('.film-item') : null);
       const open = strip.querySelector('.is-selected');
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
+    },
+    /** The last cell of the row: a button that adds a slide (the same look as the others). */
+    makeAddCell() {
+      const cell = document.createElement('li');
+      cell.className = 'film-cell';
+      cell.innerHTML = '<button type="button" class="film-add" data-action="add-slide" data-ui-aria-label="cmd.addSlide" data-ui-title="cmd.addSlide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>';
+      applyInterfaceTexts(cell);
+      return cell;
     },
     /** One Tab stop for the whole row (roving tabindex): the slide with the focus, else the open slide, else the first. */
     rove(strip, preferred) {
@@ -58579,6 +58611,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- Drawers ---- */
     /** True when this side shows as a drawer now (folded to the edge, opened over the slide). */
+    /** The properties drawer is folded and closed: a selection does not draw the panel now (it is drawn when the drawer opens). */
+    panelHidden() { return this.on && this.isFolded('right') && !editorCommands.dockOf('right').classList.contains('is-open'); },
     isFolded(side) { return editor.element.classList.contains(side + '-unpinned'); },
     /** ▤ Slides / ⚙ Properties: a drawer opens or closes; a side docked beside the slide hides or comes back (📌). */
     toggleDock(side) {
@@ -58817,6 +58851,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (action === 'touch-more') this.openMore();
       else if (action === 'touch-close-dock') this.hideDock(button && button.closest('.editor-dock') ? button.closest('.editor-dock').dataset.dock : 'left');
       else if (action === 'touch-edit-text') this.editSelectedText();
+      else if (action === 'touch-numbers') editorCanvas.openNumbers(editorCanvas.selected);
       else if (action === 'touch-done') this.doneTyping();
       else if (action === 'touch-pan') this.setPanning(!this.panning);
       else if (action === 'toggle-filmstrip') editorFilmstrip.toggle();
@@ -59217,8 +59252,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return '<div class="editor-more-file" role="presentation"><b>' + escapeHtml(currentFileName()) + '</b><span>' + escapeHtml(draft) + '</span></div>';
     },
 
-    /* ---- The slide list: hold a slide, then drag it to another place ---- */
-    setUpSlideList(list) {
+    /** The menu of a held slide in the tablet's row: duplicate, skip or delete (the slide opens first; the actions work on the open slide). */
+    openSlideMenu(item) {
+      const scene = editor.modelScenes()[Number(item.dataset.index)];
+      if (!scene) return;
+      if (scene !== editor.selected) editor.select(scene);
+      const menu = editorTools.contextMenu(), row = (action, label) => editorTools.menuItemHtml(action, label);
+      menu.innerHTML = row('duplicate-slide', 'editor.duplicateSlide') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
+      editor.element.appendChild(menu);
+      menu.hidden = false;
+      const box = item.getBoundingClientRect();
+      menu.style.left = clamp(box.left, 8, window.innerWidth - menu.offsetWidth - 8) + 'px';
+      menu.style.top = Math.max(8, box.top - menu.offsetHeight - 6) + 'px';
+      const first = menu.querySelector('button:not([disabled])');
+      if (first) first.focus();
+    },
+    /* ---- The slide list and the slide row: hold a slide, then drag it to another place ---- */
+    /** Hold-lift-drop for a list of slides: axis 'y' (the drawer's list) or 'x' (the tablet's row, where a hold without moving opens openMenu(item)). */
+    setUpSlideList(list, axis = 'y', openMenu = null) {
+      const across = axis === 'x', point = event => (across ? event.clientX : event.clientY), start = box => (across ? box.left : box.top), end = box => (across ? box.right : box.bottom), slideItem = across ? '.film-item' : 'li[data-index]';   // (a slide's picture can hold data-index of its own)
       let hold = null, skipClick = false;
       const clear = () => {
         if (!hold) return;
@@ -59229,10 +59281,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         hold = null;
       };
       list.addEventListener('pointerdown', event => {
-        const item = event.pointerType === 'touch' && event.target.closest('li[data-index]');
+        const item = event.pointerType === 'touch' && event.target.closest(slideItem);
         clear();
         if (!item) return;
-        const current = hold = { item, x: event.clientX, y: event.clientY, lifted: false, before: undefined };
+        const current = hold = { item, x: event.clientX, y: event.clientY, pos: point(event), lifted: false, moved: false, before: undefined };
         current.timer = setTimeout(() => {
           if (hold !== current) return;
           current.lifted = true;
@@ -59242,16 +59294,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       list.addEventListener('pointermove', event => {
         if (!hold) return;
-        if (!hold.lifted) { if (Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10) clear(); return; }   // (a swipe: the list scrolls)
+        const far = Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10;
+        if (!hold.lifted) { if (far) clear(); return; }   // (a swipe: the list scrolls)
+        if (far) hold.moved = true;
         const box = list.getBoundingClientRect(), edge = 56;
-        hold.y = event.clientY;
+        hold.pos = point(event);
         // near an edge the list scrolls along, the faster the closer, while the finger stays there (a timer, not only on moves)
-        hold.speed = event.clientY < box.top + edge ? -Math.ceil((box.top + edge - event.clientY) / 4) : event.clientY > box.bottom - edge ? Math.ceil((event.clientY - box.bottom + edge) / 4) : 0;
+        hold.speed = hold.pos < start(box) + edge ? -Math.ceil((start(box) + edge - hold.pos) / 4) : hold.pos > end(box) - edge ? Math.ceil((hold.pos - end(box) + edge) / 4) : 0;
         if (hold.speed && !hold.scroller) {
           const current = hold;
           current.scroller = setInterval(() => {
             if (hold !== current || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
-            list.scrollTop += current.speed;
+            list[across ? 'scrollLeft' : 'scrollTop'] += current.speed;
             markDrop(current);
           }, 30);
         }
@@ -59260,26 +59314,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       /** The slide the lifted one goes before, under the finger (marked with a line). */
       const markDrop = current => {
         const box = list.getBoundingClientRect();
-        const over = document.elementFromPoint(box.left + box.width / 2, clamp(current.y, box.top + 1, box.bottom - 1));
-        const item = over && over.closest && over.closest('li[data-index]');
+        const along = clamp(current.pos, start(box) + 1, end(box) - 1), middle = across ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2;
+        const over = document.elementFromPoint(across ? along : middle, across ? middle : along);
+        const item = over && over.closest && over.closest(slideItem);
         list.querySelectorAll('.is-drop-before').forEach(other => other.classList.remove('is-drop-before'));
         if (item && list.contains(item)) item.classList.add('is-drop-before');
-        current.before = item && list.contains(item) ? Number(item.dataset.index) : (current.y > box.top + 40 ? null : undefined);   // below the last: to the end
+        current.before = item && list.contains(item) ? Number(item.dataset.index) : (current.pos > start(box) + 40 ? null : undefined);   // past the last: to the end
       };
       list.addEventListener('touchmove', event => { if (hold && hold.lifted) event.preventDefault(); }, { passive: false });   // (the list does not scroll under a lifted slide)
       list.addEventListener('pointerup', () => {
         if (!hold) return;
-        const { lifted, item, before } = hold;
+        const { lifted, moved, item, before } = hold;
         clear();
         if (!lifted) return;
         skipClick = true;
         setTimeout(() => { skipClick = false; }, 400);
+        if (!moved && openMenu) { this.swallowClicksUntil = Date.now() + 400; openMenu(item); return; }   // (held without moving: the slide's menu; the lift is no click on the scrim that comes up)
         const all = editor.modelScenes(), scene = all[Number(item.dataset.index)];
         const target = before === null ? null : before === undefined ? undefined : all[before];
         if (!scene || target === undefined || target === scene || all[all.indexOf(scene) + 1] === target || (target === null && all[all.length - 1] === scene)) return;   // stays where it is
         editor.moveSlide(scene, target);
       });
       list.addEventListener('pointercancel', clear);
+      if (openMenu) list.addEventListener('contextmenu', event => event.preventDefault());   // (a long press is the editor's menu, not the browser's)
       list.addEventListener('click', event => {
         if (skipClick) { event.preventDefault(); event.stopImmediatePropagation(); return; }   // (the drop is no click)
         if (this.compact && this.isFolded('left') && event.target.closest('li[data-index]') && !(event.ctrlKey || event.metaKey || event.shiftKey)) setTimeout(() => this.closeDock('left'), 120);   // a slide picked on a phone: the drawer goes, the slide shows

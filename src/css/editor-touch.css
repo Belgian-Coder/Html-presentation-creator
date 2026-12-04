@@ -78,7 +78,7 @@
 .editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
 .editor.is-compact .editor-statusbar :is(.editor-status, .status-slide) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-compact .editor-statusbar .status-slide { flex: 1; }
-.editor.is-narrow .editor-statusbar .editor-status { display: none; }   /* (a phone: no room; the Save button shows the "not saved" dot) */
+.editor:is(.is-narrow, .is-sheet) .editor-statusbar .editor-status { display: none; }   /* (a phone: no room; the Save button shows the "not saved" dot) */
 .editor.is-compact .editor-timeline { display: none !important; }   /* (the timeline needs a wide screen: Animations tab instead) */
 /* the drawers: the slide list from the left, the properties from the right (lying) or the bottom (upright) */
 .editor.is-compact .editor-edge-tab { display: none !important; }
@@ -171,8 +171,9 @@
 .editor .layout-preview-pill .is-stop, .editor .is-previewing .layout-preview-pill .is-play { display: none; }
 .editor .is-previewing .layout-preview-pill .is-stop { display: inline; }
 .editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
-.editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
-.editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
+.editor:is(.is-narrow, .is-sheet) .editor-template-grid .layout-preview-pill { padding: 0; }
+.editor.is-sheet.is-touch .editor-template-grid .layout-preview-pill { min-width: 44px; min-height: 44px; }
+.editor:is(.is-narrow, .is-sheet) .layout-preview-pill em { display: none !important; }   /* (small tiles: only ▶ or ■ on the picture; + Add keeps the row) */
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-of-type { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
@@ -199,12 +200,18 @@
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
 .editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
+.editor-statusbar .editor-quickbar { order: -1; overflow-x: auto; }   /* (a phone lying down: the selection's bar replaces the status words) */
+.editor-statusbar:has(.editor-quickbar:not([hidden])) :is(.editor-status, .status-slide) { display: none; }
 .editor-bottom-hint { margin: 0; font-size: .9rem; color: var(--color-text-muted); }
 .editor-bottom-bar:has(.editor-quickbar:not([hidden])) .editor-bottom-hint { display: none; }
-.editor-bottom-bar .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
+:is(.editor-bottom-bar, .editor-statusbar) .editor-quickbar { position: static; flex: 1 1 auto; min-width: 0; max-width: none !important; box-shadow: none; border: 0; background: none; backdrop-filter: none; animation: none; padding: 0; opacity: 1 !important; }
 .editor-filmstrip { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0; padding: 8px 10px 12px; list-style: none; border-top: 1px solid var(--color-line); scrollbar-width: thin; }
 .editor .film-cell { flex: none; display: block; margin: 0; padding: 0; }   /* (a list item holds the slide's own button: the button keeps its role) */
 .editor .film-item { flex: none; display: grid; gap: 3px; width: 148px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: none; position: relative; text-align: left; }
+.editor .film-add { display: grid; place-items: center; align-content: center; gap: 4px; width: 96px; height: 100%; min-height: 96px; padding: 4px; border-radius: 10px; border: 2px dashed var(--color-line); background: none; color: var(--color-text-muted); font-size: .85rem; }
+.editor .film-add .ic { width: 22px; height: 22px; }
+.editor .film-item.is-lifted { opacity: .55; outline: 2px dashed var(--color-accent); }
+.editor .film-item.is-drop-before { box-shadow: -6px 0 0 -1px var(--color-teal); }
 .editor .film-item .film-caption { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
 .editor .film-item .film-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--color-text); }   /* (a short title under the picture; the whole one is in the button's name) */
 .editor .film-item .editor-thumb { display: block; }
@@ -383,7 +390,7 @@
 .editor.is-touch :is(.palette-foot, .palette-keys) { display: none; }   /* (the key hints mean nothing to a finger) */
 .editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */
-.editor.is-narrow .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor.is-compact .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-touch .editor-menu > .sheet-handle { height: 36px; }
 .editor.is-touch .editor-menu > .sheet-handle::before { top: 13px; }
 /* EDITOR-ONLY-END */

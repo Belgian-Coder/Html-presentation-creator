@@ -519,6 +519,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .layer-rename { min-width: 0; padding: 3px 6px; font: inherit; grid-column: 3 / -1; }
 .editor .layer-filter { width: 100%; box-sizing: border-box; }
 .layer-row[hidden] { display: none; }
+@media (hover: none) { .gallery-own > .gallery-remove { opacity: 1; }
+  .gallery-own > .gallery-remove::after { content: ""; position: absolute; inset: -11px; } }   /* (no hover: always there, with a 44 px hit area) */
 @media (hover: none) { .layer-grip, .editor :is(.layer-toggle, .layer-act) { opacity: 1; } }   /* (no pointer to hover with: the controls are always there) */
 /* dragging a list row (Layers, the animation list; editorTools.dragRow): the row dims, a copy lifts and follows the pointer, a line shows where it lands, the copy settles into the line */
 :is(.layer-row, .anim-row).is-lifted { opacity: .35; }

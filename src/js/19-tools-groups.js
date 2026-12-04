@@ -524,6 +524,8 @@
         comment: () => this.openComment(element),
         crop: () => this.runAction('crop-image'),
         'copy-style': () => editorLayers.copyStyle(), 'paste-style': () => editorLayers.pasteStyle(),
+        'duplicate-slide': () => editor.duplicateSlide(), 'delete-slide': () => editor.deleteSlide(),
+        'skip-slide': () => { editor.edit(() => editor.selected.toggleAttribute('data-skip'), { node: editor.selected }); editor.renderAll(); },
         lock: () => { if (element) editorLayers.toggle(element, 'data-editor-locked'); },   // unlock: in the Layers tab (a locked element takes no clicks)
       };
       if (actions[action]) runSafely('editor menu: ' + action, actions[action]);

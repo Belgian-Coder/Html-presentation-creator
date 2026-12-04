@@ -332,6 +332,7 @@
     /* ---- The panel (right): the Slide and Presentation tabs; the Element tab is in section 18, Animations in 19 ---- */
     renderPanel() {
       if (this.keepPanel || this.holdPanel) return;   // (a number typed on a tablet goes in while its field keeps the keyboard: js 20f applyNumber)
+      this.panelStale = false;
       const body = this.element.querySelector('.editor-panel-body');
       const focusBefore = this.focusSignature(body);
       if (this.shownTab === 'deck') this.deckScroll = body.scrollTop;   // (the All slides tab, with the check list, comes back where it was)
