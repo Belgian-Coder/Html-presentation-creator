@@ -179,7 +179,7 @@
         button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does; round 32A)
         tile.appendChild(button);
         tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
-          '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
+          uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
         layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)
         grid.appendChild(tile);
       };

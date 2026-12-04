@@ -4625,6 +4625,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* a button is at least 24 px (round 29B): just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: .86rem; padding: 4px 10px; }
 .editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: .92rem; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; box-sizing: border-box; width: 100%; }
@@ -4646,8 +4647,10 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: 6px; color: var(--color-text-muted); transition: color var(--state-transition), background var(--state-transition), scale var(--motion-quick) var(--ease-out); }
 .editor-menubar-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) > .ic { color: var(--color-accent-text, var(--color-accent)); scale: 1.1; }
 .editor-menubar-menu [aria-checked="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
-.editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; }
+.editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; justify-self: center; }
 .editor-menubar-menu kbd { font: .78rem var(--font-body); color: var(--color-text-muted); }
+.editor-menubar-menu .ic.is-shape { padding: 4px; }
+.editor-menubar-menu .ic.is-shape :is(rect, ellipse, line, polygon, path) { stroke-width: 1.6px; }   /* (the stroke is drawn for a big shape; it does not scale with the box, so it is thinner here) */
 .editor-menubar-menu [aria-disabled="true"] { opacity: var(--disabled-opacity); }
 .editor-menubar-menu [aria-disabled="true"] kbd { color: inherit; }   /* (a muted hint that is also faded would fall under 3:1) */
 /* a submenu: its row folds its rows open under it (with a line at the left); the arrow turns down */
@@ -4659,8 +4662,10 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 :where(.menu-sub-rows:not([hidden])) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 /* the docks: the slide list (left) and the panel (right); not pinned, they hide to a tab at the edge */
 .editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
-.editor .editor-pin { border: 0; background: none; padding: 2px 6px; filter: grayscale(1); opacity: .55; rotate: 45deg; transition: rotate .15s; }
-.editor .editor-pin.is-pinned { filter: none; opacity: 1; rotate: 0deg; }
+.editor .editor-pin { display: inline-grid; place-items: center; border: 0; background: none; padding: 2px 6px; color: var(--color-text-muted); opacity: .7; rotate: 45deg; transition: rotate .15s, color var(--state-transition), opacity var(--state-transition); }
+.editor .editor-pin .ic { width: 15px; height: 15px; }
+.editor .editor-pin.is-pinned { color: var(--color-accent-text, var(--color-accent)); opacity: 1; rotate: 0deg; }
+.editor .editor-pin.is-pinned .ic { fill: currentColor; fill-opacity: .25; }
 .editor .editor-edge-tab { display: none; }   /* (.editor button would show it) only for a dock that hides */
 .editor.left-unpinned { --left-width: var(--tab-width); }
 .editor.right-unpinned { --right-width: var(--tab-width); }
@@ -4852,10 +4857,10 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor-tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); }
 .editor-panel-body { overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
-/* a section heading folds its section (17: foldSections): ▾ open, ▸ folded */
+/* a section heading folds its section (17: foldSections): an arrow down open, right folded */
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }
-.editor-panel-body .editor-section-head::before { content: "▾"; font-size: .9em; width: 1em; transition: rotate .15s; }
-.editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -90deg; }
+.editor-panel-body .editor-section-head::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn arrow, as on the Presentation tab cards) */
+.editor-panel-body .editor-section-head[aria-expanded="false"]::before { rotate: -45deg; }
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
 .editor-panel-body .editor-section-head:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
@@ -5188,8 +5193,12 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .layout-find-none[hidden] { display: none; }
 .editor .editor-template-grid .layout-fav { top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
   color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); cursor: pointer; }
+.editor .editor-template-grid .layout-fav { display: inline-grid; place-items: center; padding: 0; }
+.editor .editor-template-grid .layout-fav .ic { width: 16px; height: 16px; transition: fill var(--state-transition); }
 .editor .editor-template-grid .layout-fav.is-on { color: var(--color-accent-text, var(--color-accent)); border-color: currentColor; }
-.editor.is-touch .editor-template-grid .layout-fav { width: 40px; height: 40px; font-size: 1.2rem; }
+.editor .editor-template-grid .layout-fav.is-on .ic { fill: currentColor; }
+.editor.is-touch .editor-template-grid .layout-fav { width: 40px; height: 40px; }
+.editor.is-touch .editor-template-grid .layout-fav .ic { width: 20px; height: 20px; }
 .outline-box { grid-column: 1 / -1; display: grid; gap: 12px; }
 .outline-intro { margin: 0; }
 .outline-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
@@ -5848,12 +5857,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-empty-hint ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: .85rem; }
 /* + Insert gallery (js 20 editorInsert): three tabs; a tile is the real block drawn small, a drawn shape or an icon */
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
-.insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
-.editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
+.insert-tabs { flex-wrap: nowrap; margin: 4px 0 8px; }   /* (a segmented row, editor-segments) */
+.editor-menu .insert-tabs button { position: relative; flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
 .editor-insert-menu .gallery-name { white-space: normal; }
 .editor-insert-menu .gallery-group { align-items: stretch; }
 .editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
-.editor-menu .insert-tabs button[aria-selected="true"]:not([disabled]) { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
 .insert-preview { display: block; }
@@ -5944,6 +5952,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* zoom (section 19): - / the size / +, bottom right of the canvas; Ctrl+wheel and Ctrl+plus / minus / 0 too */
 .editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }
 .editor .editor-zoom button { padding: 2px 9px; font-family: var(--font-mono); font-size: .82rem; }
+.editor .editor-zoom button:has(.ic) { display: inline-grid; place-items: center; }
 .editor-zoom-level { min-width: 4.2em; text-align: center; }
 .anim-ruler-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 6px 8px; }   /* the ruler exactly as wide as the bars under it */
 .anim-ruler-row .anim-record { align-self: flex-start; }
@@ -6199,7 +6208,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-textbar { flex-wrap: wrap; box-sizing: border-box; }
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck:has(.editor-menu:not([hidden])) > .toast { visibility: hidden; }
-.editor .editor-textbar button { border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
+.editor .editor-textbar button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 9px; font-size: .82rem; border-radius: 12px; transition: var(--state-transition); }
+.editor .editor-textbar button .ic { width: 15px; height: 15px; }
 .editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor-textbar .is-bold { font-weight: 800; } .editor-textbar .is-italic { font-style: italic; font-family: Georgia, serif; }
 .editor .editor-textbar-link { width: 220px; padding: 3px 8px; font-size: .8rem; }
@@ -6425,7 +6435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* a section head with a picture (data-icon): the name in plain words, a quiet rule under it */
 .editor-panel-body h4[data-icon] { margin-top: 20px; padding: 6px 4px 8px; border-radius: 0; border-bottom: 1px solid var(--color-line); font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--color-text); }
 .editor-panel-body h4[data-icon] .ic { width: 16px; height: 16px; color: var(--color-teal); }
-.editor-panel-body h4[data-icon]::before { color: var(--color-text-muted); font-size: .8em; order: 2; margin-left: auto; }
+.editor-panel-body h4[data-icon]::before { color: var(--color-text-muted); order: 2; margin: 0 4px 3px auto; }
 .editor-panel-body h4[data-icon]:hover { background: color-mix(in srgb, var(--color-teal) 8%, transparent); }
 .editor-panel-body .editor-subhead { margin: 6px 0 -4px; font-family: var(--font-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 /* the element's own actions at the top: a row of icons */
@@ -6642,6 +6652,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: 16px 16px 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
+.editor .editor-more-menu button { display: flex; align-items: center; gap: 10px; }
+.editor .editor-more-menu button > .ic { width: 20px; height: 20px; color: var(--color-text-muted); }
 .editor.is-compact .editor-more-menu button small { margin-left: auto; color: var(--color-text-muted); }
 /* the bar above the selection and the text bar: one row that scrolls sideways */
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -6692,8 +6704,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-template-grid .layout-preview-pill { right: 5px; bottom: 5px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: 999px;
   font-size: .78rem; font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
 .editor .layout-preview-pill em { font-style: normal; }
-.editor .layout-preview-pill::before { content: "▶"; font-size: .8em; }
-.editor .is-previewing .layout-preview-pill::before { content: "■"; }
+.editor .layout-preview-pill .ic { width: 13px; height: 13px; }
+.editor .layout-preview-pill .is-stop, .editor .is-previewing .layout-preview-pill .is-play { display: none; }
+.editor .is-previewing .layout-preview-pill .is-stop { display: inline; }
 .editor.is-touch .editor-template-grid .layout-preview-pill { min-width: 40px; min-height: 40px; }
 .editor.is-narrow .editor-template-grid .layout-preview-pill { padding: 0; }
 .editor.is-narrow .layout-preview-pill em { display: none !important; }   /* (two small columns: only ▶ or ■ on the picture) */
@@ -6848,7 +6861,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-form .help-about { justify-self: start; }
 .editor:not(.show-tips) .editor-form :is(.editor-note.is-tip, .editor-field > small) { display: none; }   /* (the ⓘ says it) */
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
-.editor .editor-form-switch { font-weight: 600; }
+.editor .editor-form-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.editor .editor-form-switch .ic { width: 15px; height: 15px; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
 .editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
@@ -10470,8 +10484,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.writePlan": "Use this plan for {count} slides",
   "rehearse.writePlan1": "Use this plan for 1 slide",
   "editor.formView": "Form view of the slide",
-  "editor.formToForm": "☰ Form view",
-  "editor.formToSlide": "▭ Slide view",
+  "editor.formToForm": "Form view",
+  "editor.formToSlide": "Slide view",
   "editor.formSwitchTooltip": "Edit the slide's texts in simple fields, or see the slide itself",
   "editor.formThumbTooltip": "Show the slide itself (Slide view)",
   "editor.formWhere": "Slide {number} of {count}",
@@ -12240,7 +12254,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.textBTooltip": "Bold (Ctrl+B)",
   "cmd.textI": "I",
   "cmd.textITooltip": "Italic (Ctrl+I)",
-  "cmd.textLink": "🔗 Link",
+  "cmd.textLink": "Link",
   "cmd.textLinkTooltip": "A link on these words: an address, or a slide of this file (#its-name)",
   "cmd.textLinkPlaceholder": "https://… or #slide-name, then Enter",
   "editor.linkNoSlide": "There is no slide named \"{name}\" in this file (the name is in the slide's settings).",
@@ -12251,7 +12265,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.textSmallerTooltip": "Smaller (click again: smaller still)",
   "cmd.textBigger": "A+",
   "cmd.textBiggerTooltip": "Bigger (click again: bigger still)",
-  "cmd.textColour": "🎨",
   "cmd.textColourTooltip": "A colour of the theme",
   "cmd.colourOwn": "The text's own colour",
   "cmd.colourAccent": "Highlight colour (amber)",
@@ -12364,7 +12377,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.progressValue": "Filled (%)",
   "editor.progressNote": "The bar fills to this when the slide comes on (or on its click); the number next to it follows. Type in the label on the slide.",
   "cmd.insertProgress": "Insert a progress bar",
-  "cmd.textMarker": "🖍",
   "cmd.textMarkerTooltip": "Marker: a highlighter stroke behind the words (drawn in when they appear)",
   "editor.textFill": "Letters filled with",
   "editor.textFillPlain": "Its colour (as usual)",
@@ -12858,7 +12870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.sectionTheme": "Theme",
   "editor.themeGalleryNote": "A click uses that theme for every slide (saved into the file with Save). Single colours: Theme and colours…",
   "editor.themeUsed": "Theme “{name}” on every slide.",
-  "editor.menuComment": "💬 Add a comment…",
+  "editor.menuComment": "Add a comment…",
   "cmd.comment": "Add a comment to the selected element",
   "editor.badgeComments": "💬",
   "editor.badgeCommentsTooltip": "This slide has comments (listed in its Slide tab)",
@@ -14431,6 +14443,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
     save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
     close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+    star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
     element: '<path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M21 11V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/>',
     layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
     animations: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
@@ -36634,8 +36648,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button class="editor-edge-tab is-left" data-dock="left" data-ui-title="editor.dockSlidesTooltip"><span data-ui="editor.dockSlides"></span></button>' +
         '<button class="editor-edge-tab is-right" data-dock="right" data-ui-title="editor.dockPanelTooltip"><span data-ui="editor.dockPanel"></span></button>' +
         '<nav class="editor-slides editor-dock" data-dock="left" data-ui-aria-label="editor.slides">' +
-          '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
-            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></div>' +
+          '<div class="editor-dock-head"><b data-ui="editor.dockSlides"></b><button class="editor-pin" data-action="pin-left" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
+            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></div>' +
           '<ol class="editor-slide-list" role="listbox" data-ui-aria-label="editor.slides"></ol>' +
           '<div class="editor-slide-actions">' +
             '<button class="is-primary editor-add-slide" data-action="add-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>' +
@@ -36653,8 +36667,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<main class="editor-canvas" data-ui-aria-label="editor.regionSlide"><div class="editor-canvas-scroll"><div class="editor-stage-box"><div class="editor-stage still-slide"></div></div></div></main>' +
         '<aside class="editor-panel editor-dock" data-dock="right" data-ui-aria-label="editor.dockPanel">' +
           '<div class="editor-dock-head"><b data-ui="editor.dockPanel"></b><span class="editor-dock-tools"><button class="editor-tips-toggle" data-action="toggle-tips" aria-pressed="false" data-ui="editor.tips" data-ui-title="editor.tipsTooltip"></button>' +
-            '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" aria-pressed="false">📌</button>' +
-            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">×</button></span></div>' +
+            '<button class="editor-pin" data-action="pin-right" data-ui-title="editor.pinTooltip" data-ui-aria-label="editor.pinTooltip" aria-pressed="false">' + uiIcon('pin') + '</button>' +
+            '<button class="editor-compact-button editor-dock-close" data-action="touch-close-dock" data-ui-title="editor.touchCloseDock" data-ui-aria-label="editor.touchCloseDock">' + uiIcon('close') + '</button></span></div>' +
           '<div class="editor-tabs" role="tablist">' +
             '<button role="tab" data-tab="element" data-ui-title="editor.tabElement">' + uiIcon('element') + '<span class="tab-label" data-ui="editor.tabElement"></span></button>' +
             '<button role="tab" data-tab="layers" data-ui-title="editor.tabLayers">' + uiIcon('layers') + '<span class="tab-label" data-ui="editor.tabLayers"></span></button>' +
@@ -36689,9 +36703,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<span class="status-slide"></span><span class="status-selection"></span><span class="status-overflow" role="button" tabindex="0" hidden></span>' +
           '<button class="editor-view-toggle editor-strip-toggle" data-action="toggle-filmstrip" aria-pressed="true" data-ui="editor.stripToggle" data-ui-title="editor.stripToggleTooltip"></button>' +   // (an upright tablet only)
           '<button class="editor-form-switch" data-form="toggle" aria-pressed="false" data-ui-title="editor.formSwitchTooltip"></button>' +   // the form view (section 20g)
-          '<span class="editor-zoom"><span class="status-group" role="group" data-ui-aria-label="editor.zoomGroup"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">−</button>' +
+          '<span class="editor-zoom"><span class="status-group" role="group" data-ui-aria-label="editor.zoomGroup"><button data-action="zoom-out" data-ui-title="editor.zoomOut" data-ui-aria-label="editor.zoomOut">' + uiIcon('minus') + '</button>' +
           '<button class="editor-zoom-level" data-action="zoom-fit" data-ui-title="editor.zoomFit">100%</button>' +
-          '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">+</button></span>' +
+          '<button data-action="zoom-in" data-ui-title="editor.zoomIn" data-ui-aria-label="editor.zoomIn">' + uiIcon('plus') + '</button></span>' +
           '<span class="status-group status-view" role="group" data-ui-aria-label="editor.viewGroup">' +
           '<button class="editor-view-toggle" data-action="view-grid" aria-pressed="false" data-ui-title="editor.gridTooltip" data-ui-aria-label="editor.grid">' + uiIcon('grid') + '</button>' +
           '<button class="editor-view-toggle" data-action="view-snap" aria-pressed="true" data-ui-title="editor.snapTooltip" data-ui-aria-label="editor.snap">' + uiIcon('snap') + '</button>' +
@@ -37244,7 +37258,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does; round 32A)
         tile.appendChild(button);
         tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
-          '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
+          uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
         layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)
         grid.appendChild(tile);
       };
@@ -38199,7 +38213,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       head.appendChild(none);   // (under the tabs: they do not move when it shows)
       grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
         const tools = button.parentElement.querySelector('.layout-tile-tools');
-        if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false"></button>');
+        if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false">' + uiIcon('star') + '</button>');
         this.drawStar(button);
       });
       this.rove(grid);   // (the Favourite buttons exist now)
@@ -38230,7 +38244,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!star) return;
       const on = this.favourites.includes(button.dataset.template);
       const name = (button.querySelector(':scope > span') || button).textContent;
-      star.textContent = on ? '★' : '☆';
       star.classList.toggle('is-on', on);
       star.setAttribute('aria-pressed', String(on));
       star.setAttribute('aria-label', ui('editor.layoutFavouriteNamed', { name }));
@@ -50659,6 +50672,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Right-click menu on the slide ---- */
+    /** The one box of the right-click menus, looking like the menus of the menu bar. */
+    contextMenu() {
+      const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu editor-menubar-menu is-context' }));
+      menu.setAttribute('role', 'menu');
+      return menu;
+    },
+    /** One row of a right-click menu: its icon (or a drawn shape), the name and its key, if the text ends in one in brackets, in a <kbd>. */
+    menuItemHtml(action, label, enabled) {
+      const [, name, keys] = /^(.*?) \(((?:Ctrl|Del|Alt)[^)]*)\)$/.exec(ui(label)) || [, ui(label), ''];
+      const kind = action.startsWith('here-') ? action.slice(5) : '';
+      const icons = { front: 'toFront', back: 'toBack', animations: 'animations', layers: 'layers', crop: 'image', 'here-textbox': 'type', 'here-label': 'text', 'here-note': 'file', 'here-icon': 'diamond' };
+      const icon = SHAPES[kind] ? '<svg class="ic is-shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + SHAPES[kind] + '</svg>' : uiIcon(icons[action] || COMMAND_ICONS[action] || 'square');
+      return '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + icon + '<span class="menu-label">' + escapeHtml(name) + '</span><kbd>' + escapeHtml(keys) + '</kbd></button>';
+    },
     openMenu(event) {
       if (!editorCanvas.scene || !editorCanvas.scene.contains(event.target)) return;
       // the text that had the keyboard before this right-click (a right-click focuses the text first); from the keyboard (menu key, Shift+F10): the text that has it now
@@ -50673,9 +50700,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!block) return;
       if (!this.group.includes(block)) { this.group = []; this.drawGroup(); if (block !== editorCanvas.selected) editorCanvas.selectElement(block); }
       const free = editorCanvas.isFree(block), locked = editorLayers.isLocked(block);
-      const item = (action, label, enabled) => '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + escapeHtml(ui(label)) + '</button>';
-      const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu' }));
-      menu.setAttribute('role', 'menu');
+      const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
+      const menu = this.contextMenu();
       menu.innerHTML = item('copy', 'editor.menuCopy') + item('cut', 'editor.menuCut') + item('paste', 'editor.menuPaste', !!this.clipboardItem()) +
         item('duplicate', 'editor.menuDuplicate') + item('delete', 'editor.menuDelete') + '<hr>' +
         item('select-like', 'editor.menuSelectLike', editorCanvas.isFree(block) && !block.parentElement.closest('.is-free')) + item('parent', 'editor.menuParent', block.parentElement !== editorCanvas.scene) + item('free', free ? 'editor.menuFixed' : 'editor.menuFree', !locked) +
@@ -50685,7 +50711,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (editorCanvas.kindOf(block) === 'image' ? item('crop', 'editor.menuCrop') : '');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = 220, height = menu.offsetHeight;
+      const width = menu.offsetWidth, height = menu.offsetHeight;
       menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
       menu.style.top = Math.min(event.clientY, window.innerHeight - height - 8) + 'px';
       fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
@@ -50735,15 +50761,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.group = []; this.drawGroup();
       editorCanvas.selectElement(null);
       this.menuPoint = fromPointer ? editorCanvas.stagePoint(event) : null;   // from the keyboard: in the middle
-      const menu = this.menu || (this.menu = Object.assign(document.createElement('div'), { className: 'editor-menu' }));
-      menu.setAttribute('role', 'menu');
-      const item = (action, label, enabled) => '<button role="menuitem" data-menu="' + action + '"' + (enabled === false ? ' disabled' : '') + '>' + escapeHtml(ui(label)) + '</button>';
+      const menu = this.contextMenu();
+      const item = (action, label, enabled) => this.menuItemHtml(action, label, enabled);
       menu.innerHTML = '<p class="editor-menu-heading">' + escapeHtml(ui('editor.addHere')) + '</p>' +
         FREE_TEXTS.concat(Object.keys(SHAPES)).map(kind => item('here-' + kind, 'editor.block' + kind.replace(/^./, c => c.toUpperCase()))).join('') + '<hr>' +
         item('paste', 'editor.menuPaste', !!this.clipboardItem()) + item('select-all', 'editor.menuSelectAll');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const width = 220, height = menu.offsetHeight;
+      const width = menu.offsetWidth, height = menu.offsetHeight;
       menu.style.left = Math.min(event.clientX, window.innerWidth - width - 8) + 'px';
       menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)) + 'px';
       fitMenuOnScreen(menu);   // (taller than the window: it scrolls)
@@ -52322,10 +52347,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
       editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
+        '<div class="editor-segments insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
       if (!list) return;
+      placeSegmentMark(list.querySelector('.insert-tabs'));
       const pane = list.querySelector('.insert-pane:not([hidden])');
       this.mountPreviews(pane);
       pane.querySelector('.gallery-tile').focus();   // (the first tile has the keyboard, without its ghost)
@@ -52339,6 +52365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.tab = name;
       list.querySelectorAll('[data-insert-pane]').forEach(pane => { pane.hidden = pane.dataset.insertPane !== name; });
       list.querySelectorAll('[data-action="insert-tab"]').forEach(button => { button.setAttribute('aria-selected', String(button.dataset.tab === name)); if (button.dataset.tab === name) button.focus(); });   // (the keyboard stays on the tab)
+      placeSegmentMark(list.querySelector('.insert-tabs'));
       this.mountPreviews(list.querySelector('[data-insert-pane="' + name + '"]'));
     },
 
@@ -54581,6 +54608,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
     shortcuts: 'info', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'info', 'tips-again': 'info',
   };
+  /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
+  const SUBMENU_ICONS = {
+    'menu.subCopy': 'copy', 'menu.subPrint': 'printer', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
+    'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subReusable': 'package',
+    'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
+  };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
     recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
@@ -54953,13 +54986,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         bar.className = 'editor-textbar';
         bar.setAttribute('role', 'toolbar');
         bar.setAttribute('aria-label', ui('cmd.textBarLabel'));
-        const button = (action, label, title, cls) => '<button data-action="' + action + '"' + (cls ? ' class="' + cls + '"' : '') + ' title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '">' + escapeHtml(ui(label)) + '</button>';
+        const button = (action, label, title, cls, icon) => '<button data-action="' + action + '"' + (cls ? ' class="' + cls + '"' : '') + ' title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '">' + (icon ? uiIcon(icon) : '') + (label ? escapeHtml(ui(label)) : '') + '</button>';
         const swatch = (colour, title) => '<button data-action="text-colour" data-colour="' + colour + '" title="' + escapeHtml(ui(title)) + '" aria-label="' + escapeHtml(ui(title)) + '" style="--swatch: ' + (colour || 'var(--color-text)') + '">' + (colour ? '' : '×') + '</button>';
         bar.innerHTML = button('bold', 'cmd.textB', 'cmd.textBTooltip', 'is-bold') + button('text-italic', 'cmd.textI', 'cmd.textITooltip', 'is-italic') + button('text-strike', 'cmd.textS', 'cmd.textSTooltip', 'is-strike') + button('text-underline', 'cmd.textU', 'cmd.textUTooltip', 'is-underline') +
           button('text-sup', 'cmd.textSup', 'cmd.textSupTooltip') + button('text-sub', 'cmd.textSub', 'cmd.textSubTooltip') +
-          button('text-smaller', 'cmd.textSmaller', 'cmd.textSmallerTooltip') + button('text-bigger', 'cmd.textBigger', 'cmd.textBiggerTooltip') + button('text-colours', 'cmd.textColour', 'cmd.textColourTooltip') +
-          button('text-marker', 'cmd.textMarker', 'cmd.textMarkerTooltip') + button('accent', 'cmd.barAccent', 'cmd.accent') + button('plain', 'cmd.barPlain', 'cmd.plain') +
-          button('text-link', 'cmd.textLink', 'cmd.textLinkTooltip') +
+          button('text-smaller', 'cmd.textSmaller', 'cmd.textSmallerTooltip') + button('text-bigger', 'cmd.textBigger', 'cmd.textBiggerTooltip') + button('text-colours', '', 'cmd.textColourTooltip', '', 'palette') +
+          button('text-marker', '', 'cmd.textMarkerTooltip', '', 'highlighter') + button('accent', 'cmd.barAccent', 'cmd.accent') + button('plain', 'cmd.barPlain', 'cmd.plain') +
+          button('text-link', 'cmd.textLink', 'cmd.textLinkTooltip', '', 'link') +
           '<span class="editor-textbar-colours" hidden>' + TEXT_COLOURS.map(([colour, title]) => swatch(colour, title)).join('') + '</span>' + '<input class="editor-textbar-link" type="text" hidden placeholder="' + escapeHtml(ui('cmd.textLinkPlaceholder')) + '" aria-label="' + escapeHtml(ui('cmd.textLinkTooltip')) + '">' +
           '<select class="editor-textbar-slide" hidden aria-label="' + escapeHtml(ui('cmd.textLinkSlide')) + '"></select>';   // (or a slide of this presentation, from a list)
         bar.addEventListener('mousedown', event => { if (!event.target.matches('input, select, option')) event.preventDefault(); });   // the words stay selected
@@ -55092,7 +55125,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (row.heading) return '<p class="editor-menu-heading">' + escapeHtml(ui(row.heading)) + '</p>';
       if (Array.isArray(row)) {
         const rows = row[1].map(inner => this.menuRowHtml(inner)).join('');
-        return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false"><span class="menu-check"></span><span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
+        return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
           '<div class="menu-sub-rows" role="group" hidden>' + rows + '</div></div>' : '';
       }
       const command = this.commandById(row);
@@ -55377,7 +55410,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clearTimeout(this.dockClose[side]);
       this.dockClose[side] = setTimeout(() => {
         const dock = this.dockOf(side);
-        if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu)'))) return;   // back over it, or a menu of it is open
+        if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu:not(.is-context))'))) return;   // back over it, or a menu of it is open
         this.closeDock(side);
       }, CONFIG.editor.dockCloseMs);
     },
@@ -58403,6 +58436,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ---- ⋯: the menus and what does not fit in the compact top bar ---- */
     openMore() {
+      const MORE_ICONS = { redo: 'redo', find: 'search', close: 'close', download: 'download' };
       if (this.closeMore()) return;
       editorCommands.closeMenu();
       const element = editor.element;
@@ -58415,7 +58449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'editor-menu editor-more-menu';
       box.setAttribute('role', 'menu');
       box.innerHTML = this.fileInfoHtml() + rows.map(([id, label, disabled, sign]) => (id === 'find' ? '<hr>' : '') + '<button role="menuitem" data-more="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
-        escapeHtml(label) + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
+        uiIcon(id.startsWith('menu:') ? PALETTE_GROUPS[id.slice(5)][0] : MORE_ICONS[id]) + '<span>' + escapeHtml(label) + '</span>' + (sign ? '<small>' + sign + '</small>' : '') + '</button>').join('');
       this.addLanguageRow(box);
       element.appendChild(box);
       const anchor = element.querySelector('.editor-more-button').getBoundingClientRect();
@@ -59056,7 +59090,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const button = editor.element && editor.element.querySelector('.editor-form-switch');
       if (!button) return;
       const label = ui(this.on ? 'editor.formToSlide' : 'editor.formToForm');
-      button.innerHTML = '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "☰ Form")
+      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "Form")
       button.setAttribute('aria-pressed', String(this.on));
     },
 

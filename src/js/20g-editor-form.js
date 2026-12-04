@@ -121,7 +121,7 @@
       const button = editor.element && editor.element.querySelector('.editor-form-switch');
       if (!button) return;
       const label = ui(this.on ? 'editor.formToSlide' : 'editor.formToForm');
-      button.innerHTML = '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "☰ Form")
+      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "Form")
       button.setAttribute('aria-pressed', String(this.on));
     },
 

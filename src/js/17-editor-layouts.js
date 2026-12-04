@@ -279,7 +279,7 @@
       head.appendChild(none);   // (under the tabs: they do not move when it shows)
       grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
         const tools = button.parentElement.querySelector('.layout-tile-tools');
-        if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false"></button>');
+        if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false">' + uiIcon('star') + '</button>');
         this.drawStar(button);
       });
       this.rove(grid);   // (the Favourite buttons exist now)
@@ -310,7 +310,6 @@
       if (!star) return;
       const on = this.favourites.includes(button.dataset.template);
       const name = (button.querySelector(':scope > span') || button).textContent;
-      star.textContent = on ? '★' : '☆';
       star.classList.toggle('is-on', on);
       star.setAttribute('aria-pressed', String(on));
       star.setAttribute('aria-label', ui('editor.layoutFavouriteNamed', { name }));

@@ -57,10 +57,11 @@
       const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
       editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
+        '<div class="editor-segments insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
       if (!list) return;
+      placeSegmentMark(list.querySelector('.insert-tabs'));
       const pane = list.querySelector('.insert-pane:not([hidden])');
       this.mountPreviews(pane);
       pane.querySelector('.gallery-tile').focus();   // (the first tile has the keyboard, without its ghost)
@@ -74,6 +75,7 @@
       this.tab = name;
       list.querySelectorAll('[data-insert-pane]').forEach(pane => { pane.hidden = pane.dataset.insertPane !== name; });
       list.querySelectorAll('[data-action="insert-tab"]').forEach(button => { button.setAttribute('aria-selected', String(button.dataset.tab === name)); if (button.dataset.tab === name) button.focus(); });   // (the keyboard stays on the tab)
+      placeSegmentMark(list.querySelector('.insert-tabs'));
       this.mountPreviews(list.querySelector('[data-insert-pane="' + name + '"]'));
     },
 

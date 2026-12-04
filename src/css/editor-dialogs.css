@@ -138,8 +138,12 @@
 .layout-find-none[hidden] { display: none; }
 .editor .editor-template-grid .layout-fav { top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 999px; font-style: normal; font-size: 1rem; line-height: 1;
   color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); cursor: pointer; }
+.editor .editor-template-grid .layout-fav { display: inline-grid; place-items: center; padding: 0; }
+.editor .editor-template-grid .layout-fav .ic { width: 16px; height: 16px; transition: fill var(--state-transition); }
 .editor .editor-template-grid .layout-fav.is-on { color: var(--color-accent-text, var(--color-accent)); border-color: currentColor; }
-.editor.is-touch .editor-template-grid .layout-fav { width: 40px; height: 40px; font-size: 1.2rem; }
+.editor .editor-template-grid .layout-fav.is-on .ic { fill: currentColor; }
+.editor.is-touch .editor-template-grid .layout-fav { width: 40px; height: 40px; }
+.editor.is-touch .editor-template-grid .layout-fav .ic { width: 20px; height: 20px; }
 .outline-box { grid-column: 1 / -1; display: grid; gap: 12px; }
 .outline-intro { margin: 0; }
 .outline-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
