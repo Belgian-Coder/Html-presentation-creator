@@ -163,13 +163,17 @@
       showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui('editor.slideDuplicated'));   // (the copy is the slide you see now)
     },
     deleteSlide() {
-      if (!this.selected || this.modelScenes().length <= 1) return;
+      if (!this.selected) return;
       const scenesBefore = this.modelScenes();
-      const index = scenesBefore.indexOf(this.selected);
+      // several slides picked (Ctrl or Shift+click): they all go, in one step; at least one slide stays
+      const going = this.slidePicks && this.slidePicks.size > 1 ? scenesBefore.filter(scene => this.slidePicks.has(scene.getAttribute('data-name'))) : [this.selected];
+      if (going.length >= scenesBefore.length) return;
+      const index = scenesBefore.indexOf(going[0]);
       const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
-      this.edit(() => { this.detachSlide(this.selected); editorRoutes.dropMissing(); }, { render: false });   // (its name leaves the talk versions in the same step)
+      this.slidePicks = null;
+      this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false });   // (their names leave the talk versions in the same step)
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
-      showToast(ui('editor.slideDeleted', { title }), null, { label: ui('editor.undo'), run: () => this.undo() });   // (no question first, as an element's Delete: the message says what went, with Undo)
+      showToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }), null, { label: ui('editor.undo'), run: () => this.undo() });   // (no question first, as an element's Delete: the message says what went, with Undo)
     },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {
@@ -490,8 +494,11 @@
         if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
           this.slidePicks = this.slidePicks || new Set();
           if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
-          const name = scene.getAttribute('data-name');
-          if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
+          const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
+          if (event.shiftKey) {   // Shift: every slide from the open one to this one
+            const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
+            scenes.slice(from, to + 1).forEach(between => this.slidePicks.add(between.getAttribute('data-name')));
+          } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
           this.renderSlideList();
           this.renderPanel();
           showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));

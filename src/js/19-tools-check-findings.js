@@ -433,7 +433,7 @@
       editor.panelTab = 'deck';
       editor.renderPanel();
       const rows = editor.element.querySelectorAll('.editor-check-item'), row = rows[Math.min(index, rows.length - 1)];
-      (row ? row.querySelector('button') : editor.element.querySelector('.editor-check-summary')).focus();
+      (row ? row.querySelector('[data-action="check-fix"]') || row.querySelector('button') : editor.element.querySelector('.editor-check-summary')).focus();
     },
     /** Example texts away (Check my slides' Remove): a whole part of the layout (a heading, a line, a free text box) is
         removed; a text inside a structure (a card, a list, a table) is only emptied, so the layout keeps its shape and

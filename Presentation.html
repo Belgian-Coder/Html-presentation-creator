@@ -13400,6 +13400,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.slideDuplicated": "Slide copied: this is the copy, right after the original. Give it a title of its own in the Slide tab.",
   "editor.pinNoRoom": "Pinned: it stays open once the window is wider. In this narrow window it opens from its tab at the edge, so the slide keeps its room.",
   "editor.slideDeleted": "Slide \"{title}\" deleted.",
+  "editor.slidesDeleted": "{count} slides deleted.",
   "cmd.insertLink": "Link to a website or slide…",
   "cmd.linkHow": "Select a few words on the slide (or an element), then Link.",
   "editor.checkCoverTitle": "has a cover title that is too long: it stays too big even at its smallest size",
@@ -16145,7 +16146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
       const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
       svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
-        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : unit.trim() === '%' ? '' : ' (' + percent + ')') + '</text>';
+        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : shown.trim().endsWith('%') ? '' : ' (' + percent + ')') + '</text>';
       angle = end;
     });
     chartShow(figure, svg + '</svg>');
@@ -36417,13 +36418,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui('editor.slideDuplicated'));   // (the copy is the slide you see now)
     },
     deleteSlide() {
-      if (!this.selected || this.modelScenes().length <= 1) return;
+      if (!this.selected) return;
       const scenesBefore = this.modelScenes();
-      const index = scenesBefore.indexOf(this.selected);
+      // several slides picked (Ctrl or Shift+click): they all go, in one step; at least one slide stays
+      const going = this.slidePicks && this.slidePicks.size > 1 ? scenesBefore.filter(scene => this.slidePicks.has(scene.getAttribute('data-name'))) : [this.selected];
+      if (going.length >= scenesBefore.length) return;
+      const index = scenesBefore.indexOf(going[0]);
       const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
-      this.edit(() => { this.detachSlide(this.selected); editorRoutes.dropMissing(); }, { render: false });   // (its name leaves the talk versions in the same step)
+      this.slidePicks = null;
+      this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false });   // (their names leave the talk versions in the same step)
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
-      showToast(ui('editor.slideDeleted', { title }), null, { label: ui('editor.undo'), run: () => this.undo() });   // (no question first, as an element's Delete: the message says what went, with Undo)
+      showToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }), null, { label: ui('editor.undo'), run: () => this.undo() });   // (no question first, as an element's Delete: the message says what went, with Undo)
     },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {
@@ -36744,8 +36749,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
           this.slidePicks = this.slidePicks || new Set();
           if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
-          const name = scene.getAttribute('data-name');
-          if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
+          const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
+          if (event.shiftKey) {   // Shift: every slide from the open one to this one
+            const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
+            scenes.slice(from, to + 1).forEach(between => this.slidePicks.add(between.getAttribute('data-name')));
+          } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
           this.renderSlideList();
           this.renderPanel();
           showToast(ui('editor.slidesPicked', { count: this.slidePicks.size }));
@@ -37271,7 +37279,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
-      if (this.shownTab !== this.panelTab && this.panelTab === 'deck') body.scrollTop = this.deckScroll || 0;
+      if (this.shownTab !== this.panelTab) body.scrollTop = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;   // (another tab starts at its top)
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
       editorComments.markTab(this.element);   // the open comments counted on their tab
@@ -43852,7 +43860,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)
-        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t') : (plain.match(/^(.*\S)\s+(-?[\d.,]+\s*%?)$/) || [null, plain]).slice(1);
+        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t').slice(0, 2) : (plain.match(/^(.*\S)\s+(-?[\d.,]+\s*%?)$/) || [null, plain]).slice(1);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
         const head = document.createElement('th'), cell = document.createElement('td');
@@ -48413,7 +48421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.panelTab = 'deck';
       editor.renderPanel();
       const rows = editor.element.querySelectorAll('.editor-check-item'), row = rows[Math.min(index, rows.length - 1)];
-      (row ? row.querySelector('button') : editor.element.querySelector('.editor-check-summary')).focus();
+      (row ? row.querySelector('[data-action="check-fix"]') || row.querySelector('button') : editor.element.querySelector('.editor-check-summary')).focus();
     },
     /** Example texts away (Check my slides' Remove): a whole part of the layout (a heading, a line, a free text box) is
         removed; a text inside a structure (a card, a list, a table) is only emptied, so the layout keeps its shape and
