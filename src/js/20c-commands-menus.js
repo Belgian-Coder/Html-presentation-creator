@@ -147,6 +147,8 @@
       slides.innerHTML = '<option value="">' + escapeHtml(ui('cmd.textLinkSlide')) + '</option>' + editor.modelScenes().map((scene, index) =>
         '<option value="#' + escapeHtml(scene.getAttribute('data-name')) + '">' + escapeHtml((index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name'))) + '</option>').join('');
       slides.hidden = false;
+      slides.value = Array.from(slides.options).some(option => option.value === field.value) ? field.value : '';   // (a link to a slide: that slide chosen)
+      this.showTextBar(this.linkRange);   // (the bar is taller now: placed again, off the words)
       field.focus();
     },
     closeLinkField(backToText) {
@@ -163,7 +165,12 @@
     },
     addLink(text) {
       let address = String(text || '').trim();
-      if (!address) { this.closeLinkField(true); return; }
+      if (!address) {   // an empty address on a link: the link goes
+        const range = this.linkRange, link = range && (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest('a');
+        this.closeLinkField(true);
+        if (link) editorCanvas.change(() => { link.replaceWith(...link.childNodes); });
+        return;
+      }
       if (address.startsWith('#') && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === address.slice(1))) { showToast(ui('editor.linkNoSlide', { name: address.slice(1) })); return; }   // a slide of this file that exists
       if (!/^(https?:|mailto:|#)/i.test(address)) {
         if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(address)) { showToast(ui('editor.linkRefused')); return; }   // javascript:, data: … never

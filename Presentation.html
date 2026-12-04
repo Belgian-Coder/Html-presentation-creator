@@ -47091,7 +47091,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('video, .video-frame')) return ui('editor.sectionVideo');
       if (element.matches('.shape')) return ui('editor.blockShape');
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
-      return element.querySelector('svg') ? ui('editor.iconArtName') : editorCanvas.partNameOf(element);   // (never the tag name: "div")
+      const part = editorCanvas.partNameOf(element);   // (never the tag name: "div"; a QR code is a QR code)
+      return part === editorCanvas.partNameOf(document.createElement('div')) && element.querySelector('svg') ? ui('editor.iconArtName') : part;
     },
     /** The small picture before an element's name in the lists (Layers, the animation list, the timeline): what it is (the first selector that fits; a box when none does). */
     iconOf(element) {
@@ -50868,7 +50869,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return true;
       };
       return Array.from(scene.querySelectorAll('*')).filter(element =>
-        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') && !(element.matches('tbody, tr, td, th') && element.closest('.chart')) &&
+        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') && !(element.matches('table, tbody, tr, td, th') && element.closest('.chart')) &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
     /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
@@ -51059,6 +51060,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ======== STYLE ======== */
 
     /* ---- Copy style ---- */
+    /** The slide's normal text size in px (a point of a list): text styles are sized from it, so Title looks the same on any text. */
+    bodyTextPx() {
+      const scene = editorCanvas.scene;
+      if (!scene) return 16;
+      const probe = document.createElement('ul');   // (a point of a list: the size the layouts give their normal text)
+      probe.className = 'big-list';
+      probe.innerHTML = '<li></li>';
+      (scene.querySelector('.content') || scene).appendChild(probe);
+      const px = parseFloat(getComputedStyle(probe.firstChild).fontSize) || 16;
+      probe.remove();
+      return px;
+    },
     copyStyle() {
       const element = editorCanvas.selected;
       if (!element) return;
@@ -51116,7 +51129,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const element = editorCanvas.selected, clean = this.cleanName(name);
       if (!clean || !element) { editor.renderPanel(); return; }
       const values = {};
-      TEXT_STYLE_PROPS.forEach(property => { values[property] = property === 'font-size' ? textSizeOf(editorCanvas.sizeHolderOf(element)) : element.style.getPropertyValue(property).trim(); });   // (its size as chosen)
+      TEXT_STYLE_PROPS.forEach(property => { values[property] = property === 'font-size' ? (textSizeOf(editorCanvas.sizeHolderOf(element)) ? Math.round(parseFloat(getComputedStyle(editorCanvas.sizeHolderOf(element)).fontSize) / this.bodyTextPx() * 100) + '%' : '') : element.style.getPropertyValue(property).trim(); });   // (its size as chosen)
       if (!Object.values(values).some(Boolean)) { showToast(ui('editor.noOwnStyle')); editor.renderPanel(); return; }
       const styles = editor.textStyles();
       // the same name again: that style is updated; another name gets a key of its own (names without a-z or 0-9 too)
@@ -51159,7 +51172,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         Object.entries(entry[2]).forEach(([name, value]) => {
           const holder = ['font-size', 'line-height'].includes(name) ? editorCanvas.sizeHolderOf(target) : target;   // (a shape's text: on its shape)
           if (name === 'color' && target.matches('.note-box') && /--color-accent/.test(value || '')) return;   // (a sticky note is accent paper: an accent text would vanish on it)
-          if (name === 'font-size') writeTextSize(holder, value || '');   // (in % of this text's own size)
+          // (in % of the slide's normal text size, so Title looks the same on any text: turned into % of this text's own size)
+          if (name === 'font-size') writeTextSize(holder, value ? Math.max(10, Math.round(parseFloat(value) * this.bodyTextPx() / (designedFontPx(holder) || 16))) + '%' : '');
           else if (value) holder.style.setProperty(name, value); else holder.style.removeProperty(name);
           if (holder !== target) target.style.removeProperty(name);
         });
@@ -54794,6 +54808,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slides.innerHTML = '<option value="">' + escapeHtml(ui('cmd.textLinkSlide')) + '</option>' + editor.modelScenes().map((scene, index) =>
         '<option value="#' + escapeHtml(scene.getAttribute('data-name')) + '">' + escapeHtml((index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name'))) + '</option>').join('');
       slides.hidden = false;
+      slides.value = Array.from(slides.options).some(option => option.value === field.value) ? field.value : '';   // (a link to a slide: that slide chosen)
+      this.showTextBar(this.linkRange);   // (the bar is taller now: placed again, off the words)
       field.focus();
     },
     closeLinkField(backToText) {
@@ -54810,7 +54826,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     addLink(text) {
       let address = String(text || '').trim();
-      if (!address) { this.closeLinkField(true); return; }
+      if (!address) {   // an empty address on a link: the link goes
+        const range = this.linkRange, link = range && (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest('a');
+        this.closeLinkField(true);
+        if (link) editorCanvas.change(() => { link.replaceWith(...link.childNodes); });
+        return;
+      }
       if (address.startsWith('#') && !editor.modelScenes().some(scene => scene.getAttribute('data-name') === address.slice(1))) { showToast(ui('editor.linkNoSlide', { name: address.slice(1) })); return; }   // a slide of this file that exists
       if (!/^(https?:|mailto:|#)/i.test(address)) {
         if (/^[a-z][a-z0-9+.-]*:(?!\d+(\/|$))/i.test(address)) { showToast(ui('editor.linkRefused')); return; }   // javascript:, data: … never

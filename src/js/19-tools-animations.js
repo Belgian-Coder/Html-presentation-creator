@@ -268,7 +268,8 @@
       if (element.matches('video, .video-frame')) return ui('editor.sectionVideo');
       if (element.matches('.shape')) return ui('editor.blockShape');
       if (element.matches('.icon-art')) return ui('editor.iconArtName');
-      return element.querySelector('svg') ? ui('editor.iconArtName') : editorCanvas.partNameOf(element);   // (never the tag name: "div")
+      const part = editorCanvas.partNameOf(element);   // (never the tag name: "div"; a QR code is a QR code)
+      return part === editorCanvas.partNameOf(document.createElement('div')) && element.querySelector('svg') ? ui('editor.iconArtName') : part;
     },
     /** The small picture before an element's name in the lists (Layers, the animation list, the timeline): what it is (the first selector that fits; a box when none does). */
     iconOf(element) {

@@ -297,7 +297,7 @@
         return true;
       };
       return Array.from(scene.querySelectorAll('*')).filter(element =>
-        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') && !(element.matches('tbody, tr, td, th') && element.closest('.chart')) &&
+        !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap]') && !(element.matches('table, tbody, tr, td, th') && element.closest('.chart')) &&
         element.getBoundingClientRect().width > 0 && shown(element));
     },
     /** The layers listed (an empty slide's bare content box is no layer: the list says so). */
