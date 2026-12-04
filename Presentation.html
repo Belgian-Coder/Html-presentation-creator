@@ -12854,7 +12854,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.historyPicture": "Picture",
   "cmd.insertDate": "Today's date",
   "editor.useOnPicked": "Use on the {count} selected slides",
-  "editor.slidesPicked": "{count} slides selected: “Use on the selected slides” (Slide tab) changes only those. A click without Ctrl ends it.",
+  "editor.slidesPicked": "{count} slides selected: “Use on the selected slides” (Slide tab) and Delete act on all of them. A plain click ends it.",
   "editor.quickHeading": "Animate the selected element",
   "cmd.insertBreak": "Insert a break timer",
   "cmd.insertIconLibrary": "Icon from the library…",
@@ -36263,6 +36263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       const from = this.selectedIndex();
       this.selected = scene || null;
+      if (this.slidePicks && !(scene && this.slidePicks.has(scene.getAttribute('data-name')))) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
@@ -36752,7 +36753,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
           if (event.shiftKey) {   // Shift: every slide from the open one to this one
             const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
-            scenes.slice(from, to + 1).forEach(between => this.slidePicks.add(between.getAttribute('data-name')));
+            this.slidePicks = new Set(scenes.slice(from, to + 1).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again)
           } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
           this.renderSlideList();
           this.renderPanel();
@@ -37749,6 +37750,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (editorTools.group.length > 1) editorTools.deleteGroup(); else editorCanvas.runAction('delete');
         return;
       }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && this.pickedSlides()) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
       const grouped = editorTools.group.length > 1;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
       if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {
@@ -43856,7 +43858,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let table = figure.querySelector('table');
       if (!table) { table = document.createElement('table'); figure.appendChild(table); }
       table.innerHTML = '';
-      String(text).split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
+      String(text).split('\n').map(line => line.trim()).filter(Boolean).filter(line => !(line.includes('\t') && !/\d/.test(line.split('\t')[1] || ''))).forEach(line => {   // (a header row copied from a spreadsheet, "Quarter⇥Sales": no bar)
         const highlight = line.startsWith('*');
         const plain = line.replace(/^\*/, '');
         // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)

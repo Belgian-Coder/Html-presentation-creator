@@ -826,6 +826,7 @@
         if (editorTools.group.length > 1) editorTools.deleteGroup(); else editorCanvas.runAction('delete');
         return;
       }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && this.pickedSlides()) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
       const grouped = editorTools.group.length > 1;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
       if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {

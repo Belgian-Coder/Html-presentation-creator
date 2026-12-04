@@ -8,6 +8,7 @@
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       const from = this.selectedIndex();
       this.selected = scene || null;
+      if (this.slidePicks && !(scene && this.slidePicks.has(scene.getAttribute('data-name')))) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null);
       if (this.element && !redrawLater) this.renderAll();   // (redrawLater: the caller draws everything once itself, after its own steps; round 30A)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
@@ -497,7 +498,7 @@
           const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
           if (event.shiftKey) {   // Shift: every slide from the open one to this one
             const [from, to] = [scenes.indexOf(this.selected), scenes.indexOf(scene)].sort((a, b) => a - b);
-            scenes.slice(from, to + 1).forEach(between => this.slidePicks.add(between.getAttribute('data-name')));
+            this.slidePicks = new Set(scenes.slice(from, to + 1).map(between => between.getAttribute('data-name')));   // (a second Shift+click makes the range shorter again)
           } else if (this.slidePicks.has(name) && scene !== this.selected) this.slidePicks.delete(name); else this.slidePicks.add(name);
           this.renderSlideList();
           this.renderPanel();
