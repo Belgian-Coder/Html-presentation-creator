@@ -3435,7 +3435,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 /* a phone: no progress track, buttons on one line, the pause note below the bar */
 @media (max-width: 479px) { .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
 /* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
-@media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: .8rem; transition: opacity var(--duration-medium) ease; } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .lesson-feedback b { font-size: 1rem; } .lesson-feedback p { font-size: .9rem; } }
+@media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: .8rem; transition: opacity var(--duration-medium) ease; } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .deck:not(.is-idle) .lesson-feedback.is-prompt { bottom: 76px; } .lesson-feedback b { font-size: 1rem; } .lesson-feedback p { font-size: .9rem; } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
@@ -12719,6 +12719,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.partPoint": "Point",
   "editor.partCard": "Card",
   "editor.partCards": "Cards",
+  "editor.partAnswers": "Answers",
   "editor.partNumber": "Number",
   "editor.partNumbers": "Numbers",
   "editor.partTable": "Table",
@@ -34946,6 +34947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const enough = Array.from(best.keys()).filter(sum => sum >= excess).sort((a, b) => a - b)[0];
         const cuts = enough !== undefined ? best.get(enough) : candidates;
         cuts.forEach(chapter => { chapter.cut = true; });
+        if (!anyTicked) chapters.forEach((chapter, at) => { if (!chapter.seconds && at > 0 && at < chapters.length - 1 && chapters[at - 1].cut && chapters[at + 1].cut) chapter.cut = true; });   // (a break between two chapters that go: it goes too)
         stillOver = enough !== undefined ? 0 : excess - candidates.reduce((sum, chapter) => sum + chapter.seconds, 0);
       }
       const kept = chapters.filter(chapter => !chapter.cut);
@@ -43558,7 +43560,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const own = editorLayers.cleanName(node.getAttribute('data-editor-name'));
       if (own) return own;
       const kinds = [['h1', 'editor.partTitle'], ['h2, h3, h4, h5', 'editor.partHeading'], ['img, .image-frame, .image-placeholder', 'editor.blockImage'], ['.sound-badge', 'editor.sectionSound'], ['video, .video-frame', 'editor.sectionVideo'],
-        ['.icon-art', 'editor.iconArtName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.cards', 'editor.partCards'],
+        ['.icon-art', 'editor.iconArtName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.quiz-answers', 'editor.partAnswers'], ['.cards', 'editor.partCards'],
         ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'],
         ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
         ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
@@ -43921,8 +43923,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           }
           const order = answer.style.getPropertyValue('--order');
           if (answer.classList.contains('reveal')) {   // (an older quiz, each answer appearing on its own: the old right answer takes this one's place in the order)
-          answer.classList.remove('reveal'); answer.style.removeProperty('--order'); if (!answer.getAttribute('style')) answer.removeAttribute('style');
-          old.classList.add('reveal'); old.style.setProperty('--order', order || '2');
+            answer.classList.remove('reveal'); answer.style.removeProperty('--order'); if (!answer.getAttribute('style')) answer.removeAttribute('style');
+            old.classList.add('reveal'); old.style.setProperty('--order', order || '2');
           }
           answer.append(old.querySelector('.quiz-correct'));
         },
@@ -47152,6 +47154,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     labelOf(element) {
       const name = editorLayers.cleanName(element.getAttribute('data-editor-name'));
       if (name) return '“' + name + '”';   // its name (Layers tab, section 20)
+      if (element.matches('.quiz-answers')) return editorCanvas.partNameOf(element);   // ("Answers", not all their words)
       const text = this.textOf(element);
       if (text) return text.length > 34 ? text.slice(0, 33) + '…' : text;
       if (element.matches('img, .image-frame')) return ui('editor.blockImage');

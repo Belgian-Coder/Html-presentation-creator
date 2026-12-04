@@ -262,6 +262,7 @@
     labelOf(element) {
       const name = editorLayers.cleanName(element.getAttribute('data-editor-name'));
       if (name) return '“' + name + '”';   // its name (Layers tab, section 20)
+      if (element.matches('.quiz-answers')) return editorCanvas.partNameOf(element);   // ("Answers", not all their words)
       const text = this.textOf(element);
       if (text) return text.length > 34 ? text.slice(0, 33) + '…' : text;
       if (element.matches('img, .image-frame')) return ui('editor.blockImage');

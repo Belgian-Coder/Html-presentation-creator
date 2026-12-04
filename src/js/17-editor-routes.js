@@ -254,6 +254,7 @@
         const enough = Array.from(best.keys()).filter(sum => sum >= excess).sort((a, b) => a - b)[0];
         const cuts = enough !== undefined ? best.get(enough) : candidates;
         cuts.forEach(chapter => { chapter.cut = true; });
+        if (!anyTicked) chapters.forEach((chapter, at) => { if (!chapter.seconds && at > 0 && at < chapters.length - 1 && chapters[at - 1].cut && chapters[at + 1].cut) chapter.cut = true; });   // (a break between two chapters that go: it goes too)
         stillOver = enough !== undefined ? 0 : excess - candidates.reduce((sum, chapter) => sum + chapter.seconds, 0);
       }
       const kept = chapters.filter(chapter => !chapter.cut);
