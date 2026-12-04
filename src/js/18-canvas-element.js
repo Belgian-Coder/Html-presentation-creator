@@ -568,7 +568,9 @@
       table.innerHTML = '';
       String(text).split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
         const highlight = line.startsWith('*');
-        const [label, ...rest] = line.replace(/^\*/, '').split(':');
+        const plain = line.replace(/^\*/, '');
+        // label: value; else a row pasted from a spreadsheet (a tab) or "Q1 34" (a number at the end)
+        const [label, ...rest] = plain.includes(':') ? plain.split(':') : plain.includes('\t') ? plain.split('\t') : (plain.match(/^(.*\S)\s+(-?[\d.,]+\s*%?)$/) || [null, plain]).slice(1);
         const row = document.createElement('tr');
         if (highlight) row.className = 'is-highlight';
         const head = document.createElement('th'), cell = document.createElement('td');

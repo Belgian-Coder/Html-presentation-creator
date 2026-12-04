@@ -132,7 +132,7 @@
       probe.src = dataUrl;
       probe.decode().catch(() => {}).then(() => {
         const target = placeholder.isConnected ? placeholder : this.scene && index >= 0 ? this.scene.querySelectorAll('.image-placeholder')[index] : null;   // (the slide was redrawn meanwhile: the same placeholder by its place)
-        if (target) this.placeholderPicture(target, file, dataUrl);
+        if (target) { this.placeholderPicture(target, file, dataUrl); mediaShrink.offerFor(dataUrl); }   // (a phone photo: Make smaller is offered)
       });
     },
     placeholderPicture(placeholder, file, dataUrl) {

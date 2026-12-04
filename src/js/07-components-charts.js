@@ -413,12 +413,13 @@
     rows.forEach((row, i) => {
       const negative = row.value < 0;   // (a negative number is no part of a whole: not drawn, said in the legend)
       const share = Math.max(0, row.value) / total, end = angle + Math.min(share, .9999) * Math.PI * 2, large = share > .5 ? 1 : 0;
-      const fill = row.highlight ? 'var(--color-accent)' : colours[i % colours.length];
+      const last = i > 0 && i === rows.length - 1 && i % colours.length === 0;   // (the last slice touches the first: never the same colour)
+      const fill = row.highlight ? 'var(--color-accent)' : colours[last ? 2 : i % colours.length];
       const shown = chartShown(row, unit), percent = Math.round(share * 100) + ' %';
       if (share > 0) svg += '<path class="chart-slice' + (row.highlight ? ' is-highlight' : '') + '" style="--i:' + i + '; fill:' + fill + '"' + chartTip(row, unit, ' (' + percent + ')') + ' d="M ' + at(outer, angle) + ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + at(outer, end) + ' L ' + at(inner, end) + ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + at(inner, angle) + ' Z"/>';
       const y = 40 + i * Math.min(64, (svgHeight - 60) / Math.max(1, rows.length));
       svg += '<rect class="chart-key" x="' + (svgHeight + 40) + '" y="' + (y - 22) + '" width="26" height="26" rx="6" style="fill:' + (negative ? 'none; stroke:var(--color-rose); stroke-width:2' : fill) + '"/>' +
-        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : ' (' + percent + ')') + '</text>';
+        '<text class="chart-label chart-legend' + (negative ? ' is-negative' : '') + '" x="' + (svgHeight + 82) + '" y="' + y + '">' + escapeHtml(row.label) + ' · ' + escapeHtml(shown) + (negative ? ' (' + escapeHtml(ui('chart.negativeNotShown')) + ')' : unit.trim() === '%' ? '' : ' (' + percent + ')') + '</text>';
       angle = end;
     });
     chartShow(figure, svg + '</svg>');
