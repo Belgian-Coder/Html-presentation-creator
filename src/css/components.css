@@ -71,8 +71,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 /* a text with a picture placeholder: the picture takes three fifths, the text starts at its top edge (it reads with the heading) */
-.two-columns:has(> .subtitle:first-child + .image-placeholder) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
-.two-columns > .subtitle:first-child:has(+ .image-placeholder) { font-size: 2.2rem; line-height: 1.4; }
+.two-columns:has(> :is(.subtitle, .big-list):first-child + .image-placeholder) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.two-columns > :is(.subtitle, .big-list):first-child:has(+ .image-placeholder) { font-size: 2.2rem; line-height: 1.4; }
 .two-columns h2 { margin-bottom: 24px; }
 .image-frame { border-radius: calc(18px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
 .image-frame img { display: block; width: 100%; }

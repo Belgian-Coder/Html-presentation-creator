@@ -23,7 +23,10 @@
       const name = freeSlideName(source.getAttribute('data-name'), this.model);
       scene.setAttribute('data-name', name);
       const title = (scene.getAttribute('data-title') || '').replace(/^Template: /, '');
-      scene.setAttribute('data-title', title.charAt(0).toUpperCase() + title.slice(1));
+      const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
+      if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
+      const headingText = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';   // (a slide with a heading is named after it, as followHeading does when you retype it)
+      scene.setAttribute('data-title', headingText || title.charAt(0).toUpperCase() + title.slice(1));
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
