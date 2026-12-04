@@ -112,7 +112,7 @@
       if (colon < 0 || /[&.#\[]/.test(statement.slice(0, colon))) {   // a property name (not a selector like &:hover)
         const word = (statement.match(/^\s*(-?[a-z-]*)$/) || [])[1];
         if (word === undefined || (!forced && word.length < 2)) return null;
-        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).slice(0, 40), property: true };
+        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).sort((a, b) => a.length - b.length || a.localeCompare(b)).slice(0, 40), property: true };
       }
       const property = statement.slice(0, colon).trim().toLowerCase();
       const word = (statement.slice(colon + 1).match(/[-\w(]*$/) || [''])[0];
@@ -521,7 +521,7 @@
         if (!element) return;
         if (this.styleBefore === undefined || this.previewing !== element) { this.styleBefore = element.getAttribute('style'); this.previewing = element; }
         element.style.cssText = this.declarations(text, element);
-        if (count) count.textContent = ui('editor.codeDeclarations', { count: element.style.length });
+        if (count) count.textContent = ui('editor.codeDeclarations', { count: text.split(/[;\n]/).filter(part => part.includes(':')).length });   // (as typed: a shorthand counts once)
         editorCanvas.drawSelection();
       } else if (place === 'rules') {
         const element = editorCanvas.selected, scene = editorCanvas.scene;

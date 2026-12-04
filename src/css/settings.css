@@ -303,7 +303,7 @@
 .gallery-demo.gallery-fonts { display: grid; align-content: center; gap: 2px; padding: 0 12px; aspect-ratio: 16 / 8; text-align: left; background: var(--color-background); color: var(--color-text); }
 .gallery-demo.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
 .gallery-fonts > small { font-size: .72rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.font-pane { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.font-pane { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 #palettePane { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 /* the live mini slide: it reads the colours and fonts that are on screen, so it follows every change */
 .theme-mini { position: relative; display: grid; align-content: center; gap: 6px; aspect-ratio: 16 / 9; padding: 12px 14px; overflow: hidden; box-sizing: border-box; border-radius: 12px; background: var(--color-background); color: var(--color-text);

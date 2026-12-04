@@ -493,6 +493,7 @@
         const scene = this.modelScenes()[Number(item.dataset.index)];
         // Ctrl+click or Shift+click: several slides picked (with the open one), for "Use on the selected slides"
         if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
+          this.picksInHand = true;   // (Delete now deletes the picks: js 17-editor-panel)
           this.slidePicks = this.slidePicks || new Set();
           if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
           const name = scene.getAttribute('data-name'), scenes = this.modelScenes();

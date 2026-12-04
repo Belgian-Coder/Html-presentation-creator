@@ -28,6 +28,7 @@
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
       this.selected = element || null;
+      if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {

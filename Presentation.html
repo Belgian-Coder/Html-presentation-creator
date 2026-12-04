@@ -4487,7 +4487,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .gallery-demo.gallery-fonts { display: grid; align-content: center; gap: 2px; padding: 0 12px; aspect-ratio: 16 / 8; text-align: left; background: var(--color-background); color: var(--color-text); }
 .gallery-demo.gallery-fonts > b { position: static; width: auto; height: auto; margin: 0; transform: none; font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
 .gallery-fonts > small { font-size: .72rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.font-pane { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.font-pane { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 #palettePane { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 /* the live mini slide: it reads the colours and fonts that are on screen, so it follows every change */
 .theme-mini { position: relative; display: grid; align-content: center; gap: 6px; aspect-ratio: 16 / 9; padding: 12px 14px; overflow: hidden; box-sizing: border-box; border-radius: 12px; background: var(--color-background); color: var(--color-text);
@@ -12029,8 +12029,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.codeSlideNote": "Rules that only reach this slide (they are kept in the slide as @scope { … }): :scope { … } is the slide itself, h2 { … } its headings.",
   "editor.codeDeck": "Whole presentation",
   "editor.codeDeckNote": "Rules for every slide (the CUSTOM CSS block, after the presentation's own CSS: they win). Start with .scene to reach the slides, e.g. .scene h2 { … }.",
-  "editor.codeDeclarations": "{count} properties",
-  "editor.codeRules": "{count} style rules in use",
+  "editor.codeDeclarations": "Properties: {count}",
+  "editor.codeRules": "Style rules in use: {count}",
   "editor.codeSnippet": "Add a snippet…",
   "editor.codeHistoryElement": "Style code of an element",
   "editor.codeHistorySlide": "Style code of the slide",
@@ -12056,7 +12056,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.htmlOneRoot": "This must be one element (one tag around everything): nothing kept yet.",
   "editor.htmlNeedsSection": "A slide is one <section class=\"scene\" data-name=\"…\">: nothing kept yet.",
   "editor.htmlNotHere": "A slide, a script or a style cannot replace an element: nothing kept yet.",
-  "editor.htmlReady": "Can be used: {count} elements",
+  "editor.htmlReady": "Elements that can be used: {count}",
   "editor.htmlScripts": "{count} parts left out: scripts, frames, meta/base/link and CSS outside the slide (scripts get their own place)",
   "editor.htmlHistoryElement": "HTML of an element",
   "editor.htmlHistorySlide": "HTML of the slide",
@@ -36748,6 +36748,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const scene = this.modelScenes()[Number(item.dataset.index)];
         // Ctrl+click or Shift+click: several slides picked (with the open one), for "Use on the selected slides"
         if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) {
+          this.picksInHand = true;   // (Delete now deletes the picks: js 17-editor-panel)
           this.slidePicks = this.slidePicks || new Set();
           if (!this.slidePicks.size) this.slidePicks.add(this.selected.getAttribute('data-name'));
           const name = scene.getAttribute('data-name'), scenes = this.modelScenes();
@@ -37751,7 +37752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (editorTools.group.length > 1) editorTools.deleteGroup(); else editorCanvas.runAction('delete');
         return;
       }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && this.element.querySelector('.editor-slide-list').contains(active)) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
       const grouped = editorTools.group.length > 1;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
       if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {
@@ -42521,6 +42522,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
       this.selected = element || null;
+      if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
@@ -56721,7 +56723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (colon < 0 || /[&.#\[]/.test(statement.slice(0, colon))) {   // a property name (not a selector like &:hover)
         const word = (statement.match(/^\s*(-?[a-z-]*)$/) || [])[1];
         if (word === undefined || (!forced && word.length < 2)) return null;
-        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).slice(0, 40), property: true };
+        return { from: field.selectionStart - word.length, items: this.properties().filter(name => name.startsWith(word)).sort((a, b) => a.length - b.length || a.localeCompare(b)).slice(0, 40), property: true };
       }
       const property = statement.slice(0, colon).trim().toLowerCase();
       const word = (statement.slice(colon + 1).match(/[-\w(]*$/) || [''])[0];
@@ -57130,7 +57132,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!element) return;
         if (this.styleBefore === undefined || this.previewing !== element) { this.styleBefore = element.getAttribute('style'); this.previewing = element; }
         element.style.cssText = this.declarations(text, element);
-        if (count) count.textContent = ui('editor.codeDeclarations', { count: element.style.length });
+        if (count) count.textContent = ui('editor.codeDeclarations', { count: text.split(/[;\n]/).filter(part => part.includes(':')).length });   // (as typed: a shorthand counts once)
         editorCanvas.drawSelection();
       } else if (place === 'rules') {
         const element = editorCanvas.selected, scene = editorCanvas.scene;
