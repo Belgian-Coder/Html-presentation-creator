@@ -229,8 +229,11 @@
       const colour = scene.style.backgroundColor ? this.toHex(getComputedStyle(scene).backgroundColor) : '';   // (a theme colour, var(…), shows as its colour)
       const dim = Math.round((parseFloat(scene.style.getPropertyValue('--background-dim')) || 0) * 100);
       const gradient = scene.style.getPropertyValue('--background-gradient').trim();
+      // no colour of its own: the picker shows the theme's background (not black)
+      const themed = getComputedStyle(editorCanvas.scene || document.body).getPropertyValue('--color-background').trim(), parts = themed.match(/\d+(\.\d+)?/g);
+      const fallback = /^#[0-9a-f]{6}$/i.test(themed) ? themed : parts && parts.length >= 3 && /^rgb/i.test(themed) ? rgbToHex(parts.slice(0, 3).map(Number)) : '#000000';
       return '<h4 data-ui="editor.sectionBackground"></h4>' +
-        editor.field('editor.backgroundColour', '<input type="color" data-tool-field="backgroundColor" value="' + (colour || '#000000') + '">') +
+        editor.field('editor.backgroundColour', '<input type="color" data-tool-field="backgroundColor" value="' + (colour || fallback) + '">') +
         '<div class="editor-field"><span>' + escapeHtml(ui('editor.backgroundGradient')) + '</span>' + editorGallery.summary(escapeHtml(ui(BACKGROUND_GRADIENTS.find(([value]) => value === gradient)?.[1] || 'editor.gradientNone')), 'bar-gradient', 'editor.chooseGradient') + '</div>' +
         (gradient && !scene.hasAttribute('data-asset-background') ? '<label class="editor-check"><input type="checkbox" data-tool-field="backgroundDrift"' + (scene.hasAttribute('data-background-drift') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.backgroundDrift')) + '</span></label>' : '') +
         '<div class="editor-buttons">' + (colour ? '<button data-action="background-colour-off" data-ui="editor.backgroundColourOff"></button>' : '') +

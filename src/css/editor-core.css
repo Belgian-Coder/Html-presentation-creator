@@ -342,6 +342,7 @@
 .editor-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .editor-row { display: flex; gap: 8px; align-items: end; }
 .editor-row > * { flex: 1; min-width: 0; }
+.editor-row > .editor-field:has(> .editor-stepper) { min-width: max-content; }   /* (a −/+ number never squeezed off the panel: the row wraps) */
 .editor-row:not(:has(> :not(.editor-field))) { flex-wrap: wrap; }   /* (rows of settings only; a row with buttons stays as it is) */
 .editor-row:not(:has(> :not(.editor-field))) > .editor-field { flex: 1 1 150px; }   /* (in a 300 px panel: one per line, nothing cut short) */
 .editor-path { margin: 0; font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
