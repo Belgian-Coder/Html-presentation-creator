@@ -248,7 +248,7 @@
 /* panel */
 .editor-panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--color-line); }
 .editor-tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); }
-.editor-panel-body { overflow: auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
+.editor-panel-body { overflow: hidden auto; padding: 12px 14px 40px; display: grid; gap: 10px; align-content: start; }
 .editor-panel-body h4 { margin: 10px 0 0; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 /* a section heading folds its section (17: foldSections): ▾ open, ▸ folded */
 .editor-panel-body .editor-section-head { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 3px 4px; margin-left: -4px; }

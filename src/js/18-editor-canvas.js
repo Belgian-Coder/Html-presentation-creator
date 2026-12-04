@@ -545,7 +545,7 @@
       if (editorLanguages.code()) return;   // (another language shown: the slide's name stays the original's, round 25A)
       if (!watch || !scene || (scene.getAttribute('data-title') || '').trim() !== watch.title) return;
       const layoutNames = editor.templateScenes().map(template => (template.getAttribute('data-title') || '').replace(/^Template: /, '').trim().toLowerCase());
-      if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && watch.title !== ui('editor.blankTitle')) return;
+      if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start)
       const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));   // (a title on two lines: a space between them)
       const text = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';

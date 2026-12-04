@@ -131,7 +131,7 @@
     },
     hideTextBar() {
       const bar = editor.element && editor.element.querySelector('.editor-textbar');
-      if (bar && !bar.hidden) { this.closeLinkField(false); bar.hidden = true; bar.querySelector('.editor-textbar-colours').hidden = true; }
+      if (bar && !bar.hidden) { this.closeLinkField(false); bar.hidden = true; bar.querySelector('.editor-textbar-colours').hidden = true; this.placeBar(); }   // (the selection bar shows again: placed now, off the words)
     },
     /** 🔗: the address field in the bar (the selected words are kept to put the link on). */
     openLinkField() {
