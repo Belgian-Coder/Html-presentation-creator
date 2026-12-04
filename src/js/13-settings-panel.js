@@ -364,7 +364,7 @@
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
-      byId('settingsSource').textContent = fromBrowser.length
+      byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
         : ui('source.file');
     },

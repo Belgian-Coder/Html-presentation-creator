@@ -114,6 +114,7 @@
         playAgain(editor.element.querySelector('.editor-canvas'), 'is-entering');   // (the slide fades back in)
       }
       this.drawSwitch();
+      runSafely('languages', () => editorLanguages.renderBar());   // (the language note moves to the view on top)
     },
     /** The switch in the status bar says what it switches to. */
     drawSwitch() {

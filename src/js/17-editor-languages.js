@@ -369,8 +369,10 @@
       bar.querySelector('.lang-name').textContent = name;
       bar.setAttribute('aria-label', ui('editor.langSwitchLabel') + ': ' + name);
       const canvas = editor.element.querySelector('.editor-canvas');
-      let note = canvas.querySelector('.editor-lang-note');
-      if (!note) { note = document.createElement('p'); note.className = 'editor-lang-note'; note.setAttribute('role', 'status'); canvas.appendChild(note); }
+      let note = editor.element.querySelector('.editor-lang-note');
+      if (!note) { note = document.createElement('p'); note.className = 'editor-lang-note'; note.setAttribute('role', 'status'); }
+      const host = editorForm.on && editorForm.element ? editorForm.element : canvas;   // (the form view covers the canvas: the note goes on top of the form)
+      if (note.parentElement !== host) host.prepend(note);
       note.hidden = !this.code();
       note.textContent = this.code() ? ui('editor.langNote', { name: this.nameOf(this.code()) }) : '';
       if (this.isOpen()) this.refresh();

@@ -55,7 +55,7 @@
       });
       cards.addEventListener('change', event => {
         const element = event.target.closest('.share-card');
-        if (element && event.target.matches('select')) this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)).language = event.target.value;
+        if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
       });
     },
     /** The variants of a card that this copy of the editor can do. */
@@ -64,6 +64,7 @@
     selection(card) {
       const sel = this.chosen[card.id] || (this.chosen[card.id] = { variant: card.variants[0][0], language: card.language ? editorLanguages.code() : '' });
       if (!this.variantsOf(card).some(variant => variant[0] === sel.variant)) sel.variant = this.variantsOf(card)[0][0];
+      if (card.language && !sel.languagePicked) sel.language = editorLanguages.code();   // (until a language is picked here: the one the editor shows now)
       return sel;
     },
     /** One card's markup. */

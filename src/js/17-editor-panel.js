@@ -843,7 +843,7 @@
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
         return;
       }
-      if (event.key.startsWith('Arrow') && editorCanvas.selected && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
+      if (onSlide && event.key.startsWith('Arrow') && editorCanvas.selected && !editorCanvas.selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
         this.arrowHintFor = editorCanvas.selected;
         showToast(ui('editor.arrowsLayoutHint'));
       }

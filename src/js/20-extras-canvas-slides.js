@@ -461,7 +461,7 @@
     /** True when the list was open. */
     closeHistory() {
       if (!this.historyList) return false;
-      if (editor.byKeyboard && this.historyList.contains(document.activeElement)) this.historyButton.focus({ preventScroll: true });   // (a choice made with the keyboard: it stays at the button)
+      if (editor.byKeyboard && this.historyList.contains(document.activeElement) && !this.historyList.matches('.editor-insert-menu')) this.historyButton.focus({ preventScroll: true });   // (a choice made with the keyboard: it stays at the button)
       fadeOut(this.historyList);
       this.historyList = null;
       this.historyButton.setAttribute('aria-expanded', 'false');

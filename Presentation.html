@@ -5303,6 +5303,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-lang-menu button[aria-current] .lang-chip { background: var(--color-accent); color: var(--color-background); }
 .editor-lang-note { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: .82rem; text-align: center; pointer-events: none; }
 .editor-lang-note[hidden] { display: none; }
+.editor-form > .editor-lang-note { position: sticky; top: 6px; left: auto; transform: none; margin: 0 auto 8px; width: fit-content; }
 .editor-stage .is-untranslated { opacity: .55 !important; outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent); outline-offset: 2px; }
 .trans { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .trans .editor-note { margin: 0; }
@@ -9790,6 +9791,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "color.violet": "Third colour",
   "color.presenterBackground": "Presenter background",
   "source.thisBrowser": "This browser has its own {what} for this presentation; they win over the values in the file. The Reset and Undo buttons go back to the file.",
+  "source.editor": "Part of your work: Save writes it into the file, Ctrl+Z takes it back.",
   "source.file": "Using the theme, times and texts written in the file.",
   "source.and": " and ",
   "source.colours": "theme or colours",
@@ -10898,6 +10900,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.draftDiscardAll": "Discard all",
   "editor.closedWithDraft": "Your changes are kept as a draft in this browser. Open the editor (E) and Save to put them in the file.",
   "editor.draftWaiting": "There are unsaved editor changes. Press E to continue with them.",
+  "editor.draftWaitingTouch": "There are unsaved editor changes. Tap ✎ to continue with them.",
   "editor.pickThisFile": "In the window that opens, choose this file, {file}, and confirm that it may be replaced. The browser remembers it afterwards.",
   "editor.otherFileName": "You chose {file}, not this file ({current}). Save there anyway? This page keeps showing {current}.",
   "editor.notAllowed": "The browser did not allow saving into the file. Try again and click Allow, or use Save as new file.",
@@ -11001,6 +11004,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.dockPanelTooltip": "Element, layers, animations, slide and presentation: rest the pointer here (📌 in it keeps it open)",
   "editor.pinTooltip": "Keep it open (pin) / let it hide at the edge",
   "editor.statusSlide": "Slide {number} / {count}",
+  "editor.historyNewPoint": "New point",
   "editor.arrowsLayoutHint": "This part sits in the layout: Ctrl+↑/↓ changes its order. Place freely (Element tab) lets the arrows move it.",
   "menu.file": "File",
   "menu.subCopy": "Save a copy",
@@ -11038,7 +11042,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.language.label": "Language",
   "share.language.view": "View only",
   "share.language.edit": "Editable",
-  "share.language.none": "Add a language first (Slide, Languages).",
+  "share.language.none": "Add a language first (Slide menu › Languages and data › Add a language of the slides…).",
   "share.print.name": "Print",
   "share.print.text": "Paper or PDF: one slide a page, or a handout.",
   "share.print.slides": "Slides",
@@ -11539,7 +11543,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.fileUnconfirmedTitle": "Save into the file you chose before?",
   "editor.fileUnconfirmedNote": "Save writes into {file}, the file you chose earlier. This page has the same content, but it cannot tell whether {file} is its own file or another copy of it in another folder. Nothing was saved yet. Save into it, choose the file again, or save your work as a new file.",
   "editor.fileSaveIntoIt": "Save into that file",
-  "editor.pickedSameContent": "{file} holds the same version as this page. It may be this page's own file, or another copy of it in another folder. Replace it with your work?",
   "versions.otherCopies": "Kept versions of other copies",
   "versions.otherCopiesNote": "These were kept from another copy of this file (same presentation, saved on its own from where the copies parted). They are not part of this file's history.",
   "versions.otherCopyUnknown": "an unknown file",
@@ -13223,7 +13226,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "scope.media": "Pictures, videos and sounds kept: {kept} of {total} ({size}). A file that only left-out slides use is removed.",
   "scope.linksCut": "Links to slides that are left out are cut: {count}.",
   "scope.titleSlides": "Save a copy with the slides only",
-  "scope.introSlides": "A copy for an audience: no editor, no presenter view, no speaker notes. Choose which slides go in it, check the list, then save.",
+  "scope.introSlides": "A copy for an audience: no editor, no presenter view, no speaker notes. Check the slides it holds, then save.",
   "scope.saveSlides": "Save the copy",
   "reading.notIncluded": "Not in this version: {list}.",
   "reading.gap_embedded": "embedded content (a frame or a canvas)",
@@ -30925,7 +30928,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
-      byId('settingsSource').textContent = fromBrowser.length
+      byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
         : ui('source.file');
     },
@@ -36046,17 +36049,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const text = await this.readHandle(handle);
         if (text === null || !text.trim()) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
-        const identical = await this.isThisPage(text);
-        const remembered = this.fileHandle || await editorFiles.get('file');
-        const known = identical && !!remembered && await this.isSameEntry(handle, remembered);
-        if (!known && !askToConfirm(ui(identical ? 'editor.pickedSameContent' : 'editor.pickedOtherContent', { file: handle.name }))) return;
+        const identical = await this.isThisPage(text);   // (the same text: nothing to lose, the system already asked to replace it)
+        if (!identical && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
         await this.saveInto(handle, inSave);
       };
       await (save ? intoFile(save) : saveTransaction(intoFile, true));
-    },
-    /** Whether two file handles are the same file on disk (identity by handle, not by content). */
-    async isSameEntry(handle, other) {
-      try { return !!(await handle.isSameEntry(other)); } catch (error) { return false; }
     },
     /** Whether Save may write into `handle` without asking: it was written in this session, or this page is the file
         that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
@@ -36133,7 +36130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', savedAt, draftKey: draftKey(), savedRevision }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision }));
       } catch (e) { /* no session storage */ }
       location.reload();
     },
@@ -37911,7 +37908,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
         return;
       }
-      if (event.key.startsWith('Arrow') && editorCanvas.selected && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
+      if (onSlide && event.key.startsWith('Arrow') && editorCanvas.selected && !editorCanvas.selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
         this.arrowHintFor = editorCanvas.selected;
         showToast(ui('editor.arrowsLayoutHint'));
       }
@@ -40401,8 +40398,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.querySelector('.lang-name').textContent = name;
       bar.setAttribute('aria-label', ui('editor.langSwitchLabel') + ': ' + name);
       const canvas = editor.element.querySelector('.editor-canvas');
-      let note = canvas.querySelector('.editor-lang-note');
-      if (!note) { note = document.createElement('p'); note.className = 'editor-lang-note'; note.setAttribute('role', 'status'); canvas.appendChild(note); }
+      let note = editor.element.querySelector('.editor-lang-note');
+      if (!note) { note = document.createElement('p'); note.className = 'editor-lang-note'; note.setAttribute('role', 'status'); }
+      const host = editorForm.on && editorForm.element ? editorForm.element : canvas;   // (the form view covers the canvas: the note goes on top of the form)
+      if (note.parentElement !== host) host.prepend(note);
       note.hidden = !this.code();
       note.textContent = this.code() ? ui('editor.langNote', { name: this.nameOf(this.code()) }) : '';
       if (this.isOpen()) this.refresh();
@@ -42285,7 +42284,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       canvas.addEventListener('pointerdown', event => this.onPointerDown(event));
       canvas.addEventListener('dblclick', event => this.onDoubleClick(event));
       canvas.addEventListener('input', event => this.onInput(event));
-      canvas.addEventListener('focusout', event => { if (event.target.isContentEditable) this.finishTyping(); });
+      canvas.addEventListener('focusout', event => {
+        if (!event.target.isContentEditable) return;
+        this.finishTyping();
+        const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
+        this.freshPoint = null;
+        if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.removePoint(fresh);
+      });
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
         const cell = event.target.closest && event.target.closest('table.data-table :is(td, th)');
         if (cell && cell.isContentEditable && cell !== this.selected && this.scene && this.scene.contains(cell)) this.selectElement(cell);
@@ -42306,7 +42311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const point = event.target.closest('li'), text = event.target;
           event.target.blur();
           if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
-          if (!text.textContent.trim()) { this.selectElement(point); this.runAction('delete'); return; }   // (Enter on an empty point ends the list, as in any writing app)
+          if (!text.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
           this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
           return;
         }
@@ -42680,16 +42685,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         cursor in it. `tag`: what was typed in, the point itself (LI) or its one wrapper (a SPAN). */
     newPointAfter(point, tag) {
       this.selectElement(point);
-      this.runAction('duplicate');
+      editor.nextLabel = ui('editor.historyNewPoint');
+      try { this.runAction('duplicate'); } finally { editor.nextLabel = null; }
       const copy = this.selected;
       if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
       const text = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
       [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
-      const step = revealStepOf(point);
-      if (step && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
+      const step = revealStepOf(point), alone = Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length <= 2;   // (points that come together on one click: the new one comes with them)
+      if (step && alone && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
       if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
       this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
+      this.freshPoint = copy;
       text.focus();
+    },
+    /** An empty point goes; the point above it (if any) is selected, so the keyboard keeps its place. */
+    removePoint(point) {
+      const before = point.previousElementSibling, path = before && this.pathOf(before);
+      this.selectElement(point);
+      this.runAction('delete');
+      const above = path && this.elementAtPath(path);
+      if (above) this.selectElement(above);
     },
     finishTyping() {
       if (this.typingRecorded) {
@@ -52067,7 +52082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when the list was open. */
     closeHistory() {
       if (!this.historyList) return false;
-      if (editor.byKeyboard && this.historyList.contains(document.activeElement)) this.historyButton.focus({ preventScroll: true });   // (a choice made with the keyboard: it stays at the button)
+      if (editor.byKeyboard && this.historyList.contains(document.activeElement) && !this.historyList.matches('.editor-insert-menu')) this.historyButton.focus({ preventScroll: true });   // (a choice made with the keyboard: it stays at the button)
       fadeOut(this.historyList);
       this.historyList = null;
       this.historyButton.setAttribute('aria-expanded', 'false');
@@ -57936,7 +57951,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       cards.addEventListener('change', event => {
         const element = event.target.closest('.share-card');
-        if (element && event.target.matches('select')) this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)).language = event.target.value;
+        if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
       });
     },
     /** The variants of a card that this copy of the editor can do. */
@@ -57945,6 +57960,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selection(card) {
       const sel = this.chosen[card.id] || (this.chosen[card.id] = { variant: card.variants[0][0], language: card.language ? editorLanguages.code() : '' });
       if (!this.variantsOf(card).some(variant => variant[0] === sel.variant)) sel.variant = this.variantsOf(card)[0][0];
+      if (card.language && !sel.languagePicked) sel.language = editorLanguages.code();   // (until a language is picked here: the one the editor shows now)
       return sel;
     },
     /** One card's markup. */
@@ -59033,6 +59049,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         playAgain(editor.element.querySelector('.editor-canvas'), 'is-entering');   // (the slide fades back in)
       }
       this.drawSwitch();
+      runSafely('languages', () => editorLanguages.renderBar());   // (the language note moves to the view on top)
     },
     /** The switch in the status bar says what it switches to. */
     drawSwitch() {
@@ -60219,7 +60236,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     // (looked for 6 s after the first slide is shown, in two free moments: writing out the whole file is one long task, so it waits until the first slides have played; rounds 30A, 50B)
-    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); })); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
+    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); })); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
@@ -60230,6 +60247,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
       // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
       // as a draft of this page (it asks to bring it back), so nothing seems lost
+      editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
       await editor.open(reopen.slide);
       showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
       return;
@@ -60245,6 +60263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
       await editorDrafts.remove(reopen.draftKey);
     }
+    editorLanguages.chosen = reopen.language || null;
     await editor.open(reopen.slide);
     showToast([ui('editor.saved', { file: currentFileName() }), editorHeldImports.afterReload(true)].filter(Boolean).join(' '));   // (a file chosen while it saved goes in now)
   }

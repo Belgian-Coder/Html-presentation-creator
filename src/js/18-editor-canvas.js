@@ -179,7 +179,13 @@
       canvas.addEventListener('pointerdown', event => this.onPointerDown(event));
       canvas.addEventListener('dblclick', event => this.onDoubleClick(event));
       canvas.addEventListener('input', event => this.onInput(event));
-      canvas.addEventListener('focusout', event => { if (event.target.isContentEditable) this.finishTyping(); });
+      canvas.addEventListener('focusout', event => {
+        if (!event.target.isContentEditable) return;
+        this.finishTyping();
+        const fresh = this.freshPoint;   // (a point made with Enter and left empty: it goes again, no empty click in the talk)
+        this.freshPoint = null;
+        if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.removePoint(fresh);
+      });
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
         const cell = event.target.closest && event.target.closest('table.data-table :is(td, th)');
         if (cell && cell.isContentEditable && cell !== this.selected && this.scene && this.scene.contains(cell)) this.selectElement(cell);
@@ -200,7 +206,7 @@
           const point = event.target.closest('li'), text = event.target;
           event.target.blur();
           if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
-          if (!text.textContent.trim()) { this.selectElement(point); this.runAction('delete'); return; }   // (Enter on an empty point ends the list, as in any writing app)
+          if (!text.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
           this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
           return;
         }
@@ -574,16 +580,26 @@
         cursor in it. `tag`: what was typed in, the point itself (LI) or its one wrapper (a SPAN). */
     newPointAfter(point, tag) {
       this.selectElement(point);
-      this.runAction('duplicate');
+      editor.nextLabel = ui('editor.historyNewPoint');
+      try { this.runAction('duplicate'); } finally { editor.nextLabel = null; }
       const copy = this.selected;
       if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
       const text = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
       [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
-      const step = revealStepOf(point);
-      if (step && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
+      const step = revealStepOf(point), alone = Array.from(point.parentElement.children).filter(item => revealStepOf(item) === step).length <= 2;   // (points that come together on one click: the new one comes with them)
+      if (step && alone && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
       if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
       this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
+      this.freshPoint = copy;
       text.focus();
+    },
+    /** An empty point goes; the point above it (if any) is selected, so the keyboard keeps its place. */
+    removePoint(point) {
+      const before = point.previousElementSibling, path = before && this.pathOf(before);
+      this.selectElement(point);
+      this.runAction('delete');
+      const above = path && this.elementAtPath(path);
+      if (above) this.selectElement(above);
     },
     finishTyping() {
       if (this.typingRecorded) {

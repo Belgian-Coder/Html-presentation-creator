@@ -236,17 +236,11 @@
         const text = await this.readHandle(handle);
         if (text === null || !text.trim()) { await this.saveCopyInto(handle, inSave); return; }
         // replacing a file is explicit, also when it holds the same text (it can be another copy): only the file Save already writes into goes without asking
-        const identical = await this.isThisPage(text);
-        const remembered = this.fileHandle || await editorFiles.get('file');
-        const known = identical && !!remembered && await this.isSameEntry(handle, remembered);
-        if (!known && !askToConfirm(ui(identical ? 'editor.pickedSameContent' : 'editor.pickedOtherContent', { file: handle.name }))) return;
+        const identical = await this.isThisPage(text);   // (the same text: nothing to lose, the system already asked to replace it)
+        if (!identical && !askToConfirm(ui('editor.pickedOtherContent', { file: handle.name }))) return;
         await this.saveInto(handle, inSave);
       };
       await (save ? intoFile(save) : saveTransaction(intoFile, true));
-    },
-    /** Whether two file handles are the same file on disk (identity by handle, not by content). */
-    async isSameEntry(handle, other) {
-      try { return !!(await handle.isSameEntry(other)); } catch (error) { return false; }
     },
     /** Whether Save may write into `handle` without asking: it was written in this session, or this page is the file
         that a save of this tab wrote (the reload carried its stamp, finishSaveAfterReload). A fresh tab asks once. */
@@ -323,7 +317,7 @@
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', savedAt, draftKey: draftKey(), savedRevision }));
+        sessionStorage.setItem(DECK_ID + '-deck.reopenEditor', JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision }));
       } catch (e) { /* no session storage */ }
       location.reload();
     },

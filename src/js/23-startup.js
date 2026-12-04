@@ -91,7 +91,7 @@
     }
     try { sessionStorage.removeItem(DECK_ID + '-editor.heldImports'); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     // (looked for 6 s after the first slide is shown, in two free moments: writing out the whole file is one long task, so it waits until the first slides have played; rounds 30A, 50B)
-    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui('editor.draftWaiting')); })); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
+    if (hasEditor()) setTimeout(() => whenIdle(() => { originalHtml(); whenIdle(() => readDrafts().then(drafts => { if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting')); })); }, 30000), 6000);   // (not when the editor is already open, and never this page's own draft: typed in the first 6 s)
   }
 
   /** After Save: this page must be the file that was just written (same save stamp). Then the browser's own
@@ -102,6 +102,7 @@
     if (deck.getAttribute('data-saved-at') !== reopen.savedAt) {
       // the save went into another copy of this file: the editor opens again on the same slide, where your work is kept
       // as a draft of this page (it asks to bring it back), so nothing seems lost
+      editorLanguages.chosen = reopen.language || null;   // (the editor comes back in the language you were working in)
       await editor.open(reopen.slide);
       showToast([ui('editor.savedOtherFile'), editorHeldImports.afterReload(false)].filter(Boolean).join(' '));
       return;
@@ -117,6 +118,7 @@
       if (newer) await editorDrafts.set(draftKey(), Object.assign({}, left, { base: fileFingerprint(), clean: undefined }));
       await editorDrafts.remove(reopen.draftKey);
     }
+    editorLanguages.chosen = reopen.language || null;
     await editor.open(reopen.slide);
     showToast([ui('editor.saved', { file: currentFileName() }), editorHeldImports.afterReload(true)].filter(Boolean).join(' '));   // (a file chosen while it saved goes in now)
   }
