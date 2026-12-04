@@ -263,7 +263,7 @@ audio.capedit-player { background: none; max-height: none; }
 .trans { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .trans .editor-note { margin: 0; }
 .trans-bar, .trans-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
-.trans-add[hidden] { display: none; }
+.trans :is(.trans-add, .trans-head, .trans-buttons, .trans-only, [data-trans="remove"])[hidden] { display: none; }
 .trans-pick { display: grid; gap: 2px; font-size: .8rem; color: var(--color-text-muted); }
 .trans-pick select, .trans-pick input { width: auto; min-width: 12em; }
 .trans-only { margin: 0; align-self: center; }

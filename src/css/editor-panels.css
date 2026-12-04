@@ -456,6 +456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-panel-body.is-cards { gap: 12px; }
 .editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
 .editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
+.editor-panel-body.is-cards .editor-card button:where(:not(.is-primary, [aria-pressed="true"], .is-current)) { background: var(--color-background); border-color: var(--color-line); }   /* (a button on a card: the page colour, so it shows on the card tint in the light editor too) */
 .editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
 .editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: 12px; font-family: inherit; font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }

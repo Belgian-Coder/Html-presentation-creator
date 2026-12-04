@@ -76,10 +76,12 @@
       onClick('btnDeleteTheme', () => {
         const name = colorSettings.activeThemeName();
         if (!themeLibrary.isInBrowser(name)) return;
+        const colours = themeLibrary.colorsOf(name);
         themeLibrary.remove(name);
         colorSettings.reset();
-        showToast(ui('toast.themeDeleted', { name }));
+        showToast(ui('toast.themeDeleted', { name }), undefined, { label: ui('toast.themeUndo'), run: () => { themeLibrary.save(name, colours); colorSettings.useTheme(name); } });
       });
+      byId('themeName').addEventListener('keydown', event => { if (event.key === 'Enter') byId('btnSaveTheme').click(); });
       onClick('btnSaveTheme', () => {
         const typed = byId('themeName').value.trim();
         if (!typed) { showToast(ui('toast.themeNameNeeded')); return; }
@@ -127,8 +129,9 @@
       });
 
       // presentation file
-      onClick('btnPrintSlides', () => printSlides(false));
-      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printSlides(true));
+      const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
+      onClick('btnPrintSlides', () => printFrom(false));
+      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
       if (hasPresenterView()) {   // the cue sheet (round 17B): its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
@@ -364,6 +367,7 @@
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
       const changedTexts = slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length;
       if (changedTexts) fromBrowser.push(ui('source.texts', { count: changedTexts }));
+      byId('settingsThemeNote').textContent = ui(editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote');
       byId('settingsSource').textContent = editorIsOpen() ? ui('source.editor') : fromBrowser.length
         ? ui('source.thisBrowser', { what: fromBrowser.join(ui('source.and')) })
         : ui('source.file');
@@ -398,7 +402,9 @@
       deckLanguages.renderSettings();   // (the language of the slides: only when the deck has a second language, round 25A)
       byId('captionsLanguage').value = liveCaptions.language();
       byId('captionsOn').checked = liveCaptions.on;
-      byId('calmMotion').checked = calmMotion.isOn();
+      const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
+      byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
+      byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
     },

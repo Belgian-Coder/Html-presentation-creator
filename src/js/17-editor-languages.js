@@ -496,6 +496,7 @@
       const list = this.list();
       if (!list.some(entry => entry.code === this.target)) this.target = list.length ? list[0].code : '';
       ['remove', 'csv', 'xliff', 'import', 'copy-empty'].forEach(name => { box.querySelector('[data-trans="' + name + '"]').disabled = !this.target; });
+      box.querySelectorAll('.trans-head, .trans-buttons, .trans-only, [data-trans="remove"]').forEach(element => { element.hidden = !list.length; });   // (one language: nothing to translate yet)
       const rows = this.rowList = this.rows();
       this.signature = this.signatureOf(rows, list);
       const table = box.querySelector('.trans-table');
