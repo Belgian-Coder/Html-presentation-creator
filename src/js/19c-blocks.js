@@ -344,8 +344,8 @@
       this.masterFormHtml(entry) + '</li>';
     },
     /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown.
-        The drawn pictures stay (all but `redraw`'s), and the keyboard stays on the same control of the same block (or the first control). */
-    render(redraw) {
+        A drawn picture stays while its master is the same, and the keyboard stays on the same control of the same block (or the first control). */
+    render() {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
       const list = this.list(), old = grid.querySelector('.block-box'), was = document.activeElement;
       const pictures = new Map(Array.from(old ? old.querySelectorAll('.insert-preview.is-drawn') : []).map(picture => [picture.dataset.blockName, picture]));
@@ -356,8 +356,9 @@
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
       box.querySelectorAll('.block-row > .insert-preview').forEach(picture => {
-        const drawn = pictures.get(picture.dataset.blockName);
-        if (drawn && picture.dataset.blockName !== redraw) picture.replaceWith(drawn);
+        const drawn = pictures.get(picture.dataset.blockName), entry = list.find(item => item.name === picture.dataset.blockName);
+        if (drawn && entry && drawn.masterHtml === entry.html) picture.replaceWith(drawn);
+        else if (entry) picture.masterHtml = entry.html;   // (what it is drawn from: an Update all or an undo draws it again)
       });
       grid.replaceChildren(box);
       editorInsert.mountPreviews(box);
@@ -379,7 +380,12 @@
       if (!act) return;
       const name = act.closest('[data-block-name]').getAttribute('data-block-name'), kind = act.dataset.blAct;
       if (kind === 'insert') this.insert(name);
-      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.refreshRow(name); }
+      else if (kind === 'master') {   // (one master's HTML open at a time)
+        const was = this.opened;
+        this.opened = was === name ? '' : name;
+        if (was && was !== name && this.rowOf(was)) this.refreshRow(was);
+        this.refreshRow(name);
+      }
       else if (kind === 'cancel') { this.opened = ''; this.refreshRow(name); }
       else if (kind === 'apply') this.applyMaster(name, act.closest('.block-row').querySelector('[data-bl-html]').value);
       else if (kind === 'delete') {
@@ -443,7 +449,7 @@
         count = this.rewrite(entry);
       });
       this.opened = '';
-      this.render(name);
+      this.render();
       showToast(ui('block.updated', { name, uses: this.usesText(count) }));
     },
   };

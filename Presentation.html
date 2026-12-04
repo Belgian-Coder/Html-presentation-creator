@@ -10631,7 +10631,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "block.applyMaster": "Apply to all uses",
   "block.masterOne": "The master must be exactly one element.",
   "block.confirmDelete": "Delete the block \"{name}\"?{uses}",
-  "block.deleteUses": " Its {uses} stay on the slides as ordinary elements.",
+  "block.deleteUses": " The slides keep what uses it ({uses}) as ordinary elements.",
   "block.historyMake": "Made \"{name}\" reusable",
   "block.historyUpdate": "Updated all uses of \"{name}\"",
   "block.historyDetach": "Detached from \"{name}\"",
@@ -46232,8 +46232,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.masterFormHtml(entry) + '</li>';
     },
     /** Draws the window: a card per block (live picture, name, uses, Insert on this slide, HTML, Delete), and the master's HTML when it is shown.
-        The drawn pictures stay (all but `redraw`'s), and the keyboard stays on the same control of the same block (or the first control). */
-    render(redraw) {
+        A drawn picture stays while its master is the same, and the keyboard stays on the same control of the same block (or the first control). */
+    render() {
       const grid = editor.element.querySelector('.editor-dialog .editor-template-grid');
       const list = this.list(), old = grid.querySelector('.block-box'), was = document.activeElement;
       const pictures = new Map(Array.from(old ? old.querySelectorAll('.insert-preview.is-drawn') : []).map(picture => [picture.dataset.blockName, picture]));
@@ -46244,8 +46244,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('click', event => runSafely('reusable blocks', () => this.onClick(event)));
       box.addEventListener('change', event => runSafely('reusable blocks', () => this.onChange(event)));
       box.querySelectorAll('.block-row > .insert-preview').forEach(picture => {
-        const drawn = pictures.get(picture.dataset.blockName);
-        if (drawn && picture.dataset.blockName !== redraw) picture.replaceWith(drawn);
+        const drawn = pictures.get(picture.dataset.blockName), entry = list.find(item => item.name === picture.dataset.blockName);
+        if (drawn && entry && drawn.masterHtml === entry.html) picture.replaceWith(drawn);
+        else if (entry) picture.masterHtml = entry.html;   // (what it is drawn from: an Update all or an undo draws it again)
       });
       grid.replaceChildren(box);
       editorInsert.mountPreviews(box);
@@ -46267,7 +46268,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!act) return;
       const name = act.closest('[data-block-name]').getAttribute('data-block-name'), kind = act.dataset.blAct;
       if (kind === 'insert') this.insert(name);
-      else if (kind === 'master') { this.opened = this.opened === name ? '' : name; this.refreshRow(name); }
+      else if (kind === 'master') {   // (one master's HTML open at a time)
+        const was = this.opened;
+        this.opened = was === name ? '' : name;
+        if (was && was !== name && this.rowOf(was)) this.refreshRow(was);
+        this.refreshRow(name);
+      }
       else if (kind === 'cancel') { this.opened = ''; this.refreshRow(name); }
       else if (kind === 'apply') this.applyMaster(name, act.closest('.block-row').querySelector('[data-bl-html]').value);
       else if (kind === 'delete') {
@@ -46331,7 +46337,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         count = this.rewrite(entry);
       });
       this.opened = '';
-      this.render(name);
+      this.render();
       showToast(ui('block.updated', { name, uses: this.usesText(count) }));
     },
   };
@@ -52018,6 +52024,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
       const root = stage.querySelector('.content > *, .scene > .is-free');
       box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind) || !!(root && root.matches('h1, h2, h3, h4, p, ul, ol, blockquote')));
+      if (box.dataset.blockName && root && !box.classList.contains('is-text') && !root.matches('.is-free')) root.style.maxWidth = CONFIG.stage.width / 3 + 'px';   // (a card made reusable: drawn a card wide, not a slide wide, so its words can be read)
       this.fitPreview(box, stage);
     },
     /** The stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */

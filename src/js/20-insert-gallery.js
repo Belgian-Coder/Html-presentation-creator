@@ -98,6 +98,7 @@
       stage.appendChild(editorCanvas.stillCopyOf(template.content.firstElementChild, assets));
       const root = stage.querySelector('.content > *, .scene > .is-free');
       box.classList.toggle('is-text', this.TEXT_KINDS.includes(box.dataset.kind) || !!(root && root.matches('h1, h2, h3, h4, p, ul, ol, blockquote')));
+      if (box.dataset.blockName && root && !box.classList.contains('is-text') && !root.matches('.is-free')) root.style.maxWidth = CONFIG.stage.width / 3 + 'px';   // (a card made reusable: drawn a card wide, not a slide wide, so its words can be read)
       this.fitPreview(box, stage);
     },
     /** The stage is moved and scaled so the block (the first one on the small slide) is in the middle of the tile. */
