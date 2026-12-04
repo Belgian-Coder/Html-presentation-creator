@@ -244,7 +244,8 @@
         scene.querySelectorAll('.fx-waterfall').forEach(chart => { const total = waterfallTotal(chart); if (total && total.differs) findings.push([scene, total.item, ui('editor.checkWaterfallTotal', { label: total.label, written: formatChartNumber(total.written), sum: formatChartNumber(total.sum) }), [], 'total']); });   // (the printed total is not what the bars add up to)
         this.negativePartsOf(scene).forEach(([element, label]) => findings.push([scene, element, ui('editor.checkNegative', { label }), [], 'negative']));   // (a negative number in a ring, funnel or waffle is left out of the drawing)
         scene.querySelectorAll('video.slide-video, audio.slide-audio').forEach(media => {   // a video or sound without captions (quiet; Add captions… is its fix)
-          if (!(media.getAttribute('data-asset') || '').trim() || media.querySelector(':scope > track[data-asset]')) return;
+          if (!(media.getAttribute('data-asset') || '').trim()) { if (media.matches('video')) findings.push([scene, media.closest('.video-frame') || media, ui('editor.checkNoVideo'), ['video'], 'video']); return; }   // (an empty video: Choose a video… is its fix)
+          if (media.querySelector(':scope > track[data-asset]')) return;
           findings.push([scene, media.closest('.video-frame, .sound-badge') || media, ui(media.matches('video') ? 'editor.checkNoCaptionsVideo' : 'editor.checkNoCaptionsSound'), ['captions'], 'captions']);
         });
         scene.querySelectorAll('img[data-asset]').forEach(image => { const file = assets[image.getAttribute('data-asset')] || ''; if (file.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(file)) findings.push([scene, image.closest('.image-frame') || image, ui('editor.checkBig', { size: mediaInventory.megabytes(file.length) }), ['big'], 'big']); });   // (a picture that makes the file big: Make smaller…)
@@ -273,11 +274,11 @@
       return found;
     },
     CHECK_MAX_WORDS: 70,
-    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', big: 'editor.checkFixBig' },
+    CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig' },
     // a row with more than one finding: its Fix button for all of them (with the count); Split slide is for one list only
     CHECK_FIXES_ALL: { shrink: 'editor.checkFixShrinkAll', colour: 'editor.checkFixColourAll', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemoveAll', drop: 'editor.checkFixRemoveAll', big: 'editor.checkFixBig' },
     // the kinds in the order of the list (real problems first, then comments, then example texts) and a row's text for several
-    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
+    CHECK_KINDS: { time: '', route: 'editor.checkGroupRoute', negative: 'editor.checkGroupNegative', total: 'editor.checkGroupTotal', fit: 'editor.checkGroupFit', contrast: 'editor.checkGroupContrast', alt: 'editor.checkGroupAlt', big: 'editor.checkGroupBig', words: '', link: 'editor.checkGroupLink', note: 'editor.checkGroupNote', title: '', eye: 'editor.checkGroupEye', captions: 'editor.checkGroupCaptions', video: 'editor.checkGroupVideo', narration: '', translation: '', empty: 'editor.checkGroupEmpty', sample: 'editor.checkGroupSample' },
     /** The findings as rows: one per slide and kind, { scene, kind, items }, real problems first and example texts last. */
     checkGroups(findings) {
       const groups = [], byKey = new Map(), kinds = Object.keys(this.CHECK_KINDS);
@@ -298,7 +299,7 @@
         title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
-      const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link']), notes = count(['note']), untitled = count(['title']);
+      const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'video']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => this.countText(number, one, many);
       const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet, round 25A)
@@ -386,10 +387,11 @@
       const items = entry ? entry[1].filter(item => item[1] && item[1].isConnected) : [];
       if (!items.length) { editor.renderPanel(); return; }
       if (fix === 'big') { mediaInventory.open(); mediaShrink.open(); return; }   // (the tool shows every big picture)
-      if (fix === 'alt' || fix === 'split' || items.length === 1) {   // one finding (or Describe it: the first)
+      if (fix === 'alt' || fix === 'split' || fix === 'video' || items.length === 1) {   // one finding (or Describe it: the first)
         this.goToFinding(group.scene, items[0][1]);
         if (!editorCanvas.selected) return;
         if (fix === 'alt') { editorCommands.revealSetting('element', { attribute: 'data-element-field', value: 'alt', nth: 0 }); return; }   // (the words are yours to write)
+        if (fix === 'video') { editorCanvas.runAction('replace-video'); return; }   // (the file is yours to choose)
         if (fix === 'captions') { editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)); return; }   // (the file is yours to choose)
         if (fix === 'shrink') this.shrinkToFit();
         else if (fix === 'split') this.splitSlide();

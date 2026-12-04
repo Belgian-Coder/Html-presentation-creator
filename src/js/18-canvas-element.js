@@ -198,7 +198,7 @@
           editorTools.imageFitHtml(image);
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
-        html += '<h4 data-ui="editor.sectionVideo"></h4><div class="editor-buttons"><button data-action="replace-video" data-ui="editor.replaceVideo"></button></div>' +
+        html += '<h4 data-ui="editor.sectionVideo"></h4><div class="editor-buttons"><button data-action="replace-video" data-ui="' + (video.getAttribute('data-asset') ? 'editor.replaceVideo' : 'editor.chooseVideoButton') + '"></button></div>' +
           this.mediaTogglesHtml(video, ['sound', 'loop', 'autoplay']) +
           editorTools.frameFieldHtml(video) +   // a browser window, a phone or a polaroid around it
           editorCaptions.sectionHtml(video);   // Captions…
