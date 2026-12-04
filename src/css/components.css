@@ -227,7 +227,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-grid { stroke: var(--color-line); stroke-width: 1.5; stroke-dasharray: 2 9; stroke-linecap: round; }   /* dashed marks of the value axis; their numbers stand above them at the left edge */
-.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 20px; opacity: .8; }
+.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 20px; }
 .chart-area { fill: color-mix(in srgb, var(--color-teal) 16%, transparent); }   /* the soft field under a line */
 .chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
 .chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
@@ -374,7 +374,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible img[data-ken-burns="right"]:not([data-animation]) { animation-name: ken-burns-right; }
 
 /* the footer on every slide (Deck panel, section 7): out of the layout, small and quiet at the bottom */
-.slide-footer { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-family: var(--font-mono); font-size: 18px; letter-spacing: .08em; color: var(--color-text-muted); opacity: .85; pointer-events: none; white-space: pre; }
+.slide-footer { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-family: var(--font-mono); font-size: 18px; letter-spacing: .08em; color: var(--color-text-muted); pointer-events: none; white-space: pre; }
 
 /* progress ring (editor, Insert): a circle that fills to --value (of 100) when the slide comes on or on its click; the number in the middle */
 .progress-ring { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 12px; width: min(240px, 100%); font-size: 1.6rem; }

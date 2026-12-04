@@ -296,6 +296,7 @@
       if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
       else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
       else if (closePresenterMore()) { /* Esc first closes the More list of the presenter toolbar */ }
+      else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
       else if (presenter.panel) closePresenterView();
       else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
     }

@@ -282,7 +282,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
 .insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
-.editor-insert-menu .gallery-name { white-space: normal; }   /* (long block names wrap instead of "Numbers that coun…") */
+.editor-insert-menu .gallery-name { white-space: normal; }
+.editor-insert-menu .gallery-group { align-items: stretch; }
+.editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
 .editor-menu .insert-tabs button[aria-selected="true"]:not([disabled]) { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }

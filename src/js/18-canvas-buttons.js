@@ -3,6 +3,16 @@
 //@ uses: editor, escapeHtml, showToast, editorTools, editorLayers, clamp, agenda, editorCanvas, mediaInventory, mediaShrink (from 17-editor-core, 03-helpers, 19-tools-animations, 20-editor-extras, 07-components-media, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink)
 //@ where: editor-only
     /* ---- Buttons of the Element tab ---- */
+    /** Click `next` and every later click move one up (what shows on them, played media and note lines): room for a new click. */
+    makeRoomForClick(next) {
+      this.scene.querySelectorAll('[data-reveal-step], [data-play-step]').forEach(node => {
+        if (node.closest('.speaker-notes')) return;
+        const attribute = node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step';
+        const value = parseInt(node.getAttribute(attribute), 10) || 0;
+        if (value >= next) node.setAttribute(attribute, value + 1);
+      });
+      this.scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
+    },
     runAction(action, button) {
       const element = this.selected;
       const actions = {
@@ -444,13 +454,7 @@
           const step = like ? revealStepOf(like) : 0;
           if (step) {
             const next = row.previousElementSibling ? step + 1 : step;
-            this.scene.querySelectorAll('[data-reveal-step], [data-play-step]').forEach(node => {
-              if (node.closest('.speaker-notes')) return;
-              const attribute = node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step';
-              const value = parseInt(node.getAttribute(attribute), 10) || 0;
-              if (value >= next) node.setAttribute(attribute, value + 1);
-            });
-            this.scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
+            this.makeRoomForClick(next);
             this.setAppear(row, 'click');
             row.setAttribute('data-reveal-step', next);
           } else if (like && like.classList.contains('reveal')) {

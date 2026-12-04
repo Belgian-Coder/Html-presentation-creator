@@ -266,6 +266,7 @@
       move(index, words) {
         const value = values[index], px = x(index), known = Number.isFinite(value), half = String(words).length * 5.8 + 4;
         nowLine.setAttribute('x1', px); nowLine.setAttribute('x2', px);
+        nowLine.setAttribute('y1', known ? y(value) : TOP - 10);   // (from the dot down: not through the number above it)
         nowDot.setAttribute('cx', px);
         nowDot.setAttribute('cy', known ? y(value) : BOTTOM);
         nowDot.style.display = known ? '' : 'none';

@@ -310,7 +310,6 @@
         if (pressesButton) return true;
         if (isKey(event, 'next') || isKey(event, 'back')) this.closeAll();
       }
-      if (event.key === 'Escape' && this.returnTo) { event.preventDefault(); this.goBack(); return true; }   // (after Show to audience: Esc goes back, not out of the presenter view)
       return false;
     },
   };

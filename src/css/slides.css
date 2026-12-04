@@ -90,7 +90,7 @@
 .scene.is-visible .car-card.chosen svg * { animation: draw-stroke .9s var(--ease-in-out) both calc(var(--order) * 220ms + 450ms), choose-stroke .5s ease both 3.2s; }
 @keyframes choose-stroke { to { stroke: var(--color-accent); } }
 .scene.is-visible .car-card.not-chosen { animation: pop-in var(--duration-medium) var(--ease-pop) both calc(var(--order) * 220ms + 300ms), dim-card .6s ease both 3.2s; }
-@keyframes dim-card { to { opacity: .55; } }
+@keyframes dim-card { to { opacity: .75; } }
 /* end state (entered with Back): everything at once, the row rises in as a whole */
 .scene.is-finished .chosen-stamp, .scene.is-finished .car-card, .scene.is-finished .car-card svg * { animation-delay: 0s !important; animation-duration: 1ms !important; }
 .scene.is-returning .car-options { animation: rise-in .7s var(--ease-out) both .45s; }

@@ -135,6 +135,7 @@
       this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
       this.select(added);
       this.closeDialog();
+      announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
     },
     /** glide: ⧉ Duplicate to glide: first every block of the slide (its freely placed elements and the blocks of its layout
         column) gets a data-morph name of its own, so in the copy right after it they glide from where they were to where you
@@ -254,7 +255,7 @@
           '<span class="editor-bar-group">' +
             '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
             '<button class="is-primary" data-action="save" data-ui-title="editor.saveTooltip">' + uiIcon('save') + '<span class="bar-label" data-ui="editor.save"></span></button>' +
-            '<button data-action="close">' + uiIcon('close') + '<span class="bar-label" data-ui="editor.close"></span></button>' +
+            '<button data-action="close" data-ui-title="editor.close">' + uiIcon('close') + '<span class="bar-label" data-ui="editor.close"></span></button>' +
             '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">' + uiIcon('more') + '</span><span class="editor-more-menu-icon" aria-hidden="true">' + uiIcon('menu') + '</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
             '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">' + uiIcon('sliders') + '</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
@@ -678,7 +679,7 @@
       const active = clicked ? this.pointedField : left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
-      const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
+      const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit|kind)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
       return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0, clicked };
     },

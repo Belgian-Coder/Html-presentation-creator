@@ -561,11 +561,10 @@
         addNode(row, 'span', 'rehearsal-strip-label', label);
         const track = addNode(row, 'div', 'rehearsal-strip-track');
         track.style.width = (sum(reached.map(valueOf)) / widest * 100).toFixed(1) + '%';
-        const runMs = sum(reached.map(valueOf));
         reached.forEach(slide => {
           const ms = valueOf(slide);
           if (!ms) return;
-          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / runMs >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
+          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / widest >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
           block.type = 'button';
           block.style.flexGrow = String(ms);
           block.title = slide.number + '. ' + slide.title + ': ' + formatMinutesSeconds(ms / 1000) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');

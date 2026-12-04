@@ -27,6 +27,7 @@
       if (editorMotion.drawing && element !== this.selected) editorMotion.setDrawing(false);   // Draw a path was for the element before
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
+      if (element && element !== this.selected && editor.byKeyboard) announce(editorTools.labelOf(element), true);   // (a screen reader hears what is chosen)
       this.selected = element || null;
       if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;

@@ -671,6 +671,7 @@
         this.docksChanged();
         this.keepInView(this.autoZoomed);
       });
+      setTimeout(() => editor.isOpen() && this.keepInView(), 400);   // (again once the sheet has its new size: .36 s)
     },
 
     /** True when the keyboard is in the search box of the + Slide window. */

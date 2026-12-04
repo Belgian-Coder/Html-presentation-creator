@@ -524,4 +524,4 @@
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
 }
-
+.fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: readable in light themes) */

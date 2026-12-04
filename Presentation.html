@@ -520,7 +520,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-grid { stroke: var(--color-line); stroke-width: 1.5; stroke-dasharray: 2 9; stroke-linecap: round; }   /* dashed marks of the value axis; their numbers stand above them at the left edge */
-.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 20px; opacity: .8; }
+.chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 20px; }
 .chart-area { fill: color-mix(in srgb, var(--color-teal) 16%, transparent); }   /* the soft field under a line */
 .chart-bar { fill: var(--color-teal); transform-box: fill-box; transform-origin: 50% 100%; }
 .chart-bar.is-negative { transform-origin: 50% 0; }   /* (a bar below the zero line grows downwards) */
@@ -667,7 +667,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible img[data-ken-burns="right"]:not([data-animation]) { animation-name: ken-burns-right; }
 
 /* the footer on every slide (Deck panel, section 7): out of the layout, small and quiet at the bottom */
-.slide-footer { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-family: var(--font-mono); font-size: 18px; letter-spacing: .08em; color: var(--color-text-muted); opacity: .85; pointer-events: none; white-space: pre; }
+.slide-footer { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-family: var(--font-mono); font-size: 18px; letter-spacing: .08em; color: var(--color-text-muted); pointer-events: none; white-space: pre; }
 
 /* progress ring (editor, Insert): a circle that fills to --value (of 100) when the slide comes on or on its click; the number in the middle */
 .progress-ring { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 12px; width: min(240px, 100%); font-size: 1.6rem; }
@@ -1043,7 +1043,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   --l2: color-mix(in srgb, var(--color-accent) 52%, var(--color-background)); --l3: color-mix(in srgb, var(--color-accent) 76%, var(--color-background)); --l4: var(--color-accent); }
 .fx-heatmap { --fx-heatmap-lead: .4s; width: 1280px; }
 .fx-heatmap .grid { --cell: min(48px, calc((1280px - (var(--weeks) - 1) * 10px) / var(--weeks))); display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
-  grid-auto-columns: var(--cell); gap: 10px; justify-content: center; }
+  grid-auto-columns: var(--cell); gap: 10px; justify-content: start; }
 .fx-heatmap .cell { background: var(--c); border-radius: calc(8px * var(--radius-scale)); }
 .fx-heatmap .l0 { --c: var(--l0); }
 .fx-heatmap .l1 { --c: var(--l1); }
@@ -1629,7 +1629,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
 }
-
+.fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: readable in light themes) */
 /* ---- fx-kinetic: words slam in one at a time (scale from big and blurred); the line shakes and flashes on each hit ---- */
 .fx-kinetic { margin: 0; font-family: var(--font-display); font-size: calc(11rem * var(--title-scale, 1)); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
 .fx-kinetic .split-part { display: inline-block; margin-inline: .04em; transform-origin: 50% 60%; }
@@ -2785,9 +2785,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-dot { scale: 1; transition: scale .5s var(--ease-pop) calc(.1s + var(--j, 0) * .08s); }
 .fx-interval.is-instant :is(.iv-bar, .iv-dot) { transition: none !important; }
 .still-slide .fx-interval.fx-first > ul > li[data-reveal-step] { opacity: 0 !important; }
+.fx-what-if .wi-now-lab { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }   /* (a halo: lines behind it do not cross the number) */
 
 /* ==== EFFECTS CSS END ==== */
-
 /* ===========================================================================
    6. SHARED ANIMATIONS
    =========================================================================== */
@@ -2877,7 +2877,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .car-card.chosen svg * { animation: draw-stroke .9s var(--ease-in-out) both calc(var(--order) * 220ms + 450ms), choose-stroke .5s ease both 3.2s; }
 @keyframes choose-stroke { to { stroke: var(--color-accent); } }
 .scene.is-visible .car-card.not-chosen { animation: pop-in var(--duration-medium) var(--ease-pop) both calc(var(--order) * 220ms + 300ms), dim-card .6s ease both 3.2s; }
-@keyframes dim-card { to { opacity: .55; } }
+@keyframes dim-card { to { opacity: .75; } }
 /* end state (entered with Back): everything at once, the row rises in as a whole */
 .scene.is-finished .chosen-stamp, .scene.is-finished .car-card, .scene.is-finished .car-card svg * { animation-delay: 0s !important; animation-duration: 1ms !important; }
 .scene.is-returning .car-options { animation: rise-in .7s var(--ease-out) both .45s; }
@@ -5009,7 +5009,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 .editor.show-tips :is(.help-dot, .help-about) { display: none; }
 .editor.is-touch .help-dot { width: 28px; height: 28px; font-size: .9rem; }
 .editor.is-touch .help-about { min-height: 44px; }
-.help-new { position: absolute; right: 18px; bottom: 44px; z-index: 4; width: min(360px, calc(100% - 36px)); box-sizing: border-box; padding: 18px 18px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: 14px; animation: ui-in var(--motion-slow) var(--ease-out); }
+.help-new { position: absolute; right: 18px; bottom: 44px; z-index: 6; width: min(360px, calc(100% - 36px)); box-sizing: border-box; padding: 18px 18px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 16px 44px rgb(0 0 0 / .4); --ui-shift: 14px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .help-new::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--color-accent), var(--color-teal), var(--color-violet)); }
 .help-new h3 { margin: 0 0 2px; font-size: 1.1rem; color: var(--color-accent-text, var(--color-accent)); }
 .help-new p { margin: 0 0 12px; color: var(--color-text-muted); font-size: .85rem; }
@@ -5849,7 +5849,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
 .insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
-.editor-insert-menu .gallery-name { white-space: normal; }   /* (long block names wrap instead of "Numbers that coun…") */
+.editor-insert-menu .gallery-name { white-space: normal; }
+.editor-insert-menu .gallery-group { align-items: stretch; }
+.editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
 .editor-menu .insert-tabs button[aria-selected="true"]:not([disabled]) { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
@@ -6597,6 +6599,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
+.editor.is-compact .editor-compact-button { flex: none; }
+.editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
 /* the status bar: the save state, the slide number and the zoom (the rest is in the View menu) */
 .editor.is-compact .editor-statusbar { gap: 8px; padding: 2px 8px; }
 .editor.is-compact .editor-statusbar :is(.editor-file, .status-selection, .status-view) { display: none; }
@@ -10997,6 +11001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.dockPanelTooltip": "Element, layers, animations, slide and presentation: rest the pointer here (📌 in it keeps it open)",
   "editor.pinTooltip": "Keep it open (pin) / let it hide at the edge",
   "editor.statusSlide": "Slide {number} / {count}",
+  "editor.arrowsLayoutHint": "This part sits in the layout: Ctrl+↑/↓ changes its order. Place freely (Element tab) lets the arrows move it.",
   "menu.file": "File",
   "menu.subCopy": "Save a copy",
   "cmd.shareExport": "Share and export…",
@@ -15414,7 +15419,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return fraction === undefined ? grouped : grouped + mark + fraction;
   }
   function animateCountUps(scene, showEndState, onClick) {
-    (scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'))).forEach(element => {   // (a click item that is a number itself too)
+    const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
+    // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
+    // read once, before any number is written (a read after each write makes the browser work out the styles again: a stutter)
+    const cssMs = name => { const value = items.length ? getComputedStyle(items[0]).getPropertyValue(name).trim() : ''; return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
+    const counting = items.length && !motion.reduced && !showEndState;
+    const stagger = counting ? cssMs('--reveal-stagger') : NaN, enter = counting ? cssMs('--scene-enter-delay') : NaN;
+    items.forEach(element => {
       const target = parseFloat(element.dataset.to);
       const from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
@@ -15427,9 +15438,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (waiting) { element.countUpRun = (element.countUpRun || 0) + 1; return; }
       const run = element.countUpRun = (element.countUpRun || 0) + 1;
       const duration = parseFloat(element.dataset.duration) > 0 ? parseFloat(element.dataset.duration) : CONFIG.countUp.durationMs;
-      // the pace its card rises in with: the slide's own (or the presentation's) time between items and wait before the first
-      const cssMs = name => { const value = getComputedStyle(element).getPropertyValue(name).trim(); return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
-      const stagger = cssMs('--reveal-stagger'), enter = cssMs('--scene-enter-delay');
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
       if (element.dataset.countStyle === 'roll' && !clipsTextBackground(element)) { rollCountUp(element, from, target, delay, duration, run); return; }
@@ -21986,6 +21994,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       move(index, words) {
         const value = values[index], px = x(index), known = Number.isFinite(value), half = String(words).length * 5.8 + 4;
         nowLine.setAttribute('x1', px); nowLine.setAttribute('x2', px);
+        nowLine.setAttribute('y1', known ? y(value) : TOP - 10);   // (from the dot down: not through the number above it)
         nowDot.setAttribute('cx', px);
         nowDot.setAttribute('cy', known ? y(value) : BOTTOM);
         nowDot.style.display = known ? '' : 'none';
@@ -24453,6 +24462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
       else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
       else if (closePresenterMore()) { /* Esc first closes the More list of the presenter toolbar */ }
+      else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
       else if (presenter.panel) closePresenterView();
       else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
     }
@@ -25160,11 +25170,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         addNode(row, 'span', 'rehearsal-strip-label', label);
         const track = addNode(row, 'div', 'rehearsal-strip-track');
         track.style.width = (sum(reached.map(valueOf)) / widest * 100).toFixed(1) + '%';
-        const runMs = sum(reached.map(valueOf));
         reached.forEach(slide => {
           const ms = valueOf(slide);
           if (!ms) return;
-          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / runMs >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
+          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / widest >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
           block.type = 'button';
           block.style.flexGrow = String(ms);
           block.title = slide.number + '. ' + slide.title + ': ' + formatMinutesSeconds(ms / 1000) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
@@ -27774,7 +27783,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (pressesButton) return true;
         if (isKey(event, 'next') || isKey(event, 'back')) this.closeAll();
       }
-      if (event.key === 'Escape' && this.returnTo) { event.preventDefault(); this.goBack(); return true; }   // (after Show to audience: Esc goes back, not out of the presenter view)
       return false;
     },
   };
@@ -36501,6 +36509,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
       this.select(added);
       this.closeDialog();
+      announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
     },
     /** glide: ⧉ Duplicate to glide: first every block of the slide (its freely placed elements and the blocks of its layout
         column) gets a data-morph name of its own, so in the copy right after it they glide from where they were to where you
@@ -36620,7 +36629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<span class="editor-bar-group">' +
             '<button data-action="play" data-ui-title="editor.playTooltip">' + uiIcon('play') + '<span class="bar-label" data-ui="editor.play"></span></button>' +
             '<button class="is-primary" data-action="save" data-ui-title="editor.saveTooltip">' + uiIcon('save') + '<span class="bar-label" data-ui="editor.save"></span></button>' +
-            '<button data-action="close">' + uiIcon('close') + '<span class="bar-label" data-ui="editor.close"></span></button>' +
+            '<button data-action="close" data-ui-title="editor.close">' + uiIcon('close') + '<span class="bar-label" data-ui="editor.close"></span></button>' +
             '<button class="editor-compact-button editor-more-button" data-action="touch-more" aria-haspopup="menu" data-ui-title="editor.touchMore" data-ui-aria-label="editor.touchMore"><span class="editor-more-dots" aria-hidden="true">' + uiIcon('more') + '</span><span class="editor-more-menu-icon" aria-hidden="true">' + uiIcon('menu') + '</span><span class="editor-compact-label editor-more-menu-icon" data-ui="editor.menuButton"></span></button>' +   // tablets and phones (20f)
             '<button class="editor-compact-button editor-compact-panel" data-action="touch-panel" aria-pressed="false" data-ui-title="editor.touchPanelTooltip"><span aria-hidden="true">' + uiIcon('sliders') + '</span><span class="editor-compact-label" data-ui="editor.touchPanel"></span></button>' +
           '</span>' +
@@ -37044,7 +37053,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = clicked ? this.pointedField : left ? this.leftField : document.activeElement;
       if (!active || active === body || !body.contains(active)) return null;
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
-      const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
+      const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit|kind)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
       return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0, clicked };
     },
@@ -37901,6 +37910,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
         return;
+      }
+      if (event.key.startsWith('Arrow') && editorCanvas.selected && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
+        this.arrowHintFor = editorCanvas.selected;
+        showToast(ui('editor.arrowsLayoutHint'));
       }
       if (event.key === 'PageDown' || event.key === 'PageUp') {
         event.preventDefault();
@@ -42292,7 +42305,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           event.preventDefault();
           const point = event.target.closest('li'), text = event.target;
           event.target.blur();
-          if (point && !point.closest('table') && point.isConnected && (text === point || text.parentElement === point)) this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point, as in any writing app)
+          if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
+          if (!text.textContent.trim()) { this.selectElement(point); this.runAction('delete'); return; }   // (Enter on an empty point ends the list, as in any writing app)
+          this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
           return;
         }
         const key = event.key.toLowerCase();
@@ -42669,9 +42684,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const copy = this.selected;
       if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
       const text = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
-      text.textContent = '';
-      text.setAttribute('data-editor-empty', ui('editor.typeHere'));
+      [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
+      const step = revealStepOf(point);
+      if (step && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
       if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
+      this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
       text.focus();
     },
     finishTyping() {
@@ -42726,6 +42743,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (editorMotion.drawing && element !== this.selected) editorMotion.setDrawing(false);   // Draw a path was for the element before
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
+      if (element && element !== this.selected && editor.byKeyboard) announce(editorTools.labelOf(element), true);   // (a screen reader hears what is chosen)
       this.selected = element || null;
       if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
       this.selectedPath = element ? this.pathOf(element) : null;
@@ -44222,6 +44240,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Buttons of the Element tab ---- */
+    /** Click `next` and every later click move one up (what shows on them, played media and note lines): room for a new click. */
+    makeRoomForClick(next) {
+      this.scene.querySelectorAll('[data-reveal-step], [data-play-step]').forEach(node => {
+        if (node.closest('.speaker-notes')) return;
+        const attribute = node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step';
+        const value = parseInt(node.getAttribute(attribute), 10) || 0;
+        if (value >= next) node.setAttribute(attribute, value + 1);
+      });
+      this.scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
+    },
     runAction(action, button) {
       const element = this.selected;
       const actions = {
@@ -44663,13 +44691,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const step = like ? revealStepOf(like) : 0;
           if (step) {
             const next = row.previousElementSibling ? step + 1 : step;
-            this.scene.querySelectorAll('[data-reveal-step], [data-play-step]').forEach(node => {
-              if (node.closest('.speaker-notes')) return;
-              const attribute = node.hasAttribute('data-reveal-step') ? 'data-reveal-step' : 'data-play-step';
-              const value = parseInt(node.getAttribute(attribute), 10) || 0;
-              if (value >= next) node.setAttribute(attribute, value + 1);
-            });
-            this.scene.querySelectorAll('.speaker-notes [data-note-step]').forEach(line => { const value = parseInt(line.getAttribute('data-note-step'), 10) || 0; if (value >= next) line.setAttribute('data-note-step', value + 1); });
+            this.makeRoomForClick(next);
             this.setAppear(row, 'click');
             row.setAttribute('data-reveal-step', next);
           } else if (like && like.classList.contains('reveal')) {
@@ -52045,6 +52067,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when the list was open. */
     closeHistory() {
       if (!this.historyList) return false;
+      if (editor.byKeyboard && this.historyList.contains(document.activeElement)) this.historyButton.focus({ preventScroll: true });   // (a choice made with the keyboard: it stays at the button)
       fadeOut(this.historyList);
       this.historyList = null;
       this.historyButton.setAttribute('aria-expanded', 'false');
@@ -58647,6 +58670,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.docksChanged();
         this.keepInView(this.autoZoomed);
       });
+      setTimeout(() => editor.isOpen() && this.keepInView(), 400);   // (again once the sheet has its new size: .36 s)
     },
 
     /** True when the keyboard is in the search box of the + Slide window. */

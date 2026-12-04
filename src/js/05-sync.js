@@ -468,7 +468,13 @@
     return fraction === undefined ? grouped : grouped + mark + fraction;
   }
   function animateCountUps(scene, showEndState, onClick) {
-    (scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'))).forEach(element => {   // (a click item that is a number itself too)
+    const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
+    // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
+    // read once, before any number is written (a read after each write makes the browser work out the styles again: a stutter)
+    const cssMs = name => { const value = items.length ? getComputedStyle(items[0]).getPropertyValue(name).trim() : ''; return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
+    const counting = items.length && !motion.reduced && !showEndState;
+    const stagger = counting ? cssMs('--reveal-stagger') : NaN, enter = counting ? cssMs('--scene-enter-delay') : NaN;
+    items.forEach(element => {
       const target = parseFloat(element.dataset.to);
       const from = Number.isFinite(parseFloat(element.dataset.from)) ? parseFloat(element.dataset.from) : 0;
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
@@ -481,9 +487,6 @@
       if (waiting) { element.countUpRun = (element.countUpRun || 0) + 1; return; }
       const run = element.countUpRun = (element.countUpRun || 0) + 1;
       const duration = parseFloat(element.dataset.duration) > 0 ? parseFloat(element.dataset.duration) : CONFIG.countUp.durationMs;
-      // the pace its card rises in with: the slide's own (or the presentation's) time between items and wait before the first
-      const cssMs = name => { const value = getComputedStyle(element).getPropertyValue(name).trim(); return /ms$/.test(value) ? parseFloat(value) : /s$/.test(value) ? parseFloat(value) * 1000 : NaN; };
-      const stagger = cssMs('--reveal-stagger'), enter = cssMs('--scene-enter-delay');
       const delay = onClick ? CONFIG.countUp.riseMs : revealOrderOf(element) * (Number.isFinite(stagger) ? stagger : CONFIG.countUp.staggerMs) + (Number.isFinite(enter) ? enter + CONFIG.countUp.riseMs : CONFIG.countUp.startDelayMs);
       // an odometer (data-count-style="roll"), not in a gradient text (its rolling digits would lose the gradient)
       if (element.dataset.countStyle === 'roll' && !clipsTextBackground(element)) { rollCountUp(element, from, target, delay, duration, run); return; }

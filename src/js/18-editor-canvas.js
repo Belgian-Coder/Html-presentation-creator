@@ -199,7 +199,9 @@
           event.preventDefault();
           const point = event.target.closest('li'), text = event.target;
           event.target.blur();
-          if (point && !point.closest('table') && point.isConnected && (text === point || text.parentElement === point)) this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point, as in any writing app)
+          if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
+          if (!text.textContent.trim()) { this.selectElement(point); this.runAction('delete'); return; }   // (Enter on an empty point ends the list, as in any writing app)
+          this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
           return;
         }
         const key = event.key.toLowerCase();
@@ -576,9 +578,11 @@
       const copy = this.selected;
       if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
       const text = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
-      text.textContent = '';
-      text.setAttribute('data-editor-empty', ui('editor.typeHere'));
+      [text, ...copy.querySelectorAll('[contenteditable="true"]')].forEach(part => { part.textContent = ''; part.setAttribute('data-editor-empty', ui('editor.typeHere')); });   // (a step's description too)
+      const step = revealStepOf(point);
+      if (step && revealStepOf(copy) === step) { this.makeRoomForClick(step + 1); copy.setAttribute('data-reveal-step', step + 1); }   // (it comes on the next click, not with the point above)
       if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
+      this.writeBack();   // (the emptied copy, in the Duplicate's undo step)
       text.focus();
     },
     finishTyping() {

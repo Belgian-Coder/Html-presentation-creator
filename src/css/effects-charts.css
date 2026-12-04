@@ -264,7 +264,7 @@
   --l2: color-mix(in srgb, var(--color-accent) 52%, var(--color-background)); --l3: color-mix(in srgb, var(--color-accent) 76%, var(--color-background)); --l4: var(--color-accent); }
 .fx-heatmap { --fx-heatmap-lead: .4s; width: 1280px; }
 .fx-heatmap .grid { --cell: min(48px, calc((1280px - (var(--weeks) - 1) * 10px) / var(--weeks))); display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
-  grid-auto-columns: var(--cell); gap: 10px; justify-content: center; }
+  grid-auto-columns: var(--cell); gap: 10px; justify-content: start; }
 .fx-heatmap .cell { background: var(--c); border-radius: calc(8px * var(--radius-scale)); }
 .fx-heatmap .l0 { --c: var(--l0); }
 .fx-heatmap .l1 { --c: var(--l1); }

@@ -589,6 +589,6 @@
 .fx-interval.fx-live > ul > li[data-reveal-step].is-revealed .iv-dot { scale: 1; transition: scale .5s var(--ease-pop) calc(.1s + var(--j, 0) * .08s); }
 .fx-interval.is-instant :is(.iv-bar, .iv-dot) { transition: none !important; }
 .still-slide .fx-interval.fx-first > ul > li[data-reveal-step] { opacity: 0 !important; }
+.fx-what-if .wi-now-lab { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }   /* (a halo: lines behind it do not cross the number) */
 
 /* ==== EFFECTS CSS END ==== */
-
