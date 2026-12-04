@@ -364,7 +364,7 @@
 .editor.is-narrow .editor-find-input { flex: 1 1 100%; order: -1; }   /* (the field gets a line of its own; the count and the buttons follow) */
 .editor.is-narrow .editor-find-count { flex: 1; text-align: left; padding-left: 8px; }
 .editor.is-narrow .editor-find .is-replace button { flex: 1; }
-.editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; }
+.editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; box-sizing: border-box; }
 .editor.is-touch :is(.palette-foot, .palette-keys) { display: none; }   /* (the key hints mean nothing to a finger) */
 .editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */

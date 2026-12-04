@@ -341,8 +341,13 @@
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      const lines = !this.mode && (this.strokes.get(state.currentIndex) || []).length;   // (a finger has no X key: the message wipes them)
-      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui('toast.inkOffTouch'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      if (this.mode) showToast(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
+      else this.offToast();
+    },
+    /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
+    offToast() {
+      const lines = (this.strokes.get(state.currentIndex) || []).length;
+      showToast(ui('toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -350,7 +355,7 @@
       this.mode = '';
       this.end();
       this.render();
-      showToast(ui('toast.inkOff'));
+      this.offToast();
       return true;
     },
     /** X: the lines on this slide go. */

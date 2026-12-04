@@ -4291,6 +4291,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .range-field > span { flex: 1; min-width: 0; }
 .range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
 .range-field output { min-width: 3.5em; font-family: var(--font-mono); }
+@media (max-width: 520px) { .range-field { flex-wrap: wrap; } .range-field > span { flex-basis: 100%; } .range-field input[type=range] { flex: 1; max-width: none; } }   /* (a phone: the name over its slider) */
 .spot-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .spot-fields { flex: 1 1 320px; display: grid; gap: 12px; }
 .spot-preview { --spot-h: 99px; position: relative; flex: none; width: 176px; height: var(--spot-h); border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 16%, var(--color-background)); padding: 14px 18px; box-sizing: border-box; display: grid; align-content: start; gap: 8px; }
@@ -5725,17 +5726,18 @@ audio.capedit-player { background: none; max-height: none; }
 .palette-row .ic { flex: none; width: 18px; height: 18px; color: var(--color-text-muted); }
 .palette-row.is-current { background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: inset 2px 0 0 var(--color-accent); }
 .palette-row.is-current .ic { color: var(--color-accent-text, var(--color-accent)); }
-.palette-row.is-disabled { opacity: var(--disabled-opacity); }
+.palette-row.is-disabled .ic { opacity: var(--disabled-opacity); }
+.palette-row.is-disabled .palette-label { color: var(--color-text-muted); }   /* (the reason under it stays readable) */
 .palette-text { flex: 1; min-width: 0; display: grid; }
 .palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-row small { margin-left: 6px; color: var(--color-text-muted); font-size: .75rem; }
 .palette-keys, .palette-foot span { display: inline-flex; gap: 3px; white-space: nowrap; }
-.palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font: .72rem var(--font-mono); color: var(--color-text-muted); }
+.palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font: .72rem var(--font-mono); color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); }   /* (small: a little darker than muted text, readable on the chosen row too) */
 .palette-foot { display: flex; gap: 16px; margin: 0; padding: 6px 10px 2px; border-top: 1px solid var(--color-line); font-size: .74rem; color: var(--color-text-muted); }
 .palette-foot span { align-items: center; gap: 5px; }
 @media (max-width: 600px) { .editor-palette { top: 56px; } .palette-keys, .palette-foot { display: none; } }
 /* a setting found with Ctrl+K: where it is (its tab and section), and the glow on the field once it is opened */
-.palette-row .palette-where { margin: 0; font-size: .72rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.palette-row .palette-where { margin: 0; font-size: .72rem; color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .palette-hint { margin: 4px 6px 2px; font-size: .78rem; color: var(--color-text-muted); }
 .editor-panel-body .is-found { border-radius: 8px; animation: setting-found 2.2s ease-out; }
 @keyframes setting-found { 0%, 35% { box-shadow: 0 0 0 3px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
@@ -6882,7 +6884,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-narrow .editor-find-input { flex: 1 1 100%; order: -1; }   /* (the field gets a line of its own; the count and the buttons follow) */
 .editor.is-narrow .editor-find-count { flex: 1; text-align: left; padding-left: 8px; }
 .editor.is-narrow .editor-find .is-replace button { flex: 1; }
-.editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; }
+.editor.is-touch .palette-row { min-height: 44px; padding-block: 9px; box-sizing: border-box; }
 .editor.is-touch :is(.palette-foot, .palette-keys) { display: none; }   /* (the key hints mean nothing to a finger) */
 .editor.is-touch .palette-row:active { background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .editor.is-touch .help-dot::after { content: ""; position: absolute; inset: -9px; }   /* (a hit area of 46 px around the small round button) */
@@ -11092,7 +11094,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.key_ctrlK": "Ctrl+K (or /)",
   "editor.key_ctrlKText": "Find any action by typing a few letters; also Go to a slide",
   "cmd.title": "Find an action or setting",
-  "cmd.placeholder": "Type what you want to do or change (e.g. insert star, shadow, transparent, go to 5)…",
+  "cmd.placeholder": "What to do? e.g. shadow, star, go to 5",
   "cmd.nothingTitle": "Nothing found",
   "cmd.nothing": "Try other words, or fewer of them.",
   "cmd.groupRecent": "Recent",
@@ -13009,8 +13011,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.penOn": "Pen: draw on the slide (Esc stops, X wipes)",
   "toast.inkWipeAction": "Wipe",
   "toast.highlighterOn": "Highlighter: draw over what matters (Esc stops, X wipes)",
-  "toast.inkOff": "Drawing off (the lines stay on the slide; X wipes them)",
-  "toast.inkOffTouch": "Drawing off",
+  "toast.inkOff": "Drawing off",
   "toast.inkWiped": "The drawing on this slide is wiped",
   "cmd.insertSound": "Insert a sound or background music…",
   "editor.blockSound": "Sound…",
@@ -23845,8 +23846,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      const lines = !this.mode && (this.strokes.get(state.currentIndex) || []).length;   // (a finger has no X key: the message wipes them)
-      showToast(this.mode ? ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn') : ui('toast.inkOffTouch'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
+      if (this.mode) showToast(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'));
+      else this.offToast();
+    },
+    /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
+    offToast() {
+      const lines = (this.strokes.get(state.currentIndex) || []).length;
+      showToast(ui('toast.inkOff'), null, lines ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
     },
     /** Esc: drawing stops (the lines stay). True when it was on. */
     stop() {
@@ -23854,7 +23860,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = '';
       this.end();
       this.render();
-      showToast(ui('toast.inkOff'));
+      this.offToast();
       return true;
     },
     /** X: the lines on this slide go. */
@@ -54522,7 +54528,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const inOrder = word => { const start = text.indexOf(word[0]); let at = start; return start >= 0 && [...word].slice(1).every(letter => (at = text.indexOf(letter, at + 1)) >= 0) && at - start < word.length * 2; };   // (close together: a typo, not letters spread over a long name)
     const tier = text === phrase ? 6 : text.startsWith(phrase) ? 5 : words.every(word => spaced.includes(' ' + word)) ? 4 : words.every(word => text.includes(word)) ? 3
       : words.every(word => around.includes(word)) ? 2 : words.every(inOrder) ? 1 : 0;
-    return tier ? tier * 100 + Math.max(0, 60 - text.length) : 0;
+    const number = words.some(word => /^\d+$/.test(word) && (spaced + ' ').includes(' ' + word + ' ')) ? 40 : 0;   // ("go to 3": slide 3 before slide 32)
+    return tier ? tier * 100 + Math.max(0, 60 - text.length) + number : 0;
   }
   /** Settings of other kinds of element, so "find an action" finds them when such an element is not selected: [the kind
       (interface text), where it is on the slide (selector), its settings: [label, attribute, value, press (a button)]].

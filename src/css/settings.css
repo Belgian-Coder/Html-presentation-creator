@@ -91,6 +91,7 @@
 .range-field > span { flex: 1; min-width: 0; }
 .range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
 .range-field output { min-width: 3.5em; font-family: var(--font-mono); }
+@media (max-width: 520px) { .range-field { flex-wrap: wrap; } .range-field > span { flex-basis: 100%; } .range-field input[type=range] { flex: 1; max-width: none; } }   /* (a phone: the name over its slider) */
 .spot-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .spot-fields { flex: 1 1 320px; display: grid; gap: 12px; }
 .spot-preview { --spot-h: 99px; position: relative; flex: none; width: 176px; height: var(--spot-h); border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 16%, var(--color-background)); padding: 14px 18px; box-sizing: border-box; display: grid; align-content: start; gap: 8px; }

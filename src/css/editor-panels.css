@@ -164,17 +164,18 @@
 .palette-row .ic { flex: none; width: 18px; height: 18px; color: var(--color-text-muted); }
 .palette-row.is-current { background: color-mix(in srgb, var(--color-accent) 18%, transparent); box-shadow: inset 2px 0 0 var(--color-accent); }
 .palette-row.is-current .ic { color: var(--color-accent-text, var(--color-accent)); }
-.palette-row.is-disabled { opacity: var(--disabled-opacity); }
+.palette-row.is-disabled .ic { opacity: var(--disabled-opacity); }
+.palette-row.is-disabled .palette-label { color: var(--color-text-muted); }   /* (the reason under it stays readable) */
 .palette-text { flex: 1; min-width: 0; display: grid; }
 .palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-row small { margin-left: 6px; color: var(--color-text-muted); font-size: .75rem; }
 .palette-keys, .palette-foot span { display: inline-flex; gap: 3px; white-space: nowrap; }
-.palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font: .72rem var(--font-mono); color: var(--color-text-muted); }
+.palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font: .72rem var(--font-mono); color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); }   /* (small: a little darker than muted text, readable on the chosen row too) */
 .palette-foot { display: flex; gap: 16px; margin: 0; padding: 6px 10px 2px; border-top: 1px solid var(--color-line); font-size: .74rem; color: var(--color-text-muted); }
 .palette-foot span { align-items: center; gap: 5px; }
 @media (max-width: 600px) { .editor-palette { top: 56px; } .palette-keys, .palette-foot { display: none; } }
 /* a setting found with Ctrl+K: where it is (its tab and section), and the glow on the field once it is opened */
-.palette-row .palette-where { margin: 0; font-size: .72rem; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.palette-row .palette-where { margin: 0; font-size: .72rem; color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .palette-hint { margin: 4px 6px 2px; font-size: .78rem; color: var(--color-text-muted); }
 .editor-panel-body .is-found { border-radius: 8px; animation: setting-found 2.2s ease-out; }
 @keyframes setting-found { 0%, 35% { box-shadow: 0 0 0 3px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
