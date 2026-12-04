@@ -28,7 +28,7 @@
     },
     shapeTile(kind) { return this.tile(kind, '<span class="gallery-demo insert-shape" aria-hidden="true"><svg viewBox="0 0 100 100">' + SHAPES[kind] + '</svg></span>'); },
     iconTile(name) {
-      return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name, current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
+      return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name: name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()), current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
     },
     /** The "Your blocks" group: a live tile per reusable block (editorBlocks), or an empty state saying how to make one. */
     ownBlocksHtml() {
@@ -57,7 +57,7 @@
       const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
       editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui('editor.insertDragTip')) + '</p>',
+        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
       if (!list) return;

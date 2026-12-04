@@ -314,7 +314,7 @@
     const inOrder = word => { const start = text.indexOf(word[0]); let at = start; return start >= 0 && [...word].slice(1).every(letter => (at = text.indexOf(letter, at + 1)) >= 0) && at - start < word.length * 2; };   // (close together: a typo, not letters spread over a long name)
     const tier = text === phrase ? 6 : text.startsWith(phrase) ? 5 : words.every(word => spaced.includes(' ' + word)) ? 4 : words.every(word => text.includes(word)) ? 3
       : words.every(word => around.includes(word)) ? 2 : words.every(inOrder) ? 1 : 0;
-    const number = words.some(word => /^\d+$/.test(word) && (spaced + ' ').includes(' ' + word + ' ')) ? 40 : 0;   // ("go to 3": slide 3 before slide 32)
+    const first = (spaced.match(/ (\d+) /) || [])[1], number = first && words.includes(first) ? 40 : 0;   // ("go to 3": slide 3 before slide 32; the first number is the slide's)
     return tier ? tier * 100 + Math.max(0, 60 - text.length) + number : 0;
   }
   /** Settings of other kinds of element, so "find an action" finds them when such an element is not selected: [the kind

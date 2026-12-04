@@ -339,7 +339,7 @@
       this.cardId = card.id;
       this.labelNumber = 0;
       let html = '';
-      const itemCounts = {}, announced = new Set();
+      const itemCounts = {}, labelCounts = {}, announced = new Set();
       // "from table X" with Unlink, once above the first group that holds numbers a table writes
       const linkNote = parts => parts.reduce((text, part) => {
         const host = editorTables.writtenBy(part.element);
@@ -349,7 +349,7 @@
       }, '');
       plan.groups.forEach(group => {
         html += group.type === 'field' ? linkNote([group.part]) : group.type === 'effect' ? '' : linkNote(group.type === 'list' ? Array.from(group.rows.values()).flat() : group.parts);
-        if (group.type === 'field') { html += this.fieldHtml(group.part, this.labelOf(group.part, false, false)); return; }
+        if (group.type === 'field') { const label = this.labelOf(group.part, false, false); labelCounts[label] = (labelCounts[label] || 0) + 1; html += this.fieldHtml(group.part, labelCounts[label] > 1 ? label + ' ' + labelCounts[label] : label); return; }   // (a second Subtitle: "Subtitle 2")
         if (group.type === 'item') {
           const name = this.itemName(group.node);
           itemCounts[name] = (itemCounts[name] || 0) + 1;

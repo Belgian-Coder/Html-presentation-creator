@@ -168,7 +168,7 @@
 .palette-row.is-disabled .palette-label { color: var(--color-text-muted); }   /* (the reason under it stays readable) */
 .palette-text { flex: 1; min-width: 0; display: grid; }
 .palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette-row small { margin-left: 6px; color: var(--color-text-muted); font-size: .75rem; }
+.palette-row small { margin-left: 6px; color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); font-size: .75rem; }
 .palette-keys, .palette-foot span { display: inline-flex; gap: 3px; white-space: nowrap; }
 .palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font: .72rem var(--font-mono); color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); }   /* (small: a little darker than muted text, readable on the chosen row too) */
 .palette-foot { display: flex; gap: 16px; margin: 0; padding: 6px 10px 2px; border-top: 1px solid var(--color-line); font-size: .74rem; color: var(--color-text-muted); }
@@ -282,7 +282,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
 .insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
-.editor-menu .insert-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
+.editor-insert-menu .gallery-name { white-space: normal; }   /* (long block names wrap instead of "Numbers that coun…") */
+.editor-menu .insert-tabs button[aria-selected="true"]:not([disabled]) { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
 .insert-preview { display: block; }
@@ -581,7 +582,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .code-card h4 { margin: 0; letter-spacing: .07em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76rem; }
 .code-lang { font: 600 .66rem/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: 6px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .code-card .editor-empty { padding-block: 14px; }
-.code-field { display: flex; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-surface) 70%, black); transition: var(--state-transition); }
+.code-field { display: flex; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 6%, var(--color-background)); transition: var(--state-transition); }
 .code-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .code-gutter { flex: none; min-width: 2.2em; box-sizing: border-box; padding: 8px 8px 24px 6px; overflow: hidden; text-align: right; white-space: pre; user-select: none; font: .8rem/1.5 var(--font-mono); color: var(--color-text-muted); opacity: .7; background: color-mix(in srgb, var(--color-text) 5%, transparent); border-right: 1px solid var(--color-line); }
 .editor .code-field textarea.editor-code { flex: 1; min-width: 0; margin: 0; padding: 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: .8rem/1.5 var(--font-mono); white-space: pre; tab-size: 2; resize: vertical; min-height: 80px; }
@@ -816,7 +817,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 @keyframes comment-pulse { 0% { opacity: 0; outline-offset: calc(14px / var(--editor-scale, 1)); } 25% { opacity: 1; } 55% { opacity: 1; outline-offset: calc(4px / var(--editor-scale, 1)); } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-comment-pulse { animation: none; opacity: .9; } }
 .editor .editor-tabs button { position: relative; }
-.editor-tabs .tab-count { position: absolute; top: 1px; left: 21px; pointer-events: none; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--color-violet); color: #1b1535; font: 600 .66rem/16px var(--font-mono); text-align: center; }
+.editor-tabs .tab-count { position: absolute; top: 1px; left: 21px; pointer-events: none; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--color-violet); color: var(--color-background); font: 600 .66rem/16px var(--font-mono); text-align: center; }
 .comments-top { display: grid; gap: 8px; margin-bottom: 10px; }
 .comments-top .ctl-seg { display: flex; width: auto; }
 .editor .comments-top .ctl-seg button { flex: 1; }

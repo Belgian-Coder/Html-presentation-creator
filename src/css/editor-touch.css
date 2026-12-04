@@ -134,6 +134,8 @@
 .editor.is-touch.is-typing :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
 .editor.is-touch.is-typing :is(.editor-stage > .logo, .editor-stage .slide-footer, .editor-selection .editor-handle, .editor-selection .editor-move, .editor-selection .editor-rotate, .editor-quickbar) { visibility: hidden !important; }
 .editor .editor-typing-done { display: none; }
+.editor.is-touch.is-typing .editor-statusbar .editor-zoom { visibility: hidden; }   /* (✓ Done sits there while typing) */
+.editor.is-phone .icon-options { display: grid; grid-template-columns: auto 1fr; }
 .editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
   border-radius: 999px; font-weight: 700; background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
 /* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */

@@ -142,6 +142,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 /* the example logo ("Your logo", img/logo-placeholder.svg) is only a hint in the editor: presenting, printing and in the
    previews nothing shows until a real logo is set (editor: Presentation tab, Logo) */
 .logo:has(> img[data-asset="img/logo-placeholder.svg"]):not(.editor-stage > .logo) { display: none; }
+.editor-stage[data-slide] > .logo:has(> img[data-asset="img/logo-placeholder.svg"]) { transform: none; }   /* (the hint keeps its corner: not over the big title) */
 :is(.stage, .print-stage, .editor-stage)[data-slide="title"] .logo:not([data-large="off"]), :is(.stage, .print-stage, .editor-stage)[data-slide="thanks"] .logo:not([data-large="off"]) { transform: translate(var(--logo-large-x), var(--logo-large-y)); }
 .stage:has(> .scene.is-active[data-hide-logo]) .logo, :is(.print-stage, .editor-stage):has(> .scene[data-hide-logo]) .logo { opacity: 0; pointer-events: none; transition-delay: 0s; }
 
@@ -3444,7 +3445,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
    left, a side panel with timer, clicks left, next slide and chapters. A
    second window (the audience view) shows only the slides.
    =========================================================================== */
-.deck.is-presenter { background: var(--color-presenter-background); --presenter-side-width: clamp(300px, 30vw, 440px); }
+.deck.is-presenter { background: var(--color-presenter-background); --presenter-side-width: clamp(352px, 30vw, 440px); }   /* (352: the tools row stays one row) */
 .deck.is-presenter .glow { display: none; }
 .deck.is-presenter .controls { opacity: 1 !important; pointer-events: auto !important; }   /* never hide the controls here */
 .deck.is-presenter.is-cursor-hidden { cursor: auto; }
@@ -3503,7 +3504,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); backdrop-filter: blur(8px); font-size: .9rem; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
 .rehearse-ask .ic { width: 1.5em; height: 1.5em; color: var(--color-accent-text, var(--color-accent)); }
-.rehearse-ask span { flex: 1 1 220px; }
+.rehearse-ask span { flex: 1 1 calc(100% - 2.5em); }
+.rehearse-ask [data-answer="yes"] { margin-left: auto; }
 .rehearse-ask button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
 .rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); font-weight: 600; }
 .rehearse-ask button:hover { border-color: var(--color-accent); color: var(--color-text); }
@@ -3541,7 +3543,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .deck[data-pace="behind"] { --pace-color: var(--color-accent); }
 .deck[data-pace="well-behind"] { --pace-color: var(--color-rose); }
 .presenter-pace { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 3px 12px 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--pace-color, var(--color-line)) 45%, transparent); background: color-mix(in srgb, var(--pace-color, transparent) 12%, transparent);
-  font-family: var(--font-mono); font-size: 1rem; color: var(--color-text-muted); transition: var(--state-transition); }
+  font-family: var(--font-mono); font-size: 1rem; color: var(--color-text); transition: var(--state-transition); }
 .presenter-pace::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); box-shadow: 0 0 8px var(--pace-color, transparent); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); }
 /* ==== Talk versions (js 10 talkRoutes): the route picker of the presenter view; a slide the chosen route leaves out is
@@ -3645,6 +3647,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-last-key { margin-top: auto; font-size: 1rem; color: var(--color-text-muted); }
 .presenter-last-key kbd { font-family: var(--font-mono); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text); }
 .presenter-drawer .presenter-label small { color: var(--color-text-muted); letter-spacing: 0; text-transform: none; }
+@media (hover: none) { .presenter-drawer .presenter-label small { display: none; } }   /* ("hover here, or C": no hover and no keys on a phone) */
 
 /* bottom chapter bar in the presenter view: each segment is as wide as its estimated time.
    Past segments turn teal (on time) or rose (took longer); the white marker shows where the
@@ -4100,6 +4103,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-caption { position: absolute; left: 50%; bottom: var(--ov-y); transform: translateX(-50%); max-width: calc(100vw - 2 * var(--ov-x)); padding: 1vmin 2.4vmin; border-radius: 1.2vmin; background: rgb(0 0 0 / .74); color: #fff; font-size: clamp(1.1rem, 3.6vmin, 2.8rem); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity .2s ease; translate: 0 0; clip-path: none; } }
+/* a phone held sideways: the notes in view (the extras give way) */
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview) { display: none; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
@@ -4717,7 +4722,7 @@ button.notes-smaller, button.notes-bigger { min-width: 24px; min-height: 24px; b
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
-@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"]) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label, .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
 
@@ -5730,7 +5735,7 @@ audio.capedit-player { background: none; max-height: none; }
 .palette-row.is-disabled .palette-label { color: var(--color-text-muted); }   /* (the reason under it stays readable) */
 .palette-text { flex: 1; min-width: 0; display: grid; }
 .palette-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette-row small { margin-left: 6px; color: var(--color-text-muted); font-size: .75rem; }
+.palette-row small { margin-left: 6px; color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); font-size: .75rem; }
 .palette-keys, .palette-foot span { display: inline-flex; gap: 3px; white-space: nowrap; }
 .palette-row kbd, .palette-foot kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font: .72rem var(--font-mono); color: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-text)); }   /* (small: a little darker than muted text, readable on the chosen row too) */
 .palette-foot { display: flex; gap: 16px; margin: 0; padding: 6px 10px 2px; border-top: 1px solid var(--color-line); font-size: .74rem; color: var(--color-text-muted); }
@@ -5844,7 +5849,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu { width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 80px); scrollbar-gutter: stable; }
 .insert-tabs { display: flex; gap: 2px; margin: 4px 0 8px; padding: 3px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-menu .insert-tabs button { flex: 1; text-align: center; border-radius: 999px; padding: 5px 10px; font-size: .82rem; }
-.editor-menu .insert-tabs button[aria-selected="true"] { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
+.editor-insert-menu .gallery-name { white-space: normal; }   /* (long block names wrap instead of "Numbers that coun…") */
+.editor-menu .insert-tabs button[aria-selected="true"]:not([disabled]) { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); }
 .insert-pane[hidden] { display: none; }
 .insert-tip { margin: 6px 4px 2px; font-size: .74rem; }
 .insert-preview { display: block; }
@@ -6143,7 +6149,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .code-card h4 { margin: 0; letter-spacing: .07em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76rem; }
 .code-lang { font: 600 .66rem/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: 6px; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .code-card .editor-empty { padding-block: 14px; }
-.code-field { display: flex; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-surface) 70%, black); transition: var(--state-transition); }
+.code-field { display: flex; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 6%, var(--color-background)); transition: var(--state-transition); }
 .code-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .code-gutter { flex: none; min-width: 2.2em; box-sizing: border-box; padding: 8px 8px 24px 6px; overflow: hidden; text-align: right; white-space: pre; user-select: none; font: .8rem/1.5 var(--font-mono); color: var(--color-text-muted); opacity: .7; background: color-mix(in srgb, var(--color-text) 5%, transparent); border-right: 1px solid var(--color-line); }
 .editor .code-field textarea.editor-code { flex: 1; min-width: 0; margin: 0; padding: 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: .8rem/1.5 var(--font-mono); white-space: pre; tab-size: 2; resize: vertical; min-height: 80px; }
@@ -6378,7 +6384,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 @keyframes comment-pulse { 0% { opacity: 0; outline-offset: calc(14px / var(--editor-scale, 1)); } 25% { opacity: 1; } 55% { opacity: 1; outline-offset: calc(4px / var(--editor-scale, 1)); } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-comment-pulse { animation: none; opacity: .9; } }
 .editor .editor-tabs button { position: relative; }
-.editor-tabs .tab-count { position: absolute; top: 1px; left: 21px; pointer-events: none; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--color-violet); color: #1b1535; font: 600 .66rem/16px var(--font-mono); text-align: center; }
+.editor-tabs .tab-count { position: absolute; top: 1px; left: 21px; pointer-events: none; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--color-violet); color: var(--color-background); font: 600 .66rem/16px var(--font-mono); text-align: center; }
 .comments-top { display: grid; gap: 8px; margin-bottom: 10px; }
 .comments-top .ctl-seg { display: flex; width: auto; }
 .editor .comments-top .ctl-seg button { flex: 1; }
@@ -6654,6 +6660,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch.is-typing :is(.editor-canvas, .editor-canvas-scroll) { touch-action: pan-x pan-y; }
 .editor.is-touch.is-typing :is(.editor-stage > .logo, .editor-stage .slide-footer, .editor-selection .editor-handle, .editor-selection .editor-move, .editor-selection .editor-rotate, .editor-quickbar) { visibility: hidden !important; }
 .editor .editor-typing-done { display: none; }
+.editor.is-touch.is-typing .editor-statusbar .editor-zoom { visibility: hidden; }   /* (✓ Done sits there while typing) */
+.editor.is-phone .icon-options { display: grid; grid-template-columns: auto 1fr; }
 .editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
   border-radius: 999px; font-weight: 700; background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
 /* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */
@@ -12782,7 +12790,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.title": "Make something people remember",
   "welcome.intro": "Pick how to begin. You can change everything later.",
   "welcome.templateTitle": "Start from a template",
-  "welcome.templateHint": "A ready-made talk to fill in",
+  "editor.insertTapTip": "Tap a tile to add it.",
+  "welcome.templateHint": "A ready-made talk, saved as a new file",
   "welcome.importTitle": "Import slides",
   "welcome.importHint": "Bring in slides from another presentation",
   "welcome.continueTitle": "Keep working on this",
@@ -24913,6 +24922,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)
+        if (presenterTimer.waitingForFirstAdvance) presenterTimer.togglePause();   // (a rehearsal times the first slide too)
         this.start('rehearsal');
         this.rehearsing = !!this.run;
         if (this.rehearsing) {
@@ -25150,10 +25160,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         addNode(row, 'span', 'rehearsal-strip-label', label);
         const track = addNode(row, 'div', 'rehearsal-strip-track');
         track.style.width = (sum(reached.map(valueOf)) / widest * 100).toFixed(1) + '%';
+        const runMs = sum(reached.map(valueOf));
         reached.forEach(slide => {
           const ms = valueOf(slide);
           if (!ms) return;
-          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), String(slide.number));
+          const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / runMs >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
           block.type = 'button';
           block.style.flexGrow = String(ms);
           block.title = slide.number + '. ' + slide.title + ': ' + formatMinutesSeconds(ms / 1000) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
@@ -27763,6 +27774,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (pressesButton) return true;
         if (isKey(event, 'next') || isKey(event, 'back')) this.closeAll();
       }
+      if (event.key === 'Escape' && this.returnTo) { event.preventDefault(); this.goBack(); return true; }   // (after Show to audience: Esc goes back, not out of the presenter view)
       return false;
     },
   };
@@ -42276,7 +42288,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
-        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.target.blur(); return; }
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          const point = event.target.closest('li'), text = event.target;
+          event.target.blur();
+          if (point && !point.closest('table') && point.isConnected && (text === point || text.parentElement === point)) this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point, as in any writing app)
+          return;
+        }
         const key = event.key.toLowerCase();
         if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
           event.preventDefault();
@@ -42642,6 +42660,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
         editor.changed(scene);
       }
+    },
+    /** Enter in a point of a list: a copy of it below (Duplicate: one undo step takes it away), its text emptied and the
+        cursor in it. `tag`: what was typed in, the point itself (LI) or its one wrapper (a SPAN). */
+    newPointAfter(point, tag) {
+      this.selectElement(point);
+      this.runAction('duplicate');
+      const copy = this.selected;
+      if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
+      const text = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
+      text.textContent = '';
+      text.setAttribute('data-editor-empty', ui('editor.typeHere'));
+      if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
+      text.focus();
     },
     finishTyping() {
       if (this.typingRecorded) {
@@ -52224,7 +52255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     shapeTile(kind) { return this.tile(kind, '<span class="gallery-demo insert-shape" aria-hidden="true"><svg viewBox="0 0 100 100">' + SHAPES[kind] + '</svg></span>'); },
     iconTile(name) {
-      return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name, current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
+      return editorGallery.tile({ attrs: 'data-action="insert-icon" data-icon="' + name + '"', name: name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()), current: null, preview: 'k:icon-art', demo: '<span class="gallery-demo insert-icon-pick" aria-hidden="true">' + editorIcons.lucideSvg(name) + '</span>' });
     },
     /** The "Your blocks" group: a live tile per reusable block (editorBlocks), or an empty state saying how to make one. */
     ownBlocksHtml() {
@@ -52253,7 +52284,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
       editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui('editor.insertDragTip')) + '</p>',
+        '<div class="insert-tabs" role="tablist">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
       if (!list) return;
@@ -54528,7 +54559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const inOrder = word => { const start = text.indexOf(word[0]); let at = start; return start >= 0 && [...word].slice(1).every(letter => (at = text.indexOf(letter, at + 1)) >= 0) && at - start < word.length * 2; };   // (close together: a typo, not letters spread over a long name)
     const tier = text === phrase ? 6 : text.startsWith(phrase) ? 5 : words.every(word => spaced.includes(' ' + word)) ? 4 : words.every(word => text.includes(word)) ? 3
       : words.every(word => around.includes(word)) ? 2 : words.every(inOrder) ? 1 : 0;
-    const number = words.some(word => /^\d+$/.test(word) && (spaced + ' ').includes(' ' + word + ' ')) ? 40 : 0;   // ("go to 3": slide 3 before slide 32)
+    const first = (spaced.match(/ (\d+) /) || [])[1], number = first && words.includes(first) ? 40 : 0;   // ("go to 3": slide 3 before slide 32; the first number is the slide's)
     return tier ? tier * 100 + Math.max(0, 60 - text.length) + number : 0;
   }
   /** Settings of other kinds of element, so "find an action" finds them when such an element is not selected: [the kind
@@ -59203,7 +59234,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.cardId = card.id;
       this.labelNumber = 0;
       let html = '';
-      const itemCounts = {}, announced = new Set();
+      const itemCounts = {}, labelCounts = {}, announced = new Set();
       // "from table X" with Unlink, once above the first group that holds numbers a table writes
       const linkNote = parts => parts.reduce((text, part) => {
         const host = editorTables.writtenBy(part.element);
@@ -59213,7 +59244,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }, '');
       plan.groups.forEach(group => {
         html += group.type === 'field' ? linkNote([group.part]) : group.type === 'effect' ? '' : linkNote(group.type === 'list' ? Array.from(group.rows.values()).flat() : group.parts);
-        if (group.type === 'field') { html += this.fieldHtml(group.part, this.labelOf(group.part, false, false)); return; }
+        if (group.type === 'field') { const label = this.labelOf(group.part, false, false); labelCounts[label] = (labelCounts[label] || 0) + 1; html += this.fieldHtml(group.part, labelCounts[label] > 1 ? label + ' ' + labelCounts[label] : label); return; }   // (a second Subtitle: "Subtitle 2")
         if (group.type === 'item') {
           const name = this.itemName(group.node);
           itemCounts[name] = (itemCounts[name] || 0) + 1;

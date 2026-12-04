@@ -195,7 +195,13 @@
         if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
         if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
         if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
-        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.target.blur(); return; }
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          const point = event.target.closest('li'), text = event.target;
+          event.target.blur();
+          if (point && !point.closest('table') && point.isConnected && (text === point || text.parentElement === point)) this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point, as in any writing app)
+          return;
+        }
         const key = event.key.toLowerCase();
         if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
           event.preventDefault();
@@ -561,6 +567,19 @@
         if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
         editor.changed(scene);
       }
+    },
+    /** Enter in a point of a list: a copy of it below (Duplicate: one undo step takes it away), its text emptied and the
+        cursor in it. `tag`: what was typed in, the point itself (LI) or its one wrapper (a SPAN). */
+    newPointAfter(point, tag) {
+      this.selectElement(point);
+      this.runAction('duplicate');
+      const copy = this.selected;
+      if (!copy || copy === point || !copy.matches('li') || !copy.isConnected) return;
+      const text = tag === 'LI' ? copy : copy.querySelector(':scope > ' + tag) || copy;
+      text.textContent = '';
+      text.setAttribute('data-editor-empty', ui('editor.typeHere'));
+      if (!text.isContentEditable) text.setAttribute('contenteditable', 'true');
+      text.focus();
     },
     finishTyping() {
       if (this.typingRecorded) {
